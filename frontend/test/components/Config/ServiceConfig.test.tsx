@@ -40,6 +40,16 @@ describe('ServiceConfig', () => {
     fireEvent.click(within(modalContent()).getByTestId('service-tab-exposure'));
   };
 
+  it('renders core fields once while the settings modal is open', () => {
+    render(<ServiceConfig {...mockProps} />);
+    expect(screen.getAllByTestId('port-input')).toHaveLength(1);
+
+    openGeneralSettings();
+
+    expect(screen.getAllByTestId('port-input')).toHaveLength(1);
+    expect(within(modalContent()).getByTestId('port-input')).toBeInTheDocument();
+  });
+
   it('updates serviceType using custom dropdown and conditionally shows NodePort input', () => {
     const { rerender } = render(<ServiceConfig {...mockProps} />);
 

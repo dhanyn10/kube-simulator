@@ -6,13 +6,7 @@ import {
   ServiceSettingsModal,
   type ServiceSettingsTab,
 } from '@/components/Modals/ServiceSettingsModal';
-import {
-  ServicePortSection,
-  ServiceSelectorSection,
-  ServiceTargetPortSection,
-  ServiceTypeSection,
-  type ServiceSectionProps,
-} from './ServiceConfigSections';
+import { ServiceCoreSections, type ServiceSectionProps } from './ServiceConfigSections';
 
 export { SERVICE_TYPE_OPTIONS } from './ServiceConfigSections';
 
@@ -34,10 +28,7 @@ export const ServiceConfig = (props: ServiceConfigProps) => {
 
   return (
     <div className="space-y-4">
-      <ServiceTypeSection {...props} />
-      <ServicePortSection {...props} />
-      <ServiceTargetPortSection {...props} />
-      <ServiceSelectorSection {...props} />
+      {!isSettingsOpen && <ServiceCoreSections {...props} />}
 
       <button
         type="button"

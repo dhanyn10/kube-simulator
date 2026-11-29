@@ -3,6 +3,7 @@ import type React from 'react';
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Box, Check, ChevronDown, Network, Server } from 'lucide-react';
 import { ConfigSection } from '@/components/UI/ConfigUI';
+import { ValidationSummary } from '@/components/UI/ValidationSummary';
 import { cn } from '@/lib/utils';
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';
 import { ExternalTrafficPolicySection, EntryNodeSection } from './ServiceWorkerConfigSections';
@@ -15,6 +16,7 @@ export interface ServiceSectionProps {
 }
 
 type SetBooleanDispatch = React.Dispatch<React.SetStateAction<boolean>>;
+type ServicePortFieldKey = 'port' | 'targetPort';
 
 interface ServiceTypeOption {
   value: 'ClusterIP' | 'NodePort' | 'LoadBalancer' | 'Headless';
@@ -29,6 +31,14 @@ interface SelectorDropdownOption {
   port?: number;
 }
 
+interface ServicePortFieldConfig {
+  readonly title: string;
+  readonly inputTestId: string;
+  readonly errorTestId: string;
+  readonly label: string;
+  readonly hasYamlToggle: boolean;
+}
+
 export const SERVICE_TYPE_OPTIONS: ServiceTypeOption[] = [
   { value: 'ClusterIP', label: 'ClusterIP', description: 'Exposes service on an internal IP in the cluster (Default).' },
   { value: 'NodePort', label: 'NodePort', description: 'Exposes service on each Node’s IP at a static port.' },
@@ -39,7 +49,27 @@ export const SERVICE_TYPE_OPTIONS: ServiceTypeOption[] = [
 const WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 const SERVICE_PORT_MIN = 1;
 const SERVICE_PORT_MAX = 65535;
+const NODE_PORT_MIN = 30000;
+const NODE_PORT_MAX = 32767;
 const DEFAULT_SERVICE_PORT = 80;
+const NODE_PORT_PLACEHOLDER = `${NODE_PORT_MIN}-${NODE_PORT_MAX} (Optional)`;
+
+const PORT_FIELD_CONFIG: Record<ServicePortFieldKey, ServicePortFieldConfig> = {
+  port: {
+    title: 'Port',
+    inputTestId: 'port-input',
+    errorTestId: 'port-range-error',
+    label: 'Port',
+    hasYamlToggle: false,
+  },
+  targetPort: {
+    title: 'Target Port',
+    inputTestId: 'targetport-input',
+    errorTestId: 'targetport-range-error',
+    label: 'Target Port',
+    hasYamlToggle: true,
+  },
+};
 
 const parseServicePortInput = (raw: string): number => {
   const parsed = Number(raw);
@@ -51,6 +81,9 @@ const isInvalidServicePort = (value: unknown): boolean => {
   const port = Number(value);
   return !Number.isInteger(port) || port < SERVICE_PORT_MIN || port > SERVICE_PORT_MAX;
 };
+
+const isInvalidNodePort = (value: unknown): boolean =>
+  value !== undefined && (Number(value) < NODE_PORT_MIN || Number(value) > NODE_PORT_MAX);
 
 const getServiceTypeOptionClasses = (isDisabled: boolean, isSelected: boolean, colorMode: string): string => {
   if (isDisabled) {
@@ -249,6 +282,48 @@ const useCloseDropdownOnOutsideClick = (
   }, [dropdownRef, setIsOpen]);
 };
 
+interface ServiceDropdownShellProps {
+  readonly colorMode: string;
+  readonly trigger: (isOpen: boolean) => React.ReactNode;
+  readonly children: (close: () => void) => React.ReactNode;
+  readonly menuClassName?: string;
+}
+
+/** Shared trigger/menu shell for Service dropdowns. */
+const ServiceDropdownShell = ({ colorMode, trigger, children, menuClassName }: ServiceDropdownShellProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  useCloseDropdownOnOutsideClick(dropdownRef, setIsOpen);
+
+  return (
+    <div ref={dropdownRef} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={cn(
+          'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
+          getDropdownTriggerClasses(colorMode)
+        )}
+      >
+        {trigger(isOpen)}
+        <ChevronDown size={14} className={cn('transition-transform duration-200 opacity-60 shrink-0', isOpen && 'rotate-180')} />
+      </button>
+
+      {isOpen && (
+        <div
+          className={cn(
+            'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100',
+            getDropdownMenuClasses(colorMode),
+            menuClassName
+          )}
+        >
+          {children(() => setIsOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ServiceTypeOptionItem = ({
   option,
   currentServiceType,
@@ -300,50 +375,33 @@ const ServiceTypeDropdown = ({
   colorMode: string;
   performUpdate: (updates: any) => void;
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  useCloseDropdownOnOutsideClick(dropdownRef, setIsOpen);
   const selectedServiceTypeOption =
     SERVICE_TYPE_OPTIONS.find((opt) => opt.value === currentServiceType) || SERVICE_TYPE_OPTIONS[0];
 
   return (
-    <div ref={dropdownRef} className="relative w-full">
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(
-          'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
-          getDropdownTriggerClasses(colorMode)
-        )}
-      >
+    <ServiceDropdownShell
+      colorMode={colorMode}
+      trigger={() => (
         <div className="flex items-center gap-2">
           <span className="font-semibold text-amber-500">{selectedServiceTypeOption.label}</span>
         </div>
-        <ChevronDown size={14} className={cn('transition-transform duration-200 opacity-60', isOpen && 'rotate-180')} />
-      </button>
-
-      {isOpen && (
-        <div
-          className={cn(
-            'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100',
-            getDropdownMenuClasses(colorMode)
-          )}
-        >
-          {SERVICE_TYPE_OPTIONS.map((option) => (
-            <ServiceTypeOptionItem
-              key={option.value}
-              option={option}
-              currentServiceType={currentServiceType}
-              colorMode={colorMode}
-              onSelect={(value) => {
-                performUpdate({ serviceType: value });
-                setIsOpen(false);
-              }}
-            />
-          ))}
-        </div>
       )}
-    </div>
+    >
+      {(close) =>
+        SERVICE_TYPE_OPTIONS.map((option) => (
+          <ServiceTypeOptionItem
+            key={option.value}
+            option={option}
+            currentServiceType={currentServiceType}
+            colorMode={colorMode}
+            onSelect={(value) => {
+              performUpdate({ serviceType: value });
+              close();
+            }}
+          />
+        ))
+      }
+    </ServiceDropdownShell>
   );
 };
 
@@ -405,9 +463,6 @@ const ServiceSelectorDropdown = ({
   colorMode: string;
   performUpdate: (updates: any) => void;
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  useCloseDropdownOnOutsideClick(dropdownRef, setIsOpen);
   const { isSelectorValid, displaySelectorText, displayCategory } = resolveDisplaySelectorInfo(
     currentSelector,
     availableOptions,
@@ -415,15 +470,10 @@ const ServiceSelectorDropdown = ({
   );
 
   return (
-    <div ref={dropdownRef} className="relative w-full">
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(
-          'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
-          getDropdownTriggerClasses(colorMode)
-        )}
-      >
+    <ServiceDropdownShell
+      colorMode={colorMode}
+      menuClassName="max-h-56 overflow-y-auto"
+      trigger={() => (
         <div className="flex items-center gap-2 overflow-hidden">
           <span
             className={cn(
@@ -444,32 +494,24 @@ const ServiceSelectorDropdown = ({
             </span>
           )}
         </div>
-        <ChevronDown size={14} className={cn('transition-transform duration-200 opacity-60 shrink-0', isOpen && 'rotate-180')} />
-      </button>
-
-      {isOpen && (
-        <div
-          className={cn(
-            'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-56 overflow-y-auto',
-            getDropdownMenuClasses(colorMode)
-          )}
-        >
-          {availableOptions.map((opt) => (
-            <ServiceSelectorOptionItem
-              key={`${opt.category}-${opt.label}`}
-              opt={opt}
-              activeIngressTargets={activeIngressTargets}
-              currentSelector={currentSelector}
-              colorMode={colorMode}
-              onSelect={(selectedOpt) => {
-                performUpdate(buildSelectorUpdatePatch(selectedOpt, data, activeIngressTargets));
-                if (selectedOpt.category !== 'INGRESS') setIsOpen(false);
-              }}
-            />
-          ))}
-        </div>
       )}
-    </div>
+    >
+      {(close) =>
+        availableOptions.map((opt) => (
+          <ServiceSelectorOptionItem
+            key={`${opt.category}-${opt.label}`}
+            opt={opt}
+            activeIngressTargets={activeIngressTargets}
+            currentSelector={currentSelector}
+            colorMode={colorMode}
+            onSelect={(selectedOpt) => {
+              performUpdate(buildSelectorUpdatePatch(selectedOpt, data, activeIngressTargets));
+              if (selectedOpt.category !== 'INGRESS') close();
+            }}
+          />
+        ))
+      }
+    </ServiceDropdownShell>
   );
 };
 
@@ -522,10 +564,8 @@ const collectServiceIssues = (data: any, nodes: any[]): string[] => {
   if (isInvalidServicePort(data.targetPort)) issues.push('Target Port must be between 1 and 65535.');
 
   const serviceType = data.serviceType || 'ClusterIP';
-  if (serviceType === 'NodePort' || serviceType === 'LoadBalancer') {
-    if (data.nodePort !== undefined && (data.nodePort < 30000 || data.nodePort > 32767)) {
-      issues.push('NodePort must be between 30000 and 32767.');
-    }
+  if ((serviceType === 'NodePort' || serviceType === 'LoadBalancer') && isInvalidNodePort(data.nodePort)) {
+    issues.push('NodePort must be between 30000 and 32767.');
   }
 
   const availableOptions = buildServiceSelectorOptions({ data }, nodes, serviceType);
@@ -541,31 +581,12 @@ export const ServiceValidationSummary = ({ selectedNode }: { readonly selectedNo
   const issues = collectServiceIssues(selectedNode.data, nodes);
 
   return (
-    <div
-      data-testid="service-validation-summary"
-      className={cn(
-        'rounded-lg border px-3 py-2 text-[10px]',
-        issues.length > 0
-          ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-          : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300'
-      )}
-    >
-      <div className="flex items-center gap-1.5 font-semibold">
-        {issues.length > 0 ? <AlertTriangle size={12} /> : <Check size={12} />}
-        <span>
-          {issues.length > 0
-            ? `${issues.length} item(s) to review before deploying`
-            : 'Service configuration looks valid'}
-        </span>
-      </div>
-      {issues.length > 0 && (
-        <ul className="mt-1 space-y-0.5 list-disc list-inside">
-          {issues.map((issue, index) => (
-            <li key={`service-issue-${issue.slice(0, 16)}-${index}`}>{issue}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ValidationSummary
+      testId="service-validation-summary"
+      resourceLabel="Service"
+      issueKeyPrefix="service-issue"
+      issues={issues}
+    />
   );
 };
 
@@ -592,40 +613,51 @@ export const ServiceTypeSection = ({ selectedNode, performUpdate, toggleVisibili
   );
 };
 
-export const ServicePortSection = ({ selectedNode, performUpdate, toggleVisibility }: ServiceSectionProps) => {
+type ServicePortFieldProps = ServiceSectionProps & { readonly field: ServicePortFieldKey };
+
+const ServicePortFieldSection = ({ field, selectedNode, performUpdate, toggleVisibility, toggleYaml }: ServicePortFieldProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const data = selectedNode.data;
-  const isPortOutOfRange = isInvalidServicePort(data.port);
+  const config = PORT_FIELD_CONFIG[field];
+  const isOutOfRange = isInvalidServicePort(data[field]);
+  const yamlToggleProps = config.hasYamlToggle
+    ? {
+        isYamlEnabled: data.yamlSettings?.[field],
+        onYamlToggle: () => toggleYaml(field),
+        disableYamlToggle: !data[field],
+      }
+    : {};
 
   return (
     <ConfigSection
-      title="Port"
+      title={config.title}
       icon={Network}
-      isVisible={data.displaySettings?.port}
-      onToggle={() => toggleVisibility('port')}
+      isVisible={data.displaySettings?.[field]}
+      onToggle={() => toggleVisibility(field)}
+      {...yamlToggleProps}
     >
       <div className="space-y-2">
         <input
           type="number"
           min={SERVICE_PORT_MIN}
           max={SERVICE_PORT_MAX}
-          value={data.port ?? DEFAULT_SERVICE_PORT}
-          onChange={(e: any) => performUpdate({ port: parseServicePortInput(e.target.value) })}
-          aria-invalid={isPortOutOfRange}
-          data-testid="port-input"
+          value={data[field] ?? DEFAULT_SERVICE_PORT}
+          onChange={(e: any) => performUpdate({ [field]: parseServicePortInput(e.target.value) })}
+          aria-invalid={isOutOfRange}
+          data-testid={config.inputTestId}
           className={cn(
             'w-full text-[10px] p-2 rounded border outline-none font-mono',
             getInputFieldClasses(colorMode),
-            isPortOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
+            isOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
           )}
         />
-        {isPortOutOfRange && (
+        {isOutOfRange && (
           <div
-            data-testid="port-range-error"
+            data-testid={config.errorTestId}
             className="flex items-center gap-1.5 text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded px-2 py-1 font-sans"
           >
             <AlertTriangle size={12} className="shrink-0 text-rose-400" />
-            <span>Port must be between 1 and 65535</span>
+            <span>{config.label} must be between 1 and 65535</span>
           </div>
         )}
       </div>
@@ -633,49 +665,9 @@ export const ServicePortSection = ({ selectedNode, performUpdate, toggleVisibili
   );
 };
 
-export const ServiceTargetPortSection = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml }: ServiceSectionProps) => {
-  const colorMode = useFlowStore((state) => state.colorMode);
-  const data = selectedNode.data;
-  const isTargetPortOutOfRange = isInvalidServicePort(data.targetPort);
+export const ServicePortSection = (props: ServiceSectionProps) => <ServicePortFieldSection field="port" {...props} />;
 
-  return (
-    <ConfigSection
-      title="Target Port"
-      icon={Network}
-      isVisible={data.displaySettings?.targetPort}
-      onToggle={() => toggleVisibility('targetPort')}
-      isYamlEnabled={data.yamlSettings?.targetPort}
-      onYamlToggle={() => toggleYaml('targetPort')}
-      disableYamlToggle={Boolean(data.targetPort) === false}
-    >
-      <div className="space-y-2">
-        <input
-          type="number"
-          min={SERVICE_PORT_MIN}
-          max={SERVICE_PORT_MAX}
-          value={data.targetPort ?? DEFAULT_SERVICE_PORT}
-          onChange={(e: any) => performUpdate({ targetPort: parseServicePortInput(e.target.value) })}
-          aria-invalid={isTargetPortOutOfRange}
-          data-testid="targetport-input"
-          className={cn(
-            'w-full text-[10px] p-2 rounded border outline-none font-mono',
-            getInputFieldClasses(colorMode),
-            isTargetPortOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
-          )}
-        />
-        {isTargetPortOutOfRange && (
-          <div
-            data-testid="targetport-range-error"
-            className="flex items-center gap-1.5 text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded px-2 py-1 font-sans"
-          >
-            <AlertTriangle size={12} className="shrink-0 text-rose-400" />
-            <span>Target Port must be between 1 and 65535</span>
-          </div>
-        )}
-      </div>
-    </ConfigSection>
-  );
-};
+export const ServiceTargetPortSection = (props: ServiceSectionProps) => <ServicePortFieldSection field="targetPort" {...props} />;
 
 export const ServiceSelectorSection = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml }: ServiceSectionProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
@@ -702,7 +694,7 @@ export const ServiceSelectorSection = ({ selectedNode, performUpdate, toggleVisi
       onToggle={() => toggleVisibility('selector')}
       isYamlEnabled={data.yamlSettings?.selector}
       onYamlToggle={() => toggleYaml('selector')}
-      disableYamlToggle={Boolean(data.selector) === false}
+      disableYamlToggle={!data.selector}
     >
       <ServiceSelectorDropdown
         availableOptions={availableOptions}
@@ -722,7 +714,7 @@ export const ServiceNodePortSection = ({ selectedNode, performUpdate, toggleVisi
   const currentServiceType = data.serviceType || 'ClusterIP';
   if (currentServiceType !== 'NodePort' && currentServiceType !== 'LoadBalancer') return null;
 
-  const isNodePortOutOfRange = data.nodePort !== undefined && (data.nodePort < 30000 || data.nodePort > 32767);
+  const isNodePortOutOfRange = isInvalidNodePort(data.nodePort);
 
   return (
     <ConfigSection
@@ -732,17 +724,17 @@ export const ServiceNodePortSection = ({ selectedNode, performUpdate, toggleVisi
       onToggle={() => toggleVisibility('nodePort')}
       isYamlEnabled={data.yamlSettings?.nodePort}
       onYamlToggle={() => toggleYaml('nodePort')}
-      disableYamlToggle={Boolean(data.nodePort) === false}
+      disableYamlToggle={!data.nodePort}
     >
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
           <input
             type="number"
-            min={30000}
-            max={32767}
+            min={NODE_PORT_MIN}
+            max={NODE_PORT_MAX}
             value={data.nodePort ?? ''}
             onChange={(e: any) => performUpdate({ nodePort: e.target.value ? Number.parseInt(e.target.value, 10) : undefined })}
-            placeholder="30000-32767 (Optional)"
+            placeholder={NODE_PORT_PLACEHOLDER}
             className={cn(
               'w-full text-[10px] p-2 rounded border outline-none font-mono',
               getInputFieldClasses(colorMode),
@@ -770,20 +762,20 @@ export const ServiceNodePortSection = ({ selectedNode, performUpdate, toggleVisi
         <div className="space-y-1 pt-0.5">
           <input
             type="range"
-            min={30000}
-            max={32767}
+            min={NODE_PORT_MIN}
+            max={NODE_PORT_MAX}
             step={1}
-            value={data.nodePort ?? 30000}
+            value={data.nodePort ?? NODE_PORT_MIN}
             onChange={(e: any) => performUpdate({ nodePort: Number.parseInt(e.target.value, 10) })}
             className="w-full h-1.5 bg-slate-700/60 rounded-lg appearance-none cursor-pointer accent-purple-500"
             data-testid="nodeport-range-slider"
           />
           <div className="flex items-center justify-between text-[9px] font-mono text-slate-400">
-            <span>30000</span>
+            <span>{NODE_PORT_MIN}</span>
             <span className="text-[10px] text-purple-400 font-semibold font-sans">
-              {data.nodePort ? `Port: ${data.nodePort}` : 'Auto (30000 - 32767)'}
+              {data.nodePort ? `Port: ${data.nodePort}` : `Auto (${NODE_PORT_MIN} - ${NODE_PORT_MAX})`}
             </span>
-            <span>32767</span>
+            <span>{NODE_PORT_MAX}</span>
           </div>
         </div>
 
@@ -821,13 +813,24 @@ export const ServiceHeadlessSection = ({ selectedNode, performUpdate }: ServiceS
   );
 };
 
-export const ServiceGeneralSection = (props: ServiceSectionProps) => (
+interface ServiceCoreSectionsProps extends ServiceSectionProps {
+  readonly showHeadlessBanner?: boolean;
+}
+
+/** Core fields shared by the compact sidebar and the modal General tab. */
+export const ServiceCoreSections = ({ showHeadlessBanner, ...props }: ServiceCoreSectionsProps) => (
   <>
     <ServiceTypeSection {...props} />
-    <ServiceHeadlessSection {...props} />
+    {showHeadlessBanner && <ServiceHeadlessSection {...props} />}
     <ServicePortSection {...props} />
     <ServiceTargetPortSection {...props} />
     <ServiceSelectorSection {...props} />
+  </>
+);
+
+export const ServiceGeneralSection = (props: ServiceSectionProps) => (
+  <>
+    <ServiceCoreSections {...props} showHeadlessBanner />
     <ServiceValidationSummary selectedNode={props.selectedNode} />
   </>
 );
