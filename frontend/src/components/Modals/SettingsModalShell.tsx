@@ -39,9 +39,26 @@ interface SettingsModalShellProps<T extends string> {
   readonly iconColorClass: string;
   readonly accent: Accent;
   readonly tabs: ReadonlyArray<SettingsModalTab<T>>;
-  readonly initialTab: T;
+  readonly activeTab: T;
+  readonly onTabChange: (tab: T) => void;
   readonly testIdPrefix: string;
-  readonly children: (activeTab: T, setActiveTab: (tab: T) => void) => React.ReactNode;
+  readonly children: React.ReactNode;
+}
+
+export interface SettingsTabsState<T extends string> {
+  readonly activeTab: T;
+  readonly setActiveTab: (tab: T) => void;
+}
+
+/** Shared tab state that follows the tab requested when the dialog opens. */
+export function useSettingsTabs<T extends string>(isOpen: boolean, initialTab: T): SettingsTabsState<T> {
+  const [activeTab, setActiveTab] = useState<T>(initialTab);
+
+  useEffect(() => {
+    if (isOpen) setActiveTab(initialTab);
+  }, [isOpen, initialTab]);
+
+  return { activeTab, setActiveTab };
 }
 
 const resolveResourceLabel = (title: string): string =>
@@ -62,17 +79,12 @@ export function SettingsModalShell<T extends string>({
   iconColorClass,
   accent,
   tabs,
-  initialTab,
+  activeTab,
+  onTabChange,
   testIdPrefix,
   children,
 }: SettingsModalShellProps<T>) {
-  const [activeTab, setActiveTab] = useState<T>(initialTab);
   const styles = ACCENT_STYLES[accent];
-
-  useEffect(() => {
-    if (isOpen) setActiveTab(initialTab);
-  }, [isOpen, initialTab]);
-
   const activeTabConfig = tabs.find((tab) => tab.value === activeTab) ?? tabs[0];
   const resourceLabel = resolveResourceLabel(title);
 
@@ -110,7 +122,7 @@ export function SettingsModalShell<T extends string>({
                 data-testid={`${testIdPrefix}-tab-${tab.value}`}
                 aria-pressed={isSelected}
                 aria-current={isSelected ? 'page' : undefined}
-                onClick={() => setActiveTab(tab.value)}
+                onClick={() => onTabChange(tab.value)}
                 className={getTabClass(isSelected, styles)}
               >
                 <Icon size={14} />
@@ -120,7 +132,7 @@ export function SettingsModalShell<T extends string>({
           })}
         </nav>
 
-        <div className="flex-1 space-y-4">{children(activeTab, setActiveTab)}</div>
+        <div className="flex-1 space-y-4">{children}</div>
       </div>
     </Modal>
   );

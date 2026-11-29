@@ -284,44 +284,69 @@ const useCloseDropdownOnOutsideClick = (
 
 interface ServiceDropdownShellProps {
   readonly colorMode: string;
-  readonly trigger: (isOpen: boolean) => React.ReactNode;
-  readonly children: (close: () => void) => React.ReactNode;
+  readonly dropdownRef: React.RefObject<HTMLDivElement | null>;
+  readonly isOpen: boolean;
+  readonly onToggle: () => void;
+  readonly trigger: React.ReactNode;
+  readonly children: React.ReactNode;
   readonly menuClassName?: string;
 }
 
 /** Shared trigger/menu shell for Service dropdowns. */
-const ServiceDropdownShell = ({ colorMode, trigger, children, menuClassName }: ServiceDropdownShellProps) => {
+const ServiceDropdownShell = ({
+  colorMode,
+  dropdownRef,
+  isOpen,
+  onToggle,
+  trigger,
+  children,
+  menuClassName,
+}: ServiceDropdownShellProps) => (
+  <div ref={dropdownRef} className="relative w-full">
+    <button
+      type="button"
+      onClick={onToggle}
+      className={cn(
+        'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
+        getDropdownTriggerClasses(colorMode)
+      )}
+    >
+      {trigger}
+      <ChevronDown size={14} className={cn('transition-transform duration-200 opacity-60 shrink-0', isOpen && 'rotate-180')} />
+    </button>
+
+    {isOpen && (
+      <div
+        className={cn(
+          'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100',
+          getDropdownMenuClasses(colorMode),
+          menuClassName
+        )}
+      >
+        {children}
+      </div>
+    )}
+  </div>
+);
+
+interface ServiceDropdownState {
+  readonly isOpen: boolean;
+  readonly dropdownRef: React.RefObject<HTMLDivElement | null>;
+  readonly toggle: () => void;
+  readonly close: () => void;
+}
+
+const useServiceDropdownState = (): ServiceDropdownState => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   useCloseDropdownOnOutsideClick(dropdownRef, setIsOpen);
 
-  return (
-    <div ref={dropdownRef} className="relative w-full">
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(
-          'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
-          getDropdownTriggerClasses(colorMode)
-        )}
-      >
-        {trigger(isOpen)}
-        <ChevronDown size={14} className={cn('transition-transform duration-200 opacity-60 shrink-0', isOpen && 'rotate-180')} />
-      </button>
-
-      {isOpen && (
-        <div
-          className={cn(
-            'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100',
-            getDropdownMenuClasses(colorMode),
-            menuClassName
-          )}
-        >
-          {children(() => setIsOpen(false))}
-        </div>
-      )}
-    </div>
-  );
+  return {
+    isOpen,
+    dropdownRef,
+    toggle: () => setIsOpen((prev) => !prev),
+    close: () => setIsOpen(false),
+  };
 };
 
 const ServiceTypeOptionItem = ({
@@ -366,6 +391,32 @@ const ServiceTypeOptionItem = ({
   );
 };
 
+const ServiceTypeDropdownTrigger = ({ label }: { readonly label: string }) => (
+  <div className="flex items-center gap-2">
+    <span className="font-semibold text-amber-500">{label}</span>
+  </div>
+);
+
+interface ServiceTypeDropdownMenuProps {
+  readonly currentServiceType: string;
+  readonly colorMode: string;
+  readonly onSelect: (value: ServiceTypeOption['value']) => void;
+}
+
+const ServiceTypeDropdownMenu = ({ currentServiceType, colorMode, onSelect }: ServiceTypeDropdownMenuProps) => (
+  <>
+    {SERVICE_TYPE_OPTIONS.map((option) => (
+      <ServiceTypeOptionItem
+        key={option.value}
+        option={option}
+        currentServiceType={currentServiceType}
+        colorMode={colorMode}
+        onSelect={onSelect}
+      />
+    ))}
+  </>
+);
+
 const ServiceTypeDropdown = ({
   currentServiceType,
   colorMode,
@@ -377,30 +428,24 @@ const ServiceTypeDropdown = ({
 }) => {
   const selectedServiceTypeOption =
     SERVICE_TYPE_OPTIONS.find((opt) => opt.value === currentServiceType) || SERVICE_TYPE_OPTIONS[0];
+  const { isOpen, dropdownRef, toggle, close } = useServiceDropdownState();
 
   return (
     <ServiceDropdownShell
       colorMode={colorMode}
-      trigger={() => (
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-amber-500">{selectedServiceTypeOption.label}</span>
-        </div>
-      )}
+      dropdownRef={dropdownRef}
+      isOpen={isOpen}
+      onToggle={toggle}
+      trigger={<ServiceTypeDropdownTrigger label={selectedServiceTypeOption.label} />}
     >
-      {(close) =>
-        SERVICE_TYPE_OPTIONS.map((option) => (
-          <ServiceTypeOptionItem
-            key={option.value}
-            option={option}
-            currentServiceType={currentServiceType}
-            colorMode={colorMode}
-            onSelect={(value) => {
-              performUpdate({ serviceType: value });
-              close();
-            }}
-          />
-        ))
-      }
+      <ServiceTypeDropdownMenu
+        currentServiceType={currentServiceType}
+        colorMode={colorMode}
+        onSelect={(value) => {
+          performUpdate({ serviceType: value });
+          close();
+        }}
+      />
     </ServiceDropdownShell>
   );
 };
@@ -448,6 +493,68 @@ const ServiceSelectorOptionItem = ({
   );
 };
 
+interface ServiceSelectorDropdownTriggerProps {
+  readonly displaySelectorText: string;
+  readonly displayCategory: string | undefined;
+  readonly isSelectorValid: boolean;
+}
+
+const ServiceSelectorDropdownTrigger = ({
+  displaySelectorText,
+  displayCategory,
+  isSelectorValid,
+}: ServiceSelectorDropdownTriggerProps) => (
+  <div className="flex items-center gap-2 overflow-hidden">
+    <span
+      className={cn(
+        'font-semibold truncate',
+        isSelectorValid ? 'text-amber-500' : 'text-rose-400 font-mono tracking-widest'
+      )}
+    >
+      {displaySelectorText}
+    </span>
+    {displayCategory && (
+      <span
+        className={cn(
+          'text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded tracking-wider shrink-0',
+          getCategoryBadgeClasses(displayCategory)
+        )}
+      >
+        {displayCategory}
+      </span>
+    )}
+  </div>
+);
+
+interface ServiceSelectorDropdownMenuProps {
+  readonly availableOptions: SelectorDropdownOption[];
+  readonly activeIngressTargets: string[];
+  readonly currentSelector: string;
+  readonly colorMode: string;
+  readonly onSelect: (opt: SelectorDropdownOption) => void;
+}
+
+const ServiceSelectorDropdownMenu = ({
+  availableOptions,
+  activeIngressTargets,
+  currentSelector,
+  colorMode,
+  onSelect,
+}: ServiceSelectorDropdownMenuProps) => (
+  <>
+    {availableOptions.map((opt) => (
+      <ServiceSelectorOptionItem
+        key={`${opt.category}-${opt.label}`}
+        opt={opt}
+        activeIngressTargets={activeIngressTargets}
+        currentSelector={currentSelector}
+        colorMode={colorMode}
+        onSelect={onSelect}
+      />
+    ))}
+  </>
+);
+
 const ServiceSelectorDropdown = ({
   availableOptions,
   activeIngressTargets,
@@ -468,49 +575,33 @@ const ServiceSelectorDropdown = ({
     availableOptions,
     activeIngressTargets
   );
+  const { isOpen, dropdownRef, toggle, close } = useServiceDropdownState();
 
   return (
     <ServiceDropdownShell
       colorMode={colorMode}
+      dropdownRef={dropdownRef}
+      isOpen={isOpen}
+      onToggle={toggle}
       menuClassName="max-h-56 overflow-y-auto"
-      trigger={() => (
-        <div className="flex items-center gap-2 overflow-hidden">
-          <span
-            className={cn(
-              'font-semibold truncate',
-              isSelectorValid ? 'text-amber-500' : 'text-rose-400 font-mono tracking-widest'
-            )}
-          >
-            {displaySelectorText}
-          </span>
-          {displayCategory && (
-            <span
-              className={cn(
-                'text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded tracking-wider shrink-0',
-                getCategoryBadgeClasses(displayCategory)
-              )}
-            >
-              {displayCategory}
-            </span>
-          )}
-        </div>
-      )}
-    >
-      {(close) =>
-        availableOptions.map((opt) => (
-          <ServiceSelectorOptionItem
-            key={`${opt.category}-${opt.label}`}
-            opt={opt}
-            activeIngressTargets={activeIngressTargets}
-            currentSelector={currentSelector}
-            colorMode={colorMode}
-            onSelect={(selectedOpt) => {
-              performUpdate(buildSelectorUpdatePatch(selectedOpt, data, activeIngressTargets));
-              if (selectedOpt.category !== 'INGRESS') close();
-            }}
-          />
-        ))
+      trigger={
+        <ServiceSelectorDropdownTrigger
+          displaySelectorText={displaySelectorText}
+          displayCategory={displayCategory}
+          isSelectorValid={isSelectorValid}
+        />
       }
+    >
+      <ServiceSelectorDropdownMenu
+        availableOptions={availableOptions}
+        activeIngressTargets={activeIngressTargets}
+        currentSelector={currentSelector}
+        colorMode={colorMode}
+        onSelect={(selectedOpt) => {
+          performUpdate(buildSelectorUpdatePatch(selectedOpt, data, activeIngressTargets));
+          if (selectedOpt.category !== 'INGRESS') close();
+        }}
+      />
     </ServiceDropdownShell>
   );
 };
@@ -793,7 +884,12 @@ export const ServiceNodePortSection = ({ selectedNode, performUpdate, toggleVisi
   );
 };
 
-export const ServiceHeadlessSection = ({ selectedNode, performUpdate }: ServiceSectionProps) => {
+interface ServiceHeadlessSectionProps {
+  readonly selectedNode: any;
+  readonly performUpdate: (updates: any) => void;
+}
+
+export const ServiceHeadlessSection = ({ selectedNode, performUpdate }: ServiceHeadlessSectionProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const nodes = useFlowStore((state) => state.nodes);
   const data = selectedNode.data;

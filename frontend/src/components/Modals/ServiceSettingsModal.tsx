@@ -1,5 +1,5 @@
 import { Network, Server, SlidersHorizontal } from 'lucide-react';
-import { SettingsModalShell, type SettingsModalTab } from '@/components/Modals/SettingsModalShell';
+import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/components/Modals/SettingsModalShell';
 import {
   ServiceGeneralSection,
   ServiceExposureSection,
@@ -25,18 +25,24 @@ export const ServiceSettingsModal = ({
   onClose,
   initialTab = 'general',
   ...sectionProps
-}: ServiceSettingsModalProps) => (
-  <SettingsModalShell
-    isOpen={isOpen}
-    onClose={onClose}
-    title="Service Settings"
-    icon={Server}
-    iconColorClass="text-amber-400"
-    accent="amber"
-    tabs={TABS}
-    initialTab={initialTab}
-    testIdPrefix="service"
-  >
-    {(activeTab) => (activeTab === 'general' ? <ServiceGeneralSection {...sectionProps} /> : <ServiceExposureSection {...sectionProps} />)}
-  </SettingsModalShell>
-);
+}: ServiceSettingsModalProps) => {
+  const { activeTab, setActiveTab } = useSettingsTabs(isOpen, initialTab);
+  const content = activeTab === 'general' ? <ServiceGeneralSection {...sectionProps} /> : <ServiceExposureSection {...sectionProps} />;
+
+  return (
+    <SettingsModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Service Settings"
+      icon={Server}
+      iconColorClass="text-amber-400"
+      accent="amber"
+      tabs={TABS}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      testIdPrefix="service"
+    >
+      {content}
+    </SettingsModalShell>
+  );
+};

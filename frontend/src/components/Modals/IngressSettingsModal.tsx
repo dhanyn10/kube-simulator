@@ -1,5 +1,5 @@
 import { Globe, Route, SlidersHorizontal } from 'lucide-react';
-import { SettingsModalShell, type SettingsModalTab } from '@/components/Modals/SettingsModalShell';
+import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/components/Modals/SettingsModalShell';
 import { IngressPathsForm } from '@/components/Config/IngressPathsForm';
 import {
   IngressBackendSection,
@@ -30,35 +30,41 @@ export const IngressSettingsModal = ({
   onClose,
   initialTab = 'general',
   ...sectionProps
-}: IngressSettingsModalProps) => (
-  <SettingsModalShell
-    isOpen={isOpen}
-    onClose={onClose}
-    title="Ingress Settings"
-    icon={Globe}
-    iconColorClass="text-rose-400"
-    accent="rose"
-    tabs={TABS}
-    initialTab={initialTab}
-    testIdPrefix="ingress"
-  >
-    {(activeTab, setActiveTab) =>
-      activeTab === 'general' ? (
-        <>
-          <IngressEnvironmentSection {...sectionProps} />
-          <IngressHostSection {...sectionProps} />
-          <IngressTlsSection {...sectionProps} />
-          <IngressBackendSection {...sectionProps} />
-          <IngressClassSection {...sectionProps} forceVisible />
-          <IngressValidationSummary selectedNode={sectionProps.selectedNode} />
-        </>
-      ) : (
-        <IngressPathsForm
-          selectedNode={sectionProps.selectedNode}
-          performUpdate={sectionProps.performUpdate}
-          onSaved={() => setActiveTab('general')}
-        />
-      )
-    }
-  </SettingsModalShell>
-);
+}: IngressSettingsModalProps) => {
+  const { activeTab, setActiveTab } = useSettingsTabs(isOpen, initialTab);
+
+  const content =
+    activeTab === 'general' ? (
+      <>
+        <IngressEnvironmentSection {...sectionProps} />
+        <IngressHostSection {...sectionProps} />
+        <IngressTlsSection {...sectionProps} />
+        <IngressBackendSection {...sectionProps} />
+        <IngressClassSection {...sectionProps} forceVisible />
+        <IngressValidationSummary selectedNode={sectionProps.selectedNode} />
+      </>
+    ) : (
+      <IngressPathsForm
+        selectedNode={sectionProps.selectedNode}
+        performUpdate={sectionProps.performUpdate}
+        onSaved={() => setActiveTab('general')}
+      />
+    );
+
+  return (
+    <SettingsModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Ingress Settings"
+      icon={Globe}
+      iconColorClass="text-rose-400"
+      accent="rose"
+      tabs={TABS}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      testIdPrefix="ingress"
+    >
+      {content}
+    </SettingsModalShell>
+  );
+};
