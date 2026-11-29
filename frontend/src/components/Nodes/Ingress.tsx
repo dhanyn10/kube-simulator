@@ -13,6 +13,7 @@ export const IngressNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
+  const backendService = data.backendServiceName || data.ingressPaths?.[0]?.serviceName || '';
 
   return (
     <SimpleResourceNode {...props} title="Ingress" icon={Route} color="rose">
@@ -25,6 +26,12 @@ export const IngressNode = memo((props: NodeProps) => {
       {data.displaySettings?.ingressClassName !== false && (
         <div className={cn("text-[9px] font-mono", colorMode === 'dark' ? "text-slate-400" : "text-slate-500")}>
           class: <span className="font-semibold text-rose-400">{data.ingressClassName || 'nginx'}</span>
+        </div>
+      )}
+
+      {data.displaySettings?.backendService !== false && backendService && (
+        <div className={cn("text-[9px] font-mono", colorMode === 'dark' ? "text-slate-400" : "text-slate-500")}>
+          backend: <span className="font-semibold text-rose-400">{backendService}</span>
         </div>
       )}
 

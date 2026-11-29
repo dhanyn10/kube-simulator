@@ -100,9 +100,9 @@ export const IngressSettingsModal = ({
           {activeTab === 'general' ? (
             <>
               <IngressEnvironmentSection {...sectionProps} />
-              <IngressHostSection {...sectionProps} forceVisible />
+              <IngressHostSection {...sectionProps} />
               <IngressTlsSection {...sectionProps} />
-              <IngressBackendSection {...sectionProps} forceVisible />
+              <IngressBackendSection {...sectionProps} />
               <IngressClassSection {...sectionProps} forceVisible />
               <div className="text-[10px] text-slate-400 border-t border-slate-500/20 pt-3">
                 Use the Paths tab to add or edit additional routing rules.

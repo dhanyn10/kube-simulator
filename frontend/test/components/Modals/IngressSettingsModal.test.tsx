@@ -8,6 +8,7 @@ import { normalizeIngressPath } from '@/lib/utils';
 describe('IngressSettingsModal', () => {
   const performUpdate = vi.fn();
   const onClose = vi.fn();
+  const toggleVisibility = vi.fn();
 
   const mockNode = {
     id: 'ing1',
@@ -30,7 +31,7 @@ describe('IngressSettingsModal', () => {
         initialTab={initialTab}
         selectedNode={selectedNode}
         performUpdate={performUpdate}
-        toggleVisibility={vi.fn()}
+        toggleVisibility={toggleVisibility}
         toggleYaml={vi.fn()}
       />
     );
@@ -63,6 +64,21 @@ describe('IngressSettingsModal', () => {
     expect(within(content()).getByDisplayValue('api.example.com')).toBeInTheDocument();
     expect(within(content()).getByTestId('ingress-environment-local')).toHaveAttribute('aria-pressed', 'true');
     expect(within(content()).queryByTestId('ingress-paths-form')).toBeNull();
+  });
+
+  it('exposes working Show/Hide toggles for Host and Backend Service', () => {
+    renderModal();
+
+    const hostSection = within(content()).getByText('Host').closest('div');
+    const backendSection = within(content()).getByText('Backend Service (ClusterIP)').closest('div');
+
+    fireEvent.click(hostSection!.querySelector('[title="Show/Hide on Card"]') as HTMLElement);
+    fireEvent.click(backendSection!.querySelector('[title="Show/Hide on Card"]') as HTMLElement);
+
+    expect(toggleVisibility).toHaveBeenCalledWith('host');
+    expect(toggleVisibility).toHaveBeenCalledWith('backendService');
+    expect(within(content()).getByDisplayValue('api.example.com')).toBeInTheDocument();
+    expect(within(content()).getByRole('button', { name: /api-service/i })).toBeInTheDocument();
   });
 
   it('opens on the Paths tab with a row seeded from the primary path', () => {

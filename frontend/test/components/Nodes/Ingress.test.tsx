@@ -70,9 +70,11 @@ describe('IngressNode', () => {
       type: 'Ingress',
       data: {
         label: 'My Ingress',
+        backendServiceName: 'api-service',
         displaySettings: {
           host: false,
           ingressClassName: false,
+          backendService: false,
           path: false
         }
       }
@@ -86,7 +88,56 @@ describe('IngressNode', () => {
 
     expect(screen.queryByText(/host:/)).toBeNull();
     expect(screen.queryByText(/class:/)).toBeNull();
+    expect(screen.queryByText(/backend:/)).toBeNull();
     expect(screen.queryByText('Path')).toBeNull();
+  });
+
+  it('renders the backend service on the card and hides it when displaySettings.backendService is false', () => {
+    const data = {
+      label: 'My Ingress',
+      backendServiceName: 'api-service',
+      displaySettings: { backendService: true }
+    };
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <IngressNode {...({ id: 'i1', type: 'Ingress', data } as any)} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText(/backend:/)).toHaveTextContent('api-service');
+
+    rerender(
+      <ReactFlowProvider>
+        <IngressNode
+          {...({
+            id: 'i1',
+            type: 'Ingress',
+            data: { ...data, displaySettings: { backendService: false } }
+          } as any)}
+        />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.queryByText(/backend:/)).toBeNull();
+  });
+
+  it('falls back to the first path service as the card backend', () => {
+    const props = {
+      id: 'i1',
+      type: 'Ingress',
+      data: {
+        label: 'My Ingress',
+        ingressPaths: [{ id: 'p1', path: '/api', serviceName: 'path-service' }]
+      }
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <IngressNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText(/backend:/)).toHaveTextContent('path-service');
   });
 
   it('renders host text styling in light colorMode', () => {
