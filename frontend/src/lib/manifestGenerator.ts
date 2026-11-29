@@ -4,7 +4,7 @@ import type { Deployment, StatefulSet, ReplicaSet } from 'kubernetes-types/apps/
 import type { Ingress } from 'kubernetes-types/networking/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
-import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, normalizeIngressPath, sanitizeSlug, parseCPU, parseMemory } from './utils';
+import { DEFAULT_CLOUD_INGRESS_HOST, DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, normalizeIngressEnvironment, normalizeIngressPath, sanitizeSlug, parseCPU, parseMemory } from './utils';
 import { logger } from './logger';
 
 export type K8sManifest =
@@ -1081,8 +1081,11 @@ const buildIngressManifest = (
     : connectedServices[0]?.port || node.data?.servicePort || 80;
   const defaultServicePort = normalizePort(fallbackPort, 80);
 
-  const host = resolveIngressHost(node.data?.ingressHost);
+  const isCloud = normalizeIngressEnvironment(node.data?.ingressEnvironment) === 'cloud';
+  const defaultHost = isCloud ? DEFAULT_CLOUD_INGRESS_HOST : undefined;
+  const host = resolveIngressHost(node.data?.ingressHost || defaultHost);
   const ingressClassName = resolveIngressClassName(node.data?.ingressClassName);
+  const tlsSecretName = isCloud ? sanitizeName(String(node.data?.ingressTlsSecretName || '')) : '';
   const hasConfiguredPaths = Array.isArray(node.data?.ingressPaths) && node.data.ingressPaths.length > 0;
   const shouldBuildPaths = hasConfiguredPaths || Boolean(serviceName);
   const paths = shouldBuildPaths
@@ -1101,6 +1104,7 @@ const buildIngressManifest = (
     spec: {
       ingressClassName,
       rules: [rule],
+      ...(tlsSecretName ? { tls: [{ hosts: [host], secretName: tlsSecretName }] } : {}),
     },
   };
 };

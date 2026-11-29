@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { IngressConfig } from '@/components/Config/IngressConfig';
 import { useFlowStore } from '@/store';
@@ -67,10 +67,16 @@ describe('IngressConfig', () => {
       nodes: [
         { id: 'svc1', type: 'Service', data: { label: 'web-service', serviceType: 'ClusterIP' } },
         { id: 'svc2', type: 'Service', data: { label: 'api-service', serviceType: 'ClusterIP' } }
-      ]
+      ],
+      edges: []
     });
   });
 
+  const openSettings = () => {
+    fireEvent.click(screen.getByTestId('ingress-show-more'));
+  };
+
+  const getSettings = () => screen.getByTestId('ingress-settings-modal-content');
 
   it('updates ingressHost with lowercase on change and trims on blur', () => {
     render(
@@ -82,7 +88,8 @@ describe('IngressConfig', () => {
       />
     );
 
-    const input = screen.getByDisplayValue('example.com');
+    openSettings();
+    const input = within(getSettings()).getByDisplayValue('example.com');
 
     // Typing domain in uppercase converts to lowercase on change
     fireEvent.change(input, { target: { value: 'MY-APP.EXAMPLE.COM' } });
@@ -112,8 +119,9 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText(/RFC 1123 DNS subdomain/i)).toBeInTheDocument();
-    expect(screen.getByText(/Domain must contain valid DNS labels/i)).toBeInTheDocument();
+    openSettings();
+    expect(within(getSettings()).getByText(/RFC 1123 DNS subdomain/i)).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/Domain must contain valid DNS labels/i)).toBeInTheDocument();
   });
 
   it('shows a local access URL for localhost and a hosts-file hint for other hosts', () => {
@@ -131,9 +139,10 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText('Access: http://localhost/api')).toBeInTheDocument();
-    expect(screen.queryByText(/Add 127\.0\.0\.1/)).toBeNull();
-    expect(screen.getByText(/Connect a NodePort or LoadBalancer Service/)).toBeInTheDocument();
+    openSettings();
+    expect(within(getSettings()).getByText('Access: http://localhost/api')).toBeInTheDocument();
+    expect(within(getSettings()).queryByText(/Add 127\.0\.0\.1/)).toBeNull();
+    expect(within(getSettings()).getByText(/Connect a NodePort or LoadBalancer Service/)).toBeInTheDocument();
 
     const externalNode = {
       ...selectedNode,
@@ -149,7 +158,7 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText(/Add 127\.0\.0\.1 app\.example\.com/)).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/Add 127\.0\.0\.1 app\.example\.com/)).toBeInTheDocument();
   });
 
   it('includes the connected controller port in the local access URL', () => {
@@ -176,8 +185,50 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText('Access: http://localhost:30080/api')).toBeInTheDocument();
-    expect(screen.queryByText(/Connect a NodePort or LoadBalancer Service/)).toBeNull();
+    openSettings();
+    expect(within(getSettings()).getByText('Access: http://localhost:30080/api')).toBeInTheDocument();
+    expect(within(getSettings()).queryByText(/Connect a NodePort or LoadBalancer Service/)).toBeNull();
+  });
+
+  it('switches to cloud mode and exposes DNS and TLS settings', () => {
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressEnvironment: 'cloud',
+            ingressHost: 'app.example.com',
+            ingressTlsSecretName: 'web-tls',
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByTestId('ingress-environment-cloud')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByText('Access: https://app.example.com/api')).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/Point the DNS record/)).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/TLS Secret web-tls is referenced in spec\.tls\./)).toBeInTheDocument();
+    expect(within(getSettings()).getByTestId('ingress-tls-secret')).toHaveValue('web-tls');
+  });
+
+  it('updates the environment when the toggle is clicked', () => {
+    render(
+      <IngressConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    fireEvent.click(within(getSettings()).getByTestId('ingress-environment-cloud'));
+    expect(performUpdate).toHaveBeenCalledWith({ ingressEnvironment: 'cloud' });
   });
 
   it('renders correctly and handles input updates', () => {
@@ -190,12 +241,35 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText('Host')).toBeDefined();
-    expect(screen.getByDisplayValue('example.com')).toBeDefined();
+    expect(screen.queryByText('Host')).toBeNull();
+    expect(screen.queryByText('Environment')).toBeNull();
 
-    const input = screen.getByDisplayValue('example.com');
+    openSettings();
+    expect(within(getSettings()).getByText('Host')).toBeDefined();
+    expect(within(getSettings()).getByDisplayValue('example.com')).toBeDefined();
+
+    const input = within(getSettings()).getByDisplayValue('example.com');
     fireEvent.change(input, { target: { value: 'test.com' } });
     expect(performUpdate).toHaveBeenCalledWith({ ingressHost: 'test.com' });
+  });
+
+  it('defaults the expanded dialog to local mode', () => {
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: { ...selectedNode.data, ingressEnvironment: undefined, ingressHost: undefined },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByTestId('ingress-environment-local')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByPlaceholderText('localhost')).toBeInTheDocument();
+    expect(within(getSettings()).queryByTestId('ingress-tls-secret')).toBeNull();
   });
 
   it('renders backend service dropdown and selects ClusterIP service', () => {
@@ -228,13 +302,7 @@ describe('IngressConfig', () => {
       />
     );
 
-    // Toggle host visibility button
-    const hostToggleBtn = screen.getByText('Host').closest('div')?.querySelector('button');
-    if (hostToggleBtn) {
-      fireEvent.click(hostToggleBtn);
-      expect(toggleVisibility).toHaveBeenCalledWith('host');
-    }
-
+    expect(screen.queryByText('Host')).toBeNull();
     expect(screen.getByText('Path')).toBeDefined();
 
     const pathInput = screen.getByDisplayValue('/api');
@@ -268,9 +336,9 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByPlaceholderText('localhost')).toBeDefined();
-
-    expect(screen.getByPlaceholderText('/')).toBeDefined();
+    openSettings();
+    expect(within(getSettings()).getByPlaceholderText('localhost')).toBeDefined();
+    expect(within(getSettings()).getByPlaceholderText('/')).toBeDefined();
   });
 
   it('covers click outside behavior, unmount cleanup, and light mode styling', () => {
@@ -635,7 +703,8 @@ describe('IngressConfig', () => {
         toggleYaml={toggleYaml}
       />
     );
-    const input = screen.getByDisplayValue('example.com');
+    openSettings();
+    const input = within(getSettings()).getByDisplayValue('example.com');
     fireEvent.blur(input, { target: { value: '' } });
     expect(performUpdate).toHaveBeenCalledWith({ ingressHost: '' });
   });

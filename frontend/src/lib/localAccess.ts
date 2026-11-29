@@ -1,6 +1,13 @@
-import { DEFAULT_LOCAL_INGRESS_HOST, isLocalhostHost, normalizeIngressPath } from './utils';
+import {
+  DEFAULT_LOCAL_INGRESS_HOST,
+  isLocalhostHost,
+  normalizeIngressEnvironment,
+  normalizeIngressPath,
+  type IngressEnvironment,
+} from './utils';
 
 export type IngressLocalAccess = {
+  readonly environment: IngressEnvironment;
   readonly host: string;
   readonly path: string;
   readonly url: string;
@@ -21,6 +28,16 @@ const isValidNodePort = (value: unknown): number | undefined => {
 
 const matchesIngressReference = (value: unknown, ingressId: string, ingressLabel: string): boolean =>
   typeof value === 'string' && (value === ingressId || value === ingressLabel);
+
+const buildAccessUrl = (
+  isCloud: boolean,
+  host: string,
+  path: string,
+  controllerPort?: number
+): string => {
+  if (isCloud) return `https://${host}${path}`;
+  return controllerPort ? `http://${host}:${controllerPort}${path}` : `http://${host}${path}`;
+};
 
 const isExternallyAccessibleService = (node: any): boolean => {
   if (node?.type !== 'Service') return false;
@@ -44,12 +61,16 @@ const resolveControllerPort = (service: any): number | undefined => {
 export const resolveIngressLocalAccess = (
   ingressNode: any,
   nodes: any[] = [],
-  edges: any[] = []
+  edges: any[] = [],
+  environment: IngressEnvironment = 'local'
 ): IngressLocalAccess => {
   const ingressId = ingressNode?.id || '';
   const ingressLabel = ingressNode?.data?.label || ingressId;
+  const normalizedEnvironment = normalizeIngressEnvironment(environment);
+  const isCloud = normalizedEnvironment === 'cloud';
   const rawHost = ingressNode?.data?.ingressHost || DEFAULT_LOCAL_INGRESS_HOST;
-  const host = isLocalhostHost(rawHost) ? 'localhost' : rawHost.trim().toLowerCase();
+  const normalizedHost = rawHost.trim().toLowerCase();
+  const host = !isCloud && isLocalhostHost(normalizedHost) ? 'localhost' : normalizedHost;
   const path = normalizeIngressPath(
     ingressNode?.data?.ingressPaths?.[0]?.path || ingressNode?.data?.ingressPath || '/'
   );
@@ -72,9 +93,10 @@ export const resolveIngressLocalAccess = (
   const controller = connectedController || referencedController;
 
   const controllerPort = controller ? resolveControllerPort(controller) : undefined;
-  const url = controllerPort ? `http://${host}:${controllerPort}${path}` : `http://${host}${path}`;
+  const url = buildAccessUrl(isCloud, host, path, controllerPort);
 
   return {
+    environment: normalizedEnvironment,
     host,
     path,
     url,

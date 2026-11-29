@@ -354,6 +354,41 @@ describe('manifestGenerator test suite', () => {
     expect(yamlOutput2).toContain('host: localhost');
   });
 
+  it('emits a public host and TLS reference only for cloud Ingress resources', () => {
+    const cloudNode = {
+      id: 'ing-cloud',
+      type: 'Ingress',
+      data: {
+        label: 'Cloud Ingress',
+        ingressEnvironment: 'cloud',
+        ingressHost: 'Shop.Example.COM',
+        ingressTlsSecretName: 'web Tls',
+      },
+    };
+    const serviceNode = { id: 'svc-web', type: 'Service', data: { label: 'web-service', port: 8080 } };
+    const edges = [{ id: 'e-cloud', source: 'ing-cloud', target: 'svc-web' }];
+
+    const getIngress = (nodes: any[]) =>
+      (yaml.loadAll(generateYamlClientSide(nodes, edges)) as any[]).find((doc) => doc?.kind === 'Ingress');
+
+    const cloudIngress = getIngress([cloudNode, serviceNode]);
+    expect(cloudIngress.spec.rules[0].host).toBe('shop.example.com');
+    expect(cloudIngress.spec.tls).toEqual([{ hosts: ['shop.example.com'], secretName: 'web-tls' }]);
+
+    const cloudDefaultIngress = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, ingressHost: undefined } },
+      serviceNode,
+    ]);
+    expect(cloudDefaultIngress.spec.rules[0].host).toBe('app.example.com');
+
+    const localIngress = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, ingressEnvironment: 'local', ingressHost: undefined } },
+      serviceNode,
+    ]);
+    expect(localIngress.spec.rules[0].host).toBe('localhost');
+    expect(localIngress.spec.tls).toBeUndefined();
+  });
+
   it('covers multi-service Ingress routing and custom ingressClassName', () => {
     const nodes = [
       {

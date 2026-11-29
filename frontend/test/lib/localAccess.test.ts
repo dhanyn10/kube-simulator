@@ -98,4 +98,24 @@ describe('resolveIngressLocalAccess', () => {
     expect(access.hasController).toBe(false);
     expect(access.url).toBe('http://localhost/api');
   });
+
+  it('uses an HTTPS URL and keeps the public host in cloud mode', () => {
+    const access = resolveIngressLocalAccess(
+      ingress({ ingressHost: 'Shop.Example.COM' }),
+      [],
+      [],
+      'cloud'
+    );
+
+    expect(access.environment).toBe('cloud');
+    expect(access.host).toBe('shop.example.com');
+    expect(access.url).toBe('https://shop.example.com/api');
+  });
+
+  it('does not force localhost normalization in cloud mode', () => {
+    const access = resolveIngressLocalAccess(ingress({ ingressHost: ' APP.LOCALHOST ' }), [], [], 'cloud');
+
+    expect(access.host).toBe('app.localhost');
+    expect(access.url).toBe('https://app.localhost/api');
+  });
 });

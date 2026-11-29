@@ -245,6 +245,7 @@ export const getInitialData = (type: K8sResourceType, id: string, get: () => Flo
       return {
         ...base,
         ingressHost: DEFAULT_LOCAL_INGRESS_HOST,
+        ingressEnvironment: 'local',
         ingressPath: '/',
         displaySettings: { host: true, path: false },
         yamlSettings: { path: true }

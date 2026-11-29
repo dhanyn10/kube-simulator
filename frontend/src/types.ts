@@ -153,6 +153,8 @@ export interface K8sNodeData {
   ingressHost?: string;
   ingressPath?: string;
   ingressClassName?: string;
+  ingressEnvironment?: 'local' | 'cloud';
+  ingressTlsSecretName?: string;
   backendServiceName?: string;
   pathType?: 'Prefix' | 'Exact';
   servicePort?: number;

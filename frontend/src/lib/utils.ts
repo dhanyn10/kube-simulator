@@ -98,6 +98,16 @@ export const isValidRfc1123Host = (host: string): boolean => {
 /** Local-first Ingress host that resolves to loopback without a hosts-file entry. */
 export const DEFAULT_LOCAL_INGRESS_HOST = 'localhost';
 
+/** Example public domain used when an Ingress targets cloud hosting. */
+export const DEFAULT_CLOUD_INGRESS_HOST = 'app.example.com';
+
+/** Target environment for an Ingress resource. */
+export type IngressEnvironment = 'local' | 'cloud';
+
+/** Falls back to local mode for any unexpected value. */
+export const normalizeIngressEnvironment = (value: unknown): IngressEnvironment =>
+  value === 'cloud' ? 'cloud' : 'local';
+
 /** Detects `localhost` and `*.localhost`, which already resolve to the local machine. */
 export const isLocalhostHost = (host: string): boolean => {
   const candidate = host.trim().toLowerCase();

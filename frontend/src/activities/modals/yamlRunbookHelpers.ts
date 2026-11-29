@@ -103,6 +103,7 @@ interface ManifestDocument {
       };
     }>;
     readonly containers?: ManifestContainer[];
+    readonly tls?: Array<{ readonly secretName?: string; readonly hosts?: string[] }>;
     readonly volumeClaimTemplates?: Array<{
       readonly spec?: { readonly storageClassName?: string };
     }>;
@@ -120,6 +121,7 @@ interface LocalTestPort {
 interface IngressRoute {
   readonly host: string;
   readonly path: string;
+  readonly tlsSecretName?: string;
 }
 
 interface LocalTestReadiness {
@@ -216,12 +218,13 @@ const collectIngressRoutes = (documents: ManifestDocument[]): IngressRoute[] => 
   const routes = new Map<string, IngressRoute>();
   documents.forEach((doc) => {
     if (doc.kind !== 'Ingress') return;
+    const tlsSecretName = doc.spec?.tls?.[0]?.secretName as string | undefined;
     (doc.spec?.rules || []).forEach((rule) => {
       if (!rule.host) return;
       const paths = rule.http?.paths || [{ path: '/' }];
       paths.forEach((item) => {
         const path = item.path || '/';
-        routes.set(`${rule.host}${path}`, { host: rule.host as string, path });
+        routes.set(`${rule.host}${path}`, { host: rule.host as string, path, tlsSecretName });
       });
     });
   });
@@ -708,7 +711,11 @@ const buildIngressTargetNotes = (
     if (isLocalhostHost(route.host)) {
       return `Open ${url}: the Host header is localhost, so the Ingress rule matches without a hosts-file entry.`;
     }
-    return `Add "127.0.0.1 ${route.host}" to your hosts file (Windows: ${WINDOWS_HOSTS_PATH}, macOS/Linux: /etc/hosts), then open ${url}. Opening http://localhost:${target.localPort} gives nginx 404 because the Host header does not match.`;
+    const dns = `Point DNS for ${route.host} to the Ingress LoadBalancer (see "kubectl get ingress"), or add "127.0.0.1 ${route.host}" to your hosts file for a local test (Windows: ${WINDOWS_HOSTS_PATH}, macOS/Linux: /etc/hosts)`;
+    const tls = route.tlsSecretName
+      ? ` Ensure TLS Secret ${route.tlsSecretName} exists in the same namespace.`
+      : '';
+    return `${dns}, then open ${url}.${tls}`;
   });
 };
 
@@ -816,7 +823,7 @@ const buildPortForwardStep = (
   const description = hasDirectRouting
     ? 'Docker Desktop natively routes LoadBalancer and NodePort services to localhost without port-forward. For ClusterIP services (or as fallback), keep the command running in its own terminal. Stop with Ctrl+C.'
     : `Keep each command running in its own terminal. The number before the colon is the local port; if it is busy, change it (for example 8081:80). Stop with Ctrl+C. Use the links below for a direct test; ${
-        ingressNeedsHostsEntry ? 'the Ingress link needs the hosts-file note.' : 'the Ingress host resolves locally.'
+        ingressNeedsHostsEntry ? 'the Ingress link needs the DNS or hosts-file note.' : 'the Ingress host resolves locally.'
       }`;
 
   return {
