@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useFlowStore } from '@/store';
 import { Settings2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { IngressSettingsModal } from '@/components/Modals/IngressSettingsModal';
+import {
+  IngressSettingsModal,
+  type IngressSettingsTab,
+} from '@/components/Modals/IngressSettingsModal';
 import {
   IngressBackendSection,
   IngressClassSection,
@@ -14,22 +17,28 @@ type IngressConfigProps = IngressSectionProps;
 
 /**
  * Compact Ingress settings shown in the right sidebar.
- * Environment and Host live in the expanded dialog reached via "Show more".
+ * The full editor lives in Ingress Settings with General and Paths tabs.
  */
 export const IngressConfig = (props: IngressConfigProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<IngressSettingsTab>('general');
+
+  const openSettings = (tab: IngressSettingsTab) => {
+    setSettingsTab(tab);
+    setIsSettingsOpen(true);
+  };
 
   return (
     <div className="space-y-4">
       <IngressBackendSection {...props} />
       <IngressClassSection {...props} />
-      <IngressPathSection {...props} />
+      <IngressPathSection {...props} onOpenPathsSettings={() => openSettings('paths')} />
 
       <button
         type="button"
         data-testid="ingress-show-more"
-        onClick={() => setIsSettingsOpen(true)}
+        onClick={() => openSettings('general')}
         className={cn(
           'w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border text-[11px] font-medium transition-all cursor-pointer',
           colorMode === 'dark'
@@ -45,6 +54,7 @@ export const IngressConfig = (props: IngressConfigProps) => {
         {...props}
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        initialTab={settingsTab}
       />
     </div>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFlowStore } from '@/store';
 import { Check, ChevronDown, Cloud, Code, Globe, Info, Monitor, Plus, Server, Shield } from 'lucide-react';
-import { IngressPathsModal, resolveIngressClusterIpServices } from '@/components/Modals/IngressPathsModal';
+import { resolveIngressClusterIpServices } from '@/lib/ingressPaths';
 import { ConfigInput, ConfigSection } from '@/components/UI/ConfigUI';
 import {
   cn,
@@ -19,6 +19,7 @@ export interface IngressSectionProps {
   readonly performUpdate: (updates: any) => void;
   readonly toggleVisibility: (field: string) => void;
   readonly toggleYaml: (field: string) => void;
+  readonly onOpenPathsSettings?: () => void;
   readonly forceVisible?: boolean;
 }
 
@@ -365,9 +366,15 @@ export const IngressClassSection = ({ selectedNode, performUpdate, toggleVisibil
   );
 };
 
-export const IngressPathSection = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml, forceVisible }: IngressSectionProps) => {
+export const IngressPathSection = ({
+  selectedNode,
+  performUpdate,
+  toggleVisibility,
+  toggleYaml,
+  onOpenPathsSettings,
+  forceVisible,
+}: IngressSectionProps) => {
   const { colorMode, data } = useIngressState(selectedNode);
-  const [isPathsModalOpen, setIsPathsModalOpen] = useState(false);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
 
   return (
@@ -410,7 +417,7 @@ export const IngressPathSection = ({ selectedNode, performUpdate, toggleVisibili
         )}
         <button
           type="button"
-          onClick={() => setIsPathsModalOpen(true)}
+          onClick={onOpenPathsSettings}
           className={cn(
             'w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border text-[11px] cursor-pointer',
             colorMode === 'dark'
@@ -424,19 +431,6 @@ export const IngressPathSection = ({ selectedNode, performUpdate, toggleVisibili
           </span>
         </button>
       </div>
-      <IngressPathsModal
-        isOpen={isPathsModalOpen}
-        onClose={() => setIsPathsModalOpen(false)}
-        ingressNode={selectedNode}
-        onSave={(paths) => {
-          performUpdate({
-            ingressPaths: paths,
-            ingressPath: paths[0]?.path || data.ingressPath || '/',
-            backendServiceName: paths[0]?.serviceName || data.backendServiceName,
-            servicePort: paths[0]?.servicePort || data.servicePort || 80,
-          });
-        }}
-      />
     </ConfigSection>
   );
 };

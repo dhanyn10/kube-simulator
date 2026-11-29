@@ -4,44 +4,6 @@ import '@testing-library/jest-dom';
 import { IngressConfig } from '@/components/Config/IngressConfig';
 import { useFlowStore } from '@/store';
 
-vi.mock('@/components/Modals/IngressPathsModal', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/Modals/IngressPathsModal')>();
-  return {
-    ...actual,
-    IngressPathsModal: ({ isOpen, onClose, onSave }: any) => {
-      if (!isOpen) return null;
-      return (
-        <div data-testid="mock-ingress-paths-modal">
-          <span>Manage Ingress Routing Paths</span>
-          <button
-            type="button"
-            onClick={() => onSave([{ id: 'p1', path: '/saved', serviceName: 'saved-svc', servicePort: 8080 }])}
-          >
-            Save Paths
-          </button>
-          <button
-            type="button"
-            data-testid="btn-save-empty-paths"
-            onClick={() => onSave([])}
-          >
-            Save Empty Paths
-          </button>
-          <button
-            type="button"
-            data-testid="btn-save-falsy-paths"
-            onClick={() => onSave([{ id: 'p2', path: '', serviceName: '', servicePort: 0 }])}
-          >
-            Save Falsy Paths
-          </button>
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-        </div>
-      );
-    },
-  };
-});
-
 describe('IngressConfig', () => {
   const performUpdate = vi.fn();
   const toggleVisibility = vi.fn();
@@ -336,9 +298,10 @@ describe('IngressConfig', () => {
       />
     );
 
+    expect(screen.getByPlaceholderText('/')).toBeDefined();
+
     openSettings();
     expect(within(getSettings()).getByPlaceholderText('localhost')).toBeDefined();
-    expect(within(getSettings()).getByPlaceholderText('/')).toBeDefined();
   });
 
   it('covers click outside behavior, unmount cleanup, and light mode styling', () => {
@@ -610,7 +573,7 @@ describe('IngressConfig', () => {
     expect(performUpdate).toHaveBeenCalledWith({ ingressClassName: 'traefik' });
   });
 
-  it('opens IngressPathsModal when Add more paths button is clicked', () => {
+  it('opens the Paths tab of Ingress Settings from Add more paths', () => {
     render(
       <IngressConfig
         selectedNode={selectedNode}
@@ -620,20 +583,19 @@ describe('IngressConfig', () => {
       />
     );
 
-    const addMoreBtn = screen.getByRole('button', { name: /Add more paths.../i });
-    fireEvent.click(addMoreBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Add more paths.../i }));
 
-    expect(screen.getByText('Manage Ingress Routing Paths')).toBeDefined();
+    expect(within(getSettings()).getByTestId('ingress-tab-paths')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByTestId('ingress-paths-form')).toBeInTheDocument();
+    expect(within(getSettings()).queryByPlaceholderText('localhost')).toBeNull();
 
-    // Save paths from modal triggers onSave in IngressConfig
-    fireEvent.click(screen.getByRole('button', { name: /Save Paths/i }));
-    expect(performUpdate).toHaveBeenCalled();
+    fireEvent.click(within(getSettings()).getByTestId('ingress-tab-general'));
+    expect(within(getSettings()).getByTestId('ingress-tab-general')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByPlaceholderText('localhost')).toBeInTheDocument();
 
-    // Reopen and close via Cancel button
-    fireEvent.click(addMoreBtn);
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByTestId('ingress-settings-modal-content')).toBeNull();
 
-    // Toggle Ingress Class visibility
     const showHideButtons = screen.getAllByTitle('Show/Hide on Card');
     showHideButtons.forEach((btn) => fireEvent.click(btn));
     expect(toggleVisibility).toHaveBeenCalledWith('ingressClassName');
@@ -759,7 +721,7 @@ describe('IngressConfig', () => {
     expect(screen.getByText('/no-id-2')).toBeInTheDocument();
   });
 
-  it('handles saving empty paths falling back to default values (lines 303-305)', () => {
+  it('saves a normalized default path when the node has empty path settings', () => {
     const node = {
       ...selectedNode,
       data: {
@@ -778,16 +740,17 @@ describe('IngressConfig', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Add more paths.../i }));
-    fireEvent.click(screen.getByTestId('btn-save-empty-paths'));
+    fireEvent.click(within(getSettings()).getByRole('button', { name: 'Save Paths' }));
+
     expect(performUpdate).toHaveBeenCalledWith({
-      ingressPaths: [],
+      ingressPaths: [expect.objectContaining({ path: '/', serviceName: 'web-service', servicePort: 80 })],
       ingressPath: '/',
-      backendServiceName: undefined,
+      backendServiceName: 'web-service',
       servicePort: 80,
     });
   });
 
-  it('handles saving paths with falsy properties falling back to existing data values (lines 303-305)', () => {
+  it('saves existing path settings from the unified Paths tab', () => {
     const node = {
       ...selectedNode,
       data: {
@@ -806,9 +769,16 @@ describe('IngressConfig', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Add more paths.../i }));
-    fireEvent.click(screen.getByTestId('btn-save-falsy-paths'));
+    fireEvent.click(within(getSettings()).getByRole('button', { name: 'Save Paths' }));
+
     expect(performUpdate).toHaveBeenCalledWith({
-      ingressPaths: [{ id: 'p2', path: '', serviceName: '', servicePort: 0 }],
+      ingressPaths: [
+        expect.objectContaining({
+          path: '/fallback-path',
+          serviceName: 'fallback-svc',
+          servicePort: 9090,
+        }),
+      ],
       ingressPath: '/fallback-path',
       backendServiceName: 'fallback-svc',
       servicePort: 9090,
