@@ -234,6 +234,10 @@ describe('manifestGenerator test suite', () => {
     expect(yamlOutput).toContain('nodePort: 30443');
     expect(yamlOutput).toContain('externalTrafficPolicy: Cluster');
 
+    const docs = yaml.loadAll(yamlOutput) as any[];
+    const clusterIpService = docs.find((doc) => doc?.metadata?.name === 'clusterip-service');
+    expect(clusterIpService.spec.externalTrafficPolicy).toBeUndefined();
+
     // LoadBalancer Service targeting Ingress
     const lbIngressNodes = [
       { id: 'svc-lb', type: 'Service', data: { label: 'lb-ingress-svc', serviceType: 'LoadBalancer', ingressTargets: ['my-ingress'] } },
@@ -242,6 +246,58 @@ describe('manifestGenerator test suite', () => {
     const lbIngressYaml = generateYamlClientSide(lbIngressNodes, [{ id: 'e1', source: 'svc-lb', target: 'ing1' }]);
     expect(lbIngressYaml).toContain('app.kubernetes.io/name: ingress-nginx');
     expect(lbIngressYaml).toContain('app.kubernetes.io/component: controller');
+  });
+
+  it('normalizes Service fields to valid Kubernetes v1 values', () => {
+    const nodes = [
+      {
+        id: 'svc-invalid',
+        type: 'Service',
+        data: {
+          label: 'Invalid Service',
+          serviceType: 'ExternalName',
+          port: '99999',
+          targetPort: '0',
+          nodePort: '30080',
+          externalTrafficPolicy: 'Bogus',
+          clusterIP: '999.999.999.999',
+          selector: '!!!',
+        },
+      },
+      {
+        id: 'svc-valid',
+        type: 'Service',
+        data: {
+          label: 'Valid NodePort',
+          serviceType: 'NodePort',
+          port: '443',
+          targetPort: '8443',
+          nodePort: '30443',
+          externalTrafficPolicy: 'Local',
+          clusterIP: '10.0.0.10',
+        },
+      },
+    ];
+
+    const docs = yaml.loadAll(generateYamlClientSide(nodes, [])) as any[];
+    const invalidService = docs.find((doc) => doc?.metadata?.name === 'invalid-service');
+    const validService = docs.find((doc) => doc?.metadata?.name === 'valid-nodeport');
+
+    expect(invalidService.spec.type).toBe('ClusterIP');
+    expect(invalidService.spec.ports[0]).toEqual({ protocol: 'TCP', port: 80 });
+    expect(invalidService.spec.clusterIP).toBeUndefined();
+    expect(invalidService.spec.externalTrafficPolicy).toBeUndefined();
+    expect(invalidService.spec.selector).toEqual({ app: 'invalid-service' });
+
+    expect(validService.spec.type).toBe('NodePort');
+    expect(validService.spec.clusterIP).toBe('10.0.0.10');
+    expect(validService.spec.ports[0]).toEqual({
+      protocol: 'TCP',
+      port: 443,
+      targetPort: 8443,
+      nodePort: 30443,
+    });
+    expect(validService.spec.externalTrafficPolicy).toBe('Local');
   });
 
   it('sanitizes labels with special characters, consecutive dashes, and truncates long labels', () => {
