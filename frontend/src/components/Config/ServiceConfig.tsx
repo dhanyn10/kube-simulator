@@ -37,6 +37,20 @@ export const SERVICE_TYPE_OPTIONS: ServiceTypeOption[] = [
 ];
 
 const WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+const SERVICE_PORT_MIN = 1;
+const SERVICE_PORT_MAX = 65535;
+const DEFAULT_SERVICE_PORT = 80;
+
+const parseServicePortInput = (raw: string): number => {
+  const parsed = Number(raw);
+  return raw === '' || !Number.isFinite(parsed) ? DEFAULT_SERVICE_PORT : parsed;
+};
+
+const isInvalidServicePort = (value: unknown): boolean => {
+  if (value === undefined || value === '') return false;
+  const port = Number(value);
+  return !Number.isInteger(port) || port < SERVICE_PORT_MIN || port > SERVICE_PORT_MAX;
+};
 
 /**
  * Computes class names for Service Type dropdown option buttons.
@@ -567,6 +581,8 @@ export const ServiceConfig = ({
   const currentSelector = data.selector || '';
   const isTargetingStatefulSet = isTargetStatefulSet(currentSelector, availableOptions, nodes);
   const isNodePortOutOfRange = data.nodePort !== undefined && (data.nodePort < 30000 || data.nodePort > 32767);
+  const isPortOutOfRange = isInvalidServicePort(data.port);
+  const isTargetPortOutOfRange = isInvalidServicePort(data.targetPort);
   const inputFieldClasses = getInputFieldClasses(colorMode);
 
   return (
@@ -704,12 +720,31 @@ export const ServiceConfig = ({
         isVisible={data.displaySettings?.port}
         onToggle={() => toggleVisibility('port')}
       >
-        <input
-          type="number"
-          value={data.port || 80}
-          onChange={(e: any) => performUpdate({ port: Number.parseInt(e.target.value, 10) || 80 })}
-          className={cn('w-full text-[10px] p-2 rounded border outline-none font-mono', inputFieldClasses)}
-        />
+        <div className="space-y-2">
+          <input
+            type="number"
+            min={SERVICE_PORT_MIN}
+            max={SERVICE_PORT_MAX}
+            value={data.port ?? DEFAULT_SERVICE_PORT}
+            onChange={(e: any) => performUpdate({ port: parseServicePortInput(e.target.value) })}
+            aria-invalid={isPortOutOfRange}
+            data-testid="port-input"
+            className={cn(
+              'w-full text-[10px] p-2 rounded border outline-none font-mono',
+              inputFieldClasses,
+              isPortOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
+            )}
+          />
+          {isPortOutOfRange && (
+            <div
+              data-testid="port-range-error"
+              className="flex items-center gap-1.5 text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded px-2 py-1 font-sans"
+            >
+              <AlertTriangle size={12} className="shrink-0 text-rose-400" />
+              <span>Port must be between 1 and 65535</span>
+            </div>
+          )}
+        </div>
       </ConfigSection>
 
       {/* Target Port Configuration */}
@@ -722,12 +757,31 @@ export const ServiceConfig = ({
         onYamlToggle={() => toggleYaml('targetPort')}
         disableYamlToggle={Boolean(data.targetPort) === false}
       >
-        <input
-          type="number"
-          value={data.targetPort || 80}
-          onChange={(e: any) => performUpdate({ targetPort: Number.parseInt(e.target.value, 10) || 80 })}
-          className={cn('w-full text-[10px] p-2 rounded border outline-none font-mono', inputFieldClasses)}
-        />
+        <div className="space-y-2">
+          <input
+            type="number"
+            min={SERVICE_PORT_MIN}
+            max={SERVICE_PORT_MAX}
+            value={data.targetPort ?? DEFAULT_SERVICE_PORT}
+            onChange={(e: any) => performUpdate({ targetPort: parseServicePortInput(e.target.value) })}
+            aria-invalid={isTargetPortOutOfRange}
+            data-testid="targetport-input"
+            className={cn(
+              'w-full text-[10px] p-2 rounded border outline-none font-mono',
+              inputFieldClasses,
+              isTargetPortOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
+            )}
+          />
+          {isTargetPortOutOfRange && (
+            <div
+              data-testid="targetport-range-error"
+              className="flex items-center gap-1.5 text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded px-2 py-1 font-sans"
+            >
+              <AlertTriangle size={12} className="shrink-0 text-rose-400" />
+              <span>Target Port must be between 1 and 65535</span>
+            </div>
+          )}
+        </div>
       </ConfigSection>
 
       {/* Selector Configuration Dropdown (Only rendered when matching options exist on canvas in same namespace) */}

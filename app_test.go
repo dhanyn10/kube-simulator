@@ -379,34 +379,28 @@ func TestApp_StartupShutdown(t *testing.T) {
 func TestApp_UtilityMethods(t *testing.T) {
 	app := NewApp()
 
-	// 1. GenerateYaml
-	yamlOut := app.GenerateYaml(`[]`, `[]`)
-	if yamlOut == "" {
-		t.Error("GenerateYaml returned empty string")
-	}
-
-	// 2. GetSystemResources
+	// 1. GetSystemResources
 	res := app.GetSystemResources()
 	if res == nil {
 		t.Error("GetSystemResources returned nil")
 	}
 
-	// 3. CheckForUpdates
+	// 2. CheckForUpdates
 	// CheckForUpdates handles internet errors gracefully and returns nil
 	upd := app.CheckForUpdates("1.0.0")
 	// If offline, upd is nil. If online, upd can be non-nil. Both are expected/handled.
 	_ = upd
 
-	// 4. Window actions should not crash when appCtx is nil
+	// 3. Window actions should not crash when appCtx is nil
 	app.MinimizeWindow()
 	app.MaximizeWindow()
 	app.CloseWindow()
 
-	// 5. Setup test DB for save/load testing
+	// 4. Setup test DB for save/load testing
 	app, cleanup := setupAppWithDB(t)
 	defer cleanup()
 
-	// 6. Export / Import Project file paths (where appCtx is nil or has a dummy context)
+	// 5. Export / Import Project file paths (where appCtx is nil or has a dummy context)
 	expOk := app.ExportProjectFile("name", "canvas", "yaml")
 	if expOk {
 		t.Error("Expected ExportProjectFile to return false with nil context")

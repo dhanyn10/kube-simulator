@@ -234,6 +234,10 @@ describe('manifestGenerator test suite', () => {
     expect(yamlOutput).toContain('nodePort: 30443');
     expect(yamlOutput).toContain('externalTrafficPolicy: Cluster');
 
+    const docs = yaml.loadAll(yamlOutput) as any[];
+    const clusterIpService = docs.find((doc) => doc?.metadata?.name === 'clusterip-service');
+    expect(clusterIpService.spec.externalTrafficPolicy).toBeUndefined();
+
     // LoadBalancer Service targeting Ingress
     const lbIngressNodes = [
       { id: 'svc-lb', type: 'Service', data: { label: 'lb-ingress-svc', serviceType: 'LoadBalancer', ingressTargets: ['my-ingress'] } },
@@ -242,6 +246,58 @@ describe('manifestGenerator test suite', () => {
     const lbIngressYaml = generateYamlClientSide(lbIngressNodes, [{ id: 'e1', source: 'svc-lb', target: 'ing1' }]);
     expect(lbIngressYaml).toContain('app.kubernetes.io/name: ingress-nginx');
     expect(lbIngressYaml).toContain('app.kubernetes.io/component: controller');
+  });
+
+  it('normalizes Service fields to valid Kubernetes v1 values', () => {
+    const nodes = [
+      {
+        id: 'svc-invalid',
+        type: 'Service',
+        data: {
+          label: 'Invalid Service',
+          serviceType: 'ExternalName',
+          port: '99999',
+          targetPort: '0',
+          nodePort: '30080',
+          externalTrafficPolicy: 'Bogus',
+          clusterIP: '999.999.999.999',
+          selector: '!!!',
+        },
+      },
+      {
+        id: 'svc-valid',
+        type: 'Service',
+        data: {
+          label: 'Valid NodePort',
+          serviceType: 'NodePort',
+          port: '443',
+          targetPort: '8443',
+          nodePort: '30443',
+          externalTrafficPolicy: 'Local',
+          clusterIP: '10.0.0.10',
+        },
+      },
+    ];
+
+    const docs = yaml.loadAll(generateYamlClientSide(nodes, [])) as any[];
+    const invalidService = docs.find((doc) => doc?.metadata?.name === 'invalid-service');
+    const validService = docs.find((doc) => doc?.metadata?.name === 'valid-nodeport');
+
+    expect(invalidService.spec.type).toBe('ClusterIP');
+    expect(invalidService.spec.ports[0]).toEqual({ protocol: 'TCP', port: 80 });
+    expect(invalidService.spec.clusterIP).toBeUndefined();
+    expect(invalidService.spec.externalTrafficPolicy).toBeUndefined();
+    expect(invalidService.spec.selector).toEqual({ app: 'invalid-service' });
+
+    expect(validService.spec.type).toBe('NodePort');
+    expect(validService.spec.clusterIP).toBe('10.0.0.10');
+    expect(validService.spec.ports[0]).toEqual({
+      protocol: 'TCP',
+      port: 443,
+      targetPort: 8443,
+      nodePort: 30443,
+    });
+    expect(validService.spec.externalTrafficPolicy).toBe('Local');
   });
 
   it('sanitizes labels with special characters, consecutive dashes, and truncates long labels', () => {
@@ -325,6 +381,45 @@ describe('manifestGenerator test suite', () => {
     expect(yamlOutput).toContain('name: api-service');
     expect(yamlOutput).toContain('path: /payment');
     expect(yamlOutput).toContain('name: payment-service');
+  });
+
+  it('normalizes Ingress host, class, paths, path types, ports, and duplicates to valid v1 values', () => {
+    const nodes = [
+      {
+        id: 'ing-normalized',
+        type: 'Ingress',
+        data: {
+          label: 'Normalized Ingress',
+          ingressHost: 'Not Valid_Host',
+          ingressClassName: 'NGINX',
+          backendServiceName: 'api-service',
+          servicePort: 99999,
+          ingressPaths: [
+            { id: 'p1', path: 'api', pathType: 'Invalid', serviceName: 'api-service', servicePort: 70000 },
+            { id: 'p2', path: '/api', pathType: 'Exact', serviceName: 'api-service', servicePort: 8080 },
+            { id: 'p3', path: 'other', pathType: 'Exact', serviceName: 'other-service', servicePort: 'bad' },
+          ],
+        },
+      },
+    ];
+
+    const docs = yaml.loadAll(generateYamlClientSide(nodes, [])) as any[];
+    const ingress = docs.find((doc) => doc?.kind === 'Ingress');
+    const paths = ingress.spec.rules[0].http.paths;
+
+    expect(ingress.spec.rules[0].host).toBe('example.local');
+    expect(ingress.spec.ingressClassName).toBe('nginx');
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toEqual({
+      pathType: 'Prefix',
+      path: '/api',
+      backend: { service: { name: 'api-service', port: { number: 80 } } },
+    });
+    expect(paths[1]).toEqual({
+      pathType: 'Exact',
+      path: '/other',
+      backend: { service: { name: 'other-service', port: { number: 80 } } },
+    });
   });
 
   it('covers ConfigMap and Secret non-array or missing key handling, and ResourceLimit requests/limits combinations', () => {
@@ -739,6 +834,18 @@ describe('manifestGenerator test suite', () => {
     const yaml5 = generateYamlClientSide(nodesLbNonIngressEdge, lbDepEdges);
     expect(yaml5).toContain('app: target-app');
     expect(yaml5).not.toContain('ingress-nginx');
+  });
+
+  it('generates ingress-nginx selector for a NodePort Service connected to Ingress', () => {
+    const nodes = [
+      { id: 'np1', type: 'Service', data: { label: 'ingress-nodeport', serviceType: 'NodePort', nodePort: 30080 } },
+      { id: 'ing1', type: 'Ingress', data: { label: 'edge-ingress' } },
+    ];
+    const edges = [{ id: 'e1', source: 'np1', target: 'ing1' }];
+
+    const yamlOutput = generateYamlClientSide(nodes, edges);
+    expect(yamlOutput).toContain('app.kubernetes.io/name: ingress-nginx');
+    expect(yamlOutput).toContain('app.kubernetes.io/component: controller');
   });
   it('preserves Kind: Deployment for single-replica deployment and omits replicas for standalone Pod', () => {
     const nodes = [
@@ -1854,9 +1961,7 @@ describe('manifestGenerator test suite', () => {
     expect(svcDoc.spec.ports[0].nodePort).toBe(30080);
     expect(svcDoc.spec.externalTrafficPolicy).toBeUndefined();
 
-    expect(ingDoc.spec.rules[0].http.paths[0].path).toBeUndefined();
-    expect(ingDoc.spec.rules[0].http.paths[0].backend).toBeUndefined();
-    expect(ingDoc.spec.rules[0].http.paths[0].pathType).toBe('Prefix');
+    expect(ingDoc.spec.rules[0].http).toBeUndefined();
 
     expect(cmDoc.data).toBeUndefined();
     expect(secDoc.stringData).toBeUndefined();

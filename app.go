@@ -16,7 +16,6 @@ import (
 	"build-wails/backend/explorer"
 	"build-wails/backend/logger"
 	"build-wails/backend/pkg/dockerhub"
-	"build-wails/backend/pkg/yaml_gen"
 	"build-wails/backend/service"
 	"build-wails/backend/system"
 
@@ -608,10 +607,6 @@ func (a *App) GetSystemInfo() map[string]string {
 
 func (a *App) GetSystemResources() map[string]interface{} {
 	return system.GetSystemResources()
-}
-
-func (a *App) GenerateYaml(nodesJson, edgesJson string) string {
-	return yaml_gen.Generate(nodesJson, edgesJson)
 }
 
 func (a *App) FetchDockerHubPopular() string {

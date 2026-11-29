@@ -220,17 +220,9 @@ describe("initWailsMocks", () => {
     expect(profileDeleted).toBe(true);
   });
 
-  it("covers remaining mock App methods: WriteLog, OpenLogFile, Greet, CalculateAppHeight, screen helpers, and GenerateYaml error catch", async () => {
+  it("covers remaining mock App methods: WriteLog, OpenLogFile, Greet, CalculateAppHeight, and screen helpers", async () => {
     initWailsMocks();
     const app = (globalThis as any).go.main.App;
-
-    // GenerateYaml invalid JSON error catch block
-    const invalidYaml = await app.GenerateYaml('{ invalid json', '[]');
-    expect(invalidYaml).toBe('');
-
-    // GenerateYaml with empty strings fallback to '[]'
-    const emptyYaml = await app.GenerateYaml('', '');
-    expect(typeof emptyYaml).toBe('string');
 
     // WriteLog and OpenLogFile
     const logWritten = await app.WriteLog('app', 'info', 'Test log message');

@@ -4,7 +4,7 @@ import type { Deployment, StatefulSet, ReplicaSet } from 'kubernetes-types/apps/
 import type { Ingress } from 'kubernetes-types/networking/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
-import { sanitizeSlug, parseCPU, parseMemory } from './utils';
+import { isValidRfc1123Host, sanitizeSlug, parseCPU, parseMemory } from './utils';
 import { logger } from './logger';
 
 export type K8sManifest =
@@ -29,6 +29,68 @@ const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet'
 const sanitizeName = (label: string): string => {
   if (!label) return '';
   return sanitizeSlug(label);
+};
+
+const DEFAULT_INGRESS_HOST = 'example.local';
+const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
+const DEFAULT_SERVICE_PORT = 80;
+const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
+const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
+const VALID_EXTERNAL_TRAFFIC_POLICIES = new Set(['Cluster', 'Local']);
+
+type IngressPathRuleInput = {
+  path?: string;
+  pathType?: string;
+  serviceName?: string;
+  servicePort?: number | string;
+};
+
+const normalizeIngressPath = (path: string): string => {
+  const trimmed = path.trim();
+  if (!trimmed) return '/';
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};
+
+const isValidPort = (value: unknown): boolean => {
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
+};
+
+const normalizePort = (value: unknown, fallback: number): number =>
+  isValidPort(value) ? Number(value) : fallback;
+
+type NormalizedServiceType = 'ClusterIP' | 'NodePort' | 'LoadBalancer';
+
+const normalizeServiceType = (value: unknown): NormalizedServiceType => {
+  const candidate = typeof value === 'string' ? value.trim() : '';
+  return VALID_SERVICE_TYPES.has(candidate) ? (candidate as NormalizedServiceType) : 'ClusterIP';
+};
+
+const isHeadlessServiceType = (value: unknown): boolean =>
+  typeof value === 'string' && value.trim() === 'Headless';
+
+const isDecimalOctet = (value: string): boolean =>
+  value.length > 0 &&
+  value.length <= 3 &&
+  Array.from(value).every((char) => char >= '0' && char <= '9') &&
+  Number(value) <= 255;
+
+const resolveServiceClusterIP = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const candidate = value.trim();
+  if (candidate === 'None') return 'None';
+  const octets = candidate.split('.');
+  return octets.length === 4 && octets.every(isDecimalOctet) ? candidate : undefined;
+};
+
+const resolveIngressHost = (host: unknown): string => {
+  const candidate = typeof host === 'string' ? host.trim().toLowerCase() : '';
+  return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_HOST;
+};
+
+const resolveIngressClassName = (value: unknown): string => {
+  const candidate = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_CLASS_NAME;
 };
 
 /**
@@ -601,16 +663,13 @@ const buildPodOrDeploymentManifest = (
 };
 
 const determineServiceNodePort = (nodeData: any): number | undefined => {
-  const serviceType = nodeData.serviceType || 'ClusterIP';
-  const showNodePort = (serviceType === 'NodePort' || serviceType === 'LoadBalancer') && nodeData.nodePort;
-  if (!showNodePort || nodeData.yamlSettings?.nodePort === false) {
+  const serviceType = normalizeServiceType(nodeData.serviceType);
+  const isExternallyAccessible = serviceType === 'NodePort' || serviceType === 'LoadBalancer';
+  if (!isExternallyAccessible || nodeData.yamlSettings?.nodePort === false || nodeData.yamlSettings?.serviceType === false) {
     return undefined;
   }
   const port = Number(nodeData.nodePort);
-  if (Number.isNaN(port) || port < 30000 || port > 32767) {
-    return undefined;
-  }
-  return port;
+  return Number.isInteger(port) && port >= 30000 && port <= 32767 ? port : undefined;
 };
 
 const isTargetingIngress = (
@@ -618,7 +677,8 @@ const isTargetingIngress = (
   nodeMap: Map<string, any>,
   sourceEdgeMap: Map<string, any[]>
 ): boolean => {
-  if (node.data?.serviceType !== 'LoadBalancer') {
+  const serviceType = normalizeServiceType(node.data?.serviceType);
+  if (serviceType !== 'LoadBalancer' && serviceType !== 'NodePort') {
     return false;
   }
   if (Array.isArray(node.data?.ingressTargets) && node.data.ingressTargets.length > 0) {
@@ -669,8 +729,9 @@ const determineServiceSelector = (
     };
   }
 
-  if (node.data?.selector) {
-    return { app: sanitizeName(node.data.selector) };
+  const configuredSelector = sanitizeName(node.data?.selector || '');
+  if (configuredSelector) {
+    return { app: configuredSelector };
   }
 
   const outgoing = sourceEdgeMap.get(node.id) || [];
@@ -831,34 +892,39 @@ const resolveServiceTargetPort = (
 ): number | undefined => {
   if (node.data.yamlSettings?.targetPort === false) return undefined;
 
-  const explicitTargetPort = node.data.targetPort ? Number(node.data.targetPort) : undefined;
-  if (explicitTargetPort !== undefined) return explicitTargetPort;
+  if (node.data.targetPort !== undefined && node.data.targetPort !== '') {
+    const explicitTargetPort = Number(node.data.targetPort);
+    if (isValidPort(explicitTargetPort)) return explicitTargetPort;
+  }
 
   const connectedWorkload = findConnectedWorkloadForService(node, nodeMap, sourceEdgeMap, targetEdgeMap);
   const workloadPort = resolveWorkloadPort(connectedWorkload, nodeMap);
-  if (workloadPort !== undefined && workloadPort !== servicePort) return workloadPort;
-  return undefined;
+  return workloadPort !== undefined && isValidPort(workloadPort) && workloadPort !== servicePort
+    ? workloadPort
+    : undefined;
 };
 
 const resolveServiceTypeAndClusterIP = (
   data: any,
-  serviceType: string,
+  serviceType: NormalizedServiceType,
   isStatefulTarget: boolean
-): { specType: string; clusterIP?: string } => {
-  const isHeadless = serviceType === 'Headless';
-  const isStatefulClusterIP = isStatefulTarget && (serviceType === 'ClusterIP' || !serviceType);
-  if (isHeadless || isStatefulClusterIP) {
+): { specType: NormalizedServiceType; clusterIP?: string } => {
+  if (isHeadlessServiceType(data.serviceType) || (isStatefulTarget && serviceType === 'ClusterIP')) {
     return { specType: 'ClusterIP', clusterIP: 'None' };
   }
-  return { specType: serviceType, clusterIP: data.clusterIP };
+  return { specType: serviceType, clusterIP: resolveServiceClusterIP(data.clusterIP) };
 };
 
-const resolveExternalTrafficPolicy = (data: any, serviceType: string): string | undefined => {
+const resolveExternalTrafficPolicy = (
+  data: any,
+  serviceType: NormalizedServiceType
+): string | undefined => {
   const isNodePortType = serviceType === 'LoadBalancer' || serviceType === 'NodePort';
-  if (data.yamlSettings?.externalTrafficPolicy === false || !isNodePortType || !data.externalTrafficPolicy) {
+  if (data.yamlSettings?.externalTrafficPolicy === false || data.yamlSettings?.serviceType === false || !isNodePortType) {
     return undefined;
   }
-  return data.externalTrafficPolicy;
+  const candidate = typeof data.externalTrafficPolicy === 'string' ? data.externalTrafficPolicy.trim() : '';
+  return VALID_EXTERNAL_TRAFFIC_POLICIES.has(candidate) ? candidate : undefined;
 };
 
 const buildServiceManifest = (
@@ -869,12 +935,13 @@ const buildServiceManifest = (
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ) => {
-  const serviceType = node.data.serviceType || 'ClusterIP';
+  const serviceType = normalizeServiceType(node.data.serviceType);
   const nodePort = determineServiceNodePort(node.data);
+  const servicePort = normalizePort(node.data.port, DEFAULT_SERVICE_PORT);
 
   const portObject: Record<string, any> = {
     protocol: 'TCP',
-    port: Number(node.data.port || 80),
+    port: servicePort,
   };
 
   const targetPort = resolveServiceTargetPort(
@@ -914,26 +981,25 @@ const buildServiceManifest = (
 };
 
 const buildIngressPathEntry = (
-  rule: { path?: string; pathType?: string; serviceName?: string; servicePort?: number },
+  rule: IngressPathRuleInput,
   defaultServiceName: string,
   defaultServicePort: number,
-  includePath: boolean,
-  includeBackend: boolean
-) => {
-  const entry: Record<string, any> = {
-    pathType: rule.pathType || 'Prefix',
-  };
+  includePath: boolean
+): Record<string, any> | null => {
+  const serviceName = sanitizeName(rule.serviceName || defaultServiceName);
+  if (!serviceName) return null;
+
+  const pathType = rule.pathType && INGRESS_PATH_TYPES.has(rule.pathType) ? rule.pathType : 'Prefix';
+  const entry: Record<string, any> = { pathType };
   if (includePath) {
-    entry.path = rule.path || '/';
+    entry.path = normalizeIngressPath(rule.path || '/');
   }
-  if (includeBackend) {
-    entry.backend = {
-      service: {
-        name: sanitizeName(rule.serviceName || defaultServiceName),
-        port: { number: Number(rule.servicePort || defaultServicePort) },
-      },
-    };
-  }
+  entry.backend = {
+    service: {
+      name: serviceName,
+      port: { number: normalizePort(rule.servicePort, defaultServicePort) },
+    },
+  };
   return entry;
 };
 
@@ -943,42 +1009,39 @@ const buildIngressRulePaths = (
   defaultServiceName: string,
   defaultServicePort: number
 ): any[] => {
-  const includePath = nodeData?.yamlSettings?.path !== false;
-  const includeBackend = nodeData?.yamlSettings?.backendService !== false;
+  if (nodeData?.yamlSettings?.backendService === false) return [];
 
+  const includePath = nodeData?.yamlSettings?.path !== false;
+  let candidates: IngressPathRuleInput[];
   if (Array.isArray(nodeData?.ingressPaths) && nodeData.ingressPaths.length > 0) {
-    return nodeData.ingressPaths.map((rule: any) =>
-      buildIngressPathEntry(rule, defaultServiceName, defaultServicePort, includePath, includeBackend)
-    );
-  }
-  if (connectedServices.length > 1) {
-    return connectedServices.map((svc) =>
-      buildIngressPathEntry(
-        {
-          path: `/${svc.name.replace(/-service$/, '')}`,
-          serviceName: svc.name,
-          servicePort: svc.port,
-        },
-        defaultServiceName,
-        defaultServicePort,
-        includePath,
-        includeBackend
-      )
-    );
-  }
-  return [
-    buildIngressPathEntry(
+    candidates = nodeData.ingressPaths;
+  } else if (connectedServices.length > 1) {
+    candidates = connectedServices.map((svc) => ({
+      path: `/${svc.name.replace(/-service$/, '')}`,
+      serviceName: svc.name,
+      servicePort: svc.port,
+    }));
+  } else {
+    candidates = [
       {
         path: nodeData?.ingressPath || '/',
         serviceName: defaultServiceName,
         servicePort: defaultServicePort,
       },
-      defaultServiceName,
-      defaultServicePort,
-      includePath,
-      includeBackend
-    ),
-  ];
+    ];
+  }
+
+  const paths: any[] = [];
+  const seenPaths = new Set<string>();
+  for (const rule of candidates) {
+    const entry = buildIngressPathEntry(rule, defaultServiceName, defaultServicePort, includePath);
+    if (!entry) continue;
+    const key = includePath ? entry.path : '';
+    if (seenPaths.has(key)) continue;
+    seenPaths.add(key);
+    paths.push(entry);
+  }
+  return paths;
 };
 
 const collectConnectedIngressServices = (
@@ -992,7 +1055,7 @@ const collectConnectedIngressServices = (
   const addService = (target: any) => {
     if (target?.type !== 'Service') return;
     const sName = sanitizeName(target?.data?.label || target?.id || '');
-    const sPort = Number(target?.data?.port || 80);
+    const sPort = normalizePort(target?.data?.port, 80);
     if (sName && !connectedServices.some((s) => s.name === sName)) {
       connectedServices.push({ name: sName, port: sPort });
     }
@@ -1019,17 +1082,18 @@ const buildIngressManifest = (
 ) => {
   const connectedServices = collectConnectedIngressServices(node.id, nodeMap, sourceEdgeMap, targetEdgeMap);
   const configuredServiceName = node.data?.backendServiceName || node.data?.serviceName || '';
-  const serviceName = configuredServiceName || connectedServices[0]?.name || '';
-  const servicePort = configuredServiceName
-    ? Number(node.data?.servicePort || 80)
-    : Number(connectedServices[0]?.port || node.data?.servicePort || 80);
+  const serviceName = sanitizeName(configuredServiceName || connectedServices[0]?.name || '');
+  const fallbackPort = configuredServiceName
+    ? node.data?.servicePort
+    : connectedServices[0]?.port || node.data?.servicePort || 80;
+  const defaultServicePort = normalizePort(fallbackPort, 80);
 
-  const host = (node.data?.ingressHost as string)?.trim().toLowerCase() || 'example.local';
-  const ingressClassName = node.data?.ingressClassName || 'nginx';
+  const host = resolveIngressHost(node.data?.ingressHost);
+  const ingressClassName = resolveIngressClassName(node.data?.ingressClassName);
   const hasConfiguredPaths = Array.isArray(node.data?.ingressPaths) && node.data.ingressPaths.length > 0;
   const shouldBuildPaths = hasConfiguredPaths || Boolean(serviceName);
   const paths = shouldBuildPaths
-    ? buildIngressRulePaths(node.data, connectedServices, serviceName || 'service', servicePort)
+    ? buildIngressRulePaths(node.data, connectedServices, serviceName, defaultServicePort)
     : [];
 
   const rule: any = { host };

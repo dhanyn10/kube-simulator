@@ -302,7 +302,6 @@ describe('Clean Architecture Backend Gateway', () => {
         CheckForUpdates: vi.fn().mockResolvedValue({ updateAvailable: true }),
         Greet: vi.fn().mockResolvedValue('Hey Wails'),
         SetInitialFile: vi.fn().mockResolvedValue(undefined),
-        GenerateYaml: vi.fn().mockResolvedValue('apiVersion: v1'),
         FetchDockerHubPopular: vi.fn().mockResolvedValue('{"results":["nginx"]}'),
         FetchDockerHubTags: vi.fn().mockResolvedValue('{"results":["latest"]}'),
         SearchDockerHub: vi.fn().mockResolvedValue('{"results":["redis"]}'),
@@ -862,7 +861,6 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(await mock.WriteLog('cat', 'info', 'msg')).toBe(true);
       expect(await mock.GetSystemInfo()).toHaveProperty('version');
       expect(await mock.GetSystemResources()).toHaveProperty('cpuCores');
-      expect(await mock.GenerateYaml('[]', '[]')).toBe('');
       expect(await mock.FetchDockerHubPopular()).toContain('nginx');
       expect(await mock.FetchDockerHubTags('nginx')).toContain('latest');
       expect(await mock.SearchDockerHub('query')).toContain('query');

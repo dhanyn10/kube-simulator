@@ -1,4 +1,3 @@
-import { generateYamlClientSide } from './manifestGenerator';
 import { APP_VERSION } from '@/constants/config';
 
 export const isWailsDesktop = (): boolean => {
@@ -154,15 +153,6 @@ export const initWailsMocks = () => {
                     const profiles = JSON.parse(localStorage.getItem('mock_internet_profiles') || '[]');
                     localStorage.setItem('mock_internet_profiles', JSON.stringify(profiles.filter((p: any) => p.name !== name)));
                     return Promise.resolve(true);
-                },
-                GenerateYaml: (nodesJson: string, edgesJson: string) => {
-                    try {
-                        const nodes = JSON.parse(nodesJson || '[]');
-                        const edges = JSON.parse(edgesJson || '[]');
-                        return Promise.resolve(generateYamlClientSide(nodes, edges));
-                    } catch {
-                        return Promise.resolve('');
-                    }
                 },
                 WriteLog: (_category: string, _level: string, _message: string) => Promise.resolve(true),
                 OpenLogFile: () => Promise.resolve(true),

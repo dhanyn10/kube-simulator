@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"build-wails/backend/pkg/k8s"
-	"build-wails/backend/pkg/yaml_gen"
 )
 
 // TestContract_FrontendPayloadDeserialization verifies that JSON payloads produced
@@ -141,58 +140,6 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 		hpa := nodes[4]
 		if hpa.Data.MinReplicas == nil || *hpa.Data.MinReplicas != 2 || hpa.Data.TargetCPU == nil || *hpa.Data.TargetCPU != 80 {
 			t.Errorf("HPA mapping mismatch: min=%v cpu=%v", hpa.Data.MinReplicas, hpa.Data.TargetCPU)
-		}
-	})
-
-	t.Run("Generate Valid Kubernetes YAML from Frontend Contract", func(t *testing.T) {
-		yamlOutput := yaml_gen.Generate(sampleNodesJSON, sampleEdgesJSON)
-		if strings.TrimSpace(yamlOutput) == "" {
-			t.Fatal("Expected non-empty YAML from frontend payload contract")
-		}
-
-		// Verify that multi-document JSON manifests contain expected Kubernetes resource kinds
-		var manifests []map[string]interface{}
-		if err := json.Unmarshal([]byte(yamlOutput), &manifests); err != nil {
-			t.Fatalf("Failed to parse Generate output as JSON manifests array: %v\nOutput: %s", err, yamlOutput)
-		}
-
-		detectedKinds := make(map[string]bool)
-		for _, manifest := range manifests {
-			kindVal, ok := manifest["kind"].(string)
-			if !ok || kindVal == "" {
-				t.Errorf("Manifest missing valid 'kind': %v", manifest)
-				continue
-			}
-			if _, hasApiVersion := manifest["apiVersion"]; !hasApiVersion {
-				t.Errorf("Manifest missing 'apiVersion': %v", manifest)
-			}
-			if _, hasMetadata := manifest["metadata"]; !hasMetadata {
-				t.Errorf("Manifest missing 'metadata': %v", manifest)
-			}
-			detectedKinds[kindVal] = true
-		}
-
-		expectedKinds := []string{"Namespace", "Deployment", "Service", "PersistentVolumeClaim", "HorizontalPodAutoscaler"}
-		for _, expectedKind := range expectedKinds {
-			if !detectedKinds[expectedKind] {
-				t.Errorf("Expected manifest to define kind '%s', but not found in: %s", expectedKind, yamlOutput)
-			}
-		}
-	})
-
-	t.Run("App.GenerateYaml IPC Contract and Manifest Format Invariants", func(t *testing.T) {
-		app := NewApp()
-		manifestJSON := app.GenerateYaml(sampleNodesJSON, sampleEdgesJSON)
-		if strings.TrimSpace(manifestJSON) == "" {
-			t.Fatal("GenerateYaml returned empty output")
-		}
-
-		var items []interface{}
-		if err := json.Unmarshal([]byte(manifestJSON), &items); err != nil {
-			t.Fatalf("GenerateYaml output is not a valid JSON array: %v", err)
-		}
-		if len(items) < 3 {
-			t.Errorf("Expected at least 3 generated manifests, got %d", len(items))
 		}
 	})
 }
