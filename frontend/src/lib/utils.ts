@@ -95,6 +95,22 @@ export const isValidRfc1123Host = (host: string): boolean => {
   );
 };
 
+/** Local-first Ingress host that resolves to loopback without a hosts-file entry. */
+export const DEFAULT_LOCAL_INGRESS_HOST = 'localhost';
+
+/** Detects `localhost` and `*.localhost`, which already resolve to the local machine. */
+export const isLocalhostHost = (host: string): boolean => {
+  const candidate = host.trim().toLowerCase();
+  return candidate === 'localhost' || candidate.endsWith('.localhost');
+};
+
+/** Normalizes an Ingress path to always start with a single leading slash. */
+export const normalizeIngressPath = (rawPath: string): string => {
+  const trimmed = rawPath.trim();
+  if (!trimmed) return '/';
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};
+
 /**
  * Sanitizes Kubernetes project and scenario names into clean filename and URL slugs.
  * Specifically converts prefix `"scenario:"` (case-insensitive) into `"scenario-"` before

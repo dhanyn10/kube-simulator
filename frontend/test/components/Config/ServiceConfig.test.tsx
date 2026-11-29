@@ -631,12 +631,32 @@ describe('ServiceConfig', () => {
         />
       );
       fireEvent.click(screen.getAllByRole('button', { name: /ClusterIP/i }).at(-1)!);
-      expect(screen.getByText('Outside Namespace Only')).toBeInTheDocument();
+      const loadBalancerOption = screen.getByText('LoadBalancer').closest('button')!;
+      expect(loadBalancerOption).toBeDisabled();
     } finally {
       if (SERVICE_TYPE_OPTIONS && SERVICE_TYPE_OPTIONS[2]) {
         delete SERVICE_TYPE_OPTIONS[2].disabled;
       }
     }
+  });
+
+  it('allows LoadBalancer inside a namespace for local Docker Desktop access', () => {
+    render(
+      <ServiceConfig
+        {...mockProps}
+        selectedNode={{
+          id: 's-in-ns',
+          parentId: 'ns-1',
+          data: { serviceType: 'ClusterIP', selector: 'web-app' },
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: /ClusterIP/i }).at(-1)!);
+    const loadBalancerOption = screen.getByText('LoadBalancer').closest('button')!;
+    expect(loadBalancerOption).not.toBeDisabled();
+    fireEvent.click(loadBalancerOption);
+    expect(mockProps.performUpdate).toHaveBeenCalledWith({ serviceType: 'LoadBalancer' });
   });
 
   it('skips workload nodes that have no label, baseName or id when building selector options', () => {

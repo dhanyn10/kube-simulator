@@ -3,6 +3,7 @@ import { syncDeployment } from '@/store/nodeHelpers';
 import { extractAttachedResources, findNodeByTargetName, getPodDisplayStatus, printNodeEnvironment, printContainerEnv } from './terminalLogUtils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 import { K8sNodeData } from '@/types';
+import { DEFAULT_LOCAL_INGRESS_HOST } from '@/lib/utils';
 
 const getNodeData = (node: Node): K8sNodeData => (node.data ?? {}) as K8sNodeData;
 
@@ -685,7 +686,7 @@ export const handleGetAllCommand = (
     ctx.addActivityLog(`\n${"NAME".padEnd(38)} CLASS    HOSTS           ADDRESS   PORTS   AGE`);
     ingresses.forEach(i => {
       const name = i.data.label || i.id;
-      const host = getNodeData(i).ingressHost || 'example.local';
+      const host = getNodeData(i).ingressHost || DEFAULT_LOCAL_INGRESS_HOST;
       ctx.addActivityLog(`ingress.networking.k8s.io/${String(name).padEnd(12)} nginx    ${host.padEnd(15)}           80      4m`);
     });
   }

@@ -167,7 +167,7 @@ describe('nodeUtils', () => {
 
     const ingData = getInitialData('Ingress', 'i1', get as any);
     expect(ingData.type).toBe('Ingress');
-    expect(ingData.ingressHost).toBe('example.local');
+    expect(ingData.ingressHost).toBe('localhost');
 
     const roleData = getInitialData('Role', 'r1', get as any);
     expect(roleData.type).toBe('Role');

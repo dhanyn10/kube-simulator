@@ -35,7 +35,7 @@ describe('IngressNode', () => {
     );
 
     expect(screen.getByText('Ingress')).toBeDefined();
-    expect(screen.getByText(/host: example.local/)).toBeDefined();
+    expect(screen.getByText(/host: localhost/)).toBeDefined();
     expect(screen.getByText('Path')).toBeDefined();
     expect(screen.getByText('/')).toBeDefined();
     expect(screen.queryByText('Backend Service')).toBeNull();
@@ -103,7 +103,7 @@ describe('IngressNode', () => {
       </ReactFlowProvider>
     );
 
-    const hostEl = screen.getByText(/host: example.local/);
+    const hostEl = screen.getByText(/host: localhost/);
     expect(hostEl).toHaveClass('text-slate-500');
   });
 

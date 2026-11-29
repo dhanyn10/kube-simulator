@@ -1,5 +1,5 @@
 import yaml from 'js-yaml';
-import { toWindowsDisplayPath } from '@/lib/utils';
+import { isLocalhostHost, toWindowsDisplayPath } from '@/lib/utils';
 import { getLocalHardwareSpecs } from '../monitoring/workerBudgetHelpers';
 
 /**
@@ -684,10 +684,14 @@ const assignLocalPort = (port: number, isIngress: boolean, used: Set<number>): n
   return candidate;
 };
 
+/** Port-forward keeps the local port, so the Ingress URL must include it. */
+const buildIngressUrl = (route: IngressRoute, localPort: number): string =>
+  `http://${route.host}:${localPort}${route.path}`;
+
 /**
- * Ingress-controller Services return nginx 404 on localhost because the Host
- * header does not match any Ingress rule. Explain the correct URL instead of
- * offering a localhost link that cannot work.
+ * An Ingress only matches when the Host header matches its rule. With the
+ * default `localhost` host the forwarded URL already matches; custom hosts
+ * still need a hosts-file entry.
  */
 const buildIngressTargetNotes = (
   target: LocalTestTarget,
@@ -700,8 +704,11 @@ const buildIngressTargetNotes = (
   }
 
   return routes.map((route) => {
-    const url = `http://${route.host}${route.path}`;
-    return `Add "127.0.0.1 ${route.host}" to your hosts file (Windows: ${WINDOWS_HOSTS_PATH}, macOS/Linux: /etc/hosts), then open ${url}. Opening http://localhost:${target.localPort} gives nginx 404 because the Host header does not match the Ingress rule.`;
+    const url = buildIngressUrl(route, target.localPort);
+    if (isLocalhostHost(route.host)) {
+      return `Open ${url}: the Host header is localhost, so the Ingress rule matches without a hosts-file entry.`;
+    }
+    return `Add "127.0.0.1 ${route.host}" to your hosts file (Windows: ${WINDOWS_HOSTS_PATH}, macOS/Linux: /etc/hosts), then open ${url}. Opening http://localhost:${target.localPort} gives nginx 404 because the Host header does not match.`;
   });
 };
 
@@ -788,9 +795,10 @@ const buildPortForwardStep = (
     });
   });
 
-  if (urls.length === 0) {
+  const ingressLocalPort = ingressTargets[0]?.localPort;
+  if (urls.length === 0 && ingressLocalPort !== undefined) {
     ingressRoutes.forEach((route) => {
-      const url = `http://${route.host}${route.path}`;
+      const url = buildIngressUrl(route, ingressLocalPort);
       if (!urls.includes(url)) urls.push(url);
     });
   }
@@ -803,10 +811,13 @@ const buildPortForwardStep = (
   const hasDirectRouting = appTargets.some(
     (t) => t.item.serviceType === 'LoadBalancer' || t.item.serviceType === 'NodePort'
   );
+  const ingressNeedsHostsEntry = ingressRoutes.some((route) => !isLocalhostHost(route.host));
 
   const description = hasDirectRouting
     ? 'Docker Desktop natively routes LoadBalancer and NodePort services to localhost without port-forward. For ClusterIP services (or as fallback), keep the command running in its own terminal. Stop with Ctrl+C.'
-    : 'Keep each command running in its own terminal. The number before the colon is the local port; if it is busy, change it (for example 8081:80). Stop with Ctrl+C. Use the localhost link below for a direct test; the Ingress link needs the hosts-file note.';
+    : `Keep each command running in its own terminal. The number before the colon is the local port; if it is busy, change it (for example 8081:80). Stop with Ctrl+C. Use the links below for a direct test; ${
+        ingressNeedsHostsEntry ? 'the Ingress link needs the hosts-file note.' : 'the Ingress host resolves locally.'
+      }`;
 
   return {
     id: 'port-forward',

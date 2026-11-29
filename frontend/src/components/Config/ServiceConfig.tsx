@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { Network, Box, Server, ChevronDown, Check, Lock, AlertTriangle } from 'lucide-react';
+import { Network, Box, Server, ChevronDown, Check, AlertTriangle } from 'lucide-react';
 import { ConfigSection } from '@/components/UI/ConfigUI';
 import { cn } from '@/lib/utils';
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';
@@ -32,7 +32,7 @@ interface SelectorDropdownOption {
 export const SERVICE_TYPE_OPTIONS: ServiceTypeOption[] = [
   { value: 'ClusterIP', label: 'ClusterIP', description: 'Exposes service on an internal IP in the cluster (Default).' },
   { value: 'NodePort', label: 'NodePort', description: 'Exposes service on each Node’s IP at a static port.' },
-  { value: 'LoadBalancer', label: 'LoadBalancer', description: 'Exposes service externally using cloud provider’s load balancer.' },
+  { value: 'LoadBalancer', label: 'LoadBalancer', description: 'Docker Desktop maps this to localhost; on clouds it uses an external load balancer.' },
   { value: 'Headless', label: 'Headless', description: 'No virtual IP allocated (clusterIP: None). Required for StatefulSet ordinal pod DNS.' }
 ];
 
@@ -234,20 +234,16 @@ const resolveDisplaySelectorInfo = (
 const ServiceTypeOptionItem = ({
   option,
   currentServiceType,
-  isInsideNamespace,
   colorMode,
   onSelect,
 }: {
   option: ServiceTypeOption;
   currentServiceType: string;
-  isInsideNamespace: boolean;
   colorMode: string;
   onSelect: (value: ServiceTypeOption['value']) => void;
 }) => {
   const isSelected = currentServiceType === option.value;
-  const isLockedInNamespace = option.value === 'LoadBalancer' && isInsideNamespace;
-  const isDisabled = Boolean(option.disabled || isLockedInNamespace);
-  const lockLabel = isLockedInNamespace ? 'Outside Namespace Only' : 'Disabled';
+  const isDisabled = Boolean(option.disabled);
 
   return (
     <button
@@ -268,7 +264,7 @@ const ServiceTypeOptionItem = ({
           <span>{option.label}</span>
           {isDisabled && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] rounded font-sans uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/20">
-              <Lock size={10} /> {lockLabel}
+              Disabled
             </span>
           )}
         </div>
@@ -284,7 +280,6 @@ const ServiceTypeDropdown = ({
   isOpen,
   setIsOpen,
   currentServiceType,
-  isInsideNamespace,
   colorMode,
   performUpdate,
 }: {
@@ -292,7 +287,6 @@ const ServiceTypeDropdown = ({
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   currentServiceType: string;
-  isInsideNamespace: boolean;
   colorMode: string;
   performUpdate: (updates: any) => void;
 }) => {
@@ -327,7 +321,6 @@ const ServiceTypeDropdown = ({
               key={option.value}
               option={option}
               currentServiceType={currentServiceType}
-              isInsideNamespace={isInsideNamespace}
               colorMode={colorMode}
               onSelect={(value) => {
                 performUpdate({ serviceType: value });
@@ -555,7 +548,6 @@ export const ServiceConfig = ({
   const data = selectedNode.data;
   const currentServiceType = data.serviceType || 'ClusterIP';
   const showNodePort = currentServiceType === 'NodePort' || currentServiceType === 'LoadBalancer';
-  const isInsideNamespace = Boolean(selectedNode.parentId || selectedNode.data?.parentId);
 
   const [isServiceTypeDropdownOpen, setIsServiceTypeDropdownOpen] = useState(false);
   const [isSelectorDropdownOpen, setIsSelectorDropdownOpen] = useState(false);
@@ -601,7 +593,6 @@ export const ServiceConfig = ({
           isOpen={isServiceTypeDropdownOpen}
           setIsOpen={setIsServiceTypeDropdownOpen}
           currentServiceType={currentServiceType}
-          isInsideNamespace={isInsideNamespace}
           colorMode={colorMode}
           performUpdate={performUpdate}
         />

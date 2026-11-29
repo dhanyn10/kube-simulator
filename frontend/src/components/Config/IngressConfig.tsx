@@ -3,7 +3,8 @@ import { useFlowStore } from '@/store';
 import { Globe, Code, Server, ChevronDown, Check, Plus, Info } from 'lucide-react';
 import { IngressPathsModal, resolveIngressClusterIpServices } from '@/components/Modals/IngressPathsModal';
 import { ConfigInput, ConfigSection } from '@/components/UI/ConfigUI';
-import { cn, isValidRfc1123Host } from '@/lib/utils';
+import { cn, DEFAULT_LOCAL_INGRESS_HOST, isLocalhostHost, isValidRfc1123Host } from '@/lib/utils';
+import { resolveIngressLocalAccess, type IngressLocalAccess } from '@/lib/localAccess';
 
 interface IngressConfigProps {
   selectedNode: any;
@@ -129,6 +130,47 @@ const BackendServiceDropdown = ({
 };
 
 /**
+ * Explains how to actually reach the Ingress from the user's own machine.
+ */
+const IngressAccessHints = ({ access }: { readonly access: IngressLocalAccess }) => {
+  const needsHostsEntry = isValidRfc1123Host(access.host) && !isLocalhostHost(access.host);
+
+  return (
+    <div className="mt-1.5 space-y-1">
+      <div className="flex items-start gap-1 text-[9px] text-slate-400 leading-tight">
+        <Info size={11} className="text-rose-400 shrink-0 mt-0.5" />
+        <span>
+          RFC 1123 DNS subdomain. Use <span className="font-mono text-rose-300">localhost</span> for Docker Desktop; it resolves to 127.0.0.1 without any hosts-file setup.
+        </span>
+      </div>
+      <div className="text-[9px] text-slate-400 flex items-center gap-1 font-mono">
+        <span>Access: {access.url}</span>
+      </div>
+      {!access.hasController && (
+        <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
+          <span>Connect a NodePort or LoadBalancer Service as the Ingress controller to open this from localhost.</span>
+        </div>
+      )}
+      {access.hasController && !access.controllerPort && (
+        <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
+          <span>Controller Service {access.controllerServiceName} needs a valid nodePort (30000-32767) or port.</span>
+        </div>
+      )}
+      {!isValidRfc1123Host(access.host) && (
+        <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
+          <span>Domain must contain valid DNS labels (e.g. localhost or app.example.com).</span>
+        </div>
+      )}
+      {needsHostsEntry && (
+        <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
+          <span>Add 127.0.0.1 {access.host} to your hosts file, or use localhost.</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
  * Configuration component for Kubernetes Ingress resources.
  *
  * @param props - Component properties for handling updates and UI toggles.
@@ -136,6 +178,7 @@ const BackendServiceDropdown = ({
 export const IngressConfig = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml }: IngressConfigProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const nodes = useFlowStore((state) => state.nodes);
+  const edges = useFlowStore((state) => state.edges) as any[];
   const data = selectedNode.data;
 
   const [isPathsModalOpen, setIsPathsModalOpen] = useState(false);
@@ -145,6 +188,8 @@ export const IngressConfig = ({ selectedNode, performUpdate, toggleVisibility, t
   const currentBackend = data.backendServiceName || '';
   const isBackendValid = Boolean(currentBackend && availableServiceNames.includes(currentBackend));
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
+
+  const localAccess = resolveIngressLocalAccess(selectedNode, nodes, edges);
 
   return (
     <div className="space-y-4">
@@ -188,22 +233,10 @@ export const IngressConfig = ({ selectedNode, performUpdate, toggleVisibility, t
           value={data.ingressHost || ''}
           onChange={(e: any) => performUpdate({ ingressHost: e.target.value.toLowerCase() })}
           onBlur={(e: any) => performUpdate({ ingressHost: (e.target.value || '').trim() })}
-          placeholder="example.com"
+          placeholder={DEFAULT_LOCAL_INGRESS_HOST}
           colorMode={colorMode}
         />
-        <div className="mt-1.5 space-y-1">
-          <div className="flex items-start gap-1 text-[9px] text-slate-400 leading-tight">
-            <Info size={11} className="text-rose-400 shrink-0 mt-0.5" />
-            <span>
-              RFC 1123 DNS subdomain (e.g. <span className="font-mono text-rose-300">app.example.local</span>).
-            </span>
-          </div>
-          {Boolean(data.ingressHost && !isValidRfc1123Host(data.ingressHost)) && (
-            <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
-              <span>Domain must contain valid DNS labels separated by dots (e.g. app.local).</span>
-            </div>
-          )}
-        </div>
+        <IngressAccessHints access={localAccess} />
       </ConfigSection>
 
       <ConfigSection

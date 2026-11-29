@@ -4,7 +4,7 @@ import type { Deployment, StatefulSet, ReplicaSet } from 'kubernetes-types/apps/
 import type { Ingress } from 'kubernetes-types/networking/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
-import { isValidRfc1123Host, sanitizeSlug, parseCPU, parseMemory } from './utils';
+import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, normalizeIngressPath, sanitizeSlug, parseCPU, parseMemory } from './utils';
 import { logger } from './logger';
 
 export type K8sManifest =
@@ -31,7 +31,6 @@ const sanitizeName = (label: string): string => {
   return sanitizeSlug(label);
 };
 
-const DEFAULT_INGRESS_HOST = 'example.local';
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
 const DEFAULT_SERVICE_PORT = 80;
 const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
@@ -43,12 +42,6 @@ type IngressPathRuleInput = {
   pathType?: string;
   serviceName?: string;
   servicePort?: number | string;
-};
-
-const normalizeIngressPath = (path: string): string => {
-  const trimmed = path.trim();
-  if (!trimmed) return '/';
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 };
 
 const isValidPort = (value: unknown): boolean => {
@@ -85,7 +78,7 @@ const resolveServiceClusterIP = (value: unknown): string | undefined => {
 
 const resolveIngressHost = (host: unknown): string => {
   const candidate = typeof host === 'string' ? host.trim().toLowerCase() : '';
-  return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_HOST;
+  return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_LOCAL_INGRESS_HOST;
 };
 
 const resolveIngressClassName = (value: unknown): string => {

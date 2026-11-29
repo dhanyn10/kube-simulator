@@ -116,6 +116,70 @@ describe('IngressConfig', () => {
     expect(screen.getByText(/Domain must contain valid DNS labels/i)).toBeInTheDocument();
   });
 
+  it('shows a local access URL for localhost and a hosts-file hint for other hosts', () => {
+    const localNode = {
+      ...selectedNode,
+      data: { ...selectedNode.data, ingressHost: 'localhost' },
+    };
+
+    const { rerender } = render(
+      <IngressConfig
+        selectedNode={localNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByText('Access: http://localhost/api')).toBeInTheDocument();
+    expect(screen.queryByText(/Add 127\.0\.0\.1/)).toBeNull();
+    expect(screen.getByText(/Connect a NodePort or LoadBalancer Service/)).toBeInTheDocument();
+
+    const externalNode = {
+      ...selectedNode,
+      data: { ...selectedNode.data, ingressHost: 'app.example.com' },
+    };
+
+    rerender(
+      <IngressConfig
+        selectedNode={externalNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByText(/Add 127\.0\.0\.1 app\.example\.com/)).toBeInTheDocument();
+  });
+
+  it('includes the connected controller port in the local access URL', () => {
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'svc-controller',
+          type: 'Service',
+          data: { label: 'ingress-nginx', serviceType: 'NodePort', nodePort: 30080 },
+        },
+      ],
+      edges: [{ id: 'edge-1', source: 'ing1', target: 'svc-controller' }],
+    });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: { ...selectedNode.data, ingressHost: 'localhost' },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByText('Access: http://localhost:30080/api')).toBeInTheDocument();
+    expect(screen.queryByText(/Connect a NodePort or LoadBalancer Service/)).toBeNull();
+  });
+
   it('renders correctly and handles input updates', () => {
     render(
       <IngressConfig
@@ -204,7 +268,7 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByPlaceholderText('example.com')).toBeDefined();
+    expect(screen.getByPlaceholderText('localhost')).toBeDefined();
 
     expect(screen.getByPlaceholderText('/')).toBeDefined();
   });

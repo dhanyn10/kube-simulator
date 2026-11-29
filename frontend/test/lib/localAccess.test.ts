@@ -1,0 +1,101 @@
+import { describe, it, expect } from 'vitest';
+import { resolveIngressLocalAccess } from '@/lib/localAccess';
+
+const ingress = (overrides: Record<string, unknown> = {}) => ({
+  id: 'ing-1',
+  type: 'Ingress',
+  data: { label: 'web-ingress', ingressHost: 'localhost', ingressPath: '/api', ...overrides },
+});
+
+const nodePortService = (overrides: Record<string, unknown> = {}) => ({
+  id: 'svc-controller',
+  type: 'Service',
+  data: { label: 'ingress-nginx', serviceType: 'NodePort', nodePort: 30080, port: 80, ...overrides },
+});
+
+describe('resolveIngressLocalAccess', () => {
+  it('defaults to localhost and normalizes the path when no controller exists', () => {
+    const access = resolveIngressLocalAccess({ ...ingress(), data: { ingressPath: 'api' } });
+
+    expect(access.host).toBe('localhost');
+    expect(access.path).toBe('/api');
+    expect(access.url).toBe('http://localhost/api');
+    expect(access.hasController).toBe(false);
+    expect(access.controllerPort).toBeUndefined();
+  });
+
+  it('normalizes localhost variants but keeps custom hosts for the Host header', () => {
+    expect(resolveIngressLocalAccess(ingress({ ingressHost: ' APP.LOCALHOST ' })).host).toBe('localhost');
+    expect(resolveIngressLocalAccess(ingress({ ingressHost: 'APP.EXAMPLE.COM' })).host).toBe(
+      'app.example.com'
+    );
+  });
+
+  it('uses the nodePort of a connected controller Service in the access URL', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService()],
+      [{ source: 'ing-1', target: 'svc-controller' }]
+    );
+
+    expect(access.hasController).toBe(true);
+    expect(access.controllerServiceName).toBe('ingress-nginx');
+    expect(access.controllerPort).toBe(30080);
+    expect(access.url).toBe('http://localhost:30080/api');
+  });
+
+  it('uses the service port for a connected LoadBalancer controller', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ serviceType: 'LoadBalancer', port: 8080, nodePort: undefined })],
+      [{ source: 'svc-controller', target: 'ing-1' }]
+    );
+
+    expect(access.controllerPort).toBe(8080);
+    expect(access.url).toBe('http://localhost:8080/api');
+  });
+
+  it('finds a controller through ingressTargets without a canvas edge', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ ingressTargets: ['web-ingress'] })],
+      []
+    );
+
+    expect(access.hasController).toBe(true);
+    expect(access.controllerPort).toBe(30080);
+  });
+
+  it('finds a controller through a selector matching the ingress id', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ selector: 'ing-1', ingressTargets: undefined })],
+      []
+    );
+
+    expect(access.hasController).toBe(true);
+  });
+
+  it('keeps the controller but omits the port when nodePort is invalid', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ nodePort: 1234 })],
+      [{ source: 'ing-1', target: 'svc-controller' }]
+    );
+
+    expect(access.hasController).toBe(true);
+    expect(access.controllerPort).toBeUndefined();
+    expect(access.url).toBe('http://localhost/api');
+  });
+
+  it('ignores ClusterIP Services as Ingress controllers', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ serviceType: 'ClusterIP' })],
+      [{ source: 'ing-1', target: 'svc-controller' }]
+    );
+
+    expect(access.hasController).toBe(false);
+    expect(access.url).toBe('http://localhost/api');
+  });
+});

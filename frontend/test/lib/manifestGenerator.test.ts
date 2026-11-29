@@ -351,7 +351,7 @@ describe('manifestGenerator test suite', () => {
 
     const yamlOutput2 = generateYamlClientSide(nodes2, []);
     expect(yamlOutput2).not.toContain('app-service');
-    expect(yamlOutput2).toContain('host: example.local');
+    expect(yamlOutput2).toContain('host: localhost');
   });
 
   it('covers multi-service Ingress routing and custom ingressClassName', () => {
@@ -407,7 +407,7 @@ describe('manifestGenerator test suite', () => {
     const ingress = docs.find((doc) => doc?.kind === 'Ingress');
     const paths = ingress.spec.rules[0].http.paths;
 
-    expect(ingress.spec.rules[0].host).toBe('example.local');
+    expect(ingress.spec.rules[0].host).toBe('localhost');
     expect(ingress.spec.ingressClassName).toBe('nginx');
     expect(paths).toHaveLength(2);
     expect(paths[0]).toEqual({

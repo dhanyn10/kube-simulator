@@ -3,7 +3,9 @@ import { Route, Plus, Trash2, Server, AlertTriangle } from 'lucide-react';
 import { Modal } from './Modal';
 import { IngressPathRule } from '@/types';
 import { useFlowStore } from '@/store';
-import { cn, safeRandom } from '@/lib/utils';
+import { cn, safeRandom, DEFAULT_LOCAL_INGRESS_HOST, normalizeIngressPath } from '@/lib/utils';
+
+export { normalizeIngressPath } from '@/lib/utils';
 
 interface IngressPathsModalProps {
   readonly isOpen: boolean;
@@ -22,16 +24,6 @@ interface PathRowItemProps {
   readonly onUpdate: (id: string, updates: Partial<IngressPathRule>) => void;
   readonly onDelete: (id: string) => void;
 }
-
-/**
- * Normalizes an ingress path: trims whitespace and ensures it starts with '/'
- * (defaults to '/' when empty).
- */
-export const normalizeIngressPath = (rawPath: string): string => {
-  const trimmed = rawPath.trim();
-  if (!trimmed) return '/';
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-};
 
 /**
  * Resolves ClusterIP services available for an Ingress node's paths modal:
@@ -356,7 +348,7 @@ export const IngressPathsModal: React.FC<IngressPathsModalProps> = ({
     </div>
   );
 
-  const host = ingressNode?.data?.ingressHost || 'example.local';
+  const host = ingressNode?.data?.ingressHost || DEFAULT_LOCAL_INGRESS_HOST;
 
   return (
     <Modal
