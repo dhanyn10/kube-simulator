@@ -1,0 +1,68 @@
+import type { StateCreator } from 'zustand';
+import type { FlowState } from '@/store/types';
+import type { UiSlice } from './uiSliceTypes';
+import { saveSettingIfAvailable } from './uiSliceShared';
+
+type ModalPick = Pick<UiSlice,
+  'minimapPosition'|'setMinimapPosition'|
+  'roleModalTargetNode'|'setRoleModalTargetNode'|
+  'configMapModalTargetNode'|'setConfigMapModalTargetNode'|
+  'secretModalTargetNode'|'setSecretModalTargetNode'|
+  'hpaModalTargetNode'|'setHpaModalTargetNode'|
+  'resourceLimitModalTargetNode'|'setResourceLimitModalTargetNode'|
+  'activeOverviewModal'|'setActiveOverviewModal'|
+  'savedConfigMaps'|'setSavedConfigMaps'|'addOrUpdateSavedConfigMap'|'deleteSavedConfigMap'|
+  'savedSecrets'|'setSavedSecrets'|'addOrUpdateSavedSecret'|'deleteSavedSecret'|
+  'savedHpas'|'setSavedHpas'|'addOrUpdateSavedHpa'|'deleteSavedHpa'|
+  'savedResourceLimits'|'setSavedResourceLimits'|'addOrUpdateSavedResourceLimit'|'deleteSavedResourceLimit'|
+  'isInternetProfileModalOpen'|'setInternetProfileModalOpen'|
+  'internetProfileTargetId'|'setInternetProfileTargetId'|
+  'isTerminalCommandTreeModalOpen'|'setTerminalCommandTreeModalOpen'|
+  'isResourceManagerOpen'|'resourceManagerTargetImage'|'setResourceManagerOpen'|
+  'alignmentGuideLines'|'setAlignmentGuideLines'
+>;
+
+export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (set) => ({
+  minimapPosition: 'bottom-right',
+  setMinimapPosition: (position) => { set({ minimapPosition: position }); saveSettingIfAvailable('minimap_position', position); },
+  roleModalTargetNode: null, setRoleModalTargetNode: (target) => set({ roleModalTargetNode: target }),
+  configMapModalTargetNode: null, setConfigMapModalTargetNode: (target) => set({ configMapModalTargetNode: target }),
+  secretModalTargetNode: null, setSecretModalTargetNode: (target) => set({ secretModalTargetNode: target }),
+  hpaModalTargetNode: null, setHpaModalTargetNode: (target) => set({ hpaModalTargetNode: target }),
+  resourceLimitModalTargetNode: null, setResourceLimitModalTargetNode: (target) => set({ resourceLimitModalTargetNode: target }),
+  activeOverviewModal: null, setActiveOverviewModal: (type) => set({ activeOverviewModal: type }),
+  savedConfigMaps: [], setSavedConfigMaps: (configMaps) => set({ savedConfigMaps: configMaps }),
+  addOrUpdateSavedConfigMap: (cm) => set((state) => {
+    const existing = state.savedConfigMaps || [];
+    const idx = existing.findIndex((c) => c.id === cm.id || c.name === cm.name);
+    return { savedConfigMaps: idx >= 0 ? existing.map((c, i) => (i === idx ? cm : c)) : [...existing, cm] };
+  }),
+  deleteSavedConfigMap: (cmId) => set((state) => ({ savedConfigMaps: (state.savedConfigMaps || []).filter((c) => c.id !== cmId && c.name !== cmId) })),
+  savedSecrets: [], setSavedSecrets: (secrets) => set({ savedSecrets: secrets }),
+  addOrUpdateSavedSecret: (sec) => set((state) => {
+    const existing = state.savedSecrets || [];
+    const idx = existing.findIndex((s) => s.id === sec.id || s.name === sec.name);
+    return { savedSecrets: idx >= 0 ? existing.map((s, i) => (i === idx ? sec : s)) : [...existing, sec] };
+  }),
+  deleteSavedSecret: (secId) => set((state) => ({ savedSecrets: (state.savedSecrets || []).filter((s) => s.id !== secId && s.name !== secId) })),
+  savedHpas: [], setSavedHpas: (hpas) => set({ savedHpas: hpas }),
+  addOrUpdateSavedHpa: (hpa) => set((state) => {
+    const existing = state.savedHpas || [];
+    const idx = existing.findIndex((h) => h.id === hpa.id || h.name === hpa.name);
+    return { savedHpas: idx >= 0 ? existing.map((h, i) => (i === idx ? hpa : h)) : [...existing, hpa] };
+  }),
+  deleteSavedHpa: (hpaId) => set((state) => ({ savedHpas: (state.savedHpas || []).filter((h) => h.id !== hpaId && h.name !== hpaId) })),
+  savedResourceLimits: [], setSavedResourceLimits: (limits) => set({ savedResourceLimits: limits }),
+  addOrUpdateSavedResourceLimit: (limit) => set((state) => {
+    const existing = state.savedResourceLimits || [];
+    const idx = existing.findIndex((r) => r.id === limit.id || r.name === limit.name);
+    return { savedResourceLimits: idx >= 0 ? existing.map((r, i) => (i === idx ? limit : r)) : [...existing, limit] };
+  }),
+  deleteSavedResourceLimit: (limitId) => set((state) => ({ savedResourceLimits: (state.savedResourceLimits || []).filter((r) => r.id !== limitId && r.name !== limitId) })),
+  isInternetProfileModalOpen: false, setInternetProfileModalOpen: (open) => set({ isInternetProfileModalOpen: open }),
+  internetProfileTargetId: null, setInternetProfileTargetId: (id) => set({ internetProfileTargetId: id }),
+  isTerminalCommandTreeModalOpen: false, setTerminalCommandTreeModalOpen: (open) => set({ isTerminalCommandTreeModalOpen: open }),
+  isResourceManagerOpen: false, resourceManagerTargetImage: null,
+  setResourceManagerOpen: (open, targetImage = null) => set({ isResourceManagerOpen: open, resourceManagerTargetImage: open ? targetImage : null }),
+  alignmentGuideLines: null, setAlignmentGuideLines: (lines) => set({ alignmentGuideLines: lines }),
+});
