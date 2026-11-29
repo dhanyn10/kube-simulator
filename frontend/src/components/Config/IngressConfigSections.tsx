@@ -438,7 +438,6 @@ export const IngressPathSection = ({
   selectedNode,
   performUpdate,
   toggleVisibility,
-  toggleYaml,
   onOpenPathsSettings,
   forceVisible,
 }: IngressPathsSectionProps) => {
@@ -451,9 +450,6 @@ export const IngressPathSection = ({
       icon={Code}
       isVisible={resolveVisibility(forceVisible, data.displaySettings?.path)}
       onToggle={resolveVisibilityToggle(forceVisible, () => toggleVisibility('path'))}
-      isYamlEnabled={data.yamlSettings?.path}
-      onYamlToggle={() => toggleYaml('path')}
-      disableYamlToggle={!data.ingressPath && (!Array.isArray(data.ingressPaths) || data.ingressPaths.length === 0)}
     >
       <div className="space-y-2">
         {!hasMultiplePaths ? (

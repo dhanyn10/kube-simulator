@@ -2010,7 +2010,7 @@ describe('manifestGenerator test suite', () => {
           ingressPath: '/api',
           ingressClassName: 'nginx',
           backendServiceName: 'toggle-service',
-          yamlSettings: { path: false, backendService: false },
+          yamlSettings: { backendService: false },
         },
       },
       {

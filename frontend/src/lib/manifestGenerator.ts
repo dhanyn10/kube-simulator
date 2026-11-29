@@ -977,17 +977,14 @@ const buildServiceManifest = (
 const buildIngressPathEntry = (
   rule: IngressPathRuleInput,
   defaultServiceName: string,
-  defaultServicePort: number,
-  includePath: boolean
+  defaultServicePort: number
 ): Record<string, any> | null => {
   const serviceName = sanitizeName(rule.serviceName || defaultServiceName);
   if (!serviceName) return null;
 
   const pathType = rule.pathType && INGRESS_PATH_TYPES.has(rule.pathType) ? rule.pathType : 'Prefix';
   const entry: Record<string, any> = { pathType };
-  if (includePath) {
-    entry.path = normalizeIngressPath(rule.path || '/');
-  }
+  entry.path = normalizeIngressPath(rule.path || '/');
   entry.backend = {
     service: {
       name: serviceName,
@@ -1005,7 +1002,6 @@ const buildIngressRulePaths = (
 ): any[] => {
   if (nodeData?.yamlSettings?.backendService === false) return [];
 
-  const includePath = nodeData?.yamlSettings?.path !== false;
   let candidates: IngressPathRuleInput[];
   if (Array.isArray(nodeData?.ingressPaths) && nodeData.ingressPaths.length > 0) {
     candidates = nodeData.ingressPaths;
@@ -1028,9 +1024,9 @@ const buildIngressRulePaths = (
   const paths: any[] = [];
   const seenPaths = new Set<string>();
   for (const rule of candidates) {
-    const entry = buildIngressPathEntry(rule, defaultServiceName, defaultServicePort, includePath);
+    const entry = buildIngressPathEntry(rule, defaultServiceName, defaultServicePort);
     if (!entry) continue;
-    const key = includePath ? entry.path : '';
+    const key = entry.path;
     if (seenPaths.has(key)) continue;
     seenPaths.add(key);
     paths.push(entry);

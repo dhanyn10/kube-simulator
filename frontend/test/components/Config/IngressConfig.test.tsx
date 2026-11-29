@@ -306,11 +306,11 @@ describe('IngressConfig', () => {
     });
 
     const pathSectionHeader = screen.getByText('Path').closest('div');
-    const buttons = pathSectionHeader?.querySelectorAll('button') || [];
-    buttons.forEach((btn) => fireEvent.click(btn));
+    expect(pathSectionHeader?.querySelector('[title="Include in YAML"]')).toBeNull();
+    fireEvent.click(pathSectionHeader?.querySelector('[title="Show/Hide on Card"]') as HTMLElement);
 
     expect(toggleVisibility).toHaveBeenCalledWith('path');
-    expect(toggleYaml).toHaveBeenCalledWith('path');
+    expect(toggleYaml).not.toHaveBeenCalledWith('path');
   });
 
   it('handles undefined host and path gracefully', () => {
@@ -705,7 +705,7 @@ describe('IngressConfig', () => {
     expect(performUpdate).toHaveBeenCalledWith({ ingressHost: '' });
   });
 
-  it('enables yaml toggle when ingressPath is empty but ingressPaths has items (line 242)', () => {
+  it('never exposes an Include in YAML toggle for Path', () => {
     const node = {
       ...selectedNode,
       data: {
@@ -722,12 +722,9 @@ describe('IngressConfig', () => {
         toggleYaml={toggleYaml}
       />
     );
+
     const pathSectionHeader = screen.getByText('Path').closest('div');
-    const buttons = pathSectionHeader?.querySelectorAll('button') || [];
-    expect(buttons.length).toBeGreaterThan(1);
-    expect(buttons[1]).not.toBeDisabled();
-    fireEvent.click(buttons[1]);
-    expect(toggleYaml).toHaveBeenCalledWith('path');
+    expect(pathSectionHeader?.querySelector('[title="Include in YAML"]')).toBeNull();
   });
 
   it('renders path blocks without id in light mode (lines 256, 259-261)', () => {
