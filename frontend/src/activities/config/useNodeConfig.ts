@@ -7,6 +7,7 @@ import { sortNodes } from '@/store/helpers';
 import { syncDeployment } from '@/store/nodeHelpers';
 import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/store/handlers/nodeConfigUtils';
 import { isDuplicateResourceName } from '@/store/handlers/nodeUtils';
+import { syncIngressBackendEdges } from '@/store/handlers/ingressEdgeYaml';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
 import { generateRandomHash, sanitizeSlug } from '@/lib/utils';
 
@@ -83,6 +84,9 @@ export const useNodeConfigHandler = (selectedNode: any) => {
 
     updateNodeData(selectedNode.id, { ...data, yamlSettings: nextSettings });
     syncPeersAndParent(selectedNode, {}, nextSettings, 'yamlSettings', data);
+    if (selectedNode.type === 'Ingress' && field === 'backendService') {
+      syncIngressBackendEdges(selectedNode, { ...data, yamlSettings: nextSettings }, nextYaml);
+    }
   };
 
   const performUpdate = (updates: any) => {
@@ -94,6 +98,9 @@ export const useNodeConfigHandler = (selectedNode: any) => {
 
     updateNodeData(selectedNode.id, nextData);
     syncParentPodUpdates(selectedNode, updates);
+    if (selectedNode.type === 'Ingress') {
+      syncIngressBackendEdges(selectedNode, nextData, nextData.yamlSettings?.backendService !== false);
+    }
   };
 
   const isStateful = selectedNode.type === 'StatefulSet' || data.workloadType === 'StatefulSet';

@@ -9,6 +9,7 @@ describe('IngressSettingsModal', () => {
   const performUpdate = vi.fn();
   const onClose = vi.fn();
   const toggleVisibility = vi.fn();
+  const toggleYaml = vi.fn();
 
   const mockNode = {
     id: 'ing1',
@@ -32,7 +33,7 @@ describe('IngressSettingsModal', () => {
         selectedNode={selectedNode}
         performUpdate={performUpdate}
         toggleVisibility={toggleVisibility}
-        toggleYaml={vi.fn()}
+        toggleYaml={toggleYaml}
       />
     );
 
@@ -64,6 +65,53 @@ describe('IngressSettingsModal', () => {
     expect(within(content()).getByDisplayValue('api.example.com')).toBeInTheDocument();
     expect(within(content()).getByTestId('ingress-environment-local')).toHaveAttribute('aria-pressed', 'true');
     expect(within(content()).queryByTestId('ingress-paths-form')).toBeNull();
+  });
+
+  it('offers an Include in YAML toggle for TLS Secret only in cloud mode', () => {
+    const cloudNode = {
+      ...mockNode,
+      data: {
+        ...mockNode.data,
+        ingressEnvironment: 'cloud',
+        ingressHost: 'shop.example.com',
+        ingressTlsSecretName: 'shop-tls',
+      },
+    };
+
+    renderModal('general', cloudNode);
+
+    const tlsSection = within(content()).getByText('TLS Secret').closest('div');
+    expect(within(content()).getByTestId('ingress-tls-secret')).toHaveValue('shop-tls');
+
+    fireEvent.click(tlsSection!.querySelector('[title="Include in YAML"]') as HTMLElement);
+    expect(toggleYaml).toHaveBeenCalledWith('tls');
+  });
+
+  it('disables the TLS input and reports HTTPS as off when TLS is excluded from YAML', () => {
+    const cloudNode = {
+      ...mockNode,
+      data: {
+        ...mockNode.data,
+        ingressEnvironment: 'cloud',
+        ingressHost: 'shop.example.com',
+        ingressTlsSecretName: 'shop-tls',
+        yamlSettings: { tls: false },
+      },
+    };
+
+    renderModal('general', cloudNode);
+
+    expect(within(content()).getByTestId('ingress-tls-secret')).toBeDisabled();
+    expect(within(content()).getByText(/TLS Secret is excluded from YAML; HTTPS is disabled/)).toBeInTheDocument();
+  });
+
+  it('does not show TLS Secret settings when the Ingress is local', () => {
+    renderModal('general', {
+      ...mockNode,
+      data: { ...mockNode.data, ingressTlsSecretName: 'shop-tls' },
+    });
+
+    expect(within(content()).queryByText('TLS Secret')).toBeNull();
   });
 
   it('exposes working Show/Hide toggles for Host and Backend Service', () => {

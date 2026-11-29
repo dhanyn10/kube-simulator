@@ -387,6 +387,28 @@ describe('manifestGenerator test suite', () => {
     ]);
     expect(localIngress.spec.rules[0].host).toBe('localhost');
     expect(localIngress.spec.tls).toBeUndefined();
+
+    const excludedIngress = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, yamlSettings: { tls: false } } },
+      serviceNode,
+    ]);
+    expect(excludedIngress.spec.rules[0].host).toBe('shop.example.com');
+    expect(excludedIngress.spec.tls).toBeUndefined();
+  });
+
+  it('stays local by default even when a TLS Secret is present', () => {
+    const ingressNode = {
+      id: 'ing-default',
+      type: 'Ingress',
+      data: { label: 'Default Ingress', ingressTlsSecretName: 'web-tls' },
+    };
+    const serviceNode = { id: 'svc-web', type: 'Service', data: { label: 'web-service', port: 8080 } };
+    const ingressDoc = (yaml.loadAll(
+      generateYamlClientSide([ingressNode, serviceNode], [{ id: 'e', source: 'ing-default', target: 'svc-web' }])
+    ) as any[]).find((doc) => doc.kind === 'Ingress');
+
+    expect(ingressDoc.spec.rules[0].host).toBe('localhost');
+    expect(ingressDoc.spec.tls).toBeUndefined();
   });
 
   it('covers multi-service Ingress routing and custom ingressClassName', () => {

@@ -131,4 +131,33 @@ describe('resolveIngressLocalAccess', () => {
     expect(access.host).toBe('app.localhost');
     expect(access.url).toBe('https://app.localhost/api');
   });
+
+  it('uses HTTP when the TLS Secret is excluded from YAML in cloud mode', () => {
+    const access = resolveIngressLocalAccess(
+      ingress({
+        ingressHost: 'shop.example.com',
+        ingressTlsSecretName: 'shop-tls',
+        yamlSettings: { tls: false },
+      }),
+      [],
+      [],
+      'cloud'
+    );
+
+    expect(access.usesTls).toBe(false);
+    expect(access.url).toBe('http://shop.example.com/api');
+  });
+
+  it('defaults to localhost HTTP even when a TLS Secret exists', () => {
+    const access = resolveIngressLocalAccess(
+      ingress({ ingressTlsSecretName: 'shop-tls' }),
+      [],
+      []
+    );
+
+    expect(access.environment).toBe('local');
+    expect(access.host).toBe('localhost');
+    expect(access.usesTls).toBe(false);
+    expect(access.url).toBe('http://localhost/api');
+  });
 });

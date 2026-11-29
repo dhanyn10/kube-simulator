@@ -254,6 +254,30 @@ describe('IngressConfig', () => {
     expect(performUpdate).toHaveBeenCalledWith({ backendServiceName: 'api-service' });
   });
 
+  it('removes the active backend relation from the section when backend YAML is excluded', () => {
+    const excludedNode = {
+      ...selectedNode,
+      data: {
+        ...selectedNode.data,
+        yamlSettings: { ...selectedNode.data.yamlSettings, backendService: false },
+      },
+    };
+
+    render(
+      <IngressConfig
+        selectedNode={excludedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    const placeholder = screen.getByText('---');
+    expect(placeholder.closest('button')).toBeDisabled();
+    fireEvent.click(placeholder);
+    expect(screen.queryByRole('button', { name: /web-service/i })).toBeNull();
+  });
+
   it('handles path updates and toggle callbacks', () => {
     render(
       <IngressConfig

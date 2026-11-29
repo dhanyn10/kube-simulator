@@ -1090,7 +1090,9 @@ const buildIngressManifest = (
   const defaultHost = isCloud ? DEFAULT_CLOUD_INGRESS_HOST : undefined;
   const host = resolveIngressHost(node.data?.ingressHost || defaultHost);
   const ingressClassName = resolveIngressClassName(node.data?.ingressClassName);
-  const tlsSecretName = isCloud ? sanitizeName(String(node.data?.ingressTlsSecretName || '')) : '';
+  const tlsSecretName = isCloud && node.data?.yamlSettings?.tls !== false
+    ? sanitizeName(String(node.data?.ingressTlsSecretName || ''))
+    : '';
   const hasConfiguredPaths = Array.isArray(node.data?.ingressPaths) && node.data.ingressPaths.length > 0;
   const shouldBuildPaths = hasConfiguredPaths || Boolean(serviceName);
   const paths = shouldBuildPaths

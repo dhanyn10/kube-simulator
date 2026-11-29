@@ -208,7 +208,9 @@ const CloudAccessHints = ({
       <span>
         {access.usesTls
           ? `TLS Secret ${tlsSecretName} is referenced in spec.tls.`
-          : 'No TLS Secret yet; HTTPS is disabled and access uses http://.'}
+          : tlsSecretName.trim()
+            ? 'TLS Secret is excluded from YAML; HTTPS is disabled.'
+            : 'No TLS Secret yet; HTTPS is disabled and access uses http://.'}
       </span>
     </div>
     {!isValidRfc1123Host(access.host) && <InvalidHostHint />}
@@ -258,10 +260,11 @@ interface BackendDropdownProps {
   readonly serviceNames: string[];
   readonly currentBackend: string;
   readonly isValid: boolean;
+  readonly disabled?: boolean;
   readonly onSelect: (name: string) => void;
 }
 
-const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, onSelect }: BackendDropdownProps) => {
+const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, disabled = false, onSelect }: BackendDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -279,9 +282,15 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, onS
     <div ref={dropdownRef} className="relative w-full">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setIsOpen((prev) => !prev);
+        }}
         className={cn(
-          'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
+          'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all shadow-sm',
+          disabled
+            ? 'opacity-50 cursor-not-allowed'
+            : 'cursor-pointer',
           colorMode === 'dark'
             ? 'bg-slate-900/90 border-slate-700 text-slate-100 hover:border-slate-600'
             : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
@@ -329,7 +338,8 @@ export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisib
   const { colorMode, nodes, data } = useIngressState(selectedNode);
   const { availableServiceNames } = resolveIngressClusterIpServices(selectedNode, nodes);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
-  const currentBackend = data.backendServiceName || '';
+  const backendInYaml = data.yamlSettings?.backendService !== false;
+  const currentBackend = backendInYaml ? data.backendServiceName || '' : '';
   const isValid = Boolean(currentBackend && availableServiceNames.includes(currentBackend));
 
   if (availableServiceNames.length === 0 || hasMultiplePaths) return null;
@@ -340,15 +350,16 @@ export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisib
       icon={Server}
       isVisible={resolveVisibility(forceVisible, data.displaySettings?.backendService)}
       onToggle={resolveVisibilityToggle(forceVisible, () => toggleVisibility('backendService'))}
-      isYamlEnabled={data.yamlSettings?.backendService}
+      isYamlEnabled={backendInYaml}
       onYamlToggle={() => toggleYaml('backendService')}
-      disableYamlToggle={!currentBackend}
+      disableYamlToggle={!data.backendServiceName}
     >
       <BackendDropdown
         colorMode={colorMode}
         serviceNames={availableServiceNames}
         currentBackend={currentBackend}
         isValid={isValid}
+        disabled={!backendInYaml}
         onSelect={(name) => {
           const updatedPaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length === 1
             ? [{ ...data.ingressPaths[0], serviceName: name }]
@@ -363,12 +374,20 @@ export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisib
   );
 };
 
-export const IngressTlsSection = ({ selectedNode, performUpdate }: IngressUpdateProps) => {
+export const IngressTlsSection = ({ selectedNode, performUpdate, toggleYaml }: IngressYamlProps) => {
   const { colorMode, data, isCloud } = useIngressState(selectedNode);
   if (!isCloud) return null;
 
+  const tlsInYaml = data.yamlSettings?.tls !== false;
+
   return (
-    <ConfigSection title="TLS Secret" icon={Shield}>
+    <ConfigSection
+      title="TLS Secret"
+      icon={Shield}
+      isYamlEnabled={tlsInYaml}
+      onYamlToggle={() => toggleYaml('tls')}
+      disableYamlToggle={!data.ingressTlsSecretName}
+    >
       <ConfigInput
         value={data.ingressTlsSecretName || ''}
         onChange={(e: any) => performUpdate({ ingressTlsSecretName: e.target.value.toLowerCase() })}
@@ -376,6 +395,7 @@ export const IngressTlsSection = ({ selectedNode, performUpdate }: IngressUpdate
         placeholder="web-tls"
         colorMode={colorMode}
         data-testid="ingress-tls-secret"
+        disabled={!tlsInYaml}
       />
       <div className="mt-1.5 text-[9px] text-slate-400 leading-tight">
         Secret must exist in the same namespace with type{' '}
@@ -520,8 +540,13 @@ const collectEnvironmentIssues = (
   if (!isValidRfc1123Host(access.host)) {
     issues.push('Host must be a valid RFC 1123 domain.');
   }
-  if (isCloud && !String(data.ingressTlsSecretName || '').trim()) {
-    issues.push('Cloud mode has no TLS Secret; HTTPS is disabled.');
+  if (isCloud && !access.usesTls) {
+    const hasTlsSecret = Boolean(String(data.ingressTlsSecretName || '').trim());
+    issues.push(
+      hasTlsSecret
+        ? 'Cloud mode excludes TLS from YAML; HTTPS is disabled.'
+        : 'Cloud mode has no TLS Secret; HTTPS is disabled.'
+    );
   }
   if (!isCloud && !access.hasController) {
     issues.push('Local access needs a connected NodePort or LoadBalancer Service.');

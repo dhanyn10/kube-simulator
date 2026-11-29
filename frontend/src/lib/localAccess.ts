@@ -74,7 +74,9 @@ export const resolveIngressLocalAccess = (
   const rawHost = ingressNode?.data?.ingressHost || DEFAULT_LOCAL_INGRESS_HOST;
   const normalizedHost = rawHost.trim().toLowerCase();
   const host = !isCloud && isLocalhostHost(normalizedHost) ? 'localhost' : normalizedHost;
-  const usesTls = isCloud && Boolean(String(ingressNode?.data?.ingressTlsSecretName || '').trim());
+  const usesTls = isCloud
+    && ingressNode?.data?.yamlSettings?.tls !== false
+    && Boolean(String(ingressNode?.data?.ingressTlsSecretName || '').trim());
   const path = normalizeIngressPath(
     ingressNode?.data?.ingressPaths?.[0]?.path || ingressNode?.data?.ingressPath || '/'
   );
