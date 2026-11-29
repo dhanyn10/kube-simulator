@@ -14,14 +14,29 @@ import {
 } from '@/lib/utils';
 import { resolveIngressLocalAccess, type IngressLocalAccess } from '@/lib/localAccess';
 
-export interface IngressSectionProps {
+interface IngressNodeProps {
   readonly selectedNode: any;
+}
+
+interface IngressUpdateProps extends IngressNodeProps {
   readonly performUpdate: (updates: any) => void;
+}
+
+interface IngressVisibilityProps extends IngressUpdateProps {
   readonly toggleVisibility: (field: string) => void;
-  readonly toggleYaml: (field: string) => void;
-  readonly onOpenPathsSettings?: () => void;
   readonly forceVisible?: boolean;
 }
+
+interface IngressYamlProps extends IngressVisibilityProps {
+  readonly toggleYaml: (field: string) => void;
+}
+
+interface IngressPathsSectionProps extends IngressYamlProps {
+  readonly onOpenPathsSettings?: () => void;
+}
+
+/** Full prop set accepted by the compact Ingress settings sidebar. */
+export type IngressSectionProps = IngressPathsSectionProps;
 
 const resolveVisibility = (forceVisible: boolean | undefined, visible: boolean | undefined): boolean =>
   forceVisible === true || visible !== false;
@@ -68,7 +83,7 @@ const ENVIRONMENT_OPTIONS: ReadonlyArray<{
   { value: 'cloud', label: 'Cloud', icon: Cloud },
 ];
 
-export const IngressEnvironmentSection = ({ selectedNode, performUpdate }: IngressSectionProps) => {
+export const IngressEnvironmentSection = ({ selectedNode, performUpdate }: IngressUpdateProps) => {
   const { colorMode, environment } = useIngressState(selectedNode);
 
   return (
@@ -183,7 +198,7 @@ const IngressAccessHints = ({
   return <LocalAccessHints access={access} />;
 };
 
-export const IngressHostSection = ({ selectedNode, performUpdate, toggleVisibility, forceVisible }: IngressSectionProps) => {
+export const IngressHostSection = ({ selectedNode, performUpdate, toggleVisibility, forceVisible }: IngressVisibilityProps) => {
   const { colorMode, data, isCloud, localAccess } = useIngressState(selectedNode);
 
   return (
@@ -277,7 +292,7 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, onS
   );
 };
 
-export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml, forceVisible }: IngressSectionProps) => {
+export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml, forceVisible }: IngressYamlProps) => {
   const { colorMode, nodes, data } = useIngressState(selectedNode);
   const { availableServiceNames } = resolveIngressClusterIpServices(selectedNode, nodes);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
@@ -315,7 +330,7 @@ export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisib
   );
 };
 
-export const IngressTlsSection = ({ selectedNode, performUpdate }: IngressSectionProps) => {
+export const IngressTlsSection = ({ selectedNode, performUpdate }: IngressUpdateProps) => {
   const { colorMode, data, isCloud } = useIngressState(selectedNode);
   if (!isCloud) return null;
 
@@ -337,7 +352,7 @@ export const IngressTlsSection = ({ selectedNode, performUpdate }: IngressSectio
   );
 };
 
-export const IngressClassSection = ({ selectedNode, performUpdate, toggleVisibility, forceVisible }: IngressSectionProps) => {
+export const IngressClassSection = ({ selectedNode, performUpdate, toggleVisibility, forceVisible }: IngressVisibilityProps) => {
   const { colorMode, data } = useIngressState(selectedNode);
 
   return (
@@ -373,7 +388,7 @@ export const IngressPathSection = ({
   toggleYaml,
   onOpenPathsSettings,
   forceVisible,
-}: IngressSectionProps) => {
+}: IngressPathsSectionProps) => {
   const { colorMode, data } = useIngressState(selectedNode);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
 

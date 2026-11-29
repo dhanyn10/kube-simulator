@@ -99,9 +99,9 @@ export const IngressSettingsModal = ({
         <div className="flex-1 space-y-4">
           {activeTab === 'general' ? (
             <>
-              <IngressEnvironmentSection {...sectionProps} forceVisible />
+              <IngressEnvironmentSection {...sectionProps} />
               <IngressHostSection {...sectionProps} forceVisible />
-              <IngressTlsSection {...sectionProps} forceVisible />
+              <IngressTlsSection {...sectionProps} />
               <IngressBackendSection {...sectionProps} forceVisible />
               <IngressClassSection {...sectionProps} forceVisible />
               <div className="text-[10px] text-slate-400 border-t border-slate-500/20 pt-3">

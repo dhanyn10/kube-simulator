@@ -819,12 +819,13 @@ const buildPortForwardStep = (
     (t) => t.item.serviceType === 'LoadBalancer' || t.item.serviceType === 'NodePort'
   );
   const ingressNeedsHostsEntry = ingressRoutes.some((route) => !isLocalhostHost(route.host));
+  const ingressHint = ingressNeedsHostsEntry
+    ? 'the Ingress link needs the DNS or hosts-file note.'
+    : 'the Ingress host resolves locally.';
 
   const description = hasDirectRouting
     ? 'Docker Desktop natively routes LoadBalancer and NodePort services to localhost without port-forward. For ClusterIP services (or as fallback), keep the command running in its own terminal. Stop with Ctrl+C.'
-    : `Keep each command running in its own terminal. The number before the colon is the local port; if it is busy, change it (for example 8081:80). Stop with Ctrl+C. Use the links below for a direct test; ${
-        ingressNeedsHostsEntry ? 'the Ingress link needs the DNS or hosts-file note.' : 'the Ingress host resolves locally.'
-      }`;
+    : `Keep each command running in its own terminal. The number before the colon is the local port; if it is busy, change it (for example 8081:80). Stop with Ctrl+C. Use the links below for a direct test; ${ingressHint}`;
 
   return {
     id: 'port-forward',
