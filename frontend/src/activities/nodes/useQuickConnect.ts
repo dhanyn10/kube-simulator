@@ -1,8 +1,8 @@
 import React from 'react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { isNodeAccessForbidden } from './rbacNodeHelpers';
-import { QuickConnectDirection } from './quickConnectHelpers';
+import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { QuickConnectDirection } from '@/lib/quickConnectHelpers';
 
 export function useQuickConnect(nodeId: string, color: string = 'blue') {
   const onQuickConnect = useFlowStore((state) => state.onQuickConnect);

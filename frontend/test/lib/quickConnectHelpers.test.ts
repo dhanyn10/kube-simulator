@@ -7,7 +7,7 @@ import {
   findBestCandidateInDirection,
   checkValidConnectionDirection,
   canConnectRule,
-} from '@/activities/nodes/quickConnectHelpers';
+} from '@/lib/quickConnectHelpers';
 import * as connections from '@/constants/connections';
 import { getNodeConnectionGuidance } from '@/constants/connections';
 import { Node, Edge } from '@xyflow/react';

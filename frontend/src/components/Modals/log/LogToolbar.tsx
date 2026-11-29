@@ -2,8 +2,9 @@ import React, { useRef, useEffect } from 'react';
 import { Search, Trash2, CheckSquare, Square, MinusSquare, ChevronDown, FolderOpen, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LogEntry } from '@/store/types';
+import type { FilterLevel } from '@/lib/formTypes';
 
-export type FilterLevel = 'all' | 'error' | 'warn' | 'info';
+export type { FilterLevel } from '@/lib/formTypes';
 
 interface TabProps {
   type: FilterLevel;

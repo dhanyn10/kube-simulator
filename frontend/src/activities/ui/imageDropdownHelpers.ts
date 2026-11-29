@@ -1,5 +1,5 @@
 import { DEFAULT_REGISTRY_IMAGES } from '@/constants/config';
-import { getImageCharacteristics, ImageCharacteristics } from './imageCharacteristicsHelpers';
+import { getImageCharacteristics, ImageCharacteristics } from '@/lib/imageCharacteristics';
 
 export interface ImageOption {
   name: string;

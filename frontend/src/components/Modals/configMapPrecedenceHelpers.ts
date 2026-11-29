@@ -1,7 +1,7 @@
 import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
-import { saveConfigMapsToLocal } from '@/activities/modals/configMapStorageHelpers';
-import { saveSecretsToLocal } from '@/activities/modals/secretStorageHelpers';
+import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
+import { saveSecretsToLocal } from '@/storage/secretStorage';
 
 export interface KeyOverrideResult {
   isOverridden: boolean;

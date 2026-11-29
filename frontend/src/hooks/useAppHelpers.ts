@@ -3,8 +3,8 @@ import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
 import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sResourceLimitItem, K8sNodeData } from '@/types';
 import { logger } from '@/lib/logger';
-import { persistConfigMapItem } from '@/activities/modals/configMapStorageHelpers';
-import { persistSecretItem } from '@/activities/modals/secretStorageHelpers';
+import { persistConfigMapItem } from '@/storage/configMapStorage';
+import { persistSecretItem } from '@/storage/secretStorage';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
 import {

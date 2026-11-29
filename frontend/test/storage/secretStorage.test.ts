@@ -6,7 +6,7 @@ import {
   removeSecretFromLocal,
   SECRETS_STORAGE_KEY,
   SECRETS_SETTING_KEY,
-} from '@/activities/modals/secretStorageHelpers';
+} from '@/storage/secretStorage';
 import { K8sSecretItem } from '@/types';
 
 describe('secretStorageHelpers', () => {

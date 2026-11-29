@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { isNodeAccessForbidden } from '@/activities/nodes/rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
 import { K8sNodeData } from '@/types';
 
 /**

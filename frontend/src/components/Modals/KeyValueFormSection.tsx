@@ -1,12 +1,9 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { Plus, Trash2 } from 'lucide-react';
+import type { KeyValueItem } from '@/lib/formTypes';
 
-export interface KeyValueItem {
-  id: string;
-  key: string;
-  value: string;
-}
+export type { KeyValueItem } from '@/lib/formTypes';
 
 interface KeyValueFormSectionProps {
   items: KeyValueItem[];

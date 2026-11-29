@@ -1,9 +1,9 @@
 import { K8sSecretItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import { ComponentOption } from '@/components/Modals/ConfigMapComponentSection';
+import type { ComponentOption } from '@/lib/formTypes';
 import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from './configMapModalHelpers';
 import { OverviewItem } from './attachedResourceOverviewHelpers';
-import { removeSecretFromLocal } from './secretStorageHelpers';
+import { removeSecretFromLocal } from '@/storage/secretStorage';
 
 export type SecretModalViewMode = 'form' | 'list' | 'profile';
 export type SecretLogLevel = 'info' | 'warn' | 'error';

@@ -15,18 +15,19 @@ import { getConnectionError, checkPvcTemplateTopologyConflict } from '@/constant
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';
 import { safeRandom } from '@/lib/utils';
 import {
-  emitLiveEdgeCreatedCommand,
-  emitLiveEdgeDeletedCommand,
-} from '@/activities/terminal/liveUpdateCommands';
-import { isNodeAccessForbidden } from '@/activities/nodes/rbacNodeHelpers';
-import { hasResourceLimitAttachedOrConnected } from '@/activities/nodes/resourceLimitHelpers';
-import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/activities/config/pvcConfigHelpers';
+  buildLiveEdgeCreatedCommand,
+  buildLiveEdgeDeletedCommand,
+} from '@/lib/liveCommands';
+import { runLiveCommand } from '@/store/handlers/liveCommandPort';
+import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { hasResourceLimitAttachedOrConnected } from '@/lib/resourceLimitHelpers';
+import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import {
   resolveEdgeHandlesByPosition,
   findBestCandidateInDirection,
   QuickConnectDirection,
-} from '@/activities/nodes/quickConnectHelpers';
+} from '@/lib/quickConnectHelpers';
 
 export type { QuickConnectDirection };
 export type LayoutDirection = 'LR' | 'TB';
@@ -167,11 +168,9 @@ const emitRemovedEdgeCommands = (removeChanges: EdgeChange[], nodes: Node[], edg
     if (!('id' in c)) continue;
     const removedEdge = edges.find((e) => e.id === c.id);
     if (!removedEdge) continue;
-    const sNode = nodes.find((n) => n.id === removedEdge.source);
     const tNode = nodes.find((n) => n.id === removedEdge.target);
-    const sLabel = (sNode?.data?.label as string) || removedEdge.source;
     const tLabel = (tNode?.data?.label as string) || removedEdge.target;
-    emitLiveEdgeDeletedCommand(sLabel, tLabel);
+    runLiveCommand(buildLiveEdgeDeletedCommand(tLabel));
   }
 };
 
@@ -1011,7 +1010,7 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
     if (isAdded) {
       const sLabel = (sourceNode?.data?.label as string) || sourceId;
       const tLabel = (targetNode?.data?.label as string) || targetId;
-      emitLiveEdgeCreatedCommand(sLabel, tLabel);
+      runLiveCommand(buildLiveEdgeCreatedCommand(sLabel, tLabel));
     }
   },
   onReconnect: (oldEdge: Edge, newConnection: Connection) => {

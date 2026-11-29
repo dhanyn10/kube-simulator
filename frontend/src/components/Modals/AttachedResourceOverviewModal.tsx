@@ -10,8 +10,8 @@ import {
   filterOverviewItems,
   getResourceOverviewMeta,
 } from '@/activities/modals/attachedResourceOverviewHelpers';
-import { removeConfigMapFromLocal } from '@/activities/modals/configMapStorageHelpers';
-import { removeSecretFromLocal } from '@/activities/modals/secretStorageHelpers';
+import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
+import { removeSecretFromLocal } from '@/storage/secretStorage';
 
 export interface AttachedResourceOverviewModalProps {
   readonly type: K8sResourceType | null;

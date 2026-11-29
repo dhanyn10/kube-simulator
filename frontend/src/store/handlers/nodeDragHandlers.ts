@@ -9,9 +9,9 @@ import {
 import { syncDeployment, syncContainerSize } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 import { calculateOverlap, handlePodMoveToDeployment, handleGenericContainerMove } from './nodeDragUtils';
-import { isNodeAccessForbidden } from '@/activities/nodes/rbacNodeHelpers';
-import { calculateAlignmentGuides } from '@/activities/layout/canvasAlignmentHelpers';
-import { syncPvcRealtimeState } from '@/activities/config/pvcConfigHelpers';
+import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { calculateAlignmentGuides } from '@/store/handlers/canvasAlignmentHelpers';
+import { syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 
 /**
  * Determines the interaction relationship between a dragging node and a target container.

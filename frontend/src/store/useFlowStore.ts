@@ -7,8 +7,8 @@ import { createDeploymentSlice } from '@/store/slices/createDeploymentSlice';
 import { createNodeSlice } from '@/store/slices/createNodeSlice';
 import { createUiSlice } from '@/store/slices/createUiSlice';
 import { createLogSlice } from '@/store/slices/createLogSlice';
-import { saveConfigMapsToLocal } from '@/activities/modals/configMapStorageHelpers';
-import { saveSecretsToLocal } from '@/activities/modals/secretStorageHelpers';
+import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
+import { saveSecretsToLocal } from '@/storage/secretStorage';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
 
 /**

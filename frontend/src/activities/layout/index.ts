@@ -7,4 +7,4 @@ export * from './useRightSidebar';
 export * from './useSidebarSync';
 export * from './useCanvasMiniMap';
 export * from './useModalOverlayState';
-export * from './canvasAlignmentHelpers';
+export * from '@/store/handlers/canvasAlignmentHelpers';

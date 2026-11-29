@@ -5,7 +5,7 @@ import {
   persistResourceItem,
   removeResourceFromStorage,
   ResourceStorageConfig,
-} from '@/activities/modals/resourceStorageHelpers';
+} from '@/storage/resourceStorage';
 
 describe('resourceStorageHelpers', () => {
   const testConfig: ResourceStorageConfig = {

@@ -6,8 +6,8 @@ import { StateCreator } from 'zustand';
 import { Node, Edge } from '@xyflow/react';
 import type { FlowState, SimulationMetricPoint } from '@/store/types';
 import { K8sResourceType, KubeIAMUser, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sResourceLimitItem } from '@/types';
-import { loadConfigMapsFromLocal } from '@/activities/modals/configMapStorageHelpers';
-import { loadSecretsFromLocal } from '@/activities/modals/secretStorageHelpers';
+import { loadConfigMapsFromLocal } from '@/storage/configMapStorage';
+import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { safeRandom } from '@/lib/utils';
 import {
   processWorkloadSimulation,
@@ -32,7 +32,7 @@ import {
   renameUserInNodeRoles,
   deduplicateOrAppendLogLine,
 } from '../handlers/uiHelpers';
-import { dispatchLiveCommand } from '@/activities/terminal/liveUpdateCommands';
+import { dispatchLiveCommand } from '@/store/handlers/liveCommandPort';
 
 export type MiniMapPosition = 'bottom-right' | 'bottom-left' | 'top-right';
 

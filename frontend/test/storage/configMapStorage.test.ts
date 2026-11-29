@@ -6,7 +6,7 @@ import {
   removeConfigMapFromLocal,
   CONFIG_MAPS_STORAGE_KEY,
   CONFIG_MAPS_SETTING_KEY,
-} from '@/activities/modals/configMapStorageHelpers';
+} from '@/storage/configMapStorage';
 import { K8sConfigMapItem } from '@/types';
 
 describe('configMapStorageHelpers', () => {

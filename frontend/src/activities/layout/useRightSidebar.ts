@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Activity, Info } from 'lucide-react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
-import { useSidebarContextMenu } from '@/components/UI/SidebarContextMenu';
+import { useSidebarContextMenu } from '@/activities/ui';
 import { TabType } from './rightSidebarHelpers';
 
 export const useRightSidebar = () => {

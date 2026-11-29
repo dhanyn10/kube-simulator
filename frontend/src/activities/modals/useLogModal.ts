@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { FilterLevel } from '@/components/Modals/log/LogToolbar';
+import { FilterLevel } from '@/lib/formTypes';
 import { exportLogsToFile } from './logExport';
 
 export const useLogModal = () => {

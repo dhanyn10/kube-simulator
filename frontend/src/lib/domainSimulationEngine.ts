@@ -4,15 +4,15 @@ import {
   DomainSimulationTickOptions,
   DomainSimulationStepResult,
   SimulationLogEntry,
-} from './types';
-import { K8sClusterGraph } from './K8sClusterGraph';
+  K8sClusterGraph,
+} from '@/domain/k8s';
 import { K8sNodeData } from '@/types';
 import {
   SimulationContext,
   processWorkloadSimulation,
   updateInternetTraffic,
   calculateReachability,
-} from '@/lib/simulation';
+} from './simulation';
 
 /**
  * Builds edge lookup maps from domain cluster connections.
