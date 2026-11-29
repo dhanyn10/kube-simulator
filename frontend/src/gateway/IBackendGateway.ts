@@ -145,7 +145,6 @@ export interface IBackendGateway {
   FetchDockerHubPopular(): Promise<string>;
   FetchDockerHubTags(imageName: string): Promise<string>;
   FileExists(filePath: string): Promise<boolean>;
-  GenerateYaml(nodesJson: string, edgesJson: string): Promise<string>;
   GetAutosaveProfiles(): Promise<AutosaveItem[]>;
   GetCurrentHistoryIndex(): Promise<number>;
   GetHistoryLogs(): Promise<HistoryItem[]>;

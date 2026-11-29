@@ -13,7 +13,6 @@ const WAILS_APP_IPC_METHODS = [
   'FetchDockerHubPopular',
   'FetchDockerHubTags',
   'FileExists',
-  'GenerateYaml',
   'GetAutosaveProfiles',
   'GetCurrentHistoryIndex',
   'GetHistoryLogs',
@@ -61,7 +60,7 @@ describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
       expect(mockApp).toBeDefined();
 
       // Verify that every single Wails backend IPC method exists in mocks.ts
-      expect(WAILS_APP_IPC_METHODS).toHaveLength(38);
+      expect(WAILS_APP_IPC_METHODS).toHaveLength(37);
 
       WAILS_APP_IPC_METHODS.forEach((methodName) => {
         expect(
@@ -75,16 +74,7 @@ describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
       initWailsMocks();
       const mockApp = (globalThis as any).go.main.App;
 
-      // 1. GenerateYaml contract
-      const dummyNodes = JSON.stringify([
-        { id: 'pod-1', type: 'Pod', data: { label: 'my-pod', type: 'Pod', image: 'nginx:alpine' } }
-      ]);
-      const yamlOutput = await mockApp.GenerateYaml(dummyNodes, '[]');
-      expect(typeof yamlOutput).toBe('string');
-      expect(yamlOutput).toContain('kind: Pod');
-      expect(yamlOutput).toContain('image: nginx:alpine');
-
-      // 2. DockerHub mock methods contract
+      // 1. DockerHub mock methods contract
       const popularRaw = await mockApp.FetchDockerHubPopular();
       const popularData = JSON.parse(popularRaw);
       expect(Array.isArray(popularData.results)).toBe(true);
@@ -98,13 +88,13 @@ describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
       const searchData = JSON.parse(searchRaw);
       expect(Array.isArray(searchData.results)).toBe(true);
 
-      // 3. Update check contract
+      // 2. Update check contract
       const updateResult = await mockApp.CheckForUpdates('1.0.0');
       expect(updateResult).toHaveProperty('updateAvailable');
       expect(updateResult).toHaveProperty('currentVersion');
       expect(updateResult).toHaveProperty('latestVersion');
 
-      // 4. System Info & Resources contract
+      // 3. System Info & Resources contract
       const sysInfo = await mockApp.GetSystemInfo();
       expect(sysInfo).toHaveProperty('os');
       expect(sysInfo).toHaveProperty('arch');

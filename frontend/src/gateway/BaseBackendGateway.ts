@@ -145,7 +145,6 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   FetchDockerHubPopular() { return this.fetchDockerHubPopular(); }
   FetchDockerHubTags(i: string) { return this.fetchDockerHubTags(i); }
   FileExists(p: string) { return this.fileExists(p); }
-  GenerateYaml(n: string, e: string) { return this.generateYaml(n, e); }
   GetAutosaveProfiles() { return this.getAutosaveProfiles(); }
   GetCurrentHistoryIndex() { return this.getCurrentHistoryIndex(); }
   GetHistoryLogs() { return this.getHistoryLogs(); }
