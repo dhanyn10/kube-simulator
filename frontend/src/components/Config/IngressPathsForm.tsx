@@ -31,6 +31,12 @@ interface PathRowProps {
 
 type InputTone = 'default' | 'warning' | 'error';
 
+const resolvePathTone = (hasError: boolean, isDuplicate: boolean): InputTone => {
+  if (hasError) return 'error';
+  if (isDuplicate) return 'warning';
+  return 'default';
+};
+
 const getInputClass = (colorMode: 'dark' | 'light', tone: InputTone = 'default'): string => {
   if (tone === 'error') {
     return colorMode === 'dark'
@@ -69,7 +75,7 @@ const PathRow = ({
 }: PathRowProps) => {
   const pathType = row.pathType || 'Prefix';
   const nextPathType = pathType === 'Prefix' ? 'Exact' : 'Prefix';
-  const pathTone: InputTone = errors.path ? 'error' : isDuplicate ? 'warning' : 'default';
+  const pathTone = resolvePathTone(Boolean(errors.path), isDuplicate);
   const serviceTone: InputTone = errors.service ? 'error' : 'default';
   const portTone: InputTone = errors.port ? 'error' : 'default';
 

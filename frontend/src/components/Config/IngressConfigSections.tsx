@@ -38,12 +38,18 @@ interface IngressYamlProps extends IngressVisibilityProps {
   readonly toggleYaml: (field: string) => void;
 }
 
-interface IngressPathsSectionProps extends IngressYamlProps {
+interface IngressTlsSectionProps extends IngressUpdateProps {
+  readonly toggleYaml: (field: string) => void;
+}
+
+interface IngressPathSectionProps extends IngressVisibilityProps {
   readonly onOpenPathsSettings?: () => void;
 }
 
 /** Full prop set accepted by the compact Ingress settings sidebar. */
-export type IngressSectionProps = IngressPathsSectionProps;
+export type IngressSectionProps = IngressYamlProps & {
+  readonly onOpenPathsSettings?: () => void;
+};
 
 const resolveVisibility = (forceVisible: boolean | undefined, visible: boolean | undefined): boolean =>
   forceVisible === true || visible !== false;
@@ -184,6 +190,12 @@ const LocalAccessHints = ({
   );
 };
 
+const resolveTlsHint = (access: IngressLocalAccess, tlsSecretName: string): string => {
+  if (access.usesTls) return `TLS Secret ${tlsSecretName} is referenced in spec.tls.`;
+  if (tlsSecretName.trim()) return 'TLS Secret is excluded from YAML; HTTPS is disabled.';
+  return 'No TLS Secret yet; HTTPS is disabled and access uses http://.';
+};
+
 const CloudAccessHints = ({
   access,
   tlsSecretName,
@@ -205,13 +217,7 @@ const CloudAccessHints = ({
       </div>
     )}
     <div className="text-[9px] text-slate-400 flex items-center gap-1 font-mono">
-      <span>
-        {access.usesTls
-          ? `TLS Secret ${tlsSecretName} is referenced in spec.tls.`
-          : tlsSecretName.trim()
-            ? 'TLS Secret is excluded from YAML; HTTPS is disabled.'
-            : 'No TLS Secret yet; HTTPS is disabled and access uses http://.'}
-      </span>
+      <span>{resolveTlsHint(access, tlsSecretName)}</span>
     </div>
     {!isValidRfc1123Host(access.host) && <InvalidHostHint />}
   </div>
@@ -374,7 +380,7 @@ export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisib
   );
 };
 
-export const IngressTlsSection = ({ selectedNode, performUpdate, toggleYaml }: IngressYamlProps) => {
+export const IngressTlsSection = ({ selectedNode, performUpdate, toggleYaml }: IngressTlsSectionProps) => {
   const { colorMode, data, isCloud } = useIngressState(selectedNode);
   if (!isCloud) return null;
 
@@ -440,7 +446,7 @@ export const IngressPathSection = ({
   toggleVisibility,
   onOpenPathsSettings,
   forceVisible,
-}: IngressPathsSectionProps) => {
+}: IngressPathSectionProps) => {
   const { colorMode, data } = useIngressState(selectedNode);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
 
