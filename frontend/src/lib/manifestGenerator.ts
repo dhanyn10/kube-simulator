@@ -6,6 +6,7 @@ import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
 import { DEFAULT_CLOUD_INGRESS_HOST, DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, normalizeIngressEnvironment, normalizeIngressPath, sanitizeSlug, parseCPU, parseMemory } from './utils';
 import { logger } from './logger';
+import { resolveIngressNamespaceId } from './ingressPaths';
 
 export type K8sManifest =
   | Pod
@@ -1038,15 +1039,19 @@ const buildIngressRulePaths = (
 };
 
 const collectConnectedIngressServices = (
-  nodeId: string,
+  ingressNode: any,
   nodeMap: Map<string, any>,
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ): Array<{ name: string; port: number }> => {
   const connectedServices: Array<{ name: string; port: number }> = [];
+  const namespaceId = resolveIngressNamespaceId(ingressNode);
+  const nodeId = ingressNode?.id || '';
 
   const addService = (target: any) => {
     if (target?.type !== 'Service') return;
+    const targetNamespace = target.parentId || target.data?.parentId || null;
+    if (namespaceId ? targetNamespace !== namespaceId : Boolean(targetNamespace)) return;
     const sName = sanitizeName(target?.data?.label || target?.id || '');
     const sPort = normalizePort(target?.data?.port, 80);
     if (sName && !connectedServices.some((s) => s.name === sName)) {
@@ -1073,7 +1078,7 @@ const buildIngressManifest = (
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ) => {
-  const connectedServices = collectConnectedIngressServices(node.id, nodeMap, sourceEdgeMap, targetEdgeMap);
+  const connectedServices = collectConnectedIngressServices(node, nodeMap, sourceEdgeMap, targetEdgeMap);
   const configuredServiceName = node.data?.backendServiceName || node.data?.serviceName || '';
   const serviceName = sanitizeName(configuredServiceName || connectedServices[0]?.name || '');
   const fallbackPort = configuredServiceName

@@ -269,7 +269,17 @@ describe('IngressConfig', () => {
 
     const pathInput = screen.getByDisplayValue('/api');
     fireEvent.change(pathInput, { target: { value: '/v1' } });
-    expect(performUpdate).toHaveBeenCalledWith({ ingressPath: '/v1' });
+    expect(performUpdate).toHaveBeenCalledWith({
+      ingressPath: '/v1',
+      ingressPaths: [
+        expect.objectContaining({
+          path: '/v1',
+          pathType: 'Prefix',
+          serviceName: 'web-service',
+          servicePort: 80,
+        }),
+      ],
+    });
 
     const pathSectionHeader = screen.getByText('Path').closest('div');
     const buttons = pathSectionHeader?.querySelectorAll('button') || [];
@@ -756,7 +766,7 @@ describe('IngressConfig', () => {
       data: {
         ...selectedNode.data,
         ingressPath: '/fallback-path',
-        backendServiceName: 'fallback-svc',
+        backendServiceName: 'api-service',
         servicePort: 9090,
       },
     };
@@ -775,12 +785,12 @@ describe('IngressConfig', () => {
       ingressPaths: [
         expect.objectContaining({
           path: '/fallback-path',
-          serviceName: 'fallback-svc',
+          serviceName: 'api-service',
           servicePort: 9090,
         }),
       ],
       ingressPath: '/fallback-path',
-      backendServiceName: 'fallback-svc',
+      backendServiceName: 'api-service',
       servicePort: 9090,
     });
   });

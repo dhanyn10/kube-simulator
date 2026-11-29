@@ -160,6 +160,47 @@ describe('IngressSettingsModal', () => {
     expect(within(content()).getByRole('button', { name: 'Save Paths' })).toBeDisabled();
   });
 
+  it('shows a compact pre-deploy checklist in General', () => {
+    renderModal();
+
+    const summary = within(content()).getByTestId('ingress-validation-summary');
+    expect(within(summary).getByText(/item\(s\) to review before deploying/)).toBeInTheDocument();
+    expect(within(summary).getByText(/Local access needs a connected NodePort or LoadBalancer Service/)).toBeInTheDocument();
+  });
+
+  it('validates path, port, and service before saving', () => {
+    renderModal('paths');
+
+    fireEvent.change(within(content()).getByDisplayValue('/api'), { target: { value: '/api?x=1' } });
+    expect(within(content()).getByText('Query strings and fragments are not allowed.')).toBeInTheDocument();
+
+    fireEvent.change(within(content()).getByDisplayValue('8080'), { target: { value: '70000' } });
+    expect(within(content()).getByText('Port must be an integer between 1 and 65535.')).toBeInTheDocument();
+    expect(within(content()).getByRole('button', { name: 'Save Paths' })).toBeDisabled();
+  });
+
+  it('flags a backend Service outside the Ingress namespace', () => {
+    renderModal('paths', {
+      ...mockNode,
+      data: { ...mockNode.data, backendServiceName: 'missing-svc' },
+    });
+
+    expect(within(content()).getByText('Service is not available in this namespace.')).toBeInTheDocument();
+    expect(within(content()).getByRole('button', { name: 'Save Paths' })).toBeDisabled();
+  });
+
+  it('marks unsaved changes and returns to General after Save Paths', () => {
+    renderModal('paths');
+
+    expect(within(content()).queryByTestId('ingress-paths-dirty')).toBeNull();
+    fireEvent.change(within(content()).getByDisplayValue('/api'), { target: { value: '/v2' } });
+    expect(within(content()).getByTestId('ingress-paths-dirty')).toBeInTheDocument();
+
+    fireEvent.click(within(content()).getByRole('button', { name: 'Save Paths' }));
+    expect(within(content()).getByTestId('ingress-tab-general')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(content()).queryByTestId('ingress-paths-form')).toBeNull();
+  });
+
   it('switches between General and Paths without closing the dialog', () => {
     renderModal('paths');
 

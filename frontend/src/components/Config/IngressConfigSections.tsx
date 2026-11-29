@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFlowStore } from '@/store';
-import { Check, ChevronDown, Cloud, Code, Globe, Info, Monitor, Plus, Server, Shield } from 'lucide-react';
-import { resolveIngressClusterIpServices } from '@/lib/ingressPaths';
+import { AlertTriangle, Check, ChevronDown, Cloud, Code, Globe, Info, Monitor, Plus, Server, Shield } from 'lucide-react';
+import {
+  createSingleIngressPathPatch,
+  getDuplicateIngressPaths,
+  getIngressPathRowErrors,
+  getIngressPortError,
+  resolveIngressClusterIpServices,
+} from '@/lib/ingressPaths';
 import { ConfigInput, ConfigSection } from '@/components/UI/ConfigUI';
 import {
   cn,
@@ -10,6 +16,7 @@ import {
   isLocalhostHost,
   isValidRfc1123Host,
   normalizeIngressEnvironment,
+  normalizeIngressPath,
   type IngressEnvironment,
 } from '@/lib/utils';
 import { resolveIngressLocalAccess, type IngressLocalAccess } from '@/lib/localAccess';
@@ -120,7 +127,32 @@ const InvalidHostHint = () => (
   </div>
 );
 
-const LocalAccessHints = ({ access }: { readonly access: IngressLocalAccess }) => {
+const buildAccessUrls = (data: any, access: IngressLocalAccess): string[] => {
+  const paths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 0
+    ? data.ingressPaths.map((rule: any) => rule.path || '/')
+    : [access.path];
+  const scheme = access.environment === 'cloud' && access.usesTls ? 'https' : 'http';
+  const port = access.environment !== 'cloud' && access.controllerPort ? `:${access.controllerPort}` : '';
+  return paths.map((path) => `${scheme}://${access.host}${port}${normalizeIngressPath(path)}`);
+};
+
+const AccessUrlList = ({ urls }: { readonly urls: string[] }) => (
+  <div className="mt-1 space-y-0.5">
+    {urls.map((url, index) => (
+      <div key={`ingress-access-url-${url}-${index}`} className="text-[9px] text-slate-400 font-mono break-all">
+        Access: {url}
+      </div>
+    ))}
+  </div>
+);
+
+const LocalAccessHints = ({
+  access,
+  urls,
+}: {
+  readonly access: IngressLocalAccess;
+  readonly urls: string[];
+}) => {
   const needsHostsEntry = isValidRfc1123Host(access.host) && !isLocalhostHost(access.host);
 
   return (
@@ -131,9 +163,7 @@ const LocalAccessHints = ({ access }: { readonly access: IngressLocalAccess }) =
           RFC 1123 DNS subdomain. Use <span className="font-mono text-rose-300">localhost</span> for Docker Desktop; it resolves to 127.0.0.1 without any hosts-file setup.
         </span>
       </div>
-      <div className="text-[9px] text-slate-400 flex items-center gap-1 font-mono">
-        <span>Access: {access.url}</span>
-      </div>
+      <AccessUrlList urls={urls} />
       {!access.hasController && (
         <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
           <span>Connect a NodePort or LoadBalancer Service as the Ingress controller to open this from localhost.</span>
@@ -157,18 +187,18 @@ const LocalAccessHints = ({ access }: { readonly access: IngressLocalAccess }) =
 const CloudAccessHints = ({
   access,
   tlsSecretName,
+  urls,
 }: {
   readonly access: IngressLocalAccess;
   readonly tlsSecretName: string;
+  readonly urls: string[];
 }) => (
   <div className="mt-1.5 space-y-1">
     <div className="flex items-start gap-1 text-[9px] text-slate-400 leading-tight">
       <Info size={11} className="text-rose-400 shrink-0 mt-0.5" />
       <span>Public domain. Point the DNS record for this host to the Ingress controller LoadBalancer.</span>
     </div>
-    <div className="text-[9px] text-slate-400 flex items-center gap-1 font-mono">
-      <span>Access: {access.url}</span>
-    </div>
+    <AccessUrlList urls={urls} />
     {isLocalhostHost(access.host) && (
       <div className="text-[9px] text-amber-400 flex items-center gap-1 font-mono">
         <span>Replace localhost with your public domain before deploying to cloud hosting.</span>
@@ -176,9 +206,9 @@ const CloudAccessHints = ({
     )}
     <div className="text-[9px] text-slate-400 flex items-center gap-1 font-mono">
       <span>
-        {tlsSecretName
+        {access.usesTls
           ? `TLS Secret ${tlsSecretName} is referenced in spec.tls.`
-          : 'Add a TLS Secret below to serve HTTPS.'}
+          : 'No TLS Secret yet; HTTPS is disabled and access uses http://.'}
       </span>
     </div>
     {!isValidRfc1123Host(access.host) && <InvalidHostHint />}
@@ -188,14 +218,17 @@ const CloudAccessHints = ({
 const IngressAccessHints = ({
   access,
   tlsSecretName,
+  data,
 }: {
   readonly access: IngressLocalAccess;
   readonly tlsSecretName: string;
+  readonly data: any;
 }) => {
+  const urls = buildAccessUrls(data, access);
   if (access.environment === 'cloud') {
-    return <CloudAccessHints access={access} tlsSecretName={tlsSecretName} />;
+    return <CloudAccessHints access={access} tlsSecretName={tlsSecretName} urls={urls} />;
   }
-  return <LocalAccessHints access={access} />;
+  return <LocalAccessHints access={access} urls={urls} />;
 };
 
 export const IngressHostSection = ({ selectedNode, performUpdate, toggleVisibility, forceVisible }: IngressVisibilityProps) => {
@@ -215,7 +248,7 @@ export const IngressHostSection = ({ selectedNode, performUpdate, toggleVisibili
         placeholder={isCloud ? DEFAULT_CLOUD_INGRESS_HOST : DEFAULT_LOCAL_INGRESS_HOST}
         colorMode={colorMode}
       />
-      <IngressAccessHints access={localAccess} tlsSecretName={data.ingressTlsSecretName || ''} />
+      <IngressAccessHints access={localAccess} tlsSecretName={data.ingressTlsSecretName || ''} data={data} />
     </ConfigSection>
   );
 };
@@ -405,8 +438,8 @@ export const IngressPathSection = ({
       <div className="space-y-2">
         {!hasMultiplePaths ? (
           <ConfigInput
-            value={data.ingressPath || ''}
-            onChange={(e: any) => performUpdate({ ingressPath: e.target.value })}
+            value={data.ingressPaths?.[0]?.path ?? data.ingressPath ?? ''}
+            onChange={(e: any) => performUpdate(createSingleIngressPathPatch(data, e.target.value))}
             placeholder="/"
             colorMode={colorMode}
           />
@@ -447,5 +480,90 @@ export const IngressPathSection = ({
         </button>
       </div>
     </ConfigSection>
+  );
+};
+
+const collectDuplicateIssues = (data: any): string[] => {
+  if (!Array.isArray(data.ingressPaths)) return [];
+  return Array.from(getDuplicateIngressPaths(data.ingressPaths)).map(
+    (path) => `Duplicate path: ${path}`
+  );
+};
+
+const collectPathRuleIssues = (data: any, availableServiceNames: string[]): string[] => {
+  const issues: string[] = [];
+  if (Array.isArray(data.ingressPaths)) {
+    data.ingressPaths.forEach((rule: any) => {
+      const errors = getIngressPathRowErrors(rule, availableServiceNames);
+      const label = rule.path || '/';
+      if (errors.path) issues.push(`${label}: ${errors.path}`);
+      if (errors.port) issues.push(`${label}: ${errors.port}`);
+      if (errors.service) issues.push(`${label}: ${errors.service}`);
+    });
+    return issues;
+  }
+  if (data.backendServiceName && !availableServiceNames.includes(data.backendServiceName)) {
+    issues.push('Backend: service is not available in this namespace.');
+  }
+  if (data.servicePort !== undefined && getIngressPortError(data.servicePort)) {
+    issues.push(`Backend: ${getIngressPortError(data.servicePort)}`);
+  }
+  return issues;
+};
+
+const collectEnvironmentIssues = (
+  data: any,
+  isCloud: boolean,
+  access: IngressLocalAccess
+): string[] => {
+  const issues: string[] = [];
+  if (!isValidRfc1123Host(access.host)) {
+    issues.push('Host must be a valid RFC 1123 domain.');
+  }
+  if (isCloud && !String(data.ingressTlsSecretName || '').trim()) {
+    issues.push('Cloud mode has no TLS Secret; HTTPS is disabled.');
+  }
+  if (!isCloud && !access.hasController) {
+    issues.push('Local access needs a connected NodePort or LoadBalancer Service.');
+  }
+  return issues;
+};
+
+/** Compact pre-deploy checklist shown at the bottom of Ingress Settings. */
+export const IngressValidationSummary = ({ selectedNode }: { readonly selectedNode: any }) => {
+  const { data, isCloud, localAccess, nodes } = useIngressState(selectedNode);
+  const { availableServiceNames } = resolveIngressClusterIpServices(selectedNode, nodes);
+  const issues = [
+    ...collectDuplicateIssues(data),
+    ...collectPathRuleIssues(data, availableServiceNames),
+    ...collectEnvironmentIssues(data, isCloud, localAccess),
+  ];
+
+  return (
+    <div
+      data-testid="ingress-validation-summary"
+      className={cn(
+        'rounded-lg border px-3 py-2 text-[10px]',
+        issues.length > 0
+          ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+          : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300'
+      )}
+    >
+      <div className="flex items-center gap-1.5 font-semibold">
+        {issues.length > 0 ? <AlertTriangle size={12} /> : <Check size={12} />}
+        <span>
+          {issues.length > 0
+            ? `${issues.length} item(s) to review before deploying`
+            : 'Ingress configuration looks valid'}
+        </span>
+      </div>
+      {issues.length > 0 && (
+        <ul className="mt-1 space-y-0.5 list-disc list-inside">
+          {issues.map((issue, index) => (
+            <li key={`ingress-issue-${issue.slice(0, 16)}-${index}`}>{issue}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 };

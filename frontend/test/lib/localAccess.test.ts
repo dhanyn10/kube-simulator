@@ -99,9 +99,9 @@ describe('resolveIngressLocalAccess', () => {
     expect(access.url).toBe('http://localhost/api');
   });
 
-  it('uses an HTTPS URL and keeps the public host in cloud mode', () => {
+  it('uses an HTTPS URL and keeps the public host in cloud mode with TLS', () => {
     const access = resolveIngressLocalAccess(
-      ingress({ ingressHost: 'Shop.Example.COM' }),
+      ingress({ ingressHost: 'Shop.Example.COM', ingressTlsSecretName: 'shop-tls' }),
       [],
       [],
       'cloud'
@@ -109,11 +109,24 @@ describe('resolveIngressLocalAccess', () => {
 
     expect(access.environment).toBe('cloud');
     expect(access.host).toBe('shop.example.com');
+    expect(access.usesTls).toBe(true);
     expect(access.url).toBe('https://shop.example.com/api');
   });
 
+  it('uses HTTP in cloud mode until a TLS Secret is configured', () => {
+    const access = resolveIngressLocalAccess(ingress({ ingressHost: 'Shop.Example.COM' }), [], [], 'cloud');
+
+    expect(access.usesTls).toBe(false);
+    expect(access.url).toBe('http://shop.example.com/api');
+  });
+
   it('does not force localhost normalization in cloud mode', () => {
-    const access = resolveIngressLocalAccess(ingress({ ingressHost: ' APP.LOCALHOST ' }), [], [], 'cloud');
+    const access = resolveIngressLocalAccess(
+      ingress({ ingressHost: ' APP.LOCALHOST ', ingressTlsSecretName: 'app-tls' }),
+      [],
+      [],
+      'cloud'
+    );
 
     expect(access.host).toBe('app.localhost');
     expect(access.url).toBe('https://app.localhost/api');

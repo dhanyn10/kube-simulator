@@ -14,6 +14,7 @@ export type IngressLocalAccess = {
   readonly controllerServiceName?: string;
   readonly controllerPort?: number;
   readonly hasController: boolean;
+  readonly usesTls: boolean;
 };
 
 const isValidServicePort = (value: unknown): boolean => {
@@ -31,12 +32,14 @@ const matchesIngressReference = (value: unknown, ingressId: string, ingressLabel
 
 const buildAccessUrl = (
   isCloud: boolean,
+  usesTls: boolean,
   host: string,
   path: string,
   controllerPort?: number
 ): string => {
-  if (isCloud) return `https://${host}${path}`;
-  return controllerPort ? `http://${host}:${controllerPort}${path}` : `http://${host}${path}`;
+  const scheme = isCloud && usesTls ? 'https' : 'http';
+  if (!isCloud && controllerPort) return `${scheme}://${host}:${controllerPort}${path}`;
+  return `${scheme}://${host}${path}`;
 };
 
 const isExternallyAccessibleService = (node: any): boolean => {
@@ -71,6 +74,7 @@ export const resolveIngressLocalAccess = (
   const rawHost = ingressNode?.data?.ingressHost || DEFAULT_LOCAL_INGRESS_HOST;
   const normalizedHost = rawHost.trim().toLowerCase();
   const host = !isCloud && isLocalhostHost(normalizedHost) ? 'localhost' : normalizedHost;
+  const usesTls = isCloud && Boolean(String(ingressNode?.data?.ingressTlsSecretName || '').trim());
   const path = normalizeIngressPath(
     ingressNode?.data?.ingressPaths?.[0]?.path || ingressNode?.data?.ingressPath || '/'
   );
@@ -93,7 +97,7 @@ export const resolveIngressLocalAccess = (
   const controller = connectedController || referencedController;
 
   const controllerPort = controller ? resolveControllerPort(controller) : undefined;
-  const url = buildAccessUrl(isCloud, host, path, controllerPort);
+  const url = buildAccessUrl(isCloud, usesTls, host, path, controllerPort);
 
   return {
     environment: normalizedEnvironment,
@@ -103,5 +107,6 @@ export const resolveIngressLocalAccess = (
     controllerServiceName: controller ? controller.data?.label || controller.id : undefined,
     controllerPort,
     hasController: Boolean(controller),
+    usesTls,
   };
 };

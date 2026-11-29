@@ -695,6 +695,31 @@ describe('manifestGenerator test suite', () => {
     expect(doc.spec.rules[0].http.paths[1].pathType).toBe('Prefix');
   });
 
+  it('does not use a connected Service from another namespace as an Ingress backend', () => {
+    const nodes = [
+      {
+        id: 'ing-ns',
+        type: 'Ingress',
+        parentId: 'ns-a',
+        data: { label: 'ns-ingress', backendServiceName: 'ns-a-svc', ingressPath: '/' },
+      },
+      {
+        id: 'svc-other-ns',
+        type: 'Service',
+        parentId: 'ns-b',
+        data: { label: 'ns-b-svc', port: 8080 },
+      },
+    ];
+    const edges = [{ id: 'e-cross-ns', source: 'ing-ns', target: 'svc-other-ns' }];
+
+    const yamlOutput = generateYamlClientSide(nodes, edges);
+    const docs = yaml.loadAll(yamlOutput) as any[];
+    const ingressDoc = docs.find((doc) => doc.kind === 'Ingress');
+
+    expect(ingressDoc.spec.rules[0].http.paths[0].backend.service.name).toBe('ns-a-svc');
+    expect(JSON.stringify(ingressDoc)).not.toContain('ns-b-svc');
+  });
+
   it('generates parseable Kubernetes multi-document YAML without line wrap corruption', () => {
     const nodes = [
       { id: 'dep1', type: 'Deployment', data: { label: 'web-service', image: 'nginx:1.25.3-alpine-slim-with-long-tag' } },
