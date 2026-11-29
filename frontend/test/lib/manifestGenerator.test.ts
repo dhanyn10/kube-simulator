@@ -300,6 +300,20 @@ describe('manifestGenerator test suite', () => {
     expect(validService.spec.externalTrafficPolicy).toBe('Local');
   });
 
+  it('keeps a valid explicit clusterIP regardless of stale yamlSettings', () => {
+    const nodes = [
+      {
+        id: 'svc-static',
+        type: 'Service',
+        data: { label: 'static-ip', clusterIP: '10.0.0.10', yamlSettings: { clusterIP: false } },
+      },
+    ];
+    const docs = yaml.loadAll(generateYamlClientSide(nodes, [])) as any[];
+    const svcDoc = docs.find((doc) => doc?.kind === 'Service');
+
+    expect(svcDoc.spec.clusterIP).toBe('10.0.0.10');
+  });
+
   it('sanitizes labels with special characters, consecutive dashes, and truncates long labels', () => {
     const longLabel = 'a'.repeat(80);
     const nodes = [
@@ -1025,7 +1039,7 @@ describe('manifestGenerator test suite', () => {
     const ssDoc4 = docs4.find((d) => d?.kind === 'StatefulSet');
     expect(ssDoc4.spec.serviceName).toBe('zk-internal-hs');
 
-    // 5. Explicit serviceName on StatefulSet and disabled clusterIP in yamlSettings
+    // 5. Explicit serviceName on StatefulSet keeps the Headless clusterIP even with stale yamlSettings
     const nodesExplicit = [
       { id: 'ss5', type: 'StatefulSet', data: { label: 'custom-ss', serviceName: 'user-defined-svc' } },
       { id: 'svc5', type: 'Service', data: { label: 'user-defined-svc', serviceType: 'Headless', yamlSettings: { clusterIP: false } } },
@@ -1035,7 +1049,7 @@ describe('manifestGenerator test suite', () => {
     const ssDoc5 = docs5.find((d) => d?.kind === 'StatefulSet');
     const svcDoc5 = docs5.find((d) => d?.kind === 'Service');
     expect(ssDoc5.spec.serviceName).toBe('user-defined-svc');
-    expect(svcDoc5.spec.clusterIP).toBeUndefined();
+    expect(svcDoc5.spec.clusterIP).toBe('None');
   });
 
   it('generates HorizontalPodAutoscaler manifests targeting Deployment, StatefulSet, and ReplicaSet', () => {
