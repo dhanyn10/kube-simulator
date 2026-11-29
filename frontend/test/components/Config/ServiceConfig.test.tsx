@@ -908,6 +908,40 @@ describe('ServiceConfig', () => {
     unmount();
   });
 
+  it('renders inline errors for out-of-range Port and Target Port and keeps invalid values visible', () => {
+    const invalidPortProps = {
+      ...mockProps,
+      selectedNode: {
+        id: 's-invalid-ports',
+        data: {
+          ...mockProps.selectedNode.data,
+          port: 99999,
+          targetPort: 0,
+        },
+      },
+    };
+
+    render(<ServiceConfig {...invalidPortProps} />);
+
+    expect(screen.getByTestId('port-range-error')).toBeInTheDocument();
+    expect(screen.getByText('Port must be between 1 and 65535')).toBeInTheDocument();
+    expect(screen.getByTestId('targetport-range-error')).toBeInTheDocument();
+    expect(screen.getByText('Target Port must be between 1 and 65535')).toBeInTheDocument();
+
+    const portInput = screen.getByTestId('port-input');
+    const targetPortInput = screen.getByTestId('targetport-input');
+    expect(portInput).toHaveClass('!border-rose-500');
+    expect(targetPortInput).toHaveClass('!border-rose-500');
+    expect(portInput).toHaveValue(99999);
+    expect(targetPortInput).toHaveValue(0);
+
+    fireEvent.change(portInput, { target: { value: '70000' } });
+    expect(mockProps.performUpdate).toHaveBeenCalledWith({ port: 70000 });
+
+    fireEvent.change(targetPortInput, { target: { value: '70000' } });
+    expect(mockProps.performUpdate).toHaveBeenCalledWith({ targetPort: 70000 });
+  });
+
   it('renders inline error callout and applies border-rose-500 when nodePort is out of range (< 30000 or > 32767)', () => {
     const invalidNodePortProps = {
       ...mockProps,
