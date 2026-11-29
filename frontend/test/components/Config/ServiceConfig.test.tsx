@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { ServiceConfig, SERVICE_TYPE_OPTIONS } from '@/components/Config/ServiceConfig';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
@@ -29,6 +29,25 @@ describe('ServiceConfig', () => {
         { id: 'pod-1', type: 'Pod', data: { label: 'backend-pod' } }
       ] as any
     });
+  });
+
+  const modalContent = () => screen.getByTestId('service-settings-modal-content');
+
+  const openGeneralSettings = () => fireEvent.click(screen.getByTestId('service-show-more'));
+
+  const openExposureSettings = () => {
+    openGeneralSettings();
+    fireEvent.click(within(modalContent()).getByTestId('service-tab-exposure'));
+  };
+
+  it('renders core fields once while the settings modal is open', () => {
+    render(<ServiceConfig {...mockProps} />);
+    expect(screen.getAllByTestId('port-input')).toHaveLength(1);
+
+    openGeneralSettings();
+
+    expect(screen.getAllByTestId('port-input')).toHaveLength(1);
+    expect(within(modalContent()).getByTestId('port-input')).toBeInTheDocument();
   });
 
   it('updates serviceType using custom dropdown and conditionally shows NodePort input', () => {
@@ -63,8 +82,11 @@ describe('ServiceConfig', () => {
     };
     rerender(<ServiceConfig {...nodePortProps} />);
 
-    // NodePort input should be visible
-    const nodePortInput = screen.getByPlaceholderText('30000-32767 (Optional)');
+    // NodePort is moved out of the compact sidebar into the Exposure tab
+    expect(screen.queryByPlaceholderText('30000-32767 (Optional)')).toBeNull();
+    openExposureSettings();
+
+    const nodePortInput = within(modalContent()).getByPlaceholderText('30000-32767 (Optional)');
     expect(nodePortInput).toBeInTheDocument();
 
     // Change NodePort value
@@ -199,7 +221,7 @@ describe('ServiceConfig', () => {
     expect(mockProps.performUpdate).toHaveBeenCalledWith({ port: 80 });
   });
 
-  it('triggers visibility and yaml toggles across all fields including NodePort', () => {
+  it('keeps compact toggles in sidebar and moves exposure toggles into the modal', () => {
     const nodePortProps = {
       ...mockProps,
       selectedNode: {
@@ -216,37 +238,44 @@ describe('ServiceConfig', () => {
     };
     render(<ServiceConfig {...nodePortProps} />);
 
-    const toggleBtns = screen.getAllByTitle('Show/Hide on Card');
-    // Toggles for: serviceType, nodePort, externalTrafficPolicy, entryNode, port, targetPort, selector
-    expect(toggleBtns).toHaveLength(7);
-    fireEvent.click(toggleBtns[0]);
+    const sidebar = screen.getByTestId('service-show-more').parentElement as HTMLElement;
+    const sidebarVisibility = within(sidebar).getAllByTitle('Show/Hide on Card');
+    expect(sidebarVisibility).toHaveLength(4);
+    fireEvent.click(sidebarVisibility[0]);
     expect(mockProps.toggleVisibility).toHaveBeenCalledWith('serviceType');
-    fireEvent.click(toggleBtns[1]);
-    expect(mockProps.toggleVisibility).toHaveBeenCalledWith('nodePort');
-    fireEvent.click(toggleBtns[2]);
-    expect(mockProps.toggleVisibility).toHaveBeenCalledWith('externalTrafficPolicy');
-    fireEvent.click(toggleBtns[3]);
-    expect(mockProps.toggleVisibility).toHaveBeenCalledWith('entryNode');
-    fireEvent.click(toggleBtns[4]);
+    fireEvent.click(sidebarVisibility[1]);
     expect(mockProps.toggleVisibility).toHaveBeenCalledWith('port');
-    fireEvent.click(toggleBtns[5]);
+    fireEvent.click(sidebarVisibility[2]);
     expect(mockProps.toggleVisibility).toHaveBeenCalledWith('targetPort');
-    fireEvent.click(toggleBtns[6]);
+    fireEvent.click(sidebarVisibility[3]);
     expect(mockProps.toggleVisibility).toHaveBeenCalledWith('selector');
 
-    const yamlBtns = screen.getAllByTitle('Include in YAML');
-    // Yaml toggles for: serviceType, nodePort, externalTrafficPolicy, targetPort, selector
-    expect(yamlBtns).toHaveLength(5);
-    fireEvent.click(yamlBtns[0]);
+    const sidebarYaml = within(sidebar).getAllByTitle('Include in YAML');
+    expect(sidebarYaml).toHaveLength(3);
+    fireEvent.click(sidebarYaml[0]);
     expect(mockProps.toggleYaml).toHaveBeenCalledWith('serviceType');
-    fireEvent.click(yamlBtns[1]);
-    expect(mockProps.toggleYaml).toHaveBeenCalledWith('nodePort');
-    fireEvent.click(yamlBtns[2]);
-    expect(mockProps.toggleYaml).toHaveBeenCalledWith('externalTrafficPolicy');
-    fireEvent.click(yamlBtns[3]);
+    fireEvent.click(sidebarYaml[1]);
     expect(mockProps.toggleYaml).toHaveBeenCalledWith('targetPort');
-    fireEvent.click(yamlBtns[4]);
+    fireEvent.click(sidebarYaml[2]);
     expect(mockProps.toggleYaml).toHaveBeenCalledWith('selector');
+
+    openExposureSettings();
+
+    const exposureVisibility = within(modalContent()).getAllByTitle('Show/Hide on Card');
+    expect(exposureVisibility).toHaveLength(3);
+    fireEvent.click(exposureVisibility[0]);
+    expect(mockProps.toggleVisibility).toHaveBeenCalledWith('nodePort');
+    fireEvent.click(exposureVisibility[1]);
+    expect(mockProps.toggleVisibility).toHaveBeenCalledWith('externalTrafficPolicy');
+    fireEvent.click(exposureVisibility[2]);
+    expect(mockProps.toggleVisibility).toHaveBeenCalledWith('entryNode');
+
+    const exposureYaml = within(modalContent()).getAllByTitle('Include in YAML');
+    expect(exposureYaml).toHaveLength(2);
+    fireEvent.click(exposureYaml[0]);
+    expect(mockProps.toggleYaml).toHaveBeenCalledWith('nodePort');
+    fireEvent.click(exposureYaml[1]);
+    expect(mockProps.toggleYaml).toHaveBeenCalledWith('externalTrafficPolicy');
   });
 
   it('renders light mode styling when colorMode is light', () => {
@@ -523,9 +552,6 @@ describe('ServiceConfig', () => {
     };
     rerender(<ServiceConfig {...lbProps} />);
 
-    const nodePortInput = screen.getByPlaceholderText('30000-32767 (Optional)');
-    expect(nodePortInput).toHaveClass('bg-slate-50');
-
     // Open selector dropdown to verify options (ing-no-label, base-app, pod-bare-id, untyped-app)
     const selectorDropdownBtn = screen.getByRole('button', { name: /---/i });
     fireEvent.click(selectorDropdownBtn);
@@ -534,6 +560,12 @@ describe('ServiceConfig', () => {
     expect(screen.getByText('base-app')).toBeInTheDocument();
     expect(screen.getByText('pod-bare-id')).toBeInTheDocument();
     expect(screen.getByText('standalone-app')).toBeInTheDocument();
+
+    // NodePort moved to the Exposure tab; verify its light theme styling there
+    fireEvent.mouseDown(document.body);
+    openExposureSettings();
+    const nodePortInput = within(modalContent()).getByPlaceholderText('30000-32767 (Optional)');
+    expect(nodePortInput).toHaveClass('bg-slate-50');
   });
 
   it('handles clicking inside dropdowns without closing them, and disabled option onClick', () => {
@@ -560,7 +592,7 @@ describe('ServiceConfig', () => {
       expect(disabledBtn).toBeDisabled();
       const fiberKey = Object.keys(disabledBtn || {}).find(k => k.startsWith('__reactProps$'));
       if (fiberKey && (disabledBtn as any)[fiberKey]?.onClick) {
-        (disabledBtn as any)[fiberKey].onClick();
+        act(() => (disabledBtn as any)[fiberKey].onClick());
       }
 
       // Open selector dropdown and mouse down inside it
@@ -688,14 +720,15 @@ describe('ServiceConfig', () => {
       }
     };
     render(<ServiceConfig {...nodePortProps} />);
+    openExposureSettings();
 
     // Click Local option
-    const localOption = screen.getByText('Local');
+    const localOption = within(modalContent()).getByText('Local');
     fireEvent.click(localOption);
     expect(mockProps.performUpdate).toHaveBeenCalledWith({ externalTrafficPolicy: 'Local' });
 
     // Click worker-2 option
-    const worker2Option = screen.getByText('worker-2 (192.168.1.102)');
+    const worker2Option = within(modalContent()).getByText('worker-2 (192.168.1.102)');
     fireEvent.click(worker2Option);
     expect(mockProps.performUpdate).toHaveBeenCalledWith({ entryNode: 'worker-2' });
   });
@@ -713,8 +746,9 @@ describe('ServiceConfig', () => {
       }
     };
     render(<ServiceConfig {...lbProps} />);
+    openExposureSettings();
 
-    expect(screen.queryByText(/Simulated Entry Node/i)).not.toBeInTheDocument();
+    expect(within(modalContent()).queryByText(/Simulated Entry Node/i)).not.toBeInTheDocument();
   });
   it('includes Headless in SERVICE_TYPE_OPTIONS with English description', () => {
     const headlessOption = SERVICE_TYPE_OPTIONS.find((opt) => opt.value === 'Headless');
@@ -826,13 +860,17 @@ describe('ServiceConfig', () => {
       />
     );
 
-    // Banner is rendered
-    expect(screen.getByTestId('headless-recommendation-banner')).toBeInTheDocument();
-    expect(screen.getByText('Headless Service Recommendation')).toBeInTheDocument();
-    expect(screen.getByText(/Targeting StatefulSet "redis-cluster"/i)).toBeInTheDocument();
+    // Banner is no longer shown in the compact sidebar
+    expect(screen.queryByTestId('headless-recommendation-banner')).toBeNull();
+    openGeneralSettings();
+
+    // Banner is rendered inside the General tab
+    expect(within(modalContent()).getByTestId('headless-recommendation-banner')).toBeInTheDocument();
+    expect(within(modalContent()).getByText('Headless Service Recommendation')).toBeInTheDocument();
+    expect(within(modalContent()).getByText(/Targeting StatefulSet "redis-cluster"/i)).toBeInTheDocument();
 
     // Click Switch to Headless Mode
-    const switchBtn = screen.getByTestId('switch-to-headless-btn');
+    const switchBtn = within(modalContent()).getByTestId('switch-to-headless-btn');
     fireEvent.click(switchBtn);
     expect(mockProps.performUpdate).toHaveBeenCalledWith({ serviceType: 'Headless' });
 
@@ -849,7 +887,7 @@ describe('ServiceConfig', () => {
         }}
       />
     );
-    expect(screen.queryByTestId('headless-recommendation-banner')).not.toBeInTheDocument();
+    expect(within(modalContent()).queryByTestId('headless-recommendation-banner')).not.toBeInTheDocument();
   });
 
   it('renders Headless recommendation banner in light mode with light theme styling', () => {
@@ -873,11 +911,13 @@ describe('ServiceConfig', () => {
       />
     );
 
-    const banner = screen.getByTestId('headless-recommendation-banner');
+    openGeneralSettings();
+
+    const banner = within(modalContent()).getByTestId('headless-recommendation-banner');
     expect(banner).toBeInTheDocument();
     expect(banner).toHaveClass('bg-amber-50');
 
-    const switchBtn = screen.getByTestId('switch-to-headless-btn');
+    const switchBtn = within(modalContent()).getByTestId('switch-to-headless-btn');
     expect(switchBtn).toBeInTheDocument();
     expect(switchBtn).toHaveClass('bg-amber-100');
   });
@@ -976,10 +1016,12 @@ describe('ServiceConfig', () => {
     };
 
     const { rerender } = render(<ServiceConfig {...invalidNodePortProps} />);
-    expect(screen.getByTestId('nodeport-range-error')).toBeInTheDocument();
-    expect(screen.getByText('NodePort must be between 30000 and 32767')).toBeInTheDocument();
+    openExposureSettings();
 
-    const nodePortInput = screen.getByPlaceholderText('30000-32767 (Optional)');
+    expect(within(modalContent()).getByTestId('nodeport-range-error')).toBeInTheDocument();
+    expect(within(modalContent()).getByText('NodePort must be between 30000 and 32767')).toBeInTheDocument();
+
+    const nodePortInput = within(modalContent()).getByPlaceholderText('30000-32767 (Optional)');
     expect(nodePortInput).toHaveClass('!border-rose-500');
 
     // Also test upper bound > 32767
@@ -995,7 +1037,7 @@ describe('ServiceConfig', () => {
       }
     };
     rerender(<ServiceConfig {...highNodePortProps} />);
-    expect(screen.getByTestId('nodeport-range-error')).toBeInTheDocument();
+    expect(within(modalContent()).getByTestId('nodeport-range-error')).toBeInTheDocument();
   });
 
   it('updates nodePort via range slider and resets via auto button', () => {
@@ -1012,9 +1054,10 @@ describe('ServiceConfig', () => {
     };
 
     render(<ServiceConfig {...nodePortProps} />);
+    openExposureSettings();
 
     // Test slider change
-    const slider = screen.getByTestId('nodeport-range-slider');
+    const slider = within(modalContent()).getByTestId('nodeport-range-slider');
     expect(slider).toBeInTheDocument();
     expect(slider).toHaveValue('30500');
 
@@ -1022,7 +1065,7 @@ describe('ServiceConfig', () => {
     expect(mockProps.performUpdate).toHaveBeenCalledWith({ nodePort: 31200 });
 
     // Test auto button
-    const autoBtn = screen.getByTestId('nodeport-auto-btn');
+    const autoBtn = within(modalContent()).getByTestId('nodeport-auto-btn');
     expect(autoBtn).toBeInTheDocument();
 
     fireEvent.click(autoBtn);

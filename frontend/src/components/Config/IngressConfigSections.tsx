@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFlowStore } from '@/store';
-import { AlertTriangle, Check, ChevronDown, Cloud, Code, Globe, Info, Monitor, Plus, Server, Shield } from 'lucide-react';
+import { Check, ChevronDown, Cloud, Code, Globe, Info, Monitor, Plus, Server, Shield } from 'lucide-react';
 import {
   createSingleIngressPathPatch,
   getDuplicateIngressPaths,
@@ -9,6 +9,7 @@ import {
   resolveIngressClusterIpServices,
 } from '@/lib/ingressPaths';
 import { ConfigInput, ConfigSection } from '@/components/UI/ConfigUI';
+import { ValidationSummary } from '@/components/UI/ValidationSummary';
 import {
   cn,
   DEFAULT_CLOUD_INGRESS_HOST,
@@ -567,30 +568,11 @@ export const IngressValidationSummary = ({ selectedNode }: { readonly selectedNo
   ];
 
   return (
-    <div
-      data-testid="ingress-validation-summary"
-      className={cn(
-        'rounded-lg border px-3 py-2 text-[10px]',
-        issues.length > 0
-          ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-          : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300'
-      )}
-    >
-      <div className="flex items-center gap-1.5 font-semibold">
-        {issues.length > 0 ? <AlertTriangle size={12} /> : <Check size={12} />}
-        <span>
-          {issues.length > 0
-            ? `${issues.length} item(s) to review before deploying`
-            : 'Ingress configuration looks valid'}
-        </span>
-      </div>
-      {issues.length > 0 && (
-        <ul className="mt-1 space-y-0.5 list-disc list-inside">
-          {issues.map((issue, index) => (
-            <li key={`ingress-issue-${issue.slice(0, 16)}-${index}`}>{issue}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ValidationSummary
+      testId="ingress-validation-summary"
+      resourceLabel="Ingress"
+      issueKeyPrefix="ingress-issue"
+      issues={issues}
+    />
   );
 };

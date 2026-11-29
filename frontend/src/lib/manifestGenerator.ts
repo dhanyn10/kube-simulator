@@ -963,7 +963,7 @@ const buildServiceManifest = (
     metadata,
     spec: {
       type: node.data.yamlSettings?.serviceType !== false ? specType : undefined,
-      clusterIP: node.data.yamlSettings?.clusterIP !== false ? clusterIP : undefined,
+      clusterIP,
       ports: [portObject],
       selector:
         node.data.yamlSettings?.selector !== false
