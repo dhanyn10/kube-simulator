@@ -262,7 +262,10 @@ export const ResourceManager = ({ isOpen, onClose, targetImage }: ResourceManage
     if (activeTargetImage) {
       setSearch('');
       const timer = setTimeout(() => {
-        targetItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const targetItem = targetItemRef.current;
+        if (typeof targetItem?.scrollIntoView === 'function') {
+          targetItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         targetButtonRef.current?.focus();
       }, 50);
       return () => clearTimeout(timer);

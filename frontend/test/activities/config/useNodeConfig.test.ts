@@ -308,6 +308,60 @@ describe('useNodeConfig', () => {
       });
     });
 
+    it('deletes and restores Ingress backend edges when backendService YAML toggle changes', () => {
+      const ingressNode = {
+        id: 'ing-1',
+        type: 'Ingress',
+        data: { label: 'web-ingress', backendServiceName: 'api-svc', yamlSettings: {} },
+      };
+      const serviceNode = {
+        id: 'svc-1',
+        type: 'Service',
+        data: { label: 'api-svc' },
+      };
+      const edge = { id: 'e-ing-svc', source: 'ing-1', target: 'svc-1', type: 'custom' };
+      const setEdges = vi.fn();
+
+      useFlowStore.setState({
+        nodes: [ingressNode, serviceNode] as any,
+        edges: [edge] as any,
+        setEdges,
+        updateNodeData: mockUpdateNodeData,
+      });
+
+      const { result, rerender } = renderHook(
+        ({ node }) => useNodeConfigHandler(node),
+        { initialProps: { node: ingressNode } }
+      );
+
+      act(() => {
+        result.current.toggleYaml('backendService');
+      });
+      expect(setEdges).toHaveBeenLastCalledWith([]);
+      expect(mockUpdateNodeData).toHaveBeenCalledWith('ing-1', {
+        excludedBackendEdges: [edge],
+      });
+
+      const disabledNode = {
+        ...ingressNode,
+        data: {
+          ...ingressNode.data,
+          yamlSettings: { backendService: false },
+          excludedBackendEdges: [edge],
+        },
+      };
+      useFlowStore.setState({ edges: [] as any });
+      rerender({ node: disabledNode });
+
+      act(() => {
+        result.current.toggleYaml('backendService');
+      });
+      expect(setEdges).toHaveBeenLastCalledWith([edge]);
+      expect(mockUpdateNodeData).toHaveBeenCalledWith('ing-1', {
+        excludedBackendEdges: [],
+      });
+    });
+
     it('performUpdate applies workload updates for Pod and Deployment and standard updates for Service', () => {
       // 1. Pod performUpdate
       const podNode = {

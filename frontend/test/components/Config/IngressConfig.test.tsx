@@ -1,46 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { IngressConfig } from '@/components/Config/IngressConfig';
 import { useFlowStore } from '@/store';
-
-vi.mock('@/components/Modals/IngressPathsModal', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/components/Modals/IngressPathsModal')>();
-  return {
-    ...actual,
-    IngressPathsModal: ({ isOpen, onClose, onSave }: any) => {
-      if (!isOpen) return null;
-      return (
-        <div data-testid="mock-ingress-paths-modal">
-          <span>Manage Ingress Routing Paths</span>
-          <button
-            type="button"
-            onClick={() => onSave([{ id: 'p1', path: '/saved', serviceName: 'saved-svc', servicePort: 8080 }])}
-          >
-            Save Paths
-          </button>
-          <button
-            type="button"
-            data-testid="btn-save-empty-paths"
-            onClick={() => onSave([])}
-          >
-            Save Empty Paths
-          </button>
-          <button
-            type="button"
-            data-testid="btn-save-falsy-paths"
-            onClick={() => onSave([{ id: 'p2', path: '', serviceName: '', servicePort: 0 }])}
-          >
-            Save Falsy Paths
-          </button>
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-        </div>
-      );
-    },
-  };
-});
 
 describe('IngressConfig', () => {
   const performUpdate = vi.fn();
@@ -67,10 +29,16 @@ describe('IngressConfig', () => {
       nodes: [
         { id: 'svc1', type: 'Service', data: { label: 'web-service', serviceType: 'ClusterIP' } },
         { id: 'svc2', type: 'Service', data: { label: 'api-service', serviceType: 'ClusterIP' } }
-      ]
+      ],
+      edges: []
     });
   });
 
+  const openSettings = () => {
+    fireEvent.click(screen.getByTestId('ingress-show-more'));
+  };
+
+  const getSettings = () => screen.getByTestId('ingress-settings-modal-content');
 
   it('updates ingressHost with lowercase on change and trims on blur', () => {
     render(
@@ -82,7 +50,8 @@ describe('IngressConfig', () => {
       />
     );
 
-    const input = screen.getByDisplayValue('example.com');
+    openSettings();
+    const input = within(getSettings()).getByDisplayValue('example.com');
 
     // Typing domain in uppercase converts to lowercase on change
     fireEvent.change(input, { target: { value: 'MY-APP.EXAMPLE.COM' } });
@@ -112,8 +81,116 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText(/RFC 1123 DNS subdomain/i)).toBeInTheDocument();
-    expect(screen.getByText(/Domain must contain valid DNS labels/i)).toBeInTheDocument();
+    openSettings();
+    expect(within(getSettings()).getByText(/RFC 1123 DNS subdomain/i)).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/Domain must contain valid DNS labels/i)).toBeInTheDocument();
+  });
+
+  it('shows a local access URL for localhost and a hosts-file hint for other hosts', () => {
+    const localNode = {
+      ...selectedNode,
+      data: { ...selectedNode.data, ingressHost: 'localhost' },
+    };
+
+    const { rerender } = render(
+      <IngressConfig
+        selectedNode={localNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByText('Access: http://localhost/api')).toBeInTheDocument();
+    expect(within(getSettings()).queryByText(/Add 127\.0\.0\.1/)).toBeNull();
+    expect(within(getSettings()).getByText(/Connect a NodePort or LoadBalancer Service/)).toBeInTheDocument();
+
+    const externalNode = {
+      ...selectedNode,
+      data: { ...selectedNode.data, ingressHost: 'app.example.com' },
+    };
+
+    rerender(
+      <IngressConfig
+        selectedNode={externalNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(within(getSettings()).getByText(/Add 127\.0\.0\.1 app\.example\.com/)).toBeInTheDocument();
+  });
+
+  it('includes the connected controller port in the local access URL', () => {
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'svc-controller',
+          type: 'Service',
+          data: { label: 'ingress-nginx', serviceType: 'NodePort', nodePort: 30080 },
+        },
+      ],
+      edges: [{ id: 'edge-1', source: 'ing1', target: 'svc-controller' }],
+    });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: { ...selectedNode.data, ingressHost: 'localhost' },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByText('Access: http://localhost:30080/api')).toBeInTheDocument();
+    expect(within(getSettings()).queryByText(/Connect a NodePort or LoadBalancer Service/)).toBeNull();
+  });
+
+  it('switches to cloud mode and exposes DNS and TLS settings', () => {
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressEnvironment: 'cloud',
+            ingressHost: 'app.example.com',
+            ingressTlsSecretName: 'web-tls',
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByTestId('ingress-environment-cloud')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByText('Access: https://app.example.com/api')).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/Point the DNS record/)).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/TLS Secret web-tls is referenced in spec\.tls\./)).toBeInTheDocument();
+    expect(within(getSettings()).getByTestId('ingress-tls-secret')).toHaveValue('web-tls');
+  });
+
+  it('updates the environment when the toggle is clicked', () => {
+    render(
+      <IngressConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    fireEvent.click(within(getSettings()).getByTestId('ingress-environment-cloud'));
+    expect(performUpdate).toHaveBeenCalledWith({ ingressEnvironment: 'cloud' });
   });
 
   it('renders correctly and handles input updates', () => {
@@ -126,12 +203,35 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByText('Host')).toBeDefined();
-    expect(screen.getByDisplayValue('example.com')).toBeDefined();
+    expect(screen.queryByText('Host')).toBeNull();
+    expect(screen.queryByText('Environment')).toBeNull();
 
-    const input = screen.getByDisplayValue('example.com');
+    openSettings();
+    expect(within(getSettings()).getByText('Host')).toBeDefined();
+    expect(within(getSettings()).getByDisplayValue('example.com')).toBeDefined();
+
+    const input = within(getSettings()).getByDisplayValue('example.com');
     fireEvent.change(input, { target: { value: 'test.com' } });
     expect(performUpdate).toHaveBeenCalledWith({ ingressHost: 'test.com' });
+  });
+
+  it('defaults the expanded dialog to local mode', () => {
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: { ...selectedNode.data, ingressEnvironment: undefined, ingressHost: undefined },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByTestId('ingress-environment-local')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByPlaceholderText('localhost')).toBeInTheDocument();
+    expect(within(getSettings()).queryByTestId('ingress-tls-secret')).toBeNull();
   });
 
   it('renders backend service dropdown and selects ClusterIP service', () => {
@@ -154,6 +254,30 @@ describe('IngressConfig', () => {
     expect(performUpdate).toHaveBeenCalledWith({ backendServiceName: 'api-service' });
   });
 
+  it('removes the active backend relation from the section when backend YAML is excluded', () => {
+    const excludedNode = {
+      ...selectedNode,
+      data: {
+        ...selectedNode.data,
+        yamlSettings: { ...selectedNode.data.yamlSettings, backendService: false },
+      },
+    };
+
+    render(
+      <IngressConfig
+        selectedNode={excludedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    const placeholder = screen.getByText('---');
+    expect(placeholder.closest('button')).toBeDisabled();
+    fireEvent.click(placeholder);
+    expect(screen.queryByRole('button', { name: /web-service/i })).toBeNull();
+  });
+
   it('handles path updates and toggle callbacks', () => {
     render(
       <IngressConfig
@@ -164,25 +288,29 @@ describe('IngressConfig', () => {
       />
     );
 
-    // Toggle host visibility button
-    const hostToggleBtn = screen.getByText('Host').closest('div')?.querySelector('button');
-    if (hostToggleBtn) {
-      fireEvent.click(hostToggleBtn);
-      expect(toggleVisibility).toHaveBeenCalledWith('host');
-    }
-
+    expect(screen.queryByText('Host')).toBeNull();
     expect(screen.getByText('Path')).toBeDefined();
 
     const pathInput = screen.getByDisplayValue('/api');
     fireEvent.change(pathInput, { target: { value: '/v1' } });
-    expect(performUpdate).toHaveBeenCalledWith({ ingressPath: '/v1' });
+    expect(performUpdate).toHaveBeenCalledWith({
+      ingressPath: '/v1',
+      ingressPaths: [
+        expect.objectContaining({
+          path: '/v1',
+          pathType: 'Prefix',
+          serviceName: 'web-service',
+          servicePort: 80,
+        }),
+      ],
+    });
 
     const pathSectionHeader = screen.getByText('Path').closest('div');
-    const buttons = pathSectionHeader?.querySelectorAll('button') || [];
-    buttons.forEach((btn) => fireEvent.click(btn));
+    expect(pathSectionHeader?.querySelector('[title="Include in YAML"]')).toBeNull();
+    fireEvent.click(pathSectionHeader?.querySelector('[title="Show/Hide on Card"]') as HTMLElement);
 
     expect(toggleVisibility).toHaveBeenCalledWith('path');
-    expect(toggleYaml).toHaveBeenCalledWith('path');
+    expect(toggleYaml).not.toHaveBeenCalledWith('path');
   });
 
   it('handles undefined host and path gracefully', () => {
@@ -204,9 +332,10 @@ describe('IngressConfig', () => {
       />
     );
 
-    expect(screen.getByPlaceholderText('example.com')).toBeDefined();
-
     expect(screen.getByPlaceholderText('/')).toBeDefined();
+
+    openSettings();
+    expect(within(getSettings()).getByPlaceholderText('localhost')).toBeDefined();
   });
 
   it('covers click outside behavior, unmount cleanup, and light mode styling', () => {
@@ -478,7 +607,7 @@ describe('IngressConfig', () => {
     expect(performUpdate).toHaveBeenCalledWith({ ingressClassName: 'traefik' });
   });
 
-  it('opens IngressPathsModal when Add more paths button is clicked', () => {
+  it('opens the Paths tab of Ingress Settings from Add more paths', () => {
     render(
       <IngressConfig
         selectedNode={selectedNode}
@@ -488,20 +617,19 @@ describe('IngressConfig', () => {
       />
     );
 
-    const addMoreBtn = screen.getByRole('button', { name: /Add more paths.../i });
-    fireEvent.click(addMoreBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Add more paths.../i }));
 
-    expect(screen.getByText('Manage Ingress Routing Paths')).toBeDefined();
+    expect(within(getSettings()).getByTestId('ingress-tab-paths')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByTestId('ingress-paths-form')).toBeInTheDocument();
+    expect(within(getSettings()).queryByPlaceholderText('localhost')).toBeNull();
 
-    // Save paths from modal triggers onSave in IngressConfig
-    fireEvent.click(screen.getByRole('button', { name: /Save Paths/i }));
-    expect(performUpdate).toHaveBeenCalled();
+    fireEvent.click(within(getSettings()).getByTestId('ingress-tab-general'));
+    expect(within(getSettings()).getByTestId('ingress-tab-general')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(getSettings()).getByPlaceholderText('localhost')).toBeInTheDocument();
 
-    // Reopen and close via Cancel button
-    fireEvent.click(addMoreBtn);
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByTestId('ingress-settings-modal-content')).toBeNull();
 
-    // Toggle Ingress Class visibility
     const showHideButtons = screen.getAllByTitle('Show/Hide on Card');
     showHideButtons.forEach((btn) => fireEvent.click(btn));
     expect(toggleVisibility).toHaveBeenCalledWith('ingressClassName');
@@ -571,12 +699,13 @@ describe('IngressConfig', () => {
         toggleYaml={toggleYaml}
       />
     );
-    const input = screen.getByDisplayValue('example.com');
+    openSettings();
+    const input = within(getSettings()).getByDisplayValue('example.com');
     fireEvent.blur(input, { target: { value: '' } });
     expect(performUpdate).toHaveBeenCalledWith({ ingressHost: '' });
   });
 
-  it('enables yaml toggle when ingressPath is empty but ingressPaths has items (line 242)', () => {
+  it('never exposes an Include in YAML toggle for Path', () => {
     const node = {
       ...selectedNode,
       data: {
@@ -593,12 +722,9 @@ describe('IngressConfig', () => {
         toggleYaml={toggleYaml}
       />
     );
+
     const pathSectionHeader = screen.getByText('Path').closest('div');
-    const buttons = pathSectionHeader?.querySelectorAll('button') || [];
-    expect(buttons.length).toBeGreaterThan(1);
-    expect(buttons[1]).not.toBeDisabled();
-    fireEvent.click(buttons[1]);
-    expect(toggleYaml).toHaveBeenCalledWith('path');
+    expect(pathSectionHeader?.querySelector('[title="Include in YAML"]')).toBeNull();
   });
 
   it('renders path blocks without id in light mode (lines 256, 259-261)', () => {
@@ -626,7 +752,7 @@ describe('IngressConfig', () => {
     expect(screen.getByText('/no-id-2')).toBeInTheDocument();
   });
 
-  it('handles saving empty paths falling back to default values (lines 303-305)', () => {
+  it('saves a normalized default path when the node has empty path settings', () => {
     const node = {
       ...selectedNode,
       data: {
@@ -645,22 +771,23 @@ describe('IngressConfig', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Add more paths.../i }));
-    fireEvent.click(screen.getByTestId('btn-save-empty-paths'));
+    fireEvent.click(within(getSettings()).getByRole('button', { name: 'Save Paths' }));
+
     expect(performUpdate).toHaveBeenCalledWith({
-      ingressPaths: [],
+      ingressPaths: [expect.objectContaining({ path: '/', serviceName: 'web-service', servicePort: 80 })],
       ingressPath: '/',
-      backendServiceName: undefined,
+      backendServiceName: 'web-service',
       servicePort: 80,
     });
   });
 
-  it('handles saving paths with falsy properties falling back to existing data values (lines 303-305)', () => {
+  it('saves existing path settings from the unified Paths tab', () => {
     const node = {
       ...selectedNode,
       data: {
         ...selectedNode.data,
         ingressPath: '/fallback-path',
-        backendServiceName: 'fallback-svc',
+        backendServiceName: 'api-service',
         servicePort: 9090,
       },
     };
@@ -673,11 +800,18 @@ describe('IngressConfig', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Add more paths.../i }));
-    fireEvent.click(screen.getByTestId('btn-save-falsy-paths'));
+    fireEvent.click(within(getSettings()).getByRole('button', { name: 'Save Paths' }));
+
     expect(performUpdate).toHaveBeenCalledWith({
-      ingressPaths: [{ id: 'p2', path: '', serviceName: '', servicePort: 0 }],
+      ingressPaths: [
+        expect.objectContaining({
+          path: '/fallback-path',
+          serviceName: 'api-service',
+          servicePort: 9090,
+        }),
+      ],
       ingressPath: '/fallback-path',
-      backendServiceName: 'fallback-svc',
+      backendServiceName: 'api-service',
       servicePort: 9090,
     });
   });

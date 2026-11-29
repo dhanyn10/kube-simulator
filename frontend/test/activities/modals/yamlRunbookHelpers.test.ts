@@ -367,9 +367,82 @@ describe('buildYamlRunbook', () => {
     expect(step?.commands).toEqual([
       { command: 'kubectl port-forward svc/web-svc 80:80' },
     ]);
-    expect(step?.urls).toEqual(['http://app.example.local/']);
+    expect(step?.urls).toEqual(['http://app.example.local:80/']);
     expect(step?.notes?.join(' ')).toContain('127.0.0.1 app.example.local');
     expect(step?.notes?.join(' ')).toContain('hosts file');
+  });
+
+  it('does not require a hosts-file entry for a localhost Ingress host', () => {
+    const ingressService = READY_YAML.replace(
+      '  selector:\n    app: web',
+      '  selector:\n    app.kubernetes.io/name: ingress-nginx\n    app.kubernetes.io/component: controller'
+    );
+    const ingressDoc = [
+      '---',
+      'apiVersion: networking.k8s.io/v1',
+      'kind: Ingress',
+      'metadata:',
+      '  name: web-ingress',
+      'spec:',
+      '  ingressClassName: nginx',
+      '  rules:',
+      '    - host: localhost',
+      '      http:',
+      '        paths:',
+      '          - path: /',
+      '            pathType: Prefix',
+      '            backend:',
+      '              service:',
+      '                name: web-svc',
+      '                port:',
+      '                  number: 80',
+    ].join('\n');
+
+    const step = stepById(buildYamlRunbook(`${ingressService}\n${ingressDoc}`), 'port-forward');
+
+    expect(step?.urls).toEqual(['http://localhost:80/']);
+    expect(step?.notes?.join(' ')).toContain('the Ingress rule matches without a hosts-file entry');
+    expect(step?.notes?.join(' ')).not.toContain('127.0.0.1 localhost');
+    expect(step?.description).toContain('the Ingress host resolves locally');
+  });
+
+  it('adds DNS and TLS guidance for a cloud-hosted Ingress', () => {
+    const ingressService = READY_YAML.replace(
+      '  selector:\n    app: web',
+      '  selector:\n    app.kubernetes.io/name: ingress-nginx\n    app.kubernetes.io/component: controller'
+    );
+    const ingressDoc = [
+      '---',
+      'apiVersion: networking.k8s.io/v1',
+      'kind: Ingress',
+      'metadata:',
+      '  name: web-ingress',
+      'spec:',
+      '  ingressClassName: nginx',
+      '  tls:',
+      '    - hosts:',
+      '        - app.example.com',
+      '      secretName: web-tls',
+      '  rules:',
+      '    - host: app.example.com',
+      '      http:',
+      '        paths:',
+      '          - path: /',
+      '            pathType: Prefix',
+      '            backend:',
+      '              service:',
+      '                name: web-svc',
+      '                port:',
+      '                  number: 80',
+    ].join('\n');
+
+    const step = stepById(buildYamlRunbook(`${ingressService}\n${ingressDoc}`), 'port-forward');
+    const notes = step?.notes?.join(' ') || '';
+
+    expect(step?.urls).toEqual(['http://app.example.com:80/']);
+    expect(notes).toContain('Point DNS for app.example.com');
+    expect(notes).toContain('TLS Secret web-tls exists');
+    expect(step?.description).toContain('DNS or hosts-file note');
   });
 
   it('explains when a workload image cannot serve a browser page', () => {

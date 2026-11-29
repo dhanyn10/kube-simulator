@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { isValidRfc1123Host, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, generateYaml, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
+import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, generateYaml, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
 
 describe('utils', () => {
   describe('trimDashes', () => {
@@ -63,6 +63,16 @@ describe('utils', () => {
     });
   });
 
+  describe('isLocalhostHost', () => {
+    it('detects localhost and *.localhost without treating other domains as local', () => {
+      expect(DEFAULT_LOCAL_INGRESS_HOST).toBe('localhost');
+      expect(isLocalhostHost('localhost')).toBe(true);
+      expect(isLocalhostHost('app.localhost')).toBe(true);
+      expect(isLocalhostHost(' APP.LOCALHOST ')).toBe(true);
+      expect(isLocalhostHost('app.example.local')).toBe(false);
+      expect(isLocalhostHost('app.example.com')).toBe(false);
+    });
+  });
 
   describe('generateRandomHash', () => {
     it('generates a random alphanumeric hash of default or specified length', () => {

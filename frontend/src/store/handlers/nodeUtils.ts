@@ -1,7 +1,7 @@
 import { Node } from '@xyflow/react';
 import { K8sResourceType, K8sNodeData } from '@/types';
 import type { FlowState } from '@/store/types';
-import { formatPodName, sanitizeSlug } from '@/lib/utils';
+import { DEFAULT_LOCAL_INGRESS_HOST, formatPodName, sanitizeSlug } from '@/lib/utils';
 
 /**
  * Creates node-level interaction handlers (`onDelete`, `onRename`) for a specific canvas node ID.
@@ -244,7 +244,8 @@ export const getInitialData = (type: K8sResourceType, id: string, get: () => Flo
     case 'Ingress':
       return {
         ...base,
-        ingressHost: 'example.local',
+        ingressHost: DEFAULT_LOCAL_INGRESS_HOST,
+        ingressEnvironment: 'local',
         ingressPath: '/',
         displaySettings: { host: true, path: false },
         yamlSettings: { path: true }

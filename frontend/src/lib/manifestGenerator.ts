@@ -4,8 +4,9 @@ import type { Deployment, StatefulSet, ReplicaSet } from 'kubernetes-types/apps/
 import type { Ingress } from 'kubernetes-types/networking/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
-import { isValidRfc1123Host, sanitizeSlug, parseCPU, parseMemory } from './utils';
+import { DEFAULT_CLOUD_INGRESS_HOST, DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, normalizeIngressEnvironment, normalizeIngressPath, sanitizeSlug, parseCPU, parseMemory } from './utils';
 import { logger } from './logger';
+import { resolveIngressNamespaceId } from './ingressPaths';
 
 export type K8sManifest =
   | Pod
@@ -31,7 +32,6 @@ const sanitizeName = (label: string): string => {
   return sanitizeSlug(label);
 };
 
-const DEFAULT_INGRESS_HOST = 'example.local';
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
 const DEFAULT_SERVICE_PORT = 80;
 const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
@@ -43,12 +43,6 @@ type IngressPathRuleInput = {
   pathType?: string;
   serviceName?: string;
   servicePort?: number | string;
-};
-
-const normalizeIngressPath = (path: string): string => {
-  const trimmed = path.trim();
-  if (!trimmed) return '/';
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 };
 
 const isValidPort = (value: unknown): boolean => {
@@ -85,7 +79,7 @@ const resolveServiceClusterIP = (value: unknown): string | undefined => {
 
 const resolveIngressHost = (host: unknown): string => {
   const candidate = typeof host === 'string' ? host.trim().toLowerCase() : '';
-  return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_HOST;
+  return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_LOCAL_INGRESS_HOST;
 };
 
 const resolveIngressClassName = (value: unknown): string => {
@@ -983,17 +977,14 @@ const buildServiceManifest = (
 const buildIngressPathEntry = (
   rule: IngressPathRuleInput,
   defaultServiceName: string,
-  defaultServicePort: number,
-  includePath: boolean
+  defaultServicePort: number
 ): Record<string, any> | null => {
   const serviceName = sanitizeName(rule.serviceName || defaultServiceName);
   if (!serviceName) return null;
 
   const pathType = rule.pathType && INGRESS_PATH_TYPES.has(rule.pathType) ? rule.pathType : 'Prefix';
   const entry: Record<string, any> = { pathType };
-  if (includePath) {
-    entry.path = normalizeIngressPath(rule.path || '/');
-  }
+  entry.path = normalizeIngressPath(rule.path || '/');
   entry.backend = {
     service: {
       name: serviceName,
@@ -1011,7 +1002,6 @@ const buildIngressRulePaths = (
 ): any[] => {
   if (nodeData?.yamlSettings?.backendService === false) return [];
 
-  const includePath = nodeData?.yamlSettings?.path !== false;
   let candidates: IngressPathRuleInput[];
   if (Array.isArray(nodeData?.ingressPaths) && nodeData.ingressPaths.length > 0) {
     candidates = nodeData.ingressPaths;
@@ -1034,9 +1024,9 @@ const buildIngressRulePaths = (
   const paths: any[] = [];
   const seenPaths = new Set<string>();
   for (const rule of candidates) {
-    const entry = buildIngressPathEntry(rule, defaultServiceName, defaultServicePort, includePath);
+    const entry = buildIngressPathEntry(rule, defaultServiceName, defaultServicePort);
     if (!entry) continue;
-    const key = includePath ? entry.path : '';
+    const key = entry.path;
     if (seenPaths.has(key)) continue;
     seenPaths.add(key);
     paths.push(entry);
@@ -1045,15 +1035,19 @@ const buildIngressRulePaths = (
 };
 
 const collectConnectedIngressServices = (
-  nodeId: string,
+  ingressNode: any,
   nodeMap: Map<string, any>,
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ): Array<{ name: string; port: number }> => {
   const connectedServices: Array<{ name: string; port: number }> = [];
+  const namespaceId = resolveIngressNamespaceId(ingressNode);
+  const nodeId = ingressNode?.id || '';
 
   const addService = (target: any) => {
     if (target?.type !== 'Service') return;
+    const targetNamespace = target.parentId || target.data?.parentId || null;
+    if (namespaceId ? targetNamespace !== namespaceId : Boolean(targetNamespace)) return;
     const sName = sanitizeName(target?.data?.label || target?.id || '');
     const sPort = normalizePort(target?.data?.port, 80);
     if (sName && !connectedServices.some((s) => s.name === sName)) {
@@ -1080,7 +1074,7 @@ const buildIngressManifest = (
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ) => {
-  const connectedServices = collectConnectedIngressServices(node.id, nodeMap, sourceEdgeMap, targetEdgeMap);
+  const connectedServices = collectConnectedIngressServices(node, nodeMap, sourceEdgeMap, targetEdgeMap);
   const configuredServiceName = node.data?.backendServiceName || node.data?.serviceName || '';
   const serviceName = sanitizeName(configuredServiceName || connectedServices[0]?.name || '');
   const fallbackPort = configuredServiceName
@@ -1088,8 +1082,13 @@ const buildIngressManifest = (
     : connectedServices[0]?.port || node.data?.servicePort || 80;
   const defaultServicePort = normalizePort(fallbackPort, 80);
 
-  const host = resolveIngressHost(node.data?.ingressHost);
+  const isCloud = normalizeIngressEnvironment(node.data?.ingressEnvironment) === 'cloud';
+  const defaultHost = isCloud ? DEFAULT_CLOUD_INGRESS_HOST : undefined;
+  const host = resolveIngressHost(node.data?.ingressHost || defaultHost);
   const ingressClassName = resolveIngressClassName(node.data?.ingressClassName);
+  const tlsSecretName = isCloud && node.data?.yamlSettings?.tls !== false
+    ? sanitizeName(String(node.data?.ingressTlsSecretName || ''))
+    : '';
   const hasConfiguredPaths = Array.isArray(node.data?.ingressPaths) && node.data.ingressPaths.length > 0;
   const shouldBuildPaths = hasConfiguredPaths || Boolean(serviceName);
   const paths = shouldBuildPaths
@@ -1108,6 +1107,7 @@ const buildIngressManifest = (
     spec: {
       ingressClassName,
       rules: [rule],
+      ...(tlsSecretName ? { tls: [{ hosts: [host], secretName: tlsSecretName }] } : {}),
     },
   };
 };

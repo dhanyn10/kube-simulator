@@ -351,7 +351,64 @@ describe('manifestGenerator test suite', () => {
 
     const yamlOutput2 = generateYamlClientSide(nodes2, []);
     expect(yamlOutput2).not.toContain('app-service');
-    expect(yamlOutput2).toContain('host: example.local');
+    expect(yamlOutput2).toContain('host: localhost');
+  });
+
+  it('emits a public host and TLS reference only for cloud Ingress resources', () => {
+    const cloudNode = {
+      id: 'ing-cloud',
+      type: 'Ingress',
+      data: {
+        label: 'Cloud Ingress',
+        ingressEnvironment: 'cloud',
+        ingressHost: 'Shop.Example.COM',
+        ingressTlsSecretName: 'web Tls',
+      },
+    };
+    const serviceNode = { id: 'svc-web', type: 'Service', data: { label: 'web-service', port: 8080 } };
+    const edges = [{ id: 'e-cloud', source: 'ing-cloud', target: 'svc-web' }];
+
+    const getIngress = (nodes: any[]) =>
+      (yaml.loadAll(generateYamlClientSide(nodes, edges)) as any[]).find((doc) => doc?.kind === 'Ingress');
+
+    const cloudIngress = getIngress([cloudNode, serviceNode]);
+    expect(cloudIngress.spec.rules[0].host).toBe('shop.example.com');
+    expect(cloudIngress.spec.tls).toEqual([{ hosts: ['shop.example.com'], secretName: 'web-tls' }]);
+
+    const cloudDefaultIngress = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, ingressHost: undefined } },
+      serviceNode,
+    ]);
+    expect(cloudDefaultIngress.spec.rules[0].host).toBe('app.example.com');
+
+    const localIngress = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, ingressEnvironment: 'local', ingressHost: undefined } },
+      serviceNode,
+    ]);
+    expect(localIngress.spec.rules[0].host).toBe('localhost');
+    expect(localIngress.spec.tls).toBeUndefined();
+
+    const excludedIngress = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, yamlSettings: { tls: false } } },
+      serviceNode,
+    ]);
+    expect(excludedIngress.spec.rules[0].host).toBe('shop.example.com');
+    expect(excludedIngress.spec.tls).toBeUndefined();
+  });
+
+  it('stays local by default even when a TLS Secret is present', () => {
+    const ingressNode = {
+      id: 'ing-default',
+      type: 'Ingress',
+      data: { label: 'Default Ingress', ingressTlsSecretName: 'web-tls' },
+    };
+    const serviceNode = { id: 'svc-web', type: 'Service', data: { label: 'web-service', port: 8080 } };
+    const ingressDoc = (yaml.loadAll(
+      generateYamlClientSide([ingressNode, serviceNode], [{ id: 'e', source: 'ing-default', target: 'svc-web' }])
+    ) as any[]).find((doc) => doc.kind === 'Ingress');
+
+    expect(ingressDoc.spec.rules[0].host).toBe('localhost');
+    expect(ingressDoc.spec.tls).toBeUndefined();
   });
 
   it('covers multi-service Ingress routing and custom ingressClassName', () => {
@@ -407,7 +464,7 @@ describe('manifestGenerator test suite', () => {
     const ingress = docs.find((doc) => doc?.kind === 'Ingress');
     const paths = ingress.spec.rules[0].http.paths;
 
-    expect(ingress.spec.rules[0].host).toBe('example.local');
+    expect(ingress.spec.rules[0].host).toBe('localhost');
     expect(ingress.spec.ingressClassName).toBe('nginx');
     expect(paths).toHaveLength(2);
     expect(paths[0]).toEqual({
@@ -658,6 +715,31 @@ describe('manifestGenerator test suite', () => {
     const doc = yaml.load(yamlOutput) as any;
     expect(doc.spec.rules[0].http.paths[0].pathType).toBe('Exact');
     expect(doc.spec.rules[0].http.paths[1].pathType).toBe('Prefix');
+  });
+
+  it('does not use a connected Service from another namespace as an Ingress backend', () => {
+    const nodes = [
+      {
+        id: 'ing-ns',
+        type: 'Ingress',
+        parentId: 'ns-a',
+        data: { label: 'ns-ingress', backendServiceName: 'ns-a-svc', ingressPath: '/' },
+      },
+      {
+        id: 'svc-other-ns',
+        type: 'Service',
+        parentId: 'ns-b',
+        data: { label: 'ns-b-svc', port: 8080 },
+      },
+    ];
+    const edges = [{ id: 'e-cross-ns', source: 'ing-ns', target: 'svc-other-ns' }];
+
+    const yamlOutput = generateYamlClientSide(nodes, edges);
+    const docs = yaml.loadAll(yamlOutput) as any[];
+    const ingressDoc = docs.find((doc) => doc.kind === 'Ingress');
+
+    expect(ingressDoc.spec.rules[0].http.paths[0].backend.service.name).toBe('ns-a-svc');
+    expect(JSON.stringify(ingressDoc)).not.toContain('ns-b-svc');
   });
 
   it('generates parseable Kubernetes multi-document YAML without line wrap corruption', () => {
@@ -1928,7 +2010,7 @@ describe('manifestGenerator test suite', () => {
           ingressPath: '/api',
           ingressClassName: 'nginx',
           backendServiceName: 'toggle-service',
-          yamlSettings: { path: false, backendService: false },
+          yamlSettings: { backendService: false },
         },
       },
       {

@@ -781,7 +781,7 @@ describe('terminalCommands', () => {
       let result = handleGetAllCommand('kubectl get all', mockCtx);
       expect(result).toBe(true);
       expect(activityLogs.some(l => l.includes('pod/pod-raw'))).toBe(true);
-      expect(activityLogs.some(l => l.includes('example.local'))).toBe(true);
+      expect(activityLogs.some(l => l.includes('localhost'))).toBe(true);
 
       mockCtx.nodes = [
         {
