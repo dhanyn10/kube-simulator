@@ -4,6 +4,7 @@ export * from './terminalConfigCommands';
 export * from './terminalHandlers';
 export * from './terminalKeyDown';
 export * from './terminalLogUtils';
+export * from './useCommandDecorations';
 export * from './useTerminalCommandSubmit';
 export * from './useTerminalLogs';
 export * from './useTerminalScroll';

@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { Node } from '@xyflow/react';
-import { Box, Layers, Play } from 'lucide-react';
+import { Box, CheckCircle2, Layers, Play, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatLogLineContent } from '@/activities/terminal';
+import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
 
 export interface TerminalLogBodyProps {
   isSimulating: boolean;
@@ -14,6 +16,8 @@ export interface TerminalLogBodyProps {
   startSimulation: () => void;
   currentPage: number;
   pageSize: number;
+  commandDecorations?: CommandDecoration[];
+  registerLineRef?: (lineIndex: number, element: HTMLDivElement | null) => void;
 }
 
 export const TerminalLogBody = ({
@@ -27,7 +31,16 @@ export const TerminalLogBody = ({
   startSimulation,
   currentPage,
   pageSize,
+  commandDecorations = [],
+  registerLineRef,
 }: TerminalLogBodyProps) => {
+  const decorationByLine = useMemo(
+    () => new Map<number, CommandDecoration>(
+      commandDecorations.map((decoration) => [decoration.lineIndex, decoration] as const)
+    ),
+    [commandDecorations]
+  );
+
   if (!isSimulating && terminalActiveTab === 'activity' && activeLogs.length === 0) {
     return (
       <div className={cn(
@@ -85,8 +98,26 @@ export const TerminalLogBody = ({
           ? (currentPage - 1) * pageSize + index
           : index;
         const key = `log-${terminalActiveTab}-${actualIndex}-${line}`;
+        const decoration = decorationByLine.get(actualIndex);
         return (
-          <div key={key} className="flex items-start gap-2 whitespace-pre-wrap select-text leading-relaxed">
+          <div
+            key={key}
+            ref={decoration ? (element) => registerLineRef?.(actualIndex, element) : undefined}
+            className="flex items-start gap-2 whitespace-pre-wrap select-text leading-relaxed"
+          >
+            {decoration && (
+              <span
+                data-testid={`command-status-${actualIndex}`}
+                title={decoration.status === 'failure' ? 'Command failed' : 'Command succeeded'}
+                aria-label={decoration.status === 'failure' ? 'Command failed' : 'Command succeeded'}
+                className={cn(
+                  'mt-0.5 shrink-0',
+                  decoration.status === 'failure' ? 'text-rose-500' : 'text-emerald-500'
+                )}
+              >
+                {decoration.status === 'failure' ? <XCircle size={10} /> : <CheckCircle2 size={10} />}
+              </span>
+            )}
             {formatLogLineContent(line, colorMode, searchQuery)}
           </div>
         );

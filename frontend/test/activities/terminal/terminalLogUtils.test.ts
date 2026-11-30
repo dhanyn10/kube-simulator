@@ -11,10 +11,36 @@ import {
   exportLogFile,
   printNodeEnvironment,
   printContainerEnv,
+  deriveCommandMarkers,
 } from '@/activities/terminal/terminalLogUtils';
 import { Node } from '@xyflow/react';
 
 describe('terminalLogUtils', () => {
+  describe('deriveCommandMarkers', () => {
+    it('marks commands as failed only when their own output contains an error line', () => {
+      const lines = [
+        'Error from server (NotFound): pod "before" not found',
+        '$ kubectl get pods',
+        'NAME  READY',
+        'web   1/1',
+        '$ kubectl delete pod missing',
+        'Error from server (NotFound): pod "missing" not found',
+        '$ help',
+        'Available educational Kubernetes commands:',
+      ];
+
+      expect(deriveCommandMarkers(lines)).toEqual([
+        { lineIndex: 1, status: 'success' },
+        { lineIndex: 4, status: 'failure' },
+        { lineIndex: 6, status: 'success' },
+      ]);
+    });
+
+    it('returns no markers when the activity log contains no commands', () => {
+      expect(deriveCommandMarkers(['Pod status changed: Pending -> Running'])).toEqual([]);
+    });
+  });
+
   describe('getLogLineColorClass', () => {
     it('returns neutral bold colors for CLI table column headers', () => {
       const headerLine = 'NAME                                   READY   STATUS              RESTARTS   AGE';

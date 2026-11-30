@@ -1,3 +1,4 @@
+export * from './CommandOverviewRuler';
 export * from './TerminalPanel';
 export * from './DetachedTerminal';
 export * from './TerminalToolbar';

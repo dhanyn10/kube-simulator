@@ -3,6 +3,8 @@ import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
 import type { TerminalSyncActions } from '@/activities/terminal/useTerminalSync';
+import { useCommandDecorations } from '@/activities/terminal/useCommandDecorations';
+import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
 import {
   getAutocompleteSuggestions,
   SuggestionItem,
@@ -19,6 +21,10 @@ import { TerminalPaginationBar } from './TerminalPaginationBar';
 import { TerminalCommandForm } from './TerminalCommandForm';
 import { TerminalToolbar } from './TerminalToolbar';
 import { TerminalContextMenu } from './TerminalContextMenu';
+import { CommandOverviewRuler } from './CommandOverviewRuler';
+
+const EMPTY_LOG_LINES: string[] = [];
+const EMPTY_COMMAND_DECORATIONS: CommandDecoration[] = [];
 
 /** Props for rendering the terminal panel in the canvas drawer or a detached window. */
 export interface TerminalPanelProps {
@@ -133,6 +139,11 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
     currentPage,
     totalPages,
     filteredLogs
+  );
+
+  const { decorations, registerLine, scrollToCommand } = useCommandDecorations(
+    terminalActiveTab === 'activity' ? filteredLogs : EMPTY_LOG_LINES,
+    contentAreaRef
   );
 
   /** Exports the currently active log lines to a client-side file download. */
@@ -295,27 +306,39 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       />
 
       {/* Terminal logs content */}
-      <div
-        ref={contentAreaRef}
-        onScroll={handleScroll}
-        className={cn(
-          "terminal-content-area custom-scrollbar",
-          colorMode === 'dark' ? "bg-slate-950/40" : "bg-slate-50/30"
+      <div className="relative flex min-h-0 flex-1">
+        <div
+          ref={contentAreaRef}
+          onScroll={handleScroll}
+          className={cn(
+            "terminal-content-area custom-scrollbar",
+            terminalActiveTab === 'activity' && decorations.length > 0 && "terminal-content-area-with-ruler",
+            colorMode === 'dark' ? "bg-slate-950/40" : "bg-slate-50/30"
+          )}
+        >
+          <TerminalLogBody
+            isSimulating={isSimulating}
+            terminalActiveTab={terminalActiveTab}
+            activeLogs={activeLogs}
+            loggableResources={loggableResources}
+            paginatedLogs={paginatedLogs}
+            searchQuery={searchQuery}
+            colorMode={colorMode}
+            startSimulation={startSimulation}
+            currentPage={currentPage}
+            pageSize={PAGE_SIZE}
+            commandDecorations={terminalActiveTab === 'activity' ? decorations : EMPTY_COMMAND_DECORATIONS}
+            registerLineRef={registerLine}
+          />
+          <div ref={terminalEndRef} />
+        </div>
+        {terminalActiveTab === 'activity' && decorations.length > 0 && (
+          <CommandOverviewRuler
+            decorations={decorations}
+            onSelect={scrollToCommand}
+            colorMode={colorMode}
+          />
         )}
-      >
-        <TerminalLogBody
-          isSimulating={isSimulating}
-          terminalActiveTab={terminalActiveTab}
-          activeLogs={activeLogs}
-          loggableResources={loggableResources}
-          paginatedLogs={paginatedLogs}
-          searchQuery={searchQuery}
-          colorMode={colorMode}
-          startSimulation={startSimulation}
-          currentPage={currentPage}
-          pageSize={PAGE_SIZE}
-        />
-        <div ref={terminalEndRef} />
       </div>
 
       {/* Fixed bottom footer for pagination and input form */}

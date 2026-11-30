@@ -281,6 +281,46 @@ const getLogCategory = (line: string): LogCategory => {
   return 'default';
 };
 
+/** Outcome derived for a single `$ command` line in the activity log. */
+export type TerminalCommandStatus = 'success' | 'failure';
+
+/** Marker describing the derived outcome of one command line. */
+export interface TerminalCommandMarker {
+  /** Zero-based index of the command line in the activity log. */
+  lineIndex: number;
+  /** Derived outcome based on the output lines following the command. */
+  status: TerminalCommandStatus;
+}
+
+/** Returns true when a log line represents a user-entered command. */
+const isCommandLogLine = (line: string): boolean => line.startsWith('$ ');
+
+/**
+ * Derives success/failure markers for command lines in the activity log.
+ * A command is considered failed when any line before the next command is
+ * classified as an error by {@link getLogCategory}.
+ *
+ * @param lines - Ordered activity log lines.
+ * @returns One marker per command line.
+ */
+export const deriveCommandMarkers = (lines: string[]): TerminalCommandMarker[] => {
+  const markers: TerminalCommandMarker[] = [];
+  let current: TerminalCommandMarker | undefined;
+
+  lines.forEach((line, index) => {
+    if (isCommandLogLine(line)) {
+      current = { lineIndex: index, status: 'success' };
+      markers.push(current);
+      return;
+    }
+    if (current && getLogCategory(line) === 'error') {
+      current.status = 'failure';
+    }
+  });
+
+  return markers;
+};
+
 const LOG_COLOR_MAP: Record<LogCategory, { dark: string; light: string }> = {
   header: { dark: 'text-white font-bold', light: 'text-slate-900 font-bold' },
   success: { dark: 'text-emerald-400 font-semibold', light: 'text-emerald-600 font-semibold' },

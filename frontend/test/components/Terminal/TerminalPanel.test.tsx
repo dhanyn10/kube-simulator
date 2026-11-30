@@ -88,6 +88,29 @@ describe('TerminalPanel', () => {
     expect(input.placeholder).toContain('input hidden');
   });
 
+  it('renders command status decorations and overview ruler ticks in the activity tab', () => {
+    act(() => {
+      useFlowStore.setState({
+        isTerminalOpen: true,
+        terminalActiveTab: 'activity',
+        activityLogs: [
+          '$ kubectl get pods',
+          'pod/web running',
+          '$ kubectl delete pod missing',
+          'Error from server (NotFound): pod "missing" not found',
+        ],
+      });
+    });
+
+    render(<TerminalPanel />);
+
+    expect(screen.getByTestId('command-overview-ruler')).toBeInTheDocument();
+    expect(screen.getByTestId('command-ruler-0')).toBeInTheDocument();
+    expect(screen.getByTestId('command-ruler-2')).toBeInTheDocument();
+    expect(screen.getByTestId('command-status-0')).toHaveAttribute('title', 'Command succeeded');
+    expect(screen.getByTestId('command-status-2')).toHaveAttribute('title', 'Command failed');
+  });
+
   it('renders kubectl activity logs', () => {
     act(() => {
       useFlowStore.setState({
