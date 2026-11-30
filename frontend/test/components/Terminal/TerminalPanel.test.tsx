@@ -714,6 +714,49 @@ describe('TerminalPanel', () => {
       expect(screen.getByTestId('terminal-autocomplete-popup')).toBeInTheDocument();
     });
 
+    it('selects a focused suggestion on Enter', () => {
+      act(() => {
+        useFlowStore.setState({
+          isTerminalOpen: true,
+          isSimulating: true,
+        });
+      });
+
+      render(<TerminalPanel />);
+
+      const input = screen.getByTestId('terminal-cli-input') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'kubectl get' } });
+      expect(screen.getByTestId('terminal-autocomplete-popup')).toBeInTheDocument();
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      const prevented = fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(prevented).toBe(false);
+      expect(input.value).toBe('kubectl get deployments');
+      expect(screen.queryByTestId('terminal-autocomplete-popup')).toBeNull();
+      expect(document.activeElement).toBe(input);
+    });
+
+    it('selects a hovered suggestion on Enter', () => {
+      act(() => {
+        useFlowStore.setState({
+          isTerminalOpen: true,
+          isSimulating: true,
+        });
+      });
+
+      render(<TerminalPanel />);
+
+      const input = screen.getByTestId('terminal-cli-input') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'kubectl get' } });
+
+      const item = screen.getByTestId('autocomplete-item-1');
+      fireEvent.mouseEnter(item.closest('div')!);
+      fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(input.value).toBe('kubectl get deployments');
+    });
+
     it('handles Tab / Shift+Tab and Arrow keys to cycle through options without blurring input', () => {
       act(() => {
         useFlowStore.setState({

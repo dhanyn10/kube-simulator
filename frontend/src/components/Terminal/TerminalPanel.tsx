@@ -77,8 +77,15 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedSubIndex, setSelectedSubIndex] = useState(0);
+  const [hasSuggestionFocus, setHasSuggestionFocus] = useState(false);
   const suppressAutocompleteRef = useRef(false);
   const commandInputRef = useRef<HTMLInputElement>(null);
+
+  /** Marks a suggestion as actively focused by keyboard or pointer navigation. */
+  const focusSuggestion = useCallback((index: number) => {
+    setSelectedIndex(index);
+    setHasSuggestionFocus(true);
+  }, []);
 
   const {
     commandInput,
@@ -173,12 +180,14 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setIsDropdownOpen(false);
       setSelectedIndex(0);
       setSelectedSubIndex(0);
+      setHasSuggestionFocus(false);
     }
   }, [commandInput, suggestions]);
 
   /** Handles raw text input changes and unsuppresses autocomplete menus. */
   const handleInputChange = (val: string) => {
     suppressAutocompleteRef.current = false;
+    setHasSuggestionFocus(false);
     setCommandInput(val);
   };
 
@@ -188,6 +197,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   /** Sets whether history traversal is active to suppress autocomplete dropdown. */
   const setIsNavigatingHistory = useCallback((navigating: boolean) => {
     suppressAutocompleteRef.current = navigating;
+    if (navigating) setHasSuggestionFocus(false);
   }, []);
 
   /** Returns keyboard focus to the CLI input after a suggestion is applied. */
@@ -207,6 +217,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setCommandInput(item.value);
     }
     setIsDropdownOpen(false);
+    setHasSuggestionFocus(false);
     focusCommandInput();
   }, [focusCommandInput, selectedSubIndex, setCommandInput]);
 
@@ -214,6 +225,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const setDropdownOpenCustom = useCallback((open: boolean) => {
     if (!open) {
       suppressAutocompleteRef.current = true;
+      setHasSuggestionFocus(false);
     }
     setIsDropdownOpen(open);
   }, []);
@@ -246,7 +258,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setCommandInput,
       suggestions,
       selectedIndex,
-      setSelectedIndex,
+      setSelectedIndex: focusSuggestion,
       selectedSubIndex,
       setSelectedSubIndex,
       isDropdownOpen,
@@ -254,12 +266,14 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setIsNavigatingHistory,
       isAwaitingAdminPassword,
       onFocusInput: focusCommandInput,
+      acceptSuggestionOnEnter: hasSuggestionFocus,
     });
   };
 
   /** Handles terminal form submission on Enter key or button press. */
   const handleCommandSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setHasSuggestionFocus(false);
     processCommandSubmit(commandInput, setDropdownOpenCustom, setIsNavigatingHistory);
   };
 
@@ -387,7 +401,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
               selectedIndex={selectedIndex}
               selectedSubIndex={selectedSubIndex}
               onSelectSuggestion={handleSelectSuggestion}
-              onHoverIndex={setSelectedIndex}
+              onHoverIndex={focusSuggestion}
               inputRef={commandInputRef}
             />
           )}

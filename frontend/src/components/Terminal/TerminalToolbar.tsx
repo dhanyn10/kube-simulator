@@ -30,6 +30,10 @@ export interface TerminalToolbarProps {
   onContextMenu?: (e: React.MouseEvent) => void;
 }
 
+/** Prefers an explicit prop, then the store value, then a visible default. */
+const resolveVisibility = (propValue: boolean | undefined, storeValue: boolean | undefined): boolean =>
+  propValue ?? storeValue ?? true;
+
 export const TerminalToolbar = ({
   terminalActiveTab,
   setTerminalActiveTab,
@@ -64,7 +68,7 @@ export const TerminalToolbar = ({
 
   const storeShowAuth = useFlowStore((state) => state.terminalShowAuth);
   const setStoreShowAuth = useFlowStore((state) => state.setTerminalShowAuth);
-  const showAuth = propShowAuth ?? storeShowAuth ?? true;
+  const showAuth = resolveVisibility(propShowAuth, storeShowAuth);
   const toggleAuth = () => {
     const next = !showAuth;
     propSetShowAuth?.(next);
@@ -73,7 +77,7 @@ export const TerminalToolbar = ({
 
   const storeShowFilterLogs = useFlowStore((state) => state.terminalShowFilterLogs);
   const setStoreShowFilterLogs = useFlowStore((state) => state.setTerminalShowFilterLogs);
-  const showFilterLogs = propShowFilterLogs ?? storeShowFilterLogs ?? true;
+  const showFilterLogs = resolveVisibility(propShowFilterLogs, storeShowFilterLogs);
   const toggleFilterLogs = () => {
     const next = !showFilterLogs;
     propSetShowFilterLogs?.(next);
@@ -82,7 +86,7 @@ export const TerminalToolbar = ({
 
   const storeShowExportLogs = useFlowStore((state) => state.terminalShowExportLogs);
   const setStoreShowExportLogs = useFlowStore((state) => state.setTerminalShowExportLogs);
-  const showExportLogs = propShowExportLogs ?? storeShowExportLogs ?? true;
+  const showExportLogs = resolveVisibility(propShowExportLogs, storeShowExportLogs);
   const toggleExportLogs = () => {
     const next = !showExportLogs;
     propSetShowExportLogs?.(next);

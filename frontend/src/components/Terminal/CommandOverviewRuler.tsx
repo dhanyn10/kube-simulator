@@ -11,6 +11,13 @@ export interface CommandOverviewRulerProps {
   colorMode: 'dark' | 'light';
 }
 
+/** Resolves the ruler tick colour class without nesting conditional expressions. */
+const getTickClass = (isFailure: boolean, isDark: boolean): string => {
+  if (isFailure) return 'bg-rose-500 hover:bg-rose-400';
+  if (isDark) return 'bg-emerald-500 hover:bg-emerald-400';
+  return 'bg-blue-500 hover:bg-blue-600';
+};
+
 /**
  * Renders command status ticks over the terminal scrollbar, mirroring VS Code's
  * overview ruler. Successful commands use a cool/success colour; failed
@@ -30,6 +37,7 @@ export const CommandOverviewRuler = ({
       const label = isFailure
         ? 'Command failed (non-zero exit code)'
         : 'Command succeeded (exit code 0)';
+      const tickClass = getTickClass(isFailure, colorMode === 'dark');
       return (
         <button
           key={`ruler-${decoration.lineIndex}-${decoration.status}`}
@@ -41,11 +49,7 @@ export const CommandOverviewRuler = ({
           style={{ top: `${decoration.topPercent}%` }}
           className={cn(
             'pointer-events-auto absolute right-0.5 h-1 w-1.5 -translate-y-1/2 rounded-sm transition-all hover:h-1.5 hover:w-2.5',
-            isFailure
-              ? 'bg-rose-500 hover:bg-rose-400'
-              : colorMode === 'dark'
-                ? 'bg-emerald-500 hover:bg-emerald-400'
-                : 'bg-blue-500 hover:bg-blue-600'
+            tickClass
           )}
         />
       );

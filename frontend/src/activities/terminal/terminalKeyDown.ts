@@ -17,6 +17,7 @@ export interface HandleTerminalKeyDownOptions {
   setIsNavigatingHistory?: (navigating: boolean) => void;
   isAwaitingAdminPassword?: boolean;
   onFocusInput?: () => void;
+  acceptSuggestionOnEnter?: boolean;
 }
 
 interface HandleTabKeyOptions {
@@ -31,6 +32,28 @@ interface HandleTabKeyOptions {
   setCommandInput: (val: string) => void;
   onFocusInput?: () => void;
 }
+
+interface ApplySuggestionOptions {
+  item: SuggestionItem;
+  selectedSubIndex: number;
+  setCommandInput: (val: string) => void;
+  setIsDropdownOpen: (open: boolean) => void;
+  onFocusInput?: () => void;
+}
+
+const applySuggestion = (opts: ApplySuggestionOptions) => {
+  const { item, selectedSubIndex, setCommandInput, setIsDropdownOpen, onFocusInput } = opts;
+  if (item.disabled) return;
+
+  if (item.subItems && item.subItems.length > 0) {
+    const podName = item.subItems[selectedSubIndex] || item.subItems[0];
+    setCommandInput(`kubectl logs ${podName}`);
+  } else {
+    setCommandInput(item.value);
+  }
+  setIsDropdownOpen(false);
+  onFocusInput?.();
+};
 
 const handleTabKey = (opts: HandleTabKeyOptions) => {
   const {
@@ -47,15 +70,8 @@ const handleTabKey = (opts: HandleTabKeyOptions) => {
   const activeIndex = Math.max(0, selectedIndex);
   const activeItem = suggestions[activeIndex] || suggestions.find(s => !s.disabled) || suggestions[0];
 
-  if (activeItem && !activeItem.disabled) {
-    if (activeItem.subItems && activeItem.subItems.length > 0) {
-      const podName = activeItem.subItems[selectedSubIndex] || activeItem.subItems[0];
-      setCommandInput(`kubectl logs ${podName}`);
-    } else {
-      setCommandInput(activeItem.value);
-    }
-    setIsDropdownOpen(false);
-    onFocusInput?.();
+  if (activeItem) {
+    applySuggestion({ item: activeItem, selectedSubIndex, setCommandInput, setIsDropdownOpen, onFocusInput });
   }
 };
 
@@ -73,13 +89,51 @@ interface HandleDropdownKeysOptions {
 const getNextEnabledIndex = (items: SuggestionItem[], start: number, step: 1 | -1): number => {
   if (items.length === 0) return -1;
 
-  let index = ((start + step) % items.length + items.length) % items.length;
+  const first = ((start + step) % items.length + items.length) % items.length;
+  const candidateIndexes = Array.from(
+    { length: items.length },
+    (_, offset) => ((first + step * offset) % items.length + items.length) % items.length
+  );
 
-  for (let attempt = 0; attempt < items.length; attempt++) {
+  for (const index of candidateIndexes) {
     if (!items[index]?.disabled) return index;
-    index = (index + step + items.length) % items.length;
   }
   return -1;
+};
+
+interface HandleEnterKeyOptions {
+  e: React.KeyboardEvent<HTMLInputElement>;
+  suggestions: SuggestionItem[];
+  selectedIndex: number;
+  selectedSubIndex: number;
+  isDropdownOpen: boolean;
+  acceptSuggestionOnEnter: boolean;
+  setCommandInput: (val: string) => void;
+  setIsDropdownOpen: (open: boolean) => void;
+  onFocusInput?: () => void;
+}
+
+const handleEnterKey = (opts: HandleEnterKeyOptions): boolean => {
+  const {
+    e,
+    suggestions,
+    selectedIndex,
+    selectedSubIndex,
+    isDropdownOpen,
+    acceptSuggestionOnEnter,
+    setCommandInput,
+    setIsDropdownOpen,
+    onFocusInput,
+  } = opts;
+
+  if (!isDropdownOpen || !acceptSuggestionOnEnter || suggestions.length === 0 || selectedIndex < 0) return false;
+
+  const activeItem = suggestions[selectedIndex];
+  if (!activeItem || activeItem.disabled) return false;
+
+  e.preventDefault();
+  applySuggestion({ item: activeItem, selectedSubIndex, setCommandInput, setIsDropdownOpen, onFocusInput });
+  return true;
 };
 
 const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => {
@@ -170,7 +224,20 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
     isDropdownOpen = false,
     setIsDropdownOpen = () => {},
     onFocusInput,
+    acceptSuggestionOnEnter = false,
   } = opts;
+
+  if (e.key === 'Enter' && handleEnterKey({
+    e,
+    suggestions,
+    selectedIndex,
+    selectedSubIndex,
+    isDropdownOpen,
+    acceptSuggestionOnEnter,
+    setCommandInput,
+    setIsDropdownOpen,
+    onFocusInput,
+  })) return;
 
   if (e.key === 'Tab' && isDropdownOpen && suggestions.length > 0) {
     e.preventDefault();

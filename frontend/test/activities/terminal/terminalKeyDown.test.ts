@@ -291,6 +291,52 @@ describe('terminalKeyDown', () => {
       expect(setIsDropdownOpen).not.toHaveBeenCalled();
     });
 
+    it('selects the focused suggestion on Enter', () => {
+      const e = createKeyboardEvent('Enter');
+      const setCommandInput = vi.fn();
+      const setIsDropdownOpen = vi.fn();
+      const onFocusInput = vi.fn();
+
+      handleTerminalKeyDown({
+        e,
+        commandHistory: [],
+        historyIndex: -1,
+        setHistoryIndex: vi.fn(),
+        setCommandInput,
+        suggestions: suggestionsSimple,
+        selectedIndex: 1,
+        isDropdownOpen: true,
+        setIsDropdownOpen,
+        acceptSuggestionOnEnter: true,
+        onFocusInput,
+      });
+
+      expect(e.preventDefault).toHaveBeenCalled();
+      expect(setCommandInput).toHaveBeenCalledWith('kubectl get svc');
+      expect(setIsDropdownOpen).toHaveBeenCalledWith(false);
+      expect(onFocusInput).toHaveBeenCalledTimes(1);
+    });
+
+    it('selects the focused subItem on Enter', () => {
+      const e = createKeyboardEvent('Enter');
+      const setCommandInput = vi.fn();
+
+      handleTerminalKeyDown({
+        e,
+        commandHistory: [],
+        historyIndex: -1,
+        setHistoryIndex: vi.fn(),
+        setCommandInput,
+        suggestions: suggestionsWithSubItems,
+        selectedIndex: 0,
+        selectedSubIndex: 1,
+        isDropdownOpen: true,
+        acceptSuggestionOnEnter: true,
+      });
+
+      expect(setCommandInput).toHaveBeenCalledWith('kubectl logs pod-beta');
+    });
+
     it('handles Tab key on suggestion with subItems', () => {
       const e = createKeyboardEvent('Tab');
       const setCommandInput = vi.fn();
@@ -327,6 +373,7 @@ describe('terminalKeyDown', () => {
         suggestions: suggestionsSimple,
         selectedIndex: -1,
         isDropdownOpen: true,
+        acceptSuggestionOnEnter: true,
       });
 
       expect(e.preventDefault).not.toHaveBeenCalled();
@@ -599,6 +646,7 @@ describe('terminalKeyDown', () => {
         suggestions: disabledSuggestion,
         selectedIndex: 0,
         isDropdownOpen: true,
+        acceptSuggestionOnEnter: true,
       });
 
       expect(e.preventDefault).not.toHaveBeenCalled();
