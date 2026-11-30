@@ -12,6 +12,8 @@ import {
   printNodeEnvironment,
   printContainerEnv,
   deriveCommandMarkers,
+  detectCommandStatus,
+  toHistoryCommands,
 } from '@/activities/terminal/terminalLogUtils';
 import { Node } from '@xyflow/react';
 
@@ -38,6 +40,58 @@ describe('terminalLogUtils', () => {
 
     it('returns no markers when the activity log contains no commands', () => {
       expect(deriveCommandMarkers(['Pod status changed: Pending -> Running'])).toEqual([]);
+    });
+
+    it('prefers recorded outcomes over errors from unrelated lines between commands', () => {
+      const lines = [
+        '$ kubectl get pods',
+        'web   1/1',
+        'Error from server (OOMKilled): background simulation noise',
+        '$ kubectl delete pod missing',
+        'pod "missing" deleted',
+      ];
+
+      expect(deriveCommandMarkers(lines, [
+        { id: '1', command: 'kubectl get pods', timestamp: 't1', status: 'success' },
+        { id: '2', command: 'kubectl delete pod missing', timestamp: 't2', status: 'failure' },
+      ])).toEqual([
+        { lineIndex: 0, status: 'success' },
+        { lineIndex: 3, status: 'failure' },
+      ]);
+    });
+
+    it('keeps recorded status order for repeated commands', () => {
+      const lines = ['$ kubectl get pods', 'ok', '$ kubectl get pods', 'ok'];
+
+      expect(deriveCommandMarkers(lines, [
+        { id: '1', command: 'kubectl get pods', timestamp: 't1', status: 'success' },
+        { id: '2', command: 'kubectl get pods', timestamp: 't2', status: 'failure' },
+      ])).toEqual([
+        { lineIndex: 0, status: 'success' },
+        { lineIndex: 2, status: 'failure' },
+      ]);
+    });
+  });
+
+  describe('command history helpers', () => {
+    it('collapses consecutive duplicate commands for arrow-key navigation', () => {
+      expect(toHistoryCommands([
+        { id: '1', command: 'kubectl get pods', timestamp: 't1' },
+        { id: '2', command: 'kubectl get pods', timestamp: 't2' },
+        { id: '3', command: 'clear', timestamp: 't3' },
+        { id: '4', command: 'kubectl get pods', timestamp: 't4' },
+      ])).toEqual(['kubectl get pods', 'clear', 'kubectl get pods']);
+    });
+
+    it('detects failures from command output without reading the echoed command', () => {
+      expect(detectCommandStatus([
+        '$ kubectl delete pod missing',
+        'Error from server (NotFound): pod "missing" not found',
+      ])).toBe('failure');
+      expect(detectCommandStatus([
+        '$ kubectl get pods --field-selector status.phase=Failed',
+        'web   1/1',
+      ])).toBe('success');
     });
   });
 

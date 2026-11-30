@@ -3,12 +3,13 @@ import { renderHook, act } from '@testing-library/react';
 import {
   useTerminalSync,
   TERMINAL_CHANNEL_NAME,
+  TERMINAL_SYNC_DEBOUNCE_MS,
   TerminalSyncMessage,
 } from '@/activities/terminal/useTerminalSync';
 import { useFlowStore } from '@/store';
 import { setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/gateway';
 
-const waitForMessages = () => new Promise((resolve) => setTimeout(resolve, 20));
+const waitForMessages = () => new Promise((resolve) => setTimeout(resolve, TERMINAL_SYNC_DEBOUNCE_MS + 60));
 
 describe('useTerminalSync', () => {
   let originalLocation: Location;
@@ -28,6 +29,7 @@ describe('useTerminalSync', () => {
       terminalSelectedResourceId: null,
       terminalLogs: {},
       activityLogs: [],
+      terminalCommandHistory: [],
       isSimulating: false,
       nodes: [],
       isAdminAuthenticated: false,
@@ -132,6 +134,36 @@ describe('useTerminalSync', () => {
     unmount();
   });
 
+  it('broadcasts command history to the detached window', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    useFlowStore.setState({ isTerminalDetached: true });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({
+        terminalCommandHistory: [
+          { id: '1', command: 'kubectl get pods', timestamp: 't1', status: 'success' },
+        ],
+      });
+      await waitForMessages();
+    });
+
+    expect(received).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'TERMINAL_STATE_UPDATE',
+          state: expect.objectContaining({
+            terminalCommandHistory: [expect.objectContaining({ command: 'kubectl get pods' })],
+          }),
+        }),
+      ])
+    );
+
+    channel.close();
+    unmount();
+  });
+
   it('applies synced state and broadcasts commands from a detached window', async () => {
     setLocationSearch('?mode=terminal');
     const { channel, received } = createObserver();
@@ -142,6 +174,9 @@ describe('useTerminalSync', () => {
         type: 'TERMINAL_STATE_UPDATE',
         state: {
           activityLogs: ['$ kubectl get pods'],
+          terminalCommandHistory: [
+            { id: '1', command: 'kubectl get pods', timestamp: 't1', status: 'success' },
+          ],
           terminalActiveTab: 'logs',
           isAdminAuthenticated: true,
           isAwaitingAdminPassword: true,
@@ -152,6 +187,9 @@ describe('useTerminalSync', () => {
     });
 
     expect(useFlowStore.getState().activityLogs).toEqual(['$ kubectl get pods']);
+    expect(useFlowStore.getState().terminalCommandHistory).toEqual([
+      { id: '1', command: 'kubectl get pods', timestamp: 't1', status: 'success' },
+    ]);
     expect(useFlowStore.getState().terminalActiveTab).toBe('logs');
     expect(useFlowStore.getState().isAdminAuthenticated).toBe(true);
     expect(useFlowStore.getState().isAwaitingAdminPassword).toBe(true);

@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import type { CommandHistoryEntry } from '@/types';
 import { sanitizeForBroadcast } from '@/activities/layout/useSidebarSync';
 import { executeTerminalCommandFromStore } from './useTerminalCommandSubmit';
 
 /** BroadcastChannel name used to synchronize the detached terminal window. */
 export const TERMINAL_CHANNEL_NAME = 'terminal-sync-channel';
+
+/** Coalesces frequent store updates into one state broadcast. */
+export const TERMINAL_SYNC_DEBOUNCE_MS = 120;
 
 /** Serializable terminal state shared with the detached window. */
 export interface TerminalSyncState {
@@ -14,6 +18,7 @@ export interface TerminalSyncState {
   terminalSelectedResourceId?: string | null;
   terminalLogs?: Record<string, string[]>;
   activityLogs?: string[];
+  terminalCommandHistory?: CommandHistoryEntry[];
   isSimulating?: boolean;
   nodes?: any[];
   isAdminAuthenticated?: boolean;
@@ -49,6 +54,7 @@ const captureTerminalState = (store: StoreState): TerminalSyncState => ({
   terminalSelectedResourceId: store.terminalSelectedResourceId,
   terminalLogs: sanitizeForBroadcast(store.terminalLogs),
   activityLogs: sanitizeForBroadcast(store.activityLogs),
+  terminalCommandHistory: sanitizeForBroadcast(store.terminalCommandHistory),
   isSimulating: store.isSimulating,
   nodes: sanitizeForBroadcast(store.nodes),
   isAdminAuthenticated: store.isAdminAuthenticated,
@@ -72,6 +78,7 @@ const applyTerminalState = (state: TerminalSyncState): void => {
   }
   if (state.terminalLogs !== undefined) updates.terminalLogs = state.terminalLogs;
   if (state.activityLogs !== undefined) updates.activityLogs = state.activityLogs;
+  if (state.terminalCommandHistory !== undefined) updates.terminalCommandHistory = state.terminalCommandHistory;
   if (state.isSimulating !== undefined) updates.isSimulating = state.isSimulating;
   if (state.nodes !== undefined) updates.nodes = state.nodes;
   if (state.isAdminAuthenticated !== undefined) updates.isAdminAuthenticated = state.isAdminAuthenticated;
@@ -108,15 +115,33 @@ const handleMainWindowMessage = (
   }
 };
 
-const createTerminalSyncSubscriber = (channel: BroadcastChannel) => {
-  let previous = JSON.stringify(captureTerminalState(useFlowStore.getState()));
+/** Cheap reference-based signature used to skip irrelevant store updates. */
+const getSyncSignature = (state: StoreState): readonly unknown[] => [
+  state.colorMode,
+  state.terminalActiveTab,
+  state.terminalSelectedResourceId,
+  state.terminalLogs,
+  state.activityLogs,
+  state.terminalCommandHistory,
+  state.isSimulating,
+  state.nodes,
+  state.isAdminAuthenticated,
+  state.isAwaitingAdminPassword,
+  state.adminLoginAttempts,
+];
+
+const createTerminalSyncSubscriber = (scheduleBroadcast: () => void) => {
+  let previous: readonly unknown[] = [];
 
   return (state: StoreState): void => {
     if (!state.isTerminalDetached) return;
-    const next = JSON.stringify(captureTerminalState(state));
-    if (next === previous) return;
-    previous = next;
-    sendStateToWindow(channel, state);
+    const signature = getSyncSignature(state);
+    if (
+      signature.length === previous.length &&
+      signature.every((value, index) => value === previous[index])
+    ) return;
+    previous = signature;
+    scheduleBroadcast();
   };
 };
 
@@ -136,6 +161,23 @@ export const useTerminalSync = () => {
     const mode = new URLSearchParams(globalThis.location?.search || '').get('mode');
     const isDetachedTerminal = mode === 'terminal';
 
+    let broadcastTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastSerialized = '';
+
+    const scheduleBroadcast = () => {
+      if (broadcastTimer !== null) clearTimeout(broadcastTimer);
+      broadcastTimer = setTimeout(() => {
+        broadcastTimer = null;
+        const store = useFlowStore.getState();
+        if (!store.isTerminalDetached) return;
+        const state = captureTerminalState(store);
+        const serialized = JSON.stringify(state);
+        if (serialized === lastSerialized) return;
+        lastSerialized = serialized;
+        channel.postMessage({ type: 'TERMINAL_STATE_UPDATE', state });
+      }, TERMINAL_SYNC_DEBOUNCE_MS);
+    };
+
     if (isDetachedTerminal) {
       channel.postMessage({ type: 'SYNC_TERMINAL_STATE' });
     }
@@ -152,7 +194,7 @@ export const useTerminalSync = () => {
 
     const unsubStore = isDetachedTerminal
       ? () => {}
-      : useFlowStore.subscribe(createTerminalSyncSubscriber(channel));
+      : useFlowStore.subscribe(createTerminalSyncSubscriber(scheduleBroadcast));
 
     const unsubClosed = gw.onEvent('terminal-detached-closed', () => {
       useFlowStore.getState().setTerminalDetached(false);
@@ -167,6 +209,7 @@ export const useTerminalSync = () => {
     });
 
     return () => {
+      if (broadcastTimer !== null) clearTimeout(broadcastTimer);
       channel.close();
       unsubStore();
       unsubClosed();

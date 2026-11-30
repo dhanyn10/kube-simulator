@@ -53,6 +53,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const terminalLogs = useFlowStore((state) => state.terminalLogs);
   const activityLogs = useFlowStore((state) => state.activityLogs);
   const clearTerminalLogs = useFlowStore((state) => state.clearTerminalLogs);
+  const terminalCommandHistory = useFlowStore((state) => state.terminalCommandHistory);
   const isSimulating = useFlowStore((state) => state.isSimulating);
   const startSimulation = useFlowStore((state) => state.startSimulation);
   const currentProject = useFlowStore((state) => state.currentProject);
@@ -151,7 +152,8 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
 
   const { decorations, registerLine, scrollToCommand } = useCommandDecorations(
     terminalActiveTab === 'activity' ? filteredLogs : EMPTY_LOG_LINES,
-    contentAreaRef
+    contentAreaRef,
+    terminalCommandHistory
   );
 
   /** Exports the currently active log lines to a client-side file download. */

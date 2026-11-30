@@ -24,6 +24,7 @@ describe('useTerminalCommandSubmit', () => {
         { id: 'role-1', type: 'Role', data: { label: 'web-role', roles: [{ name: 'reader' }] }, position: { x: 0, y: 0 } },
       ] as any,
       activityLogs: [],
+      terminalCommandHistory: [],
       addActivityLog: vi.fn(),
       isAdminAuthenticated: false,
       isAwaitingAdminPassword: false,
@@ -198,6 +199,55 @@ describe('useTerminalCommandSubmit', () => {
     });
   });
 
+  describe('executeTerminalCommandFromStore', () => {
+    it('shares command history so the history command works for detached commands', () => {
+      const addActivityLog = vi.fn();
+      useFlowStore.setState({
+        addActivityLog,
+        activityLogs: [],
+        isAwaitingAdminPassword: false,
+        terminalCommandHistory: [],
+      });
+
+      executeTerminalCommandFromStore('kubectl get pods');
+      expect(useFlowStore.getState().terminalCommandHistory).toEqual([
+        expect.objectContaining({ command: 'kubectl get pods', status: 'success' }),
+      ]);
+
+      addActivityLog.mockClear();
+      executeTerminalCommandFromStore('history');
+      expect(addActivityLog).toHaveBeenCalledWith(expect.stringContaining('kubectl get pods'));
+      expect(useFlowStore.getState().terminalCommandHistory).toHaveLength(2);
+    });
+
+    it('does not record password attempts in the shared history', () => {
+      useFlowStore.setState({
+        isAdminAuthenticated: false,
+        isAwaitingAdminPassword: true,
+        terminalCommandHistory: [],
+      });
+
+      executeTerminalCommandFromStore('admin123');
+      expect(useFlowStore.getState().terminalCommandHistory).toEqual([]);
+    });
+
+    it('records a failure outcome when the command output contains an error', () => {
+      const addActivityLog = vi.fn((line: string) => useFlowStore.setState((state) => ({
+        activityLogs: [...state.activityLogs, line],
+      })));
+      useFlowStore.setState({
+        addActivityLog,
+        activityLogs: [],
+        activeIdentity: 'dev-user-restricted',
+        isAwaitingAdminPassword: false,
+        terminalCommandHistory: [],
+      });
+
+      executeTerminalCommandFromStore('kubectl delete pod web-pod');
+      expect(useFlowStore.getState().terminalCommandHistory[0].status).toBe('failure');
+    });
+  });
+
   describe('useTerminalCommandSubmit hook', () => {
     it('processCommandSubmit returns early on empty command', () => {
       const nodes = useFlowStore.getState().nodes;
@@ -262,6 +312,34 @@ describe('useTerminalCommandSubmit', () => {
       expect(addActivityLog).not.toHaveBeenCalledWith('$ admin123');
       expect(result.current.commandHistory).not.toContain('admin123');
       expect(result.current.commandHistoryEntries.every((entry) => entry.command !== 'admin123')).toBe(true);
+    });
+
+    it('leaves history recording to the main window when forwarding from a detached terminal', () => {
+      const addActivityLog = vi.fn();
+      const executeCommand = vi.fn();
+      useFlowStore.setState({
+        addActivityLog,
+        isAwaitingAdminPassword: false,
+        terminalCommandHistory: [],
+      });
+      const nodes = useFlowStore.getState().nodes;
+      const { result } = renderHook(() =>
+        useTerminalCommandSubmit(
+          nodes,
+          true,
+          clearTerminalLogs,
+          setTerminalSelectedResourceId,
+          setTerminalActiveTab,
+          executeCommand
+        )
+      );
+
+      act(() => {
+        result.current.processCommandSubmit('kubectl get pods', setIsDropdownOpen, setIsNavigatingHistory);
+      });
+
+      expect(executeCommand).toHaveBeenCalledWith('kubectl get pods');
+      expect(useFlowStore.getState().terminalCommandHistory).toEqual([]);
     });
 
     it('processCommandSubmit handles "clear" command and resets state', () => {

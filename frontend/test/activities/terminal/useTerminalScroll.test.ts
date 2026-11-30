@@ -37,7 +37,7 @@ describe('useTerminalScroll', () => {
     expect(result.current.isAutoscroll).toBe(false);
   });
 
-  it('performs scroll when terminalEndRef is provided and handles timer timeout', () => {
+  it('scrolls the content area even when terminalEndRef is provided and handles timer timeout', () => {
     const { result } = renderHook(() =>
       useTerminalScroll(true, 'activity', 1, 1, ['log 1'])
     );
@@ -46,6 +46,9 @@ describe('useTerminalScroll', () => {
     Object.defineProperty(mockContentEl, 'scrollHeight', { value: 500, configurable: true });
     Object.defineProperty(mockContentEl, 'scrollTop', { value: 0, configurable: true });
     Object.defineProperty(mockContentEl, 'clientHeight', { value: 200, configurable: true });
+
+    const scrollToMock = vi.fn();
+    mockContentEl.scrollTo = scrollToMock;
 
     const mockEndEl = document.createElement('div');
     const scrollIntoViewMock = vi.fn();
@@ -60,7 +63,8 @@ describe('useTerminalScroll', () => {
       result.current.handleToggleAutoscroll(true);
     });
 
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'auto' });
+    expect(scrollToMock).toHaveBeenCalledWith({ top: 500, behavior: 'auto' });
+    expect(scrollIntoViewMock).not.toHaveBeenCalled();
 
     // Advance fake timers to execute programmatic scroll timeout (100ms)
     act(() => {
@@ -156,6 +160,7 @@ describe('useTerminalScroll', () => {
       configurable: true,
     });
     Object.defineProperty(mockContentEl, 'clientHeight', { value: 200, configurable: true });
+    mockContentEl.scrollTo = vi.fn();
 
     (result.current.contentAreaRef as any).current = mockContentEl;
 

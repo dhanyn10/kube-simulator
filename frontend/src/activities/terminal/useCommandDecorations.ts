@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { CommandHistoryEntry } from '@/types';
 import { deriveCommandMarkers, TerminalCommandMarker } from './terminalLogUtils';
 
 /** A command marker together with its relative position in the scrollable log area. */
@@ -24,12 +25,14 @@ export interface UseCommandDecorationsResult {
  *
  * @param lines - Currently displayed activity log lines.
  * @param contentAreaRef - Ref of the scrollable terminal log container.
+ * @param entries - Command history with recorded outcomes, used when available.
  */
 export const useCommandDecorations = (
   lines: string[],
-  contentAreaRef: RefObject<HTMLDivElement | null>
+  contentAreaRef: RefObject<HTMLDivElement | null>,
+  entries: CommandHistoryEntry[] = []
 ): UseCommandDecorationsResult => {
-  const markers = useMemo(() => deriveCommandMarkers(lines), [lines]);
+  const markers = useMemo(() => deriveCommandMarkers(lines, entries), [lines, entries]);
   const lineElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const [decorations, setDecorations] = useState<CommandDecoration[]>([]);
 
