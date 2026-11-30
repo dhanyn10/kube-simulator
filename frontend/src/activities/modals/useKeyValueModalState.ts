@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyValueItem } from '@/components/Modals/KeyValueFormSection';
+import type { KeyValueItem } from '@/lib/formTypes';
 
 export function useKeyValueModalState(prefix: string, initialDefaults: Array<{ key: string; value: string }>) {
   const [dataItems, setDataItems] = useState<KeyValueItem[]>(() =>

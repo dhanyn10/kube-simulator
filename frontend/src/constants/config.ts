@@ -33,7 +33,7 @@ export const MEMORY_OPTIONS = [
 export type RuntimeType = keyof typeof RUNTIMES;
 export type WebserverType = typeof WEBSERVERS[number]['id'];
 
-import { getImageCharacteristics, ImageCharacteristics } from '@/activities/ui/imageCharacteristicsHelpers';
+import { getImageCharacteristics, ImageCharacteristics } from '@/lib/imageCharacteristics';
 
 export interface RegistryImageItem {
   name: string;

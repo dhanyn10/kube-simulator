@@ -24,7 +24,7 @@ import {
   extractAllOverviewItems,
   filterOverviewItems,
 } from '@/activities/modals/attachedResourceOverviewHelpers';
-import { removeConfigMapFromLocal, persistConfigMapItem } from '@/activities/modals/configMapStorageHelpers';
+import { removeConfigMapFromLocal, persistConfigMapItem } from '@/storage/configMapStorage';
 import { ConfigMapComponentSection, ComponentOption } from './ConfigMapComponentSection';
 import { ConfigMapImportDataDropdown } from './ConfigMapImportDataDropdown';
 import { ResourceModalFooter } from './ResourceModalFooter';

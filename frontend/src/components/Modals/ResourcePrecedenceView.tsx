@@ -8,8 +8,8 @@ import {
   syncResourcePrecedenceOrder,
 } from './configMapPrecedenceHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
-import { saveConfigMapsToLocal } from '@/activities/modals/configMapStorageHelpers';
-import { saveSecretsToLocal } from '@/activities/modals/secretStorageHelpers';
+import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
+import { saveSecretsToLocal } from '@/storage/secretStorage';
 
 export interface ResourcePrecedenceViewProps {
   readonly resourceType: 'ConfigMap' | 'Secret';

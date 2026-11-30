@@ -10,7 +10,7 @@ vi.mock('@/lib/simulation', async (importOriginal) => {
   };
 });
 
-import { runDomainSimulationStep } from '@/domain/k8s/simulationEngine';
+import { runDomainSimulationStep } from '@/lib/domainSimulationEngine';
 import { updateInternetTraffic, processWorkloadSimulation } from '@/lib/simulation';
 
 const makeNode = (partial: Partial<ClusterResourceNode>): ClusterResourceNode => ({

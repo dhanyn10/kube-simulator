@@ -5,7 +5,7 @@ import {
   persistResourceItem,
   removeResourceFromStorage,
   ResourceStorageConfig,
-} from './resourceStorageHelpers';
+} from '@/storage/resourceStorage';
 
 export const SECRETS_STORAGE_KEY = 'kube_simulator_secrets';
 export const SECRETS_SETTING_KEY = 'kube_secrets_data';

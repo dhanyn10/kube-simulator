@@ -7,7 +7,7 @@ import {
   analyzePvcWorkloadConnections,
   getPvcValidationErrorMsg,
   isStatefulSetNode,
-} from '@/activities/config/pvcConfigHelpers';
+} from '@/lib/pvcAnalysis';
 import { Node, Edge } from '@xyflow/react';
 
 describe('pvcConfigHelpers test suite', () => {

@@ -8,10 +8,10 @@ import {
   toClusterConnection,
   toClusterGraph,
   syncNodesFromClusterGraph,
-  runDomainSimulationStep,
   emitSimulationLog,
   SimulationContext,
 } from '@/domain/k8s';
+import { runDomainSimulationStep } from '@/lib/domainSimulationEngine';
 
 describe('Clean Architecture Domain Layer (K8s Cluster Graph & Simulation Engine)', () => {
   describe('K8sClusterGraph Domain Entity', () => {

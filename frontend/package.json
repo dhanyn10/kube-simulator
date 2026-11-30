@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "arch:check": "node scripts/check-architecture.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:wails": "playwright test -c playwright.wails.config.ts"

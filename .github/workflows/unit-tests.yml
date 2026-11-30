@@ -36,6 +36,11 @@ jobs:
       working-directory: frontend
       run: pnpm install
 
+    - name: Architecture boundary check
+      shell: bash
+      working-directory: frontend
+      run: pnpm arch:check
+
     - name: Run Unit tests
       shell: bash
       env:

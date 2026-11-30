@@ -5,7 +5,7 @@ import {
   persistResourceItem,
   removeResourceFromStorage,
   ResourceStorageConfig,
-} from './resourceStorageHelpers';
+} from '@/storage/resourceStorage';
 
 export const CONFIG_MAPS_STORAGE_KEY = 'kube_simulator_configmaps';
 export const CONFIG_MAPS_SETTING_KEY = 'kube_configmaps_data';

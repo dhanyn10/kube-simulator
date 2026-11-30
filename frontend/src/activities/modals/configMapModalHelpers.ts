@@ -1,8 +1,7 @@
 import { K8sConfigMapItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import { KeyValueItem } from '@/components/Modals/KeyValueFormSection';
+import type { ComponentOption, KeyValueItem } from '@/lib/formTypes';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
-import { ComponentOption } from '@/components/Modals/ConfigMapComponentSection';
 import { OverviewItem } from './attachedResourceOverviewHelpers';
 import rawPredefinedKeys from './configMapPredefinedKeys.json';
 

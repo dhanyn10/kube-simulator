@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRuntimePreset, getImageCharacteristics, evaluateImageResourceConsumption } from '@/activities/ui/imageCharacteristicsHelpers';
+import { createRuntimePreset, getImageCharacteristics, evaluateImageResourceConsumption } from '@/lib/imageCharacteristics';
 
 describe('imageCharacteristicsHelpers', () => {
   it('creates runtime preset with default base values', () => {

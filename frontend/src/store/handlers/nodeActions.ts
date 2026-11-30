@@ -18,17 +18,18 @@ import {
   syncWorkloadMetadata,
   ensureUniqueResourceName
 } from './nodeUtils';
-import { syncPvcRealtimeState } from '@/activities/config/pvcConfigHelpers';
-import { alignAllNodesToGrid as alignAllNodesToGridHelper } from '@/activities/layout/canvasAlignmentHelpers';
+import { syncPvcRealtimeState } from '@/lib/pvcAnalysis';
+import { alignAllNodesToGrid as alignAllNodesToGridHelper } from '@/store/handlers/canvasAlignmentHelpers';
 import { formatPodName, sanitizeSlug } from '@/lib/utils';
 import {
-  emitLiveScaleCommand,
-  emitLiveSetImageCommand,
-  emitLiveSetResourcesCommand,
-  emitLiveNodeCreatedCommand,
-  emitLiveNodeDeletedCommand,
-} from '@/activities/terminal/liveUpdateCommands';
-import { isNodeAccessForbidden } from '@/activities/nodes/rbacNodeHelpers';
+  buildLiveNodeCreatedCommand,
+  buildLiveNodeDeletedCommand,
+  buildLiveScaleCommand,
+  buildLiveSetImageCommand,
+  buildLiveSetResourcesCommand,
+} from '@/lib/liveCommands';
+import { runLiveCommand } from '@/store/handlers/liveCommandPort';
+import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
 
 const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
@@ -804,7 +805,7 @@ const addNodeImpl = (set: (state: Partial<FlowState>) => void, get: () => FlowSt
   set({ nodes: collisionResolvedNodes, lastActionId: `add-${Date.now()}`, lastActionName: `Add ${type}` });
 
   // Auto-emit kubectl live command for newly created node
-  emitLiveNodeCreatedCommand(type, (newNode.data?.label as string) || id);
+  runLiveCommand(buildLiveNodeCreatedCommand(type, (newNode.data?.label as string) || id));
 };
 
 /**
@@ -827,7 +828,7 @@ const deleteNodesImpl = (set: (state: Partial<FlowState>) => void, get: () => Fl
     get().addLog('info', logMsg, 'UI');
 
     // Auto-emit kubectl live delete command
-    emitLiveNodeDeletedCommand(n.type || 'Node', label);
+    runLiveCommand(buildLiveNodeDeletedCommand(n.type || 'Node', label));
   });
 
   let nextNodes = nodes.filter((n: Node) => !deleteIds.has(n.id));
@@ -956,21 +957,21 @@ const emitLiveUpdateLogs = (
   const nodeType = target.type || 'Deployment';
 
   if (newData.replicas !== undefined && newData.replicas !== prevReplicas) {
-    emitLiveScaleCommand(nodeLabel, nodeType, newData.replicas, prevReplicas);
+    runLiveCommand(buildLiveScaleCommand(nodeLabel, nodeType, newData.replicas, prevReplicas));
   }
   if (newData.image !== undefined && newData.image !== prevImage) {
-    emitLiveSetImageCommand(nodeLabel, nodeType, newData.image, prevImage);
+    runLiveCommand(buildLiveSetImageCommand(nodeLabel, nodeType, newData.image, prevImage));
   }
   if (
     (newData.cpuLimit !== undefined && newData.cpuLimit !== targetData.cpuLimit) ||
     (newData.memoryLimit !== undefined && newData.memoryLimit !== targetData.memoryLimit)
   ) {
-    emitLiveSetResourcesCommand(
+    runLiveCommand(buildLiveSetResourcesCommand(
       nodeLabel,
       nodeType,
       newData.cpuLimit ?? targetData.cpuLimit,
       newData.memoryLimit ?? targetData.memoryLimit
-    );
+    ));
   }
 };
 

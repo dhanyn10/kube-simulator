@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasResourceLimitAttachedOrConnected } from '@/activities/nodes/resourceLimitHelpers';
+import { hasResourceLimitAttachedOrConnected } from '@/lib/resourceLimitHelpers';
 import { Node, Edge } from '@xyflow/react';
 
 describe('resourceLimitHelpers', () => {

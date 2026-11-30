@@ -5,9 +5,9 @@ import {
   syncConfigMapPrecedenceOrder,
   syncSecretPrecedenceOrder,
 } from '@/components/Modals/configMapPrecedenceHelpers';
-import * as storageHelpers from '@/activities/modals/configMapStorageHelpers';
+import * as storageHelpers from '@/storage/configMapStorage';
 
-vi.mock('@/activities/modals/configMapStorageHelpers', () => ({
+vi.mock('@/storage/configMapStorage', () => ({
   saveConfigMapsToLocal: vi.fn().mockResolvedValue(true),
 }));
 

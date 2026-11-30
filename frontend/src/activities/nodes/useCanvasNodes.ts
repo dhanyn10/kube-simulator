@@ -1,7 +1,7 @@
 import React from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
-import { isNodeAccessForbidden } from './rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
 
 export const resolveEffectiveZIndex = (
   node: Node,

@@ -1,6 +1,6 @@
 import { useFlowStore } from '@/store';
 import { setCurrentSessionAutosaveKey } from '@/store/useFlowStore';
-import { mapProjectNodes, mapProjectEdges } from '@/components/Modals/resource-manager/resourceManagerHelpers';
+import { mapProjectNodes, mapProjectEdges } from '@/lib/projectMapping';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { getBackendGateway, WailsBackendGateway, IBackendGateway } from '@/gateway';

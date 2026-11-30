@@ -1,4 +1,18 @@
 import { useFlowStore } from '@/store';
+import { registerLiveCommandDispatcher, runLiveCommand } from '@/store/handlers/liveCommandPort';
+import {
+  buildLiveConfigMapCommand,
+  buildLiveEdgeCreatedCommand,
+  buildLiveEdgeDeletedCommand,
+  buildLiveHpaCommand,
+  buildLiveNodeCreatedCommand,
+  buildLiveNodeDeletedCommand,
+  buildLiveRoleCommand,
+  buildLiveScaleCommand,
+  buildLiveSecretCommand,
+  buildLiveSetImageCommand,
+  buildLiveSetResourcesCommand,
+} from '@/lib/liveCommands';
 import { executeKubectlCommand } from '@/activities/terminal/useTerminalCommandSubmit';
 import { CommandContext } from '@/activities/terminal/terminalCommands';
 import { getBackendGateway } from '@/gateway';
@@ -77,8 +91,7 @@ export const emitLiveScaleCommand = (
   replicas: number,
   prevReplicas?: number
 ): void => {
-  const kind = nodeType.toLowerCase() === 'replicaset' ? 'replicaset' : 'deployment';
-  dispatchLiveCommand(`kubectl scale ${kind}/${nodeLabel} --replicas=${replicas}`, { prevReplicas });
+  runLiveCommand(buildLiveScaleCommand(nodeLabel, nodeType, replicas, prevReplicas));
 };
 
 /**
@@ -90,9 +103,7 @@ export const emitLiveSetImageCommand = (
   image: string,
   prevImage?: string
 ): void => {
-  const kind = nodeType.toLowerCase() === 'pod' ? 'pod' : 'deployment';
-  const containerName = `${nodeLabel}-container`;
-  dispatchLiveCommand(`kubectl set image ${kind}/${nodeLabel} ${containerName}=${image}`, { prevImage });
+  runLiveCommand(buildLiveSetImageCommand(nodeLabel, nodeType, image, prevImage));
 };
 
 /**
@@ -104,12 +115,7 @@ export const emitLiveSetResourcesCommand = (
   cpu?: string,
   memory?: string
 ): void => {
-  const kind = nodeType.toLowerCase() === 'pod' ? 'pod' : 'deployment';
-  const limits: string[] = [];
-  if (cpu) limits.push(`cpu=${cpu}`);
-  if (memory) limits.push(`memory=${memory}`);
-  const limitsStr = limits.length > 0 ? `--limits=${limits.join(',')}` : '';
-  dispatchLiveCommand(`kubectl set resources ${kind}/${nodeLabel} ${limitsStr}`.trim());
+  runLiveCommand(buildLiveSetResourcesCommand(nodeLabel, nodeType, cpu, memory));
 };
 
 /**
@@ -119,11 +125,7 @@ export const emitLiveConfigMapCommand = (
   cmName: string,
   targetLabel?: string
 ): void => {
-  if (targetLabel) {
-    dispatchLiveCommand(`kubectl create configmap ${cmName} --from-literal=attachedTo=${targetLabel}`);
-  } else {
-    dispatchLiveCommand(`kubectl create configmap ${cmName}`);
-  }
+  runLiveCommand(buildLiveConfigMapCommand(cmName, targetLabel));
 };
 
 /**
@@ -134,12 +136,7 @@ export const emitLiveSecretCommand = (
   type = 'Opaque',
   targetLabel?: string
 ): void => {
-  const secretTypeArg = type !== 'Opaque' ? ` --type=${type}` : '';
-  if (targetLabel) {
-    dispatchLiveCommand(`kubectl create secret generic ${secretName}${secretTypeArg} --from-literal=attachedTo=${targetLabel}`);
-  } else {
-    dispatchLiveCommand(`kubectl create secret generic ${secretName}${secretTypeArg}`);
-  }
+  runLiveCommand(buildLiveSecretCommand(secretName, type, targetLabel));
 };
 
 /**
@@ -152,9 +149,7 @@ export const emitLiveHpaCommand = (
   maxReplicas = 10,
   cpuPercent = 80
 ): void => {
-  dispatchLiveCommand(
-    `kubectl autoscale deployment/${targetLabel} --name=${hpaName} --min=${minReplicas} --max=${maxReplicas} --cpu-percent=${cpuPercent}`
-  );
+  runLiveCommand(buildLiveHpaCommand(hpaName, targetLabel, minReplicas, maxReplicas, cpuPercent));
 };
 
 /**
@@ -164,11 +159,7 @@ export const emitLiveRoleCommand = (
   roleName: string,
   targetLabel?: string
 ): void => {
-  if (targetLabel) {
-    dispatchLiveCommand(`kubectl create role ${roleName} --verb=get,list,watch --resource=pods --attached-to=${targetLabel}`);
-  } else {
-    dispatchLiveCommand(`kubectl create role ${roleName} --verb=get,list,watch --resource=pods`);
-  }
+  runLiveCommand(buildLiveRoleCommand(roleName, targetLabel));
 };
 
 /**
@@ -178,8 +169,7 @@ export const emitLiveNodeCreatedCommand = (
   nodeType: string,
   nodeLabel: string
 ): void => {
-  const kind = nodeType.toLowerCase();
-  dispatchLiveCommand(`kubectl create ${kind} ${nodeLabel}`);
+  runLiveCommand(buildLiveNodeCreatedCommand(nodeType, nodeLabel));
 };
 
 /**
@@ -189,8 +179,7 @@ export const emitLiveNodeDeletedCommand = (
   nodeType: string,
   nodeLabel: string
 ): void => {
-  const kind = nodeType.toLowerCase();
-  dispatchLiveCommand(`kubectl delete ${kind} ${nodeLabel}`);
+  runLiveCommand(buildLiveNodeDeletedCommand(nodeType, nodeLabel));
 };
 
 /**
@@ -200,7 +189,7 @@ export const emitLiveEdgeCreatedCommand = (
   sourceLabel: string,
   targetLabel: string
 ): void => {
-  dispatchLiveCommand(`kubectl expose deployment/${sourceLabel} --name=${targetLabel}-svc`);
+  runLiveCommand(buildLiveEdgeCreatedCommand(sourceLabel, targetLabel));
 };
 
 /**
@@ -210,5 +199,9 @@ export const emitLiveEdgeDeletedCommand = (
   _sourceLabel: string,
   targetLabel: string
 ): void => {
-  dispatchLiveCommand(`kubectl delete service ${targetLabel}-svc`);
+  runLiveCommand(buildLiveEdgeDeletedCommand(targetLabel));
 };
+
+// Register this module as the live-command adapter consumed by the store through
+// `@/store/handlers/liveCommandPort`.
+registerLiveCommandDispatcher(dispatchLiveCommand);

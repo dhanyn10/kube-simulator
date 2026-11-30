@@ -1,12 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { ComponentOption } from '@/lib/formTypes';
 
-export interface ComponentOption {
-  readonly id: string;
-  readonly label: string;
-  readonly type: string;
-}
+export type { ComponentOption } from '@/lib/formTypes';
 
 export type ComponentSectionAccentColor = 'teal' | 'indigo' | 'rose';
 

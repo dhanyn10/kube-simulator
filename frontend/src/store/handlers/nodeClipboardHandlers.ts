@@ -2,7 +2,7 @@ import { Node } from '@xyflow/react';
 import { sortNodes, getNodeData, getAbsPos } from '@/store/helpers';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { ensureUniqueResourceName } from '@/store/handlers/nodeUtils';
-import { syncPvcRealtimeState } from '@/activities/config/pvcConfigHelpers';
+import { syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 import type { FlowState } from '@/store/types';
 import { randomId, safeRandom } from '@/lib/utils';
 
