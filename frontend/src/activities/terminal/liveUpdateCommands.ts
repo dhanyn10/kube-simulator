@@ -13,9 +13,12 @@ import {
   buildLiveSetImageCommand,
   buildLiveSetResourcesCommand,
 } from '@/lib/liveCommands';
-import { executeKubectlCommand } from '@/activities/terminal/useTerminalCommandSubmit';
+import {
+  beginSharedCommandRecord,
+  executeKubectlCommand,
+  finishSharedCommandRecord,
+} from '@/activities/terminal/useTerminalCommandSubmit';
 import { CommandContext } from '@/activities/terminal/terminalCommands';
-import { getBackendGateway } from '@/gateway';
 
 // Flag to prevent recursive dispatch loops when terminal commands themselves modify store
 let isDispatchingLiveCommand = false;
@@ -41,6 +44,8 @@ export const dispatchLiveCommand = (
   isDispatchingLiveCommand = true;
 
   try {
+    const record = beginSharedCommandRecord(cmd);
+
     // 1. Ensure Kube Console is visible
     if (!store.isTerminalOpen) {
       store.setTerminalOpen(true);
@@ -50,10 +55,7 @@ export const dispatchLiveCommand = (
     }
 
     // 2. Log prompt in activity logs
-    const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
-    store.addActivityLog(`$ ${cmd}`);
-
-    getBackendGateway().writeLog('kubeconsole', 'info', `${timestamp} $ ${cmd}`).catch(() => {});
+    store.addActivityLog(record.echoLine);
 
     // 3. Build CommandContext and execute
     const ctx: CommandContext = {
@@ -75,8 +77,9 @@ export const dispatchLiveCommand = (
       ctx,
       store.setTerminalSelectedResourceId,
       store.setTerminalActiveTab,
-      []
+      useFlowStore.getState().terminalCommandHistory
     );
+    finishSharedCommandRecord(record);
   } finally {
     isDispatchingLiveCommand = false;
   }

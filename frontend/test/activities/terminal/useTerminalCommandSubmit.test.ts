@@ -386,6 +386,36 @@ describe('useTerminalCommandSubmit', () => {
       expect(writeLogMock).toHaveBeenCalledWith('kubeconsole', 'info', expect.stringContaining('$ kubectl get services'));
     });
 
+    it('writes command failure status to JSONL with error level', () => {
+      const writeLogMock = vi.fn().mockResolvedValue(undefined);
+      (globalThis as any).go = {
+        main: {
+          App: {
+            WriteLog: writeLogMock,
+          },
+        },
+      };
+      const addActivityLog = vi.fn((line: string) => useFlowStore.setState((state) => ({
+        activityLogs: [...state.activityLogs, line],
+      })));
+      useFlowStore.setState({ activeIdentity: 'dev-user-restricted', addActivityLog });
+      const nodes = useFlowStore.getState().nodes;
+      const { result } = renderHook(() =>
+        useTerminalCommandSubmit(nodes, true, clearTerminalLogs, setTerminalSelectedResourceId, setTerminalActiveTab)
+      );
+
+      act(() => {
+        result.current.processCommandSubmit('kubectl delete pod web-pod', setIsDropdownOpen, setIsNavigatingHistory);
+      });
+
+      expect(useFlowStore.getState().terminalCommandHistory[0].status).toBe('failure');
+      expect(writeLogMock).toHaveBeenCalledWith(
+        'kubeconsole',
+        'error',
+        expect.stringContaining('[FAILURE] $ kubectl delete pod web-pod')
+      );
+    });
+
     it('processCommandSubmit dedupes consecutive identical commands in history', () => {
       const nodes = useFlowStore.getState().nodes;
       const { result } = renderHook(() =>

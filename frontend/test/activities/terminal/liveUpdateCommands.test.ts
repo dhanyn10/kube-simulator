@@ -24,6 +24,9 @@ describe('liveUpdateCommands', () => {
       isTerminalOpen: false,
       terminalActiveTab: 'logs',
       activityLogs: [],
+      terminalCommandHistory: [],
+      isAwaitingAdminPassword: false,
+      activeIdentity: 'system:admin',
     });
   });
 
@@ -38,6 +41,42 @@ describe('liveUpdateCommands', () => {
     const state = useFlowStore.getState();
     expect(state.isTerminalOpen).toBe(false);
     expect(state.activityLogs).toHaveLength(0);
+  });
+
+  it('records live commands in shared history and mirrors their status to JSONL', () => {
+    const writeLog = vi.fn().mockResolvedValue(true);
+    (globalThis as any).go = { main: { App: { WriteLog: writeLog } } };
+
+    dispatchLiveCommand('kubectl get pods');
+
+    expect(useFlowStore.getState().terminalCommandHistory).toEqual([
+      expect.objectContaining({ command: 'kubectl get pods', status: 'success' }),
+    ]);
+    expect(writeLog).toHaveBeenCalledWith(
+      'kubeconsole',
+      'info',
+      expect.stringContaining('[SUCCESS] $ kubectl get pods')
+    );
+  });
+
+  it('records failed live commands with error level in JSONL', () => {
+    const writeLog = vi.fn().mockResolvedValue(true);
+    (globalThis as any).go = { main: { App: { WriteLog: writeLog } } };
+    useFlowStore.setState({
+      activeIdentity: 'dev-user-restricted',
+      nodes: [
+        { id: 'pod-1', type: 'Pod', data: { label: 'web-pod', status: 'ready' }, position: { x: 0, y: 0 } },
+      ] as any,
+    });
+
+    dispatchLiveCommand('kubectl delete pod web-pod');
+
+    expect(useFlowStore.getState().terminalCommandHistory[0].status).toBe('failure');
+    expect(writeLog).toHaveBeenCalledWith(
+      'kubeconsole',
+      'error',
+      expect.stringContaining('[FAILURE] $ kubectl delete pod web-pod')
+    );
   });
 
   it('dispatchLiveCommand opens terminal, switches tab to activity, and adds activity log', () => {
