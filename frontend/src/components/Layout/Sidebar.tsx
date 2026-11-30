@@ -130,6 +130,7 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const toggleColorMode = useFlowStore((state) => state.toggleColorMode);
   const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);
+  const isTerminalDetached = useFlowStore((state) => state.isTerminalDetached);
   const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
   const setSidebarDetached = useFlowStore((state) => state.setSidebarDetached);
   const setDraggingSidebarItem = useFlowStore((state) => state.setDraggingSidebarItem);
@@ -225,7 +226,7 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
         "sidebar-container relative transition-all duration-300",
         isDetached ? "w-full h-full border-0" : "w-64 border-r",
         colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
-        !isDetached && (isTerminalOpen ? "h-[calc(100vh-2.5rem-16rem)]" : "h-[calc(100vh-2.5rem)]")
+        !isDetached && (isTerminalOpen && !isTerminalDetached ? "h-[calc(100vh-2.5rem-16rem)]" : "h-[calc(100vh-2.5rem)]")
       )}
     >
       {contextMenu && (

@@ -9,6 +9,7 @@ export const useRightSidebar = () => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const toggleColorMode = useFlowStore((state) => state.toggleColorMode);
   const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);
+  const isTerminalDetached = useFlowStore((state) => state.isTerminalDetached);
   const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
   const setRightSidebarDetached = useFlowStore((state) => state.setRightSidebarDetached);
   const nodes = useFlowStore((state) => state.nodes);
@@ -93,6 +94,7 @@ export const useRightSidebar = () => {
     colorMode,
     toggleColorMode,
     isTerminalOpen,
+    isTerminalDetached,
     nodes,
     selectedNode,
     selectedEdge,

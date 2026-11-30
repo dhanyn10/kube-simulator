@@ -93,6 +93,8 @@ describe('App Component', () => {
       nodes: [],
       edges: [],
       colorMode: 'dark',
+      isTerminalOpen: false,
+      isTerminalDetached: false,
       isAutofocusEnabled: false,
       canvasBgColor: 'default',
       canvasBgVariant: 'lines',
@@ -470,6 +472,16 @@ describe('App Component', () => {
       });
       expect(screen.getByText('Configuration & Inspector')).toBeInTheDocument();
       unmountFn();
+
+      // 3. Detached terminal
+      window.location = ({ ...originalLocation, search: '?mode=terminal' } as any);
+      await act(async () => {
+        const res = render(<App />);
+        unmountFn = res.unmount;
+      });
+      expect(screen.getByText('Kube Terminal')).toBeInTheDocument();
+      expect(screen.getByTestId('terminal-container')).toBeInTheDocument();
+      unmountFn();
     } finally {
       window.location = (originalLocation as any);
     }
@@ -769,6 +781,16 @@ describe('App Component', () => {
     });
 
     expect(screen.queryByText('Components Palette')).not.toBeInTheDocument();
+  });
+
+  it('hides the canvas terminal panel when the terminal is detached', async () => {
+    useFlowStore.setState({ isTerminalOpen: true, isTerminalDetached: true });
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    expect(screen.queryByTestId('terminal-container')).not.toBeInTheDocument();
   });
 
   it('handles MenuBar items opening modals: Scenarios, About, Settings, and Save As', async () => {

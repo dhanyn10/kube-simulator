@@ -15,6 +15,7 @@ import {
   CommandHistoryEntry,
 } from '@/activities/terminal';
 import { useFlowStore } from '@/store/useFlowStore';
+import { getBackendGateway } from '@/gateway';
 import '@testing-library/jest-dom';
 
 // Simple mock for scrollIntoView as it doesn't exist in jsdom
@@ -26,6 +27,7 @@ describe('TerminalPanel', () => {
     const state = useFlowStore.getState();
     state.clearTerminalLogs();
     state.setTerminalOpen(false);
+    state.setTerminalDetached(false);
     state.setTerminalActiveTab('activity');
     state.setTerminalSelectedResourceId(null);
     useFlowStore.setState({
@@ -54,6 +56,19 @@ describe('TerminalPanel', () => {
     expect(screen.queryByText('Kube Console')).not.toBeInTheDocument();
     expect(screen.getByText('Activity')).toBeInTheDocument();
     expect(screen.getByText('Logs')).toBeInTheDocument();
+  });
+
+  it('detaches the terminal into a separate window from the toolbar', () => {
+    const openTerminalWindow = vi.spyOn(getBackendGateway(), 'openTerminalWindow').mockResolvedValue(true);
+    act(() => {
+      useFlowStore.setState({ isTerminalOpen: true });
+    });
+    render(<TerminalPanel />);
+
+    fireEvent.click(screen.getByTestId('terminal-detach-btn'));
+
+    expect(useFlowStore.getState().isTerminalDetached).toBe(true);
+    expect(openTerminalWindow).toHaveBeenCalledTimes(1);
   });
 
   it('renders kubectl activity logs', () => {

@@ -9,10 +9,11 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import { logger } from './lib/logger';
-import { Sidebar, RightSidebar, MenuBar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar } from './components/Layout';
+import { Sidebar, RightSidebar, MenuBar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, DetachedTerminal } from './components/Layout';
 import { ContextMenu, ResourceManager, SidebarContextMenu } from './components/UI';
 import { DetachedMonitoring, LogToast } from './components/Monitoring';
 import { useSimulationSync } from './activities/monitoring';
+import { useTerminalSync } from './activities/terminal';
 import { useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from './activities/layout';
 import {
   YamlModal,
@@ -105,11 +106,13 @@ export default function App() {
   useThemeSync();
   useSimulationSync();
   useSidebarSync();
+  const terminalSync = useTerminalSync();
   const [searchParams] = useState(() => new URLSearchParams(globalThis.location.search));
   const mode = searchParams.get('mode');
   const isDetachedMode = mode === 'monitoring';
   const isDetachedLeftSidebar = mode === 'sidebar-left';
   const isDetachedRightSidebar = mode === 'sidebar-right';
+  const isDetachedTerminal = mode === 'terminal';
 
   useEffect(() => {
     logger.info('[App] Render mode:', mode || 'canvas');
@@ -135,6 +138,7 @@ export default function App() {
   const isRightSidebarVisible = useFlowStore((state) => state.isRightSidebarVisible);
   const isSidebarDetached = useFlowStore((state) => state.isSidebarDetached);
   const isRightSidebarDetached = useFlowStore((state) => state.isRightSidebarDetached);
+  const isTerminalDetached = useFlowStore((state) => state.isTerminalDetached);
   const setGlobalEdgeColors = useFlowStore((state) => state.setGlobalEdgeColors);
   const activeOverviewModal = useFlowStore((state) => state.activeOverviewModal);
   const setActiveOverviewModal = useFlowStore((state) => state.setActiveOverviewModal);
@@ -224,7 +228,7 @@ export default function App() {
     secretModalTargetNode,
     hpaModalTargetNode,
     resourceLimitModalTargetNode,
-    isTerminalOpen,
+    isTerminalOpen: isTerminalOpen && !isTerminalDetached,
     isMonitoringDashboardOpen,
     isLogModalOpen,
     isKubeIamWizardOpen,
@@ -338,6 +342,10 @@ export default function App() {
 
   if (isDetachedRightSidebar) {
     return <DetachedRightSidebar />;
+  }
+
+  if (isDetachedTerminal) {
+    return <DetachedTerminal syncActions={terminalSync} />;
   }
 
   return (
@@ -531,7 +539,7 @@ export default function App() {
 
           <LogToast />
           <LogModal />
-          <TerminalPanel />
+          {!isTerminalDetached && <TerminalPanel syncActions={terminalSync} />}
         </main>
 
         {isRightSidebarVisible && !isRightSidebarDetached && <RightSidebar onExportYaml={handleExport} />}

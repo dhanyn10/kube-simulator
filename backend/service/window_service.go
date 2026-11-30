@@ -16,6 +16,9 @@ const SidebarLeftWindowName = "sidebar-left"
 // SidebarRightWindowName is the unique identifier for the detached right sidebar window.
 const SidebarRightWindowName = "sidebar-right"
 
+// TerminalWindowName is the unique identifier for the detached terminal window.
+const TerminalWindowName = "terminal"
+
 // GetActiveWindow returns the current active window or the first available window.
 func GetActiveWindow() application.Window {
 	app := application.Get()
@@ -199,6 +202,75 @@ func (c *WailsWindowController) CloseSidebarWindow(side string) bool {
 	return false
 }
 
+func getTerminalWindowConfig() application.WebviewWindowOptions {
+	return application.WebviewWindowOptions{
+		Name:             TerminalWindowName,
+		Title:            "Kube Simulator - Terminal",
+		Width:            900,
+		Height:           560,
+		MinWidth:         520,
+		MinHeight:        320,
+		Frameless:        true,
+		URL:              "/?mode=terminal",
+		BackgroundColour: application.NewRGBA(15, 23, 42, 255),
+	}
+}
+
+// OpenTerminalWindow opens or focuses the detached terminal window.
+func (c *WailsWindowController) OpenTerminalWindow() bool {
+	app := application.Get()
+	if app == nil || app.Window == nil {
+		return false
+	}
+
+	if win, exists := app.Window.GetByName(TerminalWindowName); exists && win != nil {
+		win.Show()
+		win.Focus()
+		if app.Event != nil {
+			app.Event.Emit("terminal-detached-open")
+		}
+		return true
+	}
+
+	win := app.Window.NewWithOptions(getTerminalWindowConfig())
+	if win == nil {
+		return false
+	}
+
+	win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("terminal-detached-closed")
+		}
+	})
+
+	win.Show()
+	win.Focus()
+
+	if app.Event != nil {
+		app.Event.Emit("terminal-detached-open")
+	}
+	return true
+}
+
+// CloseTerminalWindow closes the detached terminal window if open.
+func (c *WailsWindowController) CloseTerminalWindow() bool {
+	app := application.Get()
+	if app == nil || app.Window == nil {
+		return false
+	}
+
+	if win, exists := app.Window.GetByName(TerminalWindowName); exists && win != nil {
+		win.Close()
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("terminal-detached-closed")
+		}
+		return true
+	}
+	return false
+}
+
 // WindowService handles window metrics, layout sizing, and window controls via an injected controller.
 type WindowService struct {
 	controller domain.WindowController
@@ -281,4 +353,14 @@ func (s *WindowService) OpenSidebarWindow(side string) bool {
 // CloseSidebarWindow delegates sidebar window closing to the injected controller.
 func (s *WindowService) CloseSidebarWindow(side string) bool {
 	return s.controller.CloseSidebarWindow(side)
+}
+
+// OpenTerminalWindow delegates terminal window opening to the injected controller.
+func (s *WindowService) OpenTerminalWindow() bool {
+	return s.controller.OpenTerminalWindow()
+}
+
+// CloseTerminalWindow delegates terminal window closing to the injected controller.
+func (s *WindowService) CloseTerminalWindow() bool {
+	return s.controller.CloseTerminalWindow()
 }

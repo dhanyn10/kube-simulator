@@ -1017,6 +1017,35 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(closeSidebarWindowMock).toHaveBeenCalledWith('right');
     });
 
+    it('openTerminalWindow delegates to the app and falls back to a browser popup', async () => {
+      const openTerminalWindowMock = vi.fn().mockResolvedValue(true);
+      (globalThis as any).go = { main: { App: { OpenTerminalWindow: openTerminalWindowMock } } };
+      expect(await gateway.openTerminalWindow()).toBe(true);
+      expect(openTerminalWindowMock).toHaveBeenCalledTimes(1);
+
+      (globalThis as any).go = { main: { App: {} } };
+      const openSpy = vi.fn().mockReturnValue({ focus: vi.fn() });
+      const origOpen = globalThis.open;
+      globalThis.open = openSpy as any;
+      try {
+        expect(await gateway.openTerminalWindow()).toBe(true);
+        expect(openSpy.mock.calls[0][1]).toBe('terminal');
+        expect(openSpy.mock.calls[0][0]).toContain('mode=terminal');
+      } finally {
+        globalThis.open = origOpen;
+      }
+    });
+
+    it('closeTerminalWindow delegates to the app and returns false without it', async () => {
+      const closeTerminalWindowMock = vi.fn().mockResolvedValue(true);
+      (globalThis as any).go = { main: { App: { CloseTerminalWindow: closeTerminalWindowMock } } };
+      expect(await gateway.closeTerminalWindow()).toBe(true);
+      expect(closeTerminalWindowMock).toHaveBeenCalledTimes(1);
+
+      (globalThis as any).go = { main: { App: {} } };
+      expect(await gateway.closeTerminalWindow()).toBe(false);
+    });
+
     it('emits simulation events when the app methods are missing and runtime is present', async () => {
       const eventsEmit = vi.fn();
       (globalThis as any).runtime = { EventsEmit: eventsEmit };

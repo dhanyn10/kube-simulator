@@ -340,6 +340,7 @@ export const RightSidebar = ({ onExportYaml, isDetached = false }: { onExportYam
     colorMode,
     toggleColorMode,
     isTerminalOpen,
+    isTerminalDetached,
     nodes,
     selectedNode,
     selectedEdge,
@@ -367,7 +368,7 @@ export const RightSidebar = ({ onExportYaml, isDetached = false }: { onExportYam
         "right-sidebar-container relative transition-all duration-300",
         isDetached ? "w-full h-full border-0" : "w-72 border-l",
         colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
-        !isDetached && (isTerminalOpen ? "h-[calc(100vh-2.5rem-16rem)]" : "h-[calc(100vh-2.5rem)]")
+        !isDetached && (isTerminalOpen && !isTerminalDetached ? "h-[calc(100vh-2.5rem-16rem)]" : "h-[calc(100vh-2.5rem)]")
       )}
     >
       {contextMenu && (

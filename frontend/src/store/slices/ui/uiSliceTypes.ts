@@ -105,6 +105,8 @@ export interface UiSlice extends UiSimulationSlice {
 
   // Terminal state & actions
   isTerminalOpen: boolean;
+  isTerminalDetached: boolean;
+  setTerminalDetached: (detached: boolean) => void;
   terminalActiveTab: 'activity' | 'logs';
   terminalSelectedResourceId: string | null;
   terminalLogs: Record<string, string[]>;
