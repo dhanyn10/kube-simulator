@@ -688,9 +688,30 @@ describe('TerminalPanel', () => {
       fireEvent.keyDown(input, { key: 'ArrowDown' });
       fireEvent.keyDown(input, { key: 'ArrowUp' });
 
-      // Enter to complete selection
-      fireEvent.keyDown(input, { key: 'Enter' });
+      // Tab completes the selection; Enter must stay available for submission
+      fireEvent.keyDown(input, { key: 'Tab' });
       expect(input.value).toBe('kubectl get pods');
+    });
+
+    it('does not block Enter while the autocomplete popup is open', () => {
+      act(() => {
+        useFlowStore.setState({
+          isTerminalOpen: true,
+          isSimulating: true,
+        });
+      });
+
+      render(<TerminalPanel />);
+
+      const input = screen.getByTestId('terminal-cli-input') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'kubectl get' } });
+      expect(screen.getByTestId('terminal-autocomplete-popup')).toBeInTheDocument();
+
+      const notPrevented = fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(notPrevented).toBe(true);
+      expect(input.value).toBe('kubectl get');
+      expect(screen.getByTestId('terminal-autocomplete-popup')).toBeInTheDocument();
     });
 
     it('handles Tab / Shift+Tab and Arrow keys to cycle through options without blurring input', () => {
@@ -746,6 +767,7 @@ describe('TerminalPanel', () => {
 
       expect(input.value).toBe('kubectl logs backend-pod');
       expect(screen.queryByTestId('terminal-autocomplete-popup')).toBeNull();
+      expect(document.activeElement).toBe(input);
     });
 
     it('handles Escape key to close autocomplete popup', () => {
@@ -790,7 +812,7 @@ describe('TerminalPanel', () => {
       fireEvent.keyDown(input, { key: 'ArrowDown' });
       fireEvent.keyDown(input, { key: 'ArrowUp' });
 
-      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.keyDown(input, { key: 'Tab' });
       expect(input.value).toBe('kubectl get deployments');
     });
   });

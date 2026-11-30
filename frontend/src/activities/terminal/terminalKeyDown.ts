@@ -16,6 +16,7 @@ export interface HandleTerminalKeyDownOptions {
   setIsDropdownOpen?: (open: boolean) => void;
   setIsNavigatingHistory?: (navigating: boolean) => void;
   isAwaitingAdminPassword?: boolean;
+  onFocusInput?: () => void;
 }
 
 interface HandleTabKeyOptions {
@@ -28,6 +29,7 @@ interface HandleTabKeyOptions {
   setSelectedSubIndex: React.Dispatch<React.SetStateAction<number>>;
   setIsDropdownOpen: (open: boolean) => void;
   setCommandInput: (val: string) => void;
+  onFocusInput?: () => void;
 }
 
 const handleTabKey = (opts: HandleTabKeyOptions) => {
@@ -37,6 +39,7 @@ const handleTabKey = (opts: HandleTabKeyOptions) => {
     selectedSubIndex,
     setCommandInput,
     setIsDropdownOpen,
+    onFocusInput,
   } = opts;
 
   if (suggestions.length === 0) return;
@@ -52,6 +55,7 @@ const handleTabKey = (opts: HandleTabKeyOptions) => {
       setCommandInput(activeItem.value);
     }
     setIsDropdownOpen(false);
+    onFocusInput?.();
   }
 };
 
@@ -66,21 +70,16 @@ interface HandleDropdownKeysOptions {
   setIsDropdownOpen: (open: boolean) => void;
 }
 
-const handleEnterDropdownKey = (
-  activeItem: SuggestionItem | undefined,
-  selectedSubIndex: number,
-  setCommandInput: (val: string) => void,
-  setIsDropdownOpen: (open: boolean) => void
-) => {
-  if (activeItem && !activeItem.disabled) {
-    if (activeItem.subItems && activeItem.subItems.length > 0) {
-      const podName = activeItem.subItems[selectedSubIndex] || activeItem.subItems[0];
-      setCommandInput(`kubectl logs ${podName}`);
-    } else {
-      setCommandInput(activeItem.value);
-    }
-    setIsDropdownOpen(false);
+const getNextEnabledIndex = (items: SuggestionItem[], start: number, step: 1 | -1): number => {
+  if (items.length === 0) return -1;
+
+  let index = ((start + step) % items.length + items.length) % items.length;
+
+  for (let attempt = 0; attempt < items.length; attempt++) {
+    if (!items[index]?.disabled) return index;
+    index = (index + step + items.length) % items.length;
   }
+  return -1;
 };
 
 const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => {
@@ -88,10 +87,8 @@ const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => {
     e,
     suggestions,
     selectedIndex,
-    selectedSubIndex,
     setSelectedIndex,
     setSelectedSubIndex,
-    setCommandInput,
     setIsDropdownOpen,
   } = opts;
 
@@ -111,21 +108,16 @@ const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => {
   }
   if (e.key === 'ArrowUp') {
     e.preventDefault();
-    const nextIdx = selectedIndex <= 0 ? suggestions.length - 1 : selectedIndex - 1;
-    setSelectedIndex(nextIdx);
+    const nextIdx = getNextEnabledIndex(suggestions, selectedIndex, -1);
+    if (nextIdx !== -1) setSelectedIndex(nextIdx);
     setSelectedSubIndex(0);
     return true;
   }
   if (e.key === 'ArrowDown') {
     e.preventDefault();
-    const nextIdx = selectedIndex >= suggestions.length - 1 ? 0 : selectedIndex + 1;
-    setSelectedIndex(nextIdx);
+    const nextIdx = getNextEnabledIndex(suggestions, selectedIndex, 1);
+    if (nextIdx !== -1) setSelectedIndex(nextIdx);
     setSelectedSubIndex(0);
-    return true;
-  }
-  if (e.key === 'Enter' && selectedIndex >= 0) {
-    e.preventDefault();
-    handleEnterDropdownKey(activeItem, selectedSubIndex, setCommandInput, setIsDropdownOpen);
     return true;
   }
   if (e.key === 'Escape') {
@@ -177,9 +169,10 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
     setCommandInput,
     isDropdownOpen = false,
     setIsDropdownOpen = () => {},
+    onFocusInput,
   } = opts;
 
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && isDropdownOpen && suggestions.length > 0) {
     e.preventDefault();
     handleTabKey({
       e,
@@ -191,6 +184,7 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
       setSelectedSubIndex,
       setCommandInput,
       setIsDropdownOpen,
+      onFocusInput,
     });
     return;
   }

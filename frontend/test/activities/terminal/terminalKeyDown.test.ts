@@ -32,7 +32,7 @@ describe('terminalKeyDown', () => {
     { value: 'kubectl get svc', label: 'get svc', category: 'Command' },
   ];
 
-  it('handles default parameter fallbacks when options are omitted', () => {
+  it('leaves Tab untouched when no dropdown is open', () => {
     const e = createKeyboardEvent('Tab');
     handleTerminalKeyDown({
       e,
@@ -41,7 +41,7 @@ describe('terminalKeyDown', () => {
       setHistoryIndex: vi.fn(),
       setCommandInput: vi.fn(),
     });
-    expect(e.preventDefault).toHaveBeenCalled();
+    expect(e.preventDefault).not.toHaveBeenCalled();
   });
 
   describe('Tab Key Handling', () => {
@@ -55,8 +55,9 @@ describe('terminalKeyDown', () => {
         setHistoryIndex: vi.fn(),
         setCommandInput,
         suggestions: [],
+        isDropdownOpen: true,
       });
-      expect(e.preventDefault).toHaveBeenCalled();
+      expect(e.preventDefault).not.toHaveBeenCalled();
       expect(setCommandInput).not.toHaveBeenCalled();
     });
 
@@ -102,6 +103,44 @@ describe('terminalKeyDown', () => {
       expect(e.preventDefault).toHaveBeenCalled();
       expect(setCommandInput).toHaveBeenCalledWith('kubectl get svc');
       expect(setIsDropdownOpen).toHaveBeenCalledWith(false);
+    });
+
+    it('does not complete on Tab while the dropdown is closed', () => {
+      const e = createKeyboardEvent('Tab');
+      const setCommandInput = vi.fn();
+
+      handleTerminalKeyDown({
+        e,
+        commandHistory: [],
+        historyIndex: -1,
+        setHistoryIndex: vi.fn(),
+        setCommandInput,
+        suggestions: suggestionsSimple,
+        selectedIndex: 0,
+        isDropdownOpen: false,
+      });
+
+      expect(e.preventDefault).not.toHaveBeenCalled();
+      expect(setCommandInput).not.toHaveBeenCalled();
+    });
+
+    it('focuses the input after completing a Tab suggestion', () => {
+      const e = createKeyboardEvent('Tab');
+      const onFocusInput = vi.fn();
+
+      handleTerminalKeyDown({
+        e,
+        commandHistory: [],
+        historyIndex: -1,
+        setHistoryIndex: vi.fn(),
+        setCommandInput: vi.fn(),
+        suggestions: suggestionsSimple,
+        selectedIndex: 0,
+        isDropdownOpen: true,
+        onFocusInput,
+      });
+
+      expect(onFocusInput).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -186,7 +225,50 @@ describe('terminalKeyDown', () => {
       expect(setSelectedIndex).toHaveBeenCalledWith(0);
     });
 
-    it('handles Enter key on subItem suggestion and simple suggestion', () => {
+    it('skips disabled suggestions during arrow navigation', () => {
+      const mixed: SuggestionItem[] = [
+        { value: 'unavailable', label: 'unavailable', category: 'Command', disabled: true },
+        { value: 'first', label: 'first', category: 'Command' },
+        { value: 'second', label: 'second', category: 'Command' },
+      ];
+      const eDown = createKeyboardEvent('ArrowDown');
+      const setSelectedIndexDown = vi.fn();
+
+      handleTerminalKeyDown({
+        e: eDown,
+        commandHistory: [],
+        historyIndex: -1,
+        setHistoryIndex: vi.fn(),
+        setCommandInput: vi.fn(),
+        suggestions: mixed,
+        selectedIndex: 0,
+        isDropdownOpen: true,
+        setSelectedIndex: setSelectedIndexDown,
+        setSelectedSubIndex: vi.fn(),
+      });
+
+      expect(setSelectedIndexDown).toHaveBeenCalledWith(1);
+
+      const eUp = createKeyboardEvent('ArrowUp');
+      const setSelectedIndexUp = vi.fn();
+
+      handleTerminalKeyDown({
+        e: eUp,
+        commandHistory: [],
+        historyIndex: -1,
+        setHistoryIndex: vi.fn(),
+        setCommandInput: vi.fn(),
+        suggestions: mixed,
+        selectedIndex: 0,
+        isDropdownOpen: true,
+        setSelectedIndex: setSelectedIndexUp,
+        setSelectedSubIndex: vi.fn(),
+      });
+
+      expect(setSelectedIndexUp).toHaveBeenCalledWith(2);
+    });
+
+    it('lets Enter pass through so the typed command can be submitted', () => {
       const e = createKeyboardEvent('Enter');
       const setCommandInput = vi.fn();
       const setIsDropdownOpen = vi.fn();
@@ -204,25 +286,9 @@ describe('terminalKeyDown', () => {
         setIsDropdownOpen,
       });
 
-      expect(e.preventDefault).toHaveBeenCalled();
-      expect(setCommandInput).toHaveBeenCalledWith('kubectl logs pod-beta');
-      expect(setIsDropdownOpen).toHaveBeenCalledWith(false);
-
-      // Simple item without subItems on Enter
-      const eSimple = createKeyboardEvent('Enter');
-      const setCommandInputSimple = vi.fn();
-      handleTerminalKeyDown({
-        e: eSimple,
-        commandHistory: [],
-        historyIndex: -1,
-        setHistoryIndex: vi.fn(),
-        setCommandInput: setCommandInputSimple,
-        suggestions: suggestionsSimple,
-        selectedIndex: 0,
-        isDropdownOpen: true,
-        setIsDropdownOpen,
-      });
-      expect(setCommandInputSimple).toHaveBeenCalledWith('kubectl get pods');
+      expect(e.preventDefault).not.toHaveBeenCalled();
+      expect(setCommandInput).not.toHaveBeenCalled();
+      expect(setIsDropdownOpen).not.toHaveBeenCalled();
     });
 
     it('handles Tab key on suggestion with subItems', () => {
@@ -263,6 +329,7 @@ describe('terminalKeyDown', () => {
         isDropdownOpen: true,
       });
 
+      expect(e.preventDefault).not.toHaveBeenCalled();
       expect(setCommandInput).not.toHaveBeenCalled();
     });
 
@@ -470,6 +537,7 @@ describe('terminalKeyDown', () => {
         setCommandInput,
         suggestions: mixedSuggestions,
         selectedIndex: 99, // out of range
+        isDropdownOpen: true,
       });
 
       expect(setCommandInput).toHaveBeenCalledWith('active-cmd');
@@ -490,6 +558,7 @@ describe('terminalKeyDown', () => {
         setCommandInput,
         suggestions: allDisabled,
         selectedIndex: 99,
+        isDropdownOpen: true,
       });
 
       expect(setCommandInput).not.toHaveBeenCalled();
@@ -508,12 +577,13 @@ describe('terminalKeyDown', () => {
         suggestions: suggestionsWithSubItems,
         selectedIndex: 0,
         selectedSubIndex: 99,
+        isDropdownOpen: true,
       });
 
       expect(setCommandInput).toHaveBeenCalledWith('kubectl logs pod-alpha');
     });
 
-    it('handles Enter on disabled item and out-of-bounds selectedSubIndex in dropdown', () => {
+    it('passes Enter through even when the selected suggestion is disabled', () => {
       const e = createKeyboardEvent('Enter');
       const setCommandInput = vi.fn();
       const disabledSuggestion: SuggestionItem[] = [
@@ -531,25 +601,8 @@ describe('terminalKeyDown', () => {
         isDropdownOpen: true,
       });
 
+      expect(e.preventDefault).not.toHaveBeenCalled();
       expect(setCommandInput).not.toHaveBeenCalled();
-
-      // Enter on subItems when selectedSubIndex is out of bounds (falls back to subItems[0])
-      const e2 = createKeyboardEvent('Enter');
-      const setCommandInput2 = vi.fn();
-
-      handleTerminalKeyDown({
-        e: e2,
-        commandHistory: [],
-        historyIndex: -1,
-        setHistoryIndex: vi.fn(),
-        setCommandInput: setCommandInput2,
-        suggestions: suggestionsWithSubItems,
-        selectedIndex: 0,
-        selectedSubIndex: 99,
-        isDropdownOpen: true,
-      });
-
-      expect(setCommandInput2).toHaveBeenCalledWith('kubectl logs pod-alpha');
     });
 
     it('covers boundary wraps for ArrowLeft, ArrowRight, ArrowUp, ArrowDown and unhandled dropdown keys', () => {

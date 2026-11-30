@@ -78,6 +78,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedSubIndex, setSelectedSubIndex] = useState(0);
   const suppressAutocompleteRef = useRef(false);
+  const commandInputRef = useRef<HTMLInputElement>(null);
 
   const {
     commandInput,
@@ -189,6 +190,11 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
     suppressAutocompleteRef.current = navigating;
   }, []);
 
+  /** Returns keyboard focus to the CLI input after a suggestion is applied. */
+  const focusCommandInput = useCallback(() => {
+    commandInputRef.current?.focus();
+  }, []);
+
   /** Applies a selected autocomplete suggestion to the CLI command input. */
   const handleSelectSuggestion = useCallback((item: SuggestionItem, podName?: string) => {
     suppressAutocompleteRef.current = true;
@@ -201,7 +207,8 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setCommandInput(item.value);
     }
     setIsDropdownOpen(false);
-  }, [selectedSubIndex, setCommandInput]);
+    focusCommandInput();
+  }, [focusCommandInput, selectedSubIndex, setCommandInput]);
 
   /** Custom state setter for autocomplete dropdown visibility. */
   const setDropdownOpenCustom = useCallback((open: boolean) => {
@@ -246,6 +253,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setIsDropdownOpen: setDropdownOpenCustom,
       setIsNavigatingHistory,
       isAwaitingAdminPassword,
+      onFocusInput: focusCommandInput,
     });
   };
 
@@ -380,6 +388,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
               selectedSubIndex={selectedSubIndex}
               onSelectSuggestion={handleSelectSuggestion}
               onHoverIndex={setSelectedIndex}
+              inputRef={commandInputRef}
             />
           )}
         </div>

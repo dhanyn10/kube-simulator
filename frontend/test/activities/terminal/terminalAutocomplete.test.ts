@@ -616,4 +616,16 @@ describe('terminalAutocomplete', () => {
     const scaleWeb = scaleSuggs.filter(s => s.value.includes('web-app'));
     expect(scaleWeb).toHaveLength(1);
   });
+
+  it('sorts disabled suggestions after enabled ones', () => {
+    const podOnlyNodes: Node[] = [
+      { id: 'pod-1', type: 'Pod', data: { label: 'web-pod' }, position: { x: 0, y: 0 } },
+    ];
+
+    const suggestions = getAutocompleteSuggestions('kubectl', podOnlyNodes);
+    const disabledCount = suggestions.filter(s => s.disabled).length;
+
+    expect(disabledCount).toBeGreaterThan(0);
+    expect(suggestions.slice(-disabledCount).every(s => s.disabled)).toBe(true);
+  });
 });

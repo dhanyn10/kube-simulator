@@ -19,6 +19,7 @@ export interface TerminalCommandFormProps {
   selectedSubIndex: number;
   onSelectSuggestion: (item: SuggestionItem, podName?: string) => void;
   onHoverIndex?: (index: number) => void;
+  inputRef?: React.RefObject<HTMLInputElement>;
 }
 
 export const TerminalCommandForm = ({
@@ -35,6 +36,7 @@ export const TerminalCommandForm = ({
   selectedSubIndex,
   onSelectSuggestion,
   onHoverIndex,
+  inputRef,
 }: TerminalCommandFormProps) => {
   const isDark = colorMode === 'dark';
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
@@ -86,6 +88,7 @@ export const TerminalCommandForm = ({
       )}>
         <span className={cn("font-bold select-none", isDark ? "text-cyan-400" : "text-cyan-600")}>$</span>
         <input
+          ref={inputRef}
           type={isAwaitingAdminPassword ? "password" : "text"}
           value={commandInput}
           onChange={(e) => onInputChange(e.target.value)}
