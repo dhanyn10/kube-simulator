@@ -11,21 +11,18 @@ export const useTerminalScroll = (
   const contentAreaRef = useRef<HTMLDivElement>(null);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const isProgrammaticScrollRef = useRef(false);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const performScroll = useCallback((instant: boolean) => {
     const el = contentAreaRef.current;
-    if (!el) return;
+    if (!el || typeof el.scrollTo !== 'function') return;
     isProgrammaticScrollRef.current = true;
-    const behavior = instant ? 'auto' : 'smooth';
-    if (terminalEndRef.current && typeof terminalEndRef.current.scrollIntoView === 'function') {
-      terminalEndRef.current.scrollIntoView({ behavior });
-    } else if (typeof el.scrollTo === 'function') {
-      el.scrollTo({ top: el.scrollHeight, behavior });
-    }
-    const timeoutMs = instant ? 100 : 600;
-    setTimeout(() => {
+    el.scrollTo({ top: el.scrollHeight, behavior: instant ? 'auto' : 'smooth' });
+    if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null;
       isProgrammaticScrollRef.current = false;
-    }, timeoutMs);
+    }, instant ? 100 : 600);
   }, []);
 
   const handleToggleAutoscroll = useCallback((checked: boolean) => {
@@ -57,6 +54,10 @@ export const useTerminalScroll = (
       }
     }
   }, [isTerminalOpen, isAutoscroll, filteredLogs, terminalActiveTab, currentPage, totalPages, performScroll]);
+
+  useEffect(() => () => {
+    if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current);
+  }, []);
 
   return {
     contentAreaRef,

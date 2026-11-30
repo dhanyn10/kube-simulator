@@ -1,6 +1,15 @@
 /** Public UI slice contract composed from the focused UI sub-slices. */
 
-import { K8sConfigMapItem, K8sHpaItem, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, KubeIAMUser } from '@/types';
+import {
+  K8sConfigMapItem,
+  K8sHpaItem,
+  K8sResourceLimitItem,
+  K8sResourceType,
+  K8sSecretItem,
+  KubeIAMUser,
+  type CommandHistoryEntry,
+  type TerminalCommandStatus,
+} from '@/types';
 import type { UiSimulationSlice } from './uiSimulationSliceTypes';
 
 /** Supported minimap anchor positions. */
@@ -111,6 +120,9 @@ export interface UiSlice extends UiSimulationSlice {
   terminalSelectedResourceId: string | null;
   terminalLogs: Record<string, string[]>;
   activityLogs: string[];
+  terminalCommandHistory: CommandHistoryEntry[];
+  addTerminalCommandHistoryEntry: (entry: CommandHistoryEntry) => void;
+  setLatestTerminalCommandStatus: (status: TerminalCommandStatus) => void;
   hoveredAutocompletePodName: string | null;
   quickConnectTargetNodeId: string | null;
   setTerminalOpen: (open: boolean) => void;

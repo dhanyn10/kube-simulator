@@ -9,6 +9,7 @@ import type { UiSlice } from './uiSliceTypes';
 type Picked = Pick<UiSlice,
   'isTerminalOpen'|'isTerminalDetached'|'setTerminalDetached'|
   'terminalActiveTab'|'terminalSelectedResourceId'|'terminalLogs'|'activityLogs'|
+  'terminalCommandHistory'|'addTerminalCommandHistoryEntry'|'setLatestTerminalCommandStatus'|
   'hoveredAutocompletePodName'|'quickConnectTargetNodeId'|
   'setTerminalOpen'|'setTerminalActiveTab'|'setTerminalSelectedResourceId'|
   'setHoveredAutocompletePodName'|'setQuickConnectTargetNodeId'|
@@ -22,7 +23,8 @@ type Picked = Pick<UiSlice,
 export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set) => ({
   isTerminalOpen: false, isTerminalDetached: false,
   terminalActiveTab: 'activity', terminalSelectedResourceId: null,
-  terminalLogs: {}, activityLogs: [], hoveredAutocompletePodName: null, quickConnectTargetNodeId: null,
+  terminalLogs: {}, activityLogs: [], terminalCommandHistory: [],
+  hoveredAutocompletePodName: null, quickConnectTargetNodeId: null,
   setTerminalOpen: (open) => set({ isTerminalOpen: open }),
   setTerminalDetached: (detached) => set({ isTerminalDetached: detached }),
   setTerminalActiveTab: (tab) => set({ terminalActiveTab: tab }),
@@ -38,6 +40,17 @@ export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (s
     set((state) => ({ activityLogs: deduplicateOrAppendLogLine(state.activityLogs, line).slice(-200) }));
   },
   clearTerminalLogs: () => set({ terminalLogs: {}, activityLogs: [] }),
+  addTerminalCommandHistoryEntry: (entry) => set((state) => ({
+    terminalCommandHistory: [...state.terminalCommandHistory, entry].slice(-200),
+  })),
+  setLatestTerminalCommandStatus: (status) => set((state) => {
+    const entries = state.terminalCommandHistory;
+    const latest = entries.at(-1);
+    if (!latest) return {};
+    return {
+      terminalCommandHistory: [...entries.slice(0, -1), { ...latest, status }],
+    };
+  }),
   terminalShowAuth: true, setTerminalShowAuth: (show) => set({ terminalShowAuth: show }),
   terminalShowFilterLogs: true, setTerminalShowFilterLogs: (show) => set({ terminalShowFilterLogs: show }),
   terminalShowExportLogs: true, setTerminalShowExportLogs: (show) => set({ terminalShowExportLogs: show }),

@@ -3,6 +3,8 @@ import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
 import type { TerminalSyncActions } from '@/activities/terminal/useTerminalSync';
+import { useCommandDecorations } from '@/activities/terminal/useCommandDecorations';
+import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
 import {
   getAutocompleteSuggestions,
   SuggestionItem,
@@ -19,6 +21,10 @@ import { TerminalPaginationBar } from './TerminalPaginationBar';
 import { TerminalCommandForm } from './TerminalCommandForm';
 import { TerminalToolbar } from './TerminalToolbar';
 import { TerminalContextMenu } from './TerminalContextMenu';
+import { CommandOverviewRuler } from './CommandOverviewRuler';
+
+const EMPTY_LOG_LINES: string[] = [];
+const EMPTY_COMMAND_DECORATIONS: CommandDecoration[] = [];
 
 /** Props for rendering the terminal panel in the canvas drawer or a detached window. */
 export interface TerminalPanelProps {
@@ -47,6 +53,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const terminalLogs = useFlowStore((state) => state.terminalLogs);
   const activityLogs = useFlowStore((state) => state.activityLogs);
   const clearTerminalLogs = useFlowStore((state) => state.clearTerminalLogs);
+  const terminalCommandHistory = useFlowStore((state) => state.terminalCommandHistory);
   const isSimulating = useFlowStore((state) => state.isSimulating);
   const startSimulation = useFlowStore((state) => state.startSimulation);
   const currentProject = useFlowStore((state) => state.currentProject);
@@ -71,7 +78,15 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedSubIndex, setSelectedSubIndex] = useState(0);
+  const [hasSuggestionFocus, setHasSuggestionFocus] = useState(false);
   const suppressAutocompleteRef = useRef(false);
+  const commandInputRef = useRef<HTMLInputElement>(null);
+
+  /** Marks a suggestion as actively focused by keyboard or pointer navigation. */
+  const focusSuggestion = useCallback((index: number) => {
+    setSelectedIndex(index);
+    setHasSuggestionFocus(true);
+  }, []);
 
   const {
     commandInput,
@@ -135,6 +150,12 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
     filteredLogs
   );
 
+  const { decorations, registerLine, scrollToCommand } = useCommandDecorations(
+    terminalActiveTab === 'activity' ? filteredLogs : EMPTY_LOG_LINES,
+    contentAreaRef,
+    terminalCommandHistory
+  );
+
   /** Exports the currently active log lines to a client-side file download. */
   const handleExportLogs = () => {
     const selectedNode = nodes.find(n => n.id === terminalSelectedResourceId);
@@ -161,12 +182,14 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setIsDropdownOpen(false);
       setSelectedIndex(0);
       setSelectedSubIndex(0);
+      setHasSuggestionFocus(false);
     }
   }, [commandInput, suggestions]);
 
   /** Handles raw text input changes and unsuppresses autocomplete menus. */
   const handleInputChange = (val: string) => {
     suppressAutocompleteRef.current = false;
+    setHasSuggestionFocus(false);
     setCommandInput(val);
   };
 
@@ -176,6 +199,12 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   /** Sets whether history traversal is active to suppress autocomplete dropdown. */
   const setIsNavigatingHistory = useCallback((navigating: boolean) => {
     suppressAutocompleteRef.current = navigating;
+    if (navigating) setHasSuggestionFocus(false);
+  }, []);
+
+  /** Returns keyboard focus to the CLI input after a suggestion is applied. */
+  const focusCommandInput = useCallback(() => {
+    commandInputRef.current?.focus();
   }, []);
 
   /** Applies a selected autocomplete suggestion to the CLI command input. */
@@ -190,12 +219,15 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setCommandInput(item.value);
     }
     setIsDropdownOpen(false);
-  }, [selectedSubIndex, setCommandInput]);
+    setHasSuggestionFocus(false);
+    focusCommandInput();
+  }, [focusCommandInput, selectedSubIndex, setCommandInput]);
 
   /** Custom state setter for autocomplete dropdown visibility. */
   const setDropdownOpenCustom = useCallback((open: boolean) => {
     if (!open) {
       suppressAutocompleteRef.current = true;
+      setHasSuggestionFocus(false);
     }
     setIsDropdownOpen(open);
   }, []);
@@ -228,19 +260,22 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       setCommandInput,
       suggestions,
       selectedIndex,
-      setSelectedIndex,
+      setSelectedIndex: focusSuggestion,
       selectedSubIndex,
       setSelectedSubIndex,
       isDropdownOpen,
       setIsDropdownOpen: setDropdownOpenCustom,
       setIsNavigatingHistory,
       isAwaitingAdminPassword,
+      onFocusInput: focusCommandInput,
+      acceptSuggestionOnEnter: hasSuggestionFocus,
     });
   };
 
   /** Handles terminal form submission on Enter key or button press. */
   const handleCommandSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setHasSuggestionFocus(false);
     processCommandSubmit(commandInput, setDropdownOpenCustom, setIsNavigatingHistory);
   };
 
@@ -295,27 +330,39 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       />
 
       {/* Terminal logs content */}
-      <div
-        ref={contentAreaRef}
-        onScroll={handleScroll}
-        className={cn(
-          "terminal-content-area custom-scrollbar",
-          colorMode === 'dark' ? "bg-slate-950/40" : "bg-slate-50/30"
+      <div className="relative flex min-h-0 flex-1">
+        <div
+          ref={contentAreaRef}
+          onScroll={handleScroll}
+          className={cn(
+            "terminal-content-area custom-scrollbar",
+            terminalActiveTab === 'activity' && decorations.length > 0 && "terminal-content-area-with-ruler",
+            colorMode === 'dark' ? "bg-slate-950/40" : "bg-slate-50/30"
+          )}
+        >
+          <TerminalLogBody
+            isSimulating={isSimulating}
+            terminalActiveTab={terminalActiveTab}
+            activeLogs={activeLogs}
+            loggableResources={loggableResources}
+            paginatedLogs={paginatedLogs}
+            searchQuery={searchQuery}
+            colorMode={colorMode}
+            startSimulation={startSimulation}
+            currentPage={currentPage}
+            pageSize={PAGE_SIZE}
+            commandDecorations={terminalActiveTab === 'activity' ? decorations : EMPTY_COMMAND_DECORATIONS}
+            registerLineRef={registerLine}
+          />
+          <div ref={terminalEndRef} />
+        </div>
+        {terminalActiveTab === 'activity' && decorations.length > 0 && (
+          <CommandOverviewRuler
+            decorations={decorations}
+            onSelect={scrollToCommand}
+            colorMode={colorMode}
+          />
         )}
-      >
-        <TerminalLogBody
-          isSimulating={isSimulating}
-          terminalActiveTab={terminalActiveTab}
-          activeLogs={activeLogs}
-          loggableResources={loggableResources}
-          paginatedLogs={paginatedLogs}
-          searchQuery={searchQuery}
-          colorMode={colorMode}
-          startSimulation={startSimulation}
-          currentPage={currentPage}
-          pageSize={PAGE_SIZE}
-        />
-        <div ref={terminalEndRef} />
       </div>
 
       {/* Fixed bottom footer for pagination and input form */}
@@ -356,7 +403,8 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
               selectedIndex={selectedIndex}
               selectedSubIndex={selectedSubIndex}
               onSelectSuggestion={handleSelectSuggestion}
-              onHoverIndex={setSelectedIndex}
+              onHoverIndex={focusSuggestion}
+              inputRef={commandInputRef}
             />
           )}
         </div>

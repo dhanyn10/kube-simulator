@@ -817,6 +817,10 @@ export const trimSuggestionLabel = (item: SuggestionItem, input: string): Sugges
   return item;
 };
 
+/** Keeps disabled suggestions visible as hints but after all actionable items. */
+const sortDisabledLast = (items: SuggestionItem[]): SuggestionItem[] =>
+  [...items].sort((a, b) => Number(Boolean(a.disabled)) - Number(Boolean(b.disabled)));
+
 /**
  * Computes the filtered + trimmed suggestion list for the terminal input.
  *
@@ -843,10 +847,10 @@ export const getAutocompleteSuggestions = (
 
   if (isAdminAuthenticated) {
     const inputLower = input.trim().toLowerCase();
-    return ADMIN_SUGGESTIONS.filter(item =>
+    return sortDisabledLast(ADMIN_SUGGESTIONS.filter(item =>
       item.value.toLowerCase().includes(inputLower) ||
       item.label.toLowerCase().includes(inputLower)
-    ).map(item => trimSuggestionLabel(item, input));
+    )).map(item => trimSuggestionLabel(item, input));
   }
 
   const norm = input.toLowerCase();
@@ -855,7 +859,7 @@ export const getAutocompleteSuggestions = (
 
   const seqResult = matchSequenceCandidates(norm, deployNames, podNames, nodes);
   if (seqResult) {
-    return seqResult.map(item => trimSuggestionLabel(item, input));
+    return sortDisabledLast(seqResult).map(item => trimSuggestionLabel(item, input));
   }
 
   const trimmedLower = input.trim().toLowerCase();
@@ -885,5 +889,5 @@ export const getAutocompleteSuggestions = (
     }
   });
 
-  return uniqueSuggestions.slice(0, 10);
+  return sortDisabledLast(uniqueSuggestions).slice(0, 10);
 };

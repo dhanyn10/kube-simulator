@@ -1,19 +1,9 @@
 import React from 'react';
 import { Node } from '@xyflow/react';
 import { cleanProjectName, sanitizeSlug } from '@/lib/utils';
-import { K8sNodeData } from '@/types';
+import { K8sNodeData, type CommandHistoryEntry } from '@/types';
 
-/**
- * Represents a single command entry in the execution history log.
- */
-export interface CommandHistoryEntry {
-  /** Unique identifier for the command history entry. */
-  id: string;
-  /** Executed command string. */
-  command: string;
-  /** ISO-formatted timestamp indicating when the command was executed. */
-  timestamp: string;
-}
+export type { CommandHistoryEntry } from '@/types';
 
 /**
  * Finds a canvas node matching either by ID, label, or pod group hash case-insensitively.
@@ -103,6 +93,15 @@ export const formatCommandTimestamp = (d = new Date()): string => {
   const minutes = pad(d.getMinutes());
   const seconds = pad(d.getSeconds());
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+};
+
+/** Maps history entries to arrow-key commands, collapsing consecutive duplicates. */
+export const toHistoryCommands = (entries: CommandHistoryEntry[]): string[] => {
+  const commands: string[] = [];
+  for (const entry of entries) {
+    if (commands.at(-1) !== entry.command) commands.push(entry.command);
+  }
+  return commands;
 };
 
 /**
@@ -279,6 +278,75 @@ const getLogCategory = (line: string): LogCategory => {
   if (line.includes('POD:') || line.includes('DEPLOYMENT:') || line.includes('SERVICE:')) return 'resource';
 
   return 'default';
+};
+
+/** Outcome derived for a single `$ command` line in the activity log. */
+export type TerminalCommandStatus = 'success' | 'failure';
+
+/** Marker describing the derived outcome of one command line. */
+export interface TerminalCommandMarker {
+  /** Zero-based index of the command line in the activity log. */
+  lineIndex: number;
+  /** Derived outcome based on the output lines following the command. */
+  status: TerminalCommandStatus;
+}
+
+/** Returns true when a log line represents a user-entered command. */
+const isCommandLogLine = (line: string): boolean => line.startsWith('$ ');
+
+/**
+ * Detects a failure from the output lines produced by a single command.
+ * The echoed `$ command` line itself is excluded so command text containing
+ * words like "Failed" cannot mark its own execution as failed.
+ */
+export const detectCommandStatus = (outputLines: string[]): TerminalCommandStatus =>
+  outputLines.some((line) => !isCommandLogLine(line) && !line.startsWith('> ') && getLogCategory(line) === 'error')
+    ? 'failure'
+    : 'success';
+
+/** Collects recorded statuses per command so repeated commands keep their order. */
+const collectStatusesByCommand = (entries: CommandHistoryEntry[]): Map<string, TerminalCommandStatus[]> => {
+  const statuses = new Map<string, TerminalCommandStatus[]>();
+  for (const entry of entries) {
+    if (!entry.status || !entry.command) continue;
+    const queued = statuses.get(entry.command) ?? [];
+    queued.push(entry.status);
+    statuses.set(entry.command, queued);
+  }
+  return statuses;
+};
+
+/**
+ * Derives success/failure markers for command lines in the activity log.
+ * Recorded statuses are preferred; lines without one fall back to the legacy
+ * heuristic of classifying any following error line as a failure.
+ *
+ * @param lines - Ordered activity log lines.
+ * @param entries - Command history entries with recorded execution outcomes.
+ * @returns One marker per command line.
+ */
+export const deriveCommandMarkers = (
+  lines: string[],
+  entries: CommandHistoryEntry[] = []
+): TerminalCommandMarker[] => {
+  const markers: TerminalCommandMarker[] = [];
+  const statusesByCommand = collectStatusesByCommand(entries);
+  let current: { marker: TerminalCommandMarker; explicit: boolean } | undefined;
+
+  lines.forEach((line, index) => {
+    if (isCommandLogLine(line)) {
+      const queued = statusesByCommand.get(line.slice(2));
+      const status = queued?.shift() ?? 'success';
+      current = { marker: { lineIndex: index, status }, explicit: queued !== undefined };
+      markers.push(current.marker);
+      return;
+    }
+    if (current && !current.explicit && current.marker.status === 'success' && getLogCategory(line) === 'error') {
+      current.marker.status = 'failure';
+    }
+  });
+
+  return markers;
 };
 
 const LOG_COLOR_MAP: Record<LogCategory, { dark: string; light: string }> = {
