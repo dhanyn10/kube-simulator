@@ -4,7 +4,12 @@ import {
   getAbsPos
 } from '@/store/helpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
-import { getContainerMinSize } from '@/store/deploymentYogaLayout';
+import {
+  WORKLOAD_POD_CONTAINERS,
+  getContainerChildren,
+  getContainerMinSize,
+} from '@/store/deploymentYogaLayout';
+import { isChildPodOf } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 
 /**
@@ -57,7 +62,7 @@ const syncContainerSizeToBounds = (nodes: Node[], containerId: string, bounds: {
  * @returns Reconciled array of canvas nodes
  */
 const applyPodResize = (nodes: Node[], resizedNode: Node) => {
-  const parentId = resizedNode.parentId;
+  const parentId = resizedNode.parentId ?? (resizedNode.data as any)?.parentId;
   if (!parentId) return nodes;
 
   const parentDeployment = nodes.find(n => n.id === parentId);
@@ -67,7 +72,7 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
   
   // 1. Sync all sibling pods to the same size
   let nextNodes = nodes.map(n => {
-    if (n.parentId !== parentId) return n;
+    if (!isChildPodOf(n, String(parentId))) return n;
     return {
       ...n,
       width: resizedNode.width,
@@ -79,7 +84,7 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
   });
 
   // 2. Re-layout pods in the deployment
-  const siblingPods = nextNodes.filter(n => n.parentId === parentId);
+  const siblingPods = nextNodes.filter(n => isChildPodOf(n, String(parentId)));
   const laidOut = layoutPodsInDeployment(parentDeployment, siblingPods);
   nextNodes = nextNodes.map(n => laidOut.find(p => p.id === n.id) || n);
 
@@ -94,14 +99,18 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
  * @param resizedNode Deployment container node being resized
  * @returns Reconciled array of canvas nodes
  */
-const applyDeploymentResize = (nodes: Node[], resizedNode: Node) => {
-  const childPods = nodes.filter(n => n.parentId === resizedNode.id);
+const applyWorkloadResize = (nodes: Node[], resizedNode: Node) => {
+  const childPods = getContainerChildren(nodes, resizedNode.id);
 
   // Pod widths are never changed by a container resize; only their layout is recalculated.
   const laidOut = layoutPodsInDeployment(resizedNode, childPods);
   const nextNodes = nodes.map(n => laidOut.find(p => p.id === n.id) || n);
 
-  return syncContainerSizeToBounds(nextNodes, resizedNode.id, calculateMinContainerBounds(laidOut));
+  return syncContainerSizeToBounds(
+    nextNodes,
+    resizedNode.id,
+    calculateMinContainerBounds(laidOut)
+  );
 };
 
 /**
@@ -121,7 +130,7 @@ export const resizeHandlers = (set: any, get?: () => FlowState) => ({
       if (!currentNode) return state;
 
       // A container may shrink down to its children, but never past their right padding.
-      const childPods = state.nodes.filter((n: Node) => n.parentId === node.id);
+      const childPods = getContainerChildren(state.nodes, node.id);
       const minSize = childPods.length > 0
         ? calculateMinContainerBounds(childPods)
         : getMinNodeSize(currentNode);
@@ -142,8 +151,8 @@ export const resizeHandlers = (set: any, get?: () => FlowState) => ({
       
       if (resized.type === 'Pod') {
         nextNodes = applyPodResize(nextNodes, resized);
-      } else if (resized.type === 'Deployment' || resized.type === 'StatefulSet') {
-        nextNodes = applyDeploymentResize(nextNodes, resized);
+      } else if (resized.type && WORKLOAD_POD_CONTAINERS.has(resized.type)) {
+        nextNodes = applyWorkloadResize(nextNodes, resized);
       }
 
       return { nodes: nextNodes };

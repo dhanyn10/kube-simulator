@@ -200,6 +200,37 @@ describe('resizeHandlers', () => {
     expect(updatedDep.measured).toEqual({ width: updatedDep.width, height: updatedDep.height });
   });
 
+  it('applies the same padding clamp to ReplicaSet cards', () => {
+    const replicaSet: Node = {
+      id: 'rs1',
+      type: 'ReplicaSet',
+      position: { x: 0, y: 0 },
+      width: 320,
+      height: 160,
+      data: {},
+    };
+    const pod: Node = {
+      id: 'rs-pod',
+      type: 'Pod',
+      parentId: 'rs1',
+      position: { x: 24, y: 30 },
+      width: 226,
+      height: 92,
+      data: { isManuallyResized: true },
+    };
+    storeState.nodes = [replicaSet, pod];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'rs1', width: 200, height: 160 } as Node);
+
+    const updatedRs = storeState.nodes.find((n: Node) => n.id === 'rs1')!;
+    const updatedPod = storeState.nodes.find((n: Node) => n.id === 'rs-pod')!;
+
+    expect(updatedRs.width).toBe(274);
+    expect(updatedPod.width).toBe(226);
+    expect((updatedRs.width || 0) - (updatedPod.position.x + (updatedPod.width || 0))).toBe(24);
+  });
+
   it('stops at the child right edge plus padding when the handle is dragged past it', () => {
     const depNode: Node = { id: 'dep-floor', type: 'Deployment', position: { x: 0, y: 0 }, width: 320, height: 240, data: {} };
     const pod: Node = {

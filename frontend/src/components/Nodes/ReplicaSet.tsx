@@ -3,6 +3,8 @@ import { NodeProps, NodeResizer, Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { useReplicaSetNodeHandler } from '@/activities/nodes';
 import { useFlowStore } from '@/store';
+import { getContainerChildren, getContainerMinSize } from '@/store/deploymentYogaLayout';
+import { useNodeResize } from '@/hooks/useNodeEditor';
 import { cn } from '@/lib/utils';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
@@ -15,6 +17,12 @@ import { NodeHandles } from './NodeHandles';
 export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNodeData>>) => {
   const { containerClass, badgeClass } = useReplicaSetNodeHandler(selected);
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
+  const nodes = useFlowStore((state) => state.nodes);
+  const { handleNodeResize, handleNodeResizeStop } = useNodeResize(id, 'ReplicaSet');
+
+  // Keep the same child-aware stop limit as Deployment cards.
+  const childPods = getContainerChildren(nodes, id);
+  const minResizeWidth = Math.max(180, Math.ceil(getContainerMinSize(childPods, data).width));
 
   return (
     <div className={cn(
@@ -24,11 +32,13 @@ export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNo
       <ForbiddenOverlay nodeType="ReplicaSet" data={data} />
       <QuickConnectArrows nodeId={id} color="emerald" />
       <NodeResizer
-        minWidth={180}
+        minWidth={minResizeWidth}
         minHeight={100}
         isVisible={selected}
         lineClassName="border-emerald-500/40"
         handleClassName="w-2 h-2 bg-white border-2 border-emerald-500 rounded"
+        onResize={handleNodeResize}
+        onResizeEnd={handleNodeResizeStop}
       />
 
       <div className="absolute -top-6 left-2 flex items-center gap-2">
