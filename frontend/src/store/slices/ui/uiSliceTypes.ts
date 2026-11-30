@@ -1,9 +1,9 @@
 import { K8sConfigMapItem, K8sHpaItem, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, KubeIAMUser } from '@/types';
-import type { SimulationMetricPoint } from '@/store/types';
+import type { UiSimulationSlice } from './uiSimulationSliceTypes';
 
 export type MiniMapPosition = 'bottom-right' | 'bottom-left' | 'top-right';
 
-export interface UiSlice {
+export interface UiSlice extends UiSimulationSlice {
   colorMode: 'dark' | 'light';
   minimapPosition: MiniMapPosition;
   setMinimapPosition: (position: MiniMapPosition) => void;
@@ -76,11 +76,6 @@ export interface UiSlice {
   isRightSidebarVisible: boolean;
   isSidebarDetached: boolean;
   isRightSidebarDetached: boolean;
-  isSimulating: boolean;
-  isPaused: boolean;
-  simulationSpeed: 1 | 5 | 10;
-  activeSimulationEdges: string[];
-  simulationMetrics: Record<string, SimulationMetricPoint[]>;
   isMonitoringOpen: boolean;
   isMonitoringDetached: boolean;
   globalEdgeColor: string;
@@ -150,10 +145,6 @@ export interface UiSlice {
   setRightSidebarVisible: (visible: boolean) => void;
   setSidebarDetached: (detached: boolean) => void;
   setRightSidebarDetached: (detached: boolean) => void;
-  startSimulation: (internetNodeIds?: string[]) => void;
-  pauseSimulation: () => void;
-  stopSimulation: () => void;
-  setSimulationSpeed: (speed: 1 | 5 | 10) => void;
   setMonitoringOpen: (open: boolean) => void;
   setMonitoringDetached: (detached: boolean) => void;
   setSystemResources: (resources: { cpuCores: number, totalMemoryGB: number, freeMemoryGB: number, cpuUsage: number }) => void;
