@@ -1,15 +1,15 @@
 import type { Node } from '@xyflow/react';
 import type { FlowStateSetter } from './simulationTypes';
 
-const K8S_RESOURCE_TYPES = [
+const K8S_RESOURCE_TYPES = new Set([
   'Deployment', 'ReplicaSet', 'Pod', 'Service', 'Ingress', 'HPA', 'PVC', 'ConfigMap', 'Secret',
-];
+]);
 
-const WORKLOAD_TYPES = ['Deployment', 'StatefulSet', 'ReplicaSet'];
+const WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
 /** Returns the Kubernetes API group suffix used in activity log lines. */
 export const getResourceGroup = (type: string): string => {
-  if (WORKLOAD_TYPES.includes(type)) return '.apps';
+  if (WORKLOAD_TYPES.has(type)) return '.apps';
   if (type === 'Ingress') return '.networking.k8s.io';
   if (type === 'HPA') return '.autoscaling';
   return '';
@@ -18,7 +18,7 @@ export const getResourceGroup = (type: string): string => {
 /** Builds the `kubectl apply` activity log shown when a simulation starts fresh. */
 export const buildInitialActivity = (nodes: Node[]): string[] => {
   const initialActivity = ['$ kubectl apply -f k8s-manifest.yaml'];
-  const k8sResources = nodes.filter((node) => K8S_RESOURCE_TYPES.includes(node.type));
+  const k8sResources = nodes.filter((node) => K8S_RESOURCE_TYPES.has(node.type));
 
   if (k8sResources.length > 0) {
     for (const node of k8sResources) {
@@ -43,7 +43,7 @@ export const buildInitialTerminalLogs = (nodes: Node[]): Record<string, string[]
   const logs: Record<string, string[]> = {};
 
   for (const node of nodes) {
-    if (WORKLOAD_TYPES.includes(node.type) || node.type === 'Pod') {
+    if (WORKLOAD_TYPES.has(node.type) || node.type === 'Pod') {
       const name = node.data.label || node.id;
       const image = node.data.image || 'nginx:latest';
       logs[node.id] = [
@@ -74,7 +74,7 @@ export const buildInitialTerminalLogs = (nodes: Node[]): Record<string, string[]
 export const buildStopActivity = (nodes: Node[]): string[] => {
   const lines = ['$ kubectl delete -f k8s-manifest.yaml'];
 
-  for (const node of nodes.filter((candidate) => K8S_RESOURCE_TYPES.includes(candidate.type))) {
+  for (const node of nodes.filter((candidate) => K8S_RESOURCE_TYPES.has(candidate.type))) {
     const group = getResourceGroup(node.type);
     const label = node.data.label || node.id;
     lines.push(`${node.type.toLowerCase()}${group}/${label} deleted`);
