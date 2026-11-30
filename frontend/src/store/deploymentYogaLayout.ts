@@ -335,6 +335,40 @@ const buildAttachedContainerYogaNode = (
   return attachedContainerNode;
 };
 
+/** Horizontal gap preserved between a container card and its child Pod cards. */
+export const CONTAINER_HORIZONTAL_PADDING = 24;
+
+/**
+ * Resolves the rendered width of a Pod, including any manual resize override.
+ */
+const getPodLayoutWidth = (pod: Node, parentData: K8sNodeData) => {
+  const podData = (pod.data as unknown as K8sNodeData) || ({} as K8sNodeData);
+  const minSize = getPodMinimumSize(podData, parentData);
+  if (!podData.isManuallyResized) return minSize.width;
+  return Math.max(pod.width || 0, pod.measured?.width || 0, minSize.width);
+};
+
+/**
+ * Minimum size needed to fit child Pod cards with the same padding on both sides.
+ * Used both by the resize handle (live clamp) and by the store (authoritative clamp).
+ */
+export const getContainerMinSize = (
+  pods: Node[],
+  parentData: K8sNodeData = {} as K8sNodeData
+) => {
+  const maxX = Math.max(0, ...pods.map(pod =>
+    (pod.position.x || 0) + getPodLayoutWidth(pod, parentData)
+  ));
+  const maxY = Math.max(0, ...pods.map(pod =>
+    (pod.position.y || 0) + Math.max(
+      pod.height || 0,
+      pod.measured?.height || 0,
+      Number((pod.style as any)?.minHeight) || POD_MIN_DIMENSIONS.height
+    )
+  ));
+  return { width: maxX + CONTAINER_HORIZONTAL_PADDING, height: maxY + 40 };
+};
+
 /**
  * Builds Yoga sub-tree node for an individual Pod card.
  */
@@ -352,9 +386,7 @@ const buildPodYogaSubTree = (
   const { isMegaPod } = getPodReplicaInfo(podData);
   const minSize = getPodMinimumSize(podData, parentData);
 
-  const podWidth = podData.isManuallyResized
-    ? Math.max(pod.width || 0, pod.measured?.width || 0, minSize.width)
-    : minSize.width;
+  const podWidth = getPodLayoutWidth(pod, parentData);
 
   const baseHeight = calculatePodBaseHeight(podData, podWidth, visibleBadges, isMegaPod);
   const contentHeight = calculatePodContentHeight(podData, podWidth);
@@ -416,9 +448,7 @@ const calculateFallbackLayout = (config: FallbackLayoutConfig) => {
   const laidOutPods = pods.map((pod, idx) => {
     const podData = (pod.data as unknown as K8sNodeData) || ({} as K8sNodeData);
     const minSize = getPodMinimumSize(podData, data);
-    const podW = podData.isManuallyResized
-      ? Math.max(pod.width || 0, pod.measured?.width || 0, minSize.width)
-      : minSize.width;
+    const podW = getPodLayoutWidth(pod, data);
     const isMegaPod = getPodReplicaInfo(podData).isMegaPod;
     const podH = minSize.height;
 
@@ -470,13 +500,13 @@ export const calculateDeploymentLayoutWithYoga = (
   const isReplicaSet = deployment.type === 'ReplicaSet';
 
   const bottomPadding = calculateBottomPadding(data);
-  const paddingX = 24;
+  const paddingX = CONTAINER_HORIZONTAL_PADDING;
   const paddingY = isReplicaSet ? 30 : 48;
 
   const minWidth = isReplicaSet ? 180 : (POD_MIN_DIMENSIONS.width + paddingX * 2);
   const minHeight = isReplicaSet ? 100 : (POD_MIN_DIMENSIONS.height + paddingY + bottomPadding);
 
-  const maxPodWidth = Math.max(0, ...pods.map(p => getPodMinimumSize((p.data as unknown as K8sNodeData) || {}, data).width));
+  const maxPodWidth = Math.max(0, ...pods.map(p => getPodLayoutWidth(p, data)));
   let deploymentWidth = Math.max(minWidth, maxPodWidth + paddingX * 2);
 
   if (data.isManuallyResized && deployment.width) {

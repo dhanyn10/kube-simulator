@@ -6,6 +6,7 @@ import {
   getYogaEngine,
   getYogaInstanceSync,
   calculateCardContentExtraHeight,
+  getContainerMinSize,
   _resetCachedYogaEngineForTesting,
 } from '@/store/deploymentYogaLayout';
 import type { YogaEngine } from '@/store/deploymentYogaLayout';
@@ -86,6 +87,52 @@ describe('deploymentYogaLayout', () => {
     const baseRightGap = baseLayout.width - baseLayout.laidOutPods[0].position.x - (baseLayout.laidOutPods[0].width || 0);
     expect(baseLeftGap).toBe(24);
     expect(baseRightGap).toBe(24);
+  });
+
+  it('uses the current child widths for the live drag floor', () => {
+    const pod: Node = {
+      id: 'wide-pod',
+      type: 'Pod',
+      parentId: 'dep-wide',
+      position: { x: 24, y: 48 },
+      width: 320,
+      measured: { width: 320, height: 92 },
+      data: { isManuallyResized: true },
+    };
+
+    const bounds = getContainerMinSize([pod]);
+    expect(bounds.width).toBe(24 + 320 + 24);
+    expect(bounds.height).toBe(48 + 92 + 40);
+  });
+
+  it('preserves horizontal padding when a manually resized Pod is wider than the default', () => {
+    const deployment: Node = {
+      id: 'dep-manual-width',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 250,
+      height: 240,
+      data: { isManuallyResized: true },
+    };
+    const pod: Node = {
+      id: 'pod-manual-width',
+      type: 'Pod',
+      parentId: 'dep-manual-width',
+      position: { x: 0, y: 0 },
+      width: 240,
+      height: 92,
+      style: { width: 240 },
+      measured: { width: 240, height: 92 },
+      data: { isManuallyResized: true },
+    };
+
+    const layout = calculateDeploymentLayoutWithYoga(deployment, [pod], yoga);
+    const laidOutPod = layout.laidOutPods[0];
+    const rightGap = layout.width - laidOutPod.position.x - (laidOutPod.width || 0);
+
+    expect(laidOutPod.position.x).toBe(24);
+    expect(rightGap).toBe(24);
+    expect(layout.width).toBeGreaterThanOrEqual(240 + 48);
   });
 
   it('scenario 1: Pod inserted into Deployment -> Deployment height increases', () => {

@@ -3,7 +3,8 @@ import {
   layoutPodsInDeployment,
   getAbsPos
 } from '@/store/helpers';
-import { getPodMinimumSize, POD_MIN_DIMENSIONS } from '@/lib/podSizing';
+import { getPodMinimumSize } from '@/lib/podSizing';
+import { getContainerMinSize } from '@/store/deploymentYogaLayout';
 import type { FlowState } from '@/store/types';
 
 /**
@@ -23,11 +24,7 @@ const getMinNodeSize = (node: Node) => {
  * @param pods Array of child pod nodes
  * @returns Object containing minimum required `width` and `height` numbers
  */
-const calculateMinContainerBounds = (pods: Node[]) => {
-  const maxX = Math.max(0, ...pods.map(p => (p.position.x || 0) + (p.width || p.measured?.width || 160)));
-  const maxY = Math.max(0, ...pods.map(p => (p.position.y || 0) + (p.height || p.measured?.height || Number((p.style as any)?.minHeight) || POD_MIN_DIMENSIONS.height)));
-  return { width: maxX + 20, height: maxY + 40 };
-};
+const calculateMinContainerBounds = (pods: Node[]) => getContainerMinSize(pods);
 
 /**
  * Updates a container node's dimensions to ensure it expands sufficiently to fit child nodes.
@@ -42,7 +39,13 @@ const syncContainerSizeToBounds = (nodes: Node[], containerId: string, bounds: {
     if (n.id !== containerId) return n;
     const finalW = Math.max(n.width || 0, bounds.width);
     const finalH = Math.max(n.height || 0, bounds.height);
-    return { ...n, width: finalW, height: finalH, style: { ...n.style, width: finalW, height: finalH } };
+    return {
+      ...n,
+      width: finalW,
+      height: finalH,
+      measured: { width: finalW, height: finalH },
+      style: { ...n.style, width: finalW, height: finalH },
+    };
   });
 };
 
@@ -93,12 +96,11 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
  */
 const applyDeploymentResize = (nodes: Node[], resizedNode: Node) => {
   const childPods = nodes.filter(n => n.parentId === resizedNode.id);
-  const laidOut = layoutPodsInDeployment(resizedNode, childPods);
-  
-  // 1. Apply new layout to children
-  let nextNodes = nodes.map(n => laidOut.find(p => p.id === n.id) || n);
 
-  // 2. Enforce minimum size to fit children
+  // Pod widths are never changed by a container resize; only their layout is recalculated.
+  const laidOut = layoutPodsInDeployment(resizedNode, childPods);
+  const nextNodes = nodes.map(n => laidOut.find(p => p.id === n.id) || n);
+
   return syncContainerSizeToBounds(nextNodes, resizedNode.id, calculateMinContainerBounds(laidOut));
 };
 
@@ -118,7 +120,11 @@ export const resizeHandlers = (set: any, get?: () => FlowState) => ({
       const currentNode = state.nodes.find((n: Node) => n.id === node.id);
       if (!currentNode) return state;
 
-      const minSize = getMinNodeSize(currentNode);
+      // A container may shrink down to its children, but never past their right padding.
+      const childPods = state.nodes.filter((n: Node) => n.parentId === node.id);
+      const minSize = childPods.length > 0
+        ? calculateMinContainerBounds(childPods)
+        : getMinNodeSize(currentNode);
       const nextW = Math.max(node.width || 0, minSize.width);
       const nextH = Math.max(node.height || 0, minSize.height);
 

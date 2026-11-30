@@ -4,6 +4,7 @@ import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
+import { getContainerMinSize } from '@/store/deploymentYogaLayout';
 import { QuickConnectArrows } from './QuickConnectArrows';
 import { NodeHandles } from './NodeHandles';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
@@ -53,6 +54,10 @@ export const DeploymentNode = memo((props: NodeProps) => {
 
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(props.id, props.type);
 
+  // React Flow enforces this during the drag, so the right handle stops at the padding limit.
+  const childPods = nodes.filter((node) => node.parentId === props.id);
+  const minResizeWidth = Math.max(218, Math.ceil(getContainerMinSize(childPods, data).width));
+
   const borderClass = getDeploymentBorderClass(props.selected, colorMode);
   const badgeColor = getBadgeColor(data);
   const isDarkMode = colorMode === 'dark';
@@ -73,7 +78,7 @@ export const DeploymentNode = memo((props: NodeProps) => {
       <ForbiddenOverlay nodeType={props.type || 'Deployment'} data={data} />
       <QuickConnectArrows nodeId={props.id} color="violet" />
       <NodeResizer
-        minWidth={218}
+        minWidth={minResizeWidth}
         minHeight={152}
         isVisible={props.selected}
         lineClassName="border-violet-500"
