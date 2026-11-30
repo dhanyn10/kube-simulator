@@ -110,6 +110,7 @@ export const createServiceKubeProxyLog = (node: Node, allNodes: Node[]): string 
   return `${prefix} Ingress on ${route.entryNode} -> Direct local routing to ${route.targetNode} (${route.localEndpointCount}/${route.endpointCount} local endpoints, client IP preserved).`;
 };
 
+/** A log line split into timestamp, message, and repeat count. */
 export interface ParsedLogLine {
   timestamp: string | null;
   coreMessage: string;
@@ -211,12 +212,14 @@ export const deduplicateOrAppendLogLines = (
   return result;
 };
 
+/** Options controlling how a log line is formatted. */
 export interface LogLineOptions {
   hasTraffic?: boolean;
   allowAccessLogs?: boolean;
   allowWarningLogs?: boolean;
 }
 
+/** Options for generating simulated terminal log lines. */
 export interface SimulateLogsOptions {
   ticks?: number;
   hasActiveInternetTraffic?: boolean;

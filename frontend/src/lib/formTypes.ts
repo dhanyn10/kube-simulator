@@ -10,10 +10,12 @@ export interface KeyValueItem {
   value: string;
 }
 
+/** Read-only option entry for a selectable component. */
 export interface ComponentOption {
   readonly id: string;
   readonly label: string;
   readonly type: string;
 }
 
+/** Log severity filter values shared by log views. */
 export type FilterLevel = 'all' | 'error' | 'warn' | 'info';

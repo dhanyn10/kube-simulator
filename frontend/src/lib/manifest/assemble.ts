@@ -1,3 +1,8 @@
+/**
+ * Manifest assembly, ordering, and YAML serialization for the client-side exporter.
+ * The output is a stable multi-document YAML string generated from canvas graph data.
+ */
+
 import yaml from 'js-yaml';
 import type { K8sManifest } from './types';
 import { sanitizeName, buildEdgeMaps, getNamespace } from './shared';
@@ -6,6 +11,7 @@ import { buildServiceManifest, buildIngressManifest } from './networking';
 import { buildConfigMapManifest, buildSecretManifest, buildPvcManifest, isStatefulSetVolumeClaimTemplate, buildHpaManifest } from './resources';
 import { buildAttachedConfigMapManifest, buildAttachedSecretManifest, buildAttachedHpaManifest, buildAttachedRoleManifest, buildAttachedRoleBindingManifest, buildRoleBindingManifestForNode, buildRoleManifest, KIND_ORDER } from './attached';
 
+/** Builds the primary Kubernetes manifest for one canvas node, or null when skipped. */
 export const buildNodeManifest = (
   node: any,
   nodeMap: Map<string, any>,
@@ -61,6 +67,7 @@ export const buildNodeManifest = (
   }
 };
 
+/** De-duplicates manifests by kind/namespace/name and sorts them for stable YAML output. */
 export const sortAndDeduplicateManifests = (manifests: any[]): any[] => {
   const seen = new Set<string>();
   const deduplicated: any[] = [];

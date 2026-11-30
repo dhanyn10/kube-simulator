@@ -1,3 +1,8 @@
+/**
+ * Simulation lifecycle runtime: timers, start/resume, pause, stop, and speed changes.
+ * Runtime side effects stay here so the UI slice only exposes a stable action contract.
+ */
+
 import type { Edge, Node } from '@xyflow/react';
 import { logger } from '@/lib/logger';
 import { calculateReachability } from '@/lib/simulation';
@@ -26,6 +31,14 @@ import type {
 /** Single active timer shared by all simulation runtime actions. */
 export const simulationInterval: SimulationIntervalRef = { current: null };
 let simulationTicksCount = 0;
+let pendingValidationStop: ReturnType<typeof setTimeout> | null = null;
+
+/** Cancels a scheduled HPA-validation stop so it cannot kill a newer run. */
+const clearPendingValidationStop = (): void => {
+  if (pendingValidationStop === null) return;
+  clearTimeout(pendingValidationStop);
+  pendingValidationStop = null;
+};
 
 /** Starts or restarts the timer loop at the currently selected speed. */
 const startSimulationTimer = (get: FlowStateGetter, set: FlowStateSetter): void => {
@@ -54,12 +67,16 @@ export const startSimulationRuntime = (
   set: FlowStateSetter,
   get: FlowStateGetter,
 ): void => {
+  clearPendingValidationStop();
   const { nodes, edges, colorMode, simulationMetrics, isPaused, simulationSpeed, isTerminalAutoOpenOnPlay } = get();
 
   if (!validateHpaTargets(nodes, edges)) {
     logger.error('[Simulation] ERROR: HPA requires resource limits on target workloads.');
     set({ isSimulating: true, isPaused: false, activeSimulationEdges: [], simulationMetrics: {} });
-    setTimeout(() => stopSimulation(set, get, simulationInterval), 3000);
+    pendingValidationStop = setTimeout(() => {
+      pendingValidationStop = null;
+      stopSimulation(set, get, simulationInterval);
+    }, 3000);
     return;
   }
 
@@ -136,6 +153,7 @@ export const startSimulationRuntime = (
 
 /** Pauses the simulation without discarding metrics or progress. */
 export const pauseSimulationRuntime = (set: FlowStateSetter): void => {
+  clearPendingValidationStop();
   pauseSimulation(set, simulationInterval);
 };
 
@@ -145,6 +163,7 @@ export const stopSimulationRuntime = (
   set: FlowStateSetter,
   get: FlowStateGetter,
 ): void => {
+  clearPendingValidationStop();
   stopSimulation(set, get, simulationInterval);
   appendActivityLines(set, buildStopActivity(nodes));
 };

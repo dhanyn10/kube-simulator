@@ -1,5 +1,6 @@
 import { useFlowStore } from '@/store';
 
+/** Hook computing visual styles for a node. */
 export const useNodeStyles = (id: string) => {
   const draggedNodeId = useFlowStore((state) => state.draggedNodeId);
 

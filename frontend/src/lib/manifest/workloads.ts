@@ -1,5 +1,11 @@
+/**
+ * Pod, Deployment, ReplicaSet, and StatefulSet manifest builders.
+ * Shared pod-spec construction is delegated to the helpers in `shared.ts`.
+ */
+
 import { sanitizeName, createPodSpec, getWorkloadTargetIDs, getWorkloadEffectiveData, resolveStatefulSetServiceName, getConnectedPvcNodes } from './shared';
 
+/** Builds a StatefulSet manifest, including volume claim templates for connected PVCs. */
 export const buildStatefulSetManifest = (
   node: any,
   metadata: any,
@@ -81,6 +87,7 @@ export const buildStatefulSetManifest = (
   };
 };
 
+/** Builds a Pod, Deployment, ReplicaSet, or StatefulSet manifest for a workload node. */
 export const buildPodOrDeploymentManifest = (
   node: any,
   metadata: any,

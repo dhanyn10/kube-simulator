@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useReactFlow } from '@xyflow/react';
 
+/** Options for keyboard-driven canvas navigation. */
 export interface UseCanvasNavigationOptions {
   disabled?: boolean;
   baseSpeed?: number;
@@ -14,11 +15,13 @@ const DEFAULT_FAST_SPEED = 2200;
 const DEFAULT_ACCELERATION = 14;
 const DEFAULT_DECELERATION = 7;
 
+/** Simple two-dimensional vector. */
 export interface Vector2 {
   x: number;
   y: number;
 }
 
+/** Returns true when the event target is an editable form element. */
 export function isEditableElement(el: Element | null | undefined): boolean {
   if (!el) return false;
   const tagName = el.tagName?.toUpperCase();
@@ -32,6 +35,7 @@ export function isEditableElement(el: Element | null | undefined): boolean {
   return false;
 }
 
+/** Normalizes a keyboard event key to a navigation key. */
 export function normalizeNavigationKey(key: string): 'w' | 'a' | 's' | 'd' | null {
   switch (key.toLowerCase()) {
     case 'w':
@@ -51,10 +55,12 @@ export function normalizeNavigationKey(key: string): 'w' | 'a' | 's' | 'd' | nul
   }
 }
 
+/** Checks whether a key represents directional movement. */
 export function isDirectionalKey(key: string): boolean {
   return normalizeNavigationKey(key) !== null;
 }
 
+/** Computes the target pan velocity from pressed navigation keys. */
 export function calculateTargetVelocity(activeKeys: Set<string>, speed: number): Vector2 {
   let dirX = 0;
   let dirY = 0;
@@ -74,6 +80,7 @@ export function calculateTargetVelocity(activeKeys: Set<string>, speed: number):
   };
 }
 
+/** Applies damping toward a target velocity. */
 export function updatePhysicsVelocity(
   current: Vector2,
   target: Vector2,
@@ -95,6 +102,7 @@ export function updatePhysicsVelocity(
   return { x: nextX, y: nextY };
 }
 
+/** Hook adding smooth keyboard navigation to the canvas. */
 export function useCanvasNavigation(options: UseCanvasNavigationOptions = {}) {
   const {
     disabled = false,

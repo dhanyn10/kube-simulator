@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 
+/** Hook synchronizing the app theme with persisted settings. */
 export const useThemeSync = () => {
   const colorMode = useFlowStore((state) => state.colorMode);
 

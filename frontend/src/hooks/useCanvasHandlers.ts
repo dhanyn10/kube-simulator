@@ -26,6 +26,7 @@ function computeAutofocusZoom(node: Node) {
   return zoom;
 }
 
+/** Hook providing canvas-level event handlers. */
 export function useCanvasHandlers() {
   const nodes = useFlowStore((state) => state.nodes);
   const edges = useFlowStore((state) => state.edges);

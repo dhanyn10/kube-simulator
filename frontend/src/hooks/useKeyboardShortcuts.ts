@@ -61,6 +61,7 @@ const dispatchShortcutKey = (event: KeyboardEvent, options: UseKeyboardShortcuts
   handleUndoRedo(event, key, options.onUndo, options.onRedo);
 };
 
+/** Hook binding global keyboard shortcuts. */
 export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

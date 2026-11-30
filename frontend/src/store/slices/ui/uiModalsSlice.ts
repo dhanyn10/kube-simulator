@@ -1,3 +1,5 @@
+/** Modal, saved-resource, and canvas-helper UI state for the flow store. */
+
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import type { UiSlice } from './uiSliceTypes';
@@ -22,6 +24,7 @@ type ModalPick = Pick<UiSlice,
   'alignmentGuideLines'|'setAlignmentGuideLines'
 >;
 
+/** Creates modal target, saved-resource, and canvas helper state for the flow store. */
 export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (set) => ({
   minimapPosition: 'bottom-right',
   setMinimapPosition: (position) => { set({ minimapPosition: position }); saveSettingIfAvailable('minimap_position', position); },

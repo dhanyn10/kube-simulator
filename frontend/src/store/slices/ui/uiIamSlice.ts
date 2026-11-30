@@ -1,3 +1,5 @@
+/** IAM, admin, update, and worker-budget state for the flow store. */
+
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import { APP_VERSION } from '@/constants/config';
@@ -20,6 +22,7 @@ type Picked = Pick<UiSlice,
   'isAwaitingAdminPassword'|'adminLoginAttempts'
 >;
 
+/** Creates IAM, admin, update, and worker-budget state. */
 export const createUiIamSlice: StateCreator<FlowState, [], [], Picked> = (set) => ({
   activeIdentity: 'system:admin',
   setActiveIdentity: (identity) => { set({ activeIdentity: identity }); saveSettingIfAvailable('active_identity', identity); },

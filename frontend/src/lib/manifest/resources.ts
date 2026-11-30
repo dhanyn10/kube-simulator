@@ -1,8 +1,14 @@
+/**
+ * Standalone manifest builders for configuration, storage, and autoscaling resources.
+ * These helpers translate canvas node fields into Kubernetes API shapes.
+ */
+
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import { logger } from '../logger';
 import { sanitizeName, sanitizeConfigKey } from './shared';
 import { findNodeInEdgesByType, matchesNodeReference } from './networking';
 
+/** Builds a standalone ConfigMap manifest from a canvas node. */
 export const buildConfigMapManifest = (node: any, metadata: any) => {
   const manifest: Record<string, any> = {
     apiVersion: 'v1',
@@ -24,6 +30,7 @@ export const buildConfigMapManifest = (node: any, metadata: any) => {
   return manifest;
 };
 
+/** Builds a standalone Opaque Secret manifest from a canvas node. */
 export const buildSecretManifest = (node: any, metadata: any) => {
   const manifest: Record<string, any> = {
     apiVersion: 'v1',
@@ -50,6 +57,7 @@ export const buildSecretManifest = (node: any, metadata: any) => {
   return manifest;
 };
 
+/** Builds a PersistentVolumeClaim manifest from a canvas PVC node. */
 export const buildPvcManifest = (node: any, metadata: any) => ({
   apiVersion: 'v1',
   kind: 'PersistentVolumeClaim',
@@ -105,8 +113,10 @@ export const isStatefulSetVolumeClaimTemplate = (
   return false;
 };
 
+/** Workload kinds that can be targeted by an HPA. */
 export const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
+/** Finds the workload targeted by an HPA through edges or explicit configuration. */
 export const findHpaScaleTarget = (
   hpaId: string,
   nodeMap: Map<string, any>,
@@ -145,6 +155,7 @@ export const findHpaScaleTarget = (
   );
 };
 
+/** Builds autoscaling/v2 CPU and memory metric targets for an HPA. */
 export const buildHpaMetrics = (data: any) => {
   const metrics: any[] = [];
 
@@ -178,6 +189,7 @@ export const buildHpaMetrics = (data: any) => {
   return metrics;
 };
 
+/** Builds an HPA manifest and returns null when no valid scale target exists. */
 export const buildHpaManifest = (
   node: any,
   metadata: any,

@@ -1,8 +1,11 @@
 import { K8sNodeData } from '@/types';
 
+/** Replica count at which pod cards start rendering separated. */
 export const POD_SEPARATED_THRESHOLD = 3;
+/** Replica count above which a pod is treated as a mega pod. */
 export const POD_MEGA_THRESHOLD = 100;
 
+/** Computed replica counts and rendering flags for a Pod card. */
 export interface PodReplicaInfo {
   replicas: number;
   parentReplicas: number;

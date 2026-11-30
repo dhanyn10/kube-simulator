@@ -25,17 +25,20 @@ export const collectWorkloadChildPods = (workloadNode: Node, allNodes: Node[]): 
   );
 };
 
+/** Describes a PVC/workload namespace mismatch. */
 export interface PvcNamespaceConflict {
   pvcNs: string;
   workloadNs: string;
   workloadLabel: string;
 }
 
+/** Describes conflicting volume claim templates between workloads. */
 export interface PvcTemplateConflict {
   statefulSetLabel: string;
   otherWorkloadLabel: string;
 }
 
+/** Aggregated PVC usage analysis for connected workloads and pods. */
 export interface PvcWorkloadAnalysis {
   totalReplicas: number;
   connectedEdges: Edge[];

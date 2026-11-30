@@ -1,3 +1,5 @@
+/** Theme, layout, persistence, and history settings state for the flow store. */
+
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
@@ -40,6 +42,7 @@ type Picked = Pick<UiSlice,
   'saveSettingsJson'|'loadSettingsJson'
 >;
 
+/** Creates theme, layout, persistence, and history settings state. */
 export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (set, get) => ({
   colorMode: 'dark',
   globalEdgeColor: 'var(--color-mat-indigo)', globalEdgeErrorColor: 'var(--color-mat-red)',

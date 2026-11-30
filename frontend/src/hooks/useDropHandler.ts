@@ -85,6 +85,7 @@ const computeFinalDropPosition = (
   return { x: centeredPosition.x - absX, y: centeredPosition.y - absY };
 };
 
+/** Hook handling drag-and-drop creation of nodes on the canvas. */
 export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: number }) => { x: number; y: number }) {
   const nodes = useFlowStore((state) => state.nodes);
   const addNode = useFlowStore((state) => state.addNode);

@@ -1,3 +1,4 @@
+/** A saved project entry returned by the backend. */
 export interface ProjectItem {
   id: number;
   name: string;
@@ -6,18 +7,21 @@ export interface ProjectItem {
   updatedAt?: number;
 }
 
+/** An autosave snapshot returned by the backend. */
 export interface AutosaveItem {
   key: string;
   timestamp: number;
   location: string;
 }
 
+/** A single history entry for undo/redo persistence. */
 export interface HistoryItem {
   index: number;
   actionName: string;
   timestamp: number;
 }
 
+/** A saved internet traffic profile. */
 export interface InternetProfileItem {
   name: string;
   hourly?: Record<string, number>;
@@ -25,6 +29,7 @@ export interface InternetProfileItem {
   timestamp?: number;
 }
 
+/** System resource utilization reported by the backend. */
 export interface SystemResourceInfo {
   cpuCores?: number;
   cpuUsage?: number;
@@ -33,6 +38,7 @@ export interface SystemResourceInfo {
   [key: string]: any;
 }
 
+/** System and runtime information reported by the backend. */
 export interface SystemInfoData {
   os: string;
   arch: string;
@@ -41,6 +47,7 @@ export interface SystemInfoData {
   [key: string]: string;
 }
 
+/** Update availability information reported by the backend. */
 export interface UpdateInfoData {
   currentVersion: string;
   latestVersion: string;

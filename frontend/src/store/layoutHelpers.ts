@@ -1,7 +1,9 @@
 import { POD_SEPARATED_THRESHOLD, POD_MEGA_THRESHOLD } from '@/lib/podReplicaHelpers';
 
+/** Returns horizontal and vertical pod spacing for a deployment layout. */
 export const getPodSpacing = (_isMegaPod?: boolean) => 20;
 
+/** Returns replica-count thresholds that control pod card density. */
 export const getReplicaThresholds = (totalReplicas: number) => {
   const targetPodReplicas: number[] = [];
   if (totalReplicas <= POD_SEPARATED_THRESHOLD) {

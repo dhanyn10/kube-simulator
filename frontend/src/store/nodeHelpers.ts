@@ -9,8 +9,10 @@ import { getPodMinimumSize } from '@/lib/podSizing';
 import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/store/handlers/nodeUtils';
 import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from './deploymentYogaLayout';
 
+/** Attaches node mutation handlers to node data for inline editing. */
 export const attachHandlers = createNodeHandlers;
 
+/** Checks whether a node is a child pod of the given parent workload. */
 export const isChildPodOf = (node: Node, containerId: string): boolean => {
   if (node.type !== 'Pod') return false;
   const parentId = node.parentId ?? (node.data as any)?.parentId;
@@ -57,6 +59,7 @@ const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => 
   return nextNodes;
 };
 
+/** Restores runtime handlers and derived fields on persisted nodes. */
 export const hydrateNodes = (nodes: any[], get: () => FlowState): any[] => {
   const preparedNodes = nodes.map(n => ({ ...n, data: { ...n.data } }));
   migrateLegacySecrets(preparedNodes);
@@ -117,6 +120,7 @@ export const hydrateNodes = (nodes: any[], get: () => FlowState): any[] => {
   return resolveGlobalCollisions(nextNodes);
 };
 
+/** Synchronizes deployment metadata, replicas, and child pods. */
 export const syncDeployment = (
   deployment: Node, 
   currentNodes: Node[], 
@@ -171,6 +175,7 @@ export const syncDeployment = (
   return { updatedDeployment: finalDeployment, laidOut };
 };
 
+/** Calculates the width and height needed to contain a deployment and its pods. */
 export const calculateDeploymentDimensions = (deployment: Node, laidOut: Node[]) => {
   const { width, height } = calculateDeploymentLayoutWithYoga(deployment, laidOut);
   return { width, height };
@@ -199,6 +204,7 @@ const computeChildrenBounds = (children: Node[], container: Node, padding: numbe
   return { minX, minY, maxX, maxY };
 };
 
+/** Resizes a container node to fit its child nodes. */
 export const syncContainerSize = (containerId: string | undefined, currentNodes: Node[]): Node[] => {
   if (!containerId) return currentNodes;
 

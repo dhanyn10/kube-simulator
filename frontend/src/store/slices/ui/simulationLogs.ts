@@ -1,3 +1,5 @@
+/** Activity and terminal log builders used by the simulation lifecycle and tick. */
+
 import type { Node } from '@xyflow/react';
 import type { FlowStateSetter } from './simulationTypes';
 

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/** A resource detected from the current canvas. */
 export interface DetectedResource {
   name: string;
   count: number;
@@ -25,6 +26,7 @@ export interface DetectedResource {
   subtypes: string[];
 }
 
+/** Result of detecting the scenario that matches the canvas. */
 export interface ScenarioDetectionResult {
   resources: DetectedResource[];
   totalCards: number;
@@ -58,6 +60,7 @@ interface ResourceConfig {
   color: keyof typeof PALETTE;
 }
 
+/** Display configuration for detected resource kinds. */
 export const RESOURCE_CONFIG: Record<string, ResourceConfig> = {
   Internet: { order: 1, icon: Globe, color: 'blue' },
   Namespace: { order: 2, icon: Folder, color: 'emerald' },
@@ -180,12 +183,14 @@ export const getResourceIcon = (resourceName: string, size: number = 11): React.
   return <IconComponent size={size} />;
 };
 
+/** Props for a single resource badge. */
 export interface ResourceBadgeProps {
   readonly resource: DetectedResource;
   readonly colorMode?: string;
   readonly size?: 'sm' | 'md';
 }
 
+/** Badge showing one detected resource and its count. */
 export const ResourceBadge: React.FC<ResourceBadgeProps> = ({
   resource,
   colorMode = 'dark',
@@ -213,6 +218,7 @@ export const ResourceBadge: React.FC<ResourceBadgeProps> = ({
   );
 };
 
+/** Props for a list of resource badges. */
 export interface ResourceBadgeListProps {
   readonly resources: readonly DetectedResource[];
   readonly colorMode?: string;
@@ -222,6 +228,7 @@ export interface ResourceBadgeListProps {
   readonly className?: string;
 }
 
+/** Renders detected resources as badges. */
 export const ResourceBadgeList: React.FC<ResourceBadgeListProps> = ({
   resources,
   colorMode = 'dark',

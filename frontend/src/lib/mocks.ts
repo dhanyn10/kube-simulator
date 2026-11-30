@@ -1,5 +1,8 @@
+/** Browser fallback mocks for the Wails desktop runtime and Go backend. */
+
 import { APP_VERSION } from '@/constants/config';
 
+/** Detects whether the app is running inside a Wails desktop webview. */
 export const isWailsDesktop = (): boolean => {
     if (typeof globalThis === 'undefined') return false;
     const g = globalThis as any;
@@ -15,6 +18,7 @@ export const isWailsDesktop = (): boolean => {
     );
 };
 
+/** Installs browser fallback implementations of the Wails runtime and Go backend. */
 export const initWailsMocks = () => {
     if (typeof globalThis === 'undefined' || isWailsDesktop() || (globalThis as any).go) return;
 

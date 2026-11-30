@@ -1,4 +1,10 @@
+/**
+ * Single-tick simulation processing: workload progress, traffic, metrics, logs, and broadcasts.
+ * This module is intentionally independent of React and the UI slice composition.
+ */
+
 import type { Node } from '@xyflow/react';
+import type { LogLevel } from '@/store/types';
 import { logger } from '@/lib/logger';
 import { syncDeployment } from '@/store/nodeHelpers';
 import {
@@ -129,6 +135,21 @@ const collectActiveReachableNodeIds = (
   return activeIds;
 };
 
+/** Normalizes simulation log levels to the store's supported LogLevel values. */
+const normalizeLogLevel = (level: string): LogLevel => {
+  switch (level) {
+    case 'warning':
+      return 'warn';
+    case 'warn':
+    case 'error':
+    case 'fatal':
+    case 'info':
+      return level;
+    default:
+      return 'info';
+  }
+};
+
 /** Routes simulation engine logs to both the activity feed and the log store. */
 const emitSimulationContextLog = (
   get: FlowStateGetter,
@@ -139,7 +160,7 @@ const emitSimulationContextLog = (
   if (category === 'Simulation' && (level === 'warning' || level === 'error')) {
     get()?.addActivityLog?.(`[${category}] ${message}`);
   }
-  get()?.addLog?.(level as any, message, 'Simulation');
+  get()?.addLog?.(normalizeLogLevel(level), message, 'Simulation');
 };
 
 /** Only standalone workloads are mirrored to the detached monitor. */

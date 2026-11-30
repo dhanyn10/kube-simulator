@@ -1471,4 +1471,34 @@ describe('createUiSlice', () => {
 
     expect(useFlowStore.getState().minimapPosition).not.toBe('invalid-pos');
   });
+
+  it('clears a pending HPA validation stop when a new simulation starts', () => {
+    useFlowStore.setState({
+      nodes: [
+        { id: 'h1', type: 'HPA', data: {} },
+        { id: 'd1', type: 'Deployment', data: { label: 'dep' } },
+      ] as any,
+      edges: [{ id: 'e1', source: 'h1', target: 'd1' }] as any,
+    });
+
+    vi.useFakeTimers();
+    try {
+      const { startSimulation, stopSimulation } = useFlowStore.getState();
+      startSimulation();
+      expect(useFlowStore.getState().isSimulating).toBe(true);
+
+      useFlowStore.setState({
+        nodes: [{ id: 'i2', type: 'Internet', data: { trafficSpeed: 10 } }] as any,
+        edges: [],
+      });
+      startSimulation();
+      expect(useFlowStore.getState().isSimulating).toBe(true);
+
+      vi.advanceTimersByTime(3100);
+      expect(useFlowStore.getState().isSimulating).toBe(true);
+      stopSimulation();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

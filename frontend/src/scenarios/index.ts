@@ -2,8 +2,10 @@ import mainScenarios from './main-scenarios.json';
 import pvcScenarios from './pvc-scenarios.json';
 import configScenarios from './config-scenarios.json';
 
+/** Difficulty level assigned to a scenario. */
 export type ScenarioLevel = 'Basic' | 'Intermediate' | 'Advanced';
 
+/** Definition of a loadable canvas scenario. */
 export interface Scenario {
   id: string;
   name: string;
@@ -39,6 +41,7 @@ const normalizeScenario = (source: any): Scenario => {
   };
 };
 
+/** Built-in scenarios available to the user. */
 export const scenarios: Scenario[] = [
   ...mainScenarios,
   ...pvcScenarios,

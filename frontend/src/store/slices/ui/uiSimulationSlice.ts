@@ -1,6 +1,8 @@
+/** Simulation state and actions exposed through the public UI slice contract. */
+
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
-import type { UiSlice } from './uiSliceTypes';
+import type { UiSimulationSlice } from './uiSimulationSliceTypes';
 import {
   pauseSimulationRuntime,
   setSimulationSpeedRuntime,
@@ -8,19 +10,7 @@ import {
   stopSimulationRuntime,
 } from './simulationRuntime';
 
-/** Simulation-owned portion of the public UiSlice contract. */
-export type UiSimulationSlice = Pick<
-  UiSlice,
-  | 'isSimulating'
-  | 'isPaused'
-  | 'simulationSpeed'
-  | 'activeSimulationEdges'
-  | 'simulationMetrics'
-  | 'startSimulation'
-  | 'pauseSimulation'
-  | 'stopSimulation'
-  | 'setSimulationSpeed'
->;
+export type { UiSimulationSlice } from './uiSimulationSliceTypes';
 
 /** Wires simulation state and actions to the runtime without changing store shape. */
 export const createUiSimulationSlice: StateCreator<FlowState, [], [], UiSimulationSlice> = (set, get) => ({

@@ -1,3 +1,4 @@
+/** Simulator resource profile for a container runtime image. */
 export interface ImageCharacteristics {
   // Pure numerical simulator variables (consumed directly by simulation engine)
   maxTrafficRpm: number;          // Max safe traffic requests per minute
@@ -8,6 +9,7 @@ export interface ImageCharacteristics {
   spikeToleranceRatio: number;    // Traffic surge tolerance factor (e.g. 1.2 = 20% burst overhead before CPU/RAM surge)
 }
 
+/** Built-in runtime preset identifiers used for image profiling. */
 export type PresetType = 'java' | 'golang' | 'nodejs' | 'python' | 'php' | 'webserver' | 'database' | 'cache';
 
 const RUNTIME_PRESETS: Record<PresetType, ImageCharacteristics> = {

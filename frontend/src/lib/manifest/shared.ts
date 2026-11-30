@@ -1,18 +1,31 @@
+/**
+ * Shared primitives and Kubernetes manifest helpers used by the modular generator.
+ * These helpers stay deterministic and operate only on plain node, edge, and map data.
+ */
+
 import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, sanitizeSlug, parseCPU, parseMemory } from '../utils';
 
+/** Node types that can own child pods and produce workload manifests. */
 export const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 
+/** Converts a canvas label into a DNS-safe Kubernetes resource name. */
 export const sanitizeName = (label: string): string => {
   if (!label) return '';
   return sanitizeSlug(label);
 };
 
+/** Ingress class used when a node does not provide a valid class name. */
 export const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
+/** Default service port used when a node does not provide a valid port. */
 export const DEFAULT_SERVICE_PORT = 80;
+/** Kubernetes Ingress path types accepted by the manifest generator. */
 export const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
+/** Service types accepted by the manifest generator. */
 export const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
+/** External traffic policies accepted for NodePort and LoadBalancer services. */
 export const VALID_EXTERNAL_TRAFFIC_POLICIES = new Set(['Cluster', 'Local']);
 
+/** Raw ingress path rule supplied by the UI or derived from connected services. */
 export type IngressPathRuleInput = {
   path?: string;
   pathType?: string;
@@ -20,21 +33,26 @@ export type IngressPathRuleInput = {
   servicePort?: number | string;
 };
 
+/** Returns true when the value is a valid TCP port between 1 and 65535. */
 export const isValidPort = (value: unknown): boolean => {
   const port = Number(value);
   return Number.isInteger(port) && port >= 1 && port <= 65535;
 };
 
+/** Normalizes a port to a number, falling back when the value is invalid. */
 export const normalizePort = (value: unknown, fallback: number): number =>
   isValidPort(value) ? Number(value) : fallback;
 
+/** Service type normalized to one of the Kubernetes-supported values. */
 export type NormalizedServiceType = 'ClusterIP' | 'NodePort' | 'LoadBalancer';
 
+/** Normalizes an unknown service type to ClusterIP. */
 export const normalizeServiceType = (value: unknown): NormalizedServiceType => {
   const candidate = typeof value === 'string' ? value.trim() : '';
   return VALID_SERVICE_TYPES.has(candidate) ? (candidate as NormalizedServiceType) : 'ClusterIP';
 };
 
+/** Returns true for the simulator pseudo service type "Headless". */
 export const isHeadlessServiceType = (value: unknown): boolean =>
   typeof value === 'string' && value.trim() === 'Headless';
 
@@ -44,6 +62,7 @@ const isDecimalOctet = (value: string): boolean =>
   Array.from(value).every((char) => char >= '0' && char <= '9') &&
   Number(value) <= 255;
 
+/** Validates an explicit ClusterIP or the special value "None". */
 export const resolveServiceClusterIP = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined;
   const candidate = value.trim();
@@ -52,11 +71,13 @@ export const resolveServiceClusterIP = (value: unknown): string | undefined => {
   return octets.length === 4 && octets.every(isDecimalOctet) ? candidate : undefined;
 };
 
+/** Normalizes and validates an ingress host, falling back to localhost. */
 export const resolveIngressHost = (host: unknown): string => {
   const candidate = typeof host === 'string' ? host.trim().toLowerCase() : '';
   return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_LOCAL_INGRESS_HOST;
 };
 
+/** Normalizes and validates an ingress class name, falling back to nginx. */
 export const resolveIngressClassName = (value: unknown): string => {
   const candidate = typeof value === 'string' ? value.trim().toLowerCase() : '';
   return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_CLASS_NAME;
@@ -72,6 +93,7 @@ export const sanitizeConfigKey = (key: string): string => {
   return sanitized.replace(/_+/g, '_');
 };
 
+/** Builds source- and target-indexed edge maps for fast graph lookups. */
 export const buildEdgeMaps = (edges: any[]) => {
   const sourceEdgeMap = new Map<string, any[]>();
   const targetEdgeMap = new Map<string, any[]>();
@@ -87,6 +109,7 @@ export const buildEdgeMaps = (edges: any[]) => {
   return { sourceEdgeMap, targetEdgeMap };
 };
 
+/** Resolves the namespace name from a node's Namespace parent, if any. */
 export const getNamespace = (node: any, nodeMap: Map<string, any>): string => {
   if (!node.parentId) return '';
   const parent = nodeMap.get(node.parentId);
@@ -96,6 +119,7 @@ export const getNamespace = (node: any, nodeMap: Map<string, any>): string => {
   return '';
 };
 
+/** Checks whether any target workload has an attached or connected ResourceLimit node. */
 export const hasConnectedResourceLimit = (
   targetIDs: string[],
   targetEdgeMap: Map<string, any[]>,
@@ -113,6 +137,7 @@ export const hasConnectedResourceLimit = (
   });
 };
 
+/** Builds a Kubernetes resources block from CPU and memory request/limit fields. */
 export const createResourceObject = (data: any) => {
   let effectiveCpuReq = data.cpuRequest || data.cpuLimit;
   let effectiveMemReq = data.memoryRequest || data.memoryLimit;
@@ -142,6 +167,7 @@ export const createResourceObject = (data: any) => {
   return res;
 };
 
+/** Builds a resources block only when limits are enabled and present. */
 export const getResourceConfig = (
   data: any,
   targetIDs: string[],
@@ -161,6 +187,7 @@ export const getResourceConfig = (
   return createResourceObject(data);
 };
 
+/** Appends de-duplicated environment entries from attached ConfigMaps. */
 export const getEnvFromAttachedConfigMaps = (
   configMaps: any[],
   seenKeys: Set<string>,
@@ -188,6 +215,7 @@ export const getEnvFromAttachedConfigMaps = (
   });
 };
 
+/** Appends de-duplicated environment entries from attached Secrets. */
 export const getEnvFromAttachedSecrets = (
   secrets: any[],
   seenKeys: Set<string>,
@@ -216,6 +244,7 @@ export const getEnvFromAttachedSecrets = (
   });
 };
 
+/** Appends environment entries from a connected ConfigMap or Secret node. */
 export const getEnvFromConnectedNode = (
   sourceNode: any,
   seenKeys: Set<string>,
@@ -243,6 +272,7 @@ export const getEnvFromConnectedNode = (
   });
 };
 
+/** Collects environment entries from attached and connected configuration sources. */
 export const getEnvFromNodeAndConnections = (
   data: any,
   targetIDs: string[],
@@ -269,6 +299,7 @@ export const getEnvFromNodeAndConnections = (
   return env.length > 0 ? env : undefined;
 };
 
+/** Finds PVC nodes connected to any of the supplied workload ids. */
 export const getConnectedPvcNodes = (
   targetIDs: string[],
   sourceEdgeMap: Map<string, any[]>,
@@ -296,6 +327,7 @@ export const getConnectedPvcNodes = (
   return pvcNodes;
 };
 
+/** Builds pod volume and volumeMount entries for connected PVCs. */
 export const getVolumeConfigForWorkload = (
   pvcNodes: any[]
 ): { volumes?: any[]; volumeMounts?: any[] } => {
@@ -325,6 +357,7 @@ export const getVolumeConfigForWorkload = (
   return { volumes, volumeMounts };
 };
 
+/** Returns a workload id plus the ids of its direct child pods. */
 export const getWorkloadTargetIDs = (node: any, nodeMap: Map<string, any>): string[] => {
   const targetIDs = [node.id];
   for (const n of nodeMap.values()) {
@@ -335,6 +368,7 @@ export const getWorkloadTargetIDs = (node: any, nodeMap: Map<string, any>): stri
   return targetIDs;
 };
 
+/** Merges image and port fallbacks from a child pod into the workload data. */
 export const getWorkloadEffectiveData = (node: any, nodeMap: Map<string, any>): any => {
   const data = { ...node.data };
   for (const n of nodeMap.values()) {
@@ -351,17 +385,20 @@ export const getWorkloadEffectiveData = (node: any, nodeMap: Map<string, any>): 
   return data;
 };
 
+/** Resolves the container image while honoring YAML export settings. */
 export const resolveContainerImage = (data: any): string | undefined => {
   const image = data.image !== undefined ? data.image : 'nginx:alpine';
   return data.yamlSettings?.image !== false && image ? image : undefined;
 };
 
+/** Resolves the pod restart policy for controllers and standalone pods. */
 export const resolveRestartPolicy = (data: any, isController: boolean): string => {
   if (data.yamlSettings?.restartPolicy === false) return '';
   if (!isController && data.restartPolicy) return data.restartPolicy;
   return 'Always';
 };
 
+/** Attaches connected PVC volumes and mounts to a pod spec. */
 export const applyVolumeConfig = (
   spec: any,
   container: any,
@@ -380,6 +417,7 @@ export const applyVolumeConfig = (
   }
 };
 
+/** Builds a Kubernetes pod spec from canvas workload data and connections. */
 export const createPodSpec = (
   data: any,
   targetIDs: string[],
@@ -427,6 +465,7 @@ export const createPodSpec = (
   return spec;
 };
 
+/** Checks whether a Service selector references the given workload node. */
 export const isMatchingServiceSelector = (svc: any, node: any): boolean => {
   const sel = svc?.data?.selector;
   if (!sel) return false;
@@ -439,6 +478,7 @@ export const isMatchingServiceSelector = (svc: any, node: any): boolean => {
   );
 };
 
+/** Finds Services connected to or selecting a StatefulSet. */
 export const findCandidateServicesForStatefulSet = (
   node: any,
   _name: string,
@@ -470,6 +510,7 @@ export const findCandidateServicesForStatefulSet = (
   return candidates;
 };
 
+/** Resolves the governing Service name for a StatefulSet. */
 export const resolveStatefulSetServiceName = (
   node: any,
   name: string,

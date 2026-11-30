@@ -30,6 +30,7 @@ import {
 } from '@/lib/quickConnectHelpers';
 
 export type { QuickConnectDirection };
+/** Layout directions supported by automatic graph layout. */
 export type LayoutDirection = 'LR' | 'TB';
 
 const NODE_TYPE_TO_RESOURCE: Record<string, string> = {
@@ -304,6 +305,7 @@ export const syncRoleRulesFromConnections = (nodes: Node[], edges: Edge[]): Node
   return hasChanges ? updatedNodes : nodes;
 };
 
+/** Core flow state and actions for nodes, edges, and selection. */
 export interface FlowSlice {
   nodes: Node[];
   edges: Edge[];
@@ -534,6 +536,7 @@ const rerouteConnectionEndpoints = (
   return { sourceId, targetId, sourceNode, targetNode };
 };
 
+/** Context passed while synchronizing nodes connected to an edited node. */
 export interface ConnectedNodeSyncContext {
   syncedNodesList: Node[];
   edgesList: Edge[];

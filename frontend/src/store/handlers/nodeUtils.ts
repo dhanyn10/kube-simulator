@@ -166,6 +166,7 @@ const handleRenamePod = (node: Node, rawClean: string, get: () => FlowState) => 
   });
 };
 
+/** Creates delete and rename handlers bound to a specific node id. */
 export const createNodeHandlers = (id: string, get: () => FlowState) => ({
   onDelete: () => {
     const node = get().nodes.find((n: Node) => n.id === id);
