@@ -3,6 +3,12 @@
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import type { UiSlice } from './uiSliceTypes';
+import type { K8sNodeData } from '@/types';
+import {
+  clearResourceLimitPatch,
+  getResourceLimitPatch,
+  normalizeResourceLimitItem,
+} from '@/lib/resourceLimitItems';
 import { saveSettingIfAvailable } from './uiSliceShared';
 
 type ModalPick = Pick<UiSlice,
@@ -55,13 +61,36 @@ export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (
     return { savedHpas: idx >= 0 ? existing.map((h, i) => (i === idx ? hpa : h)) : [...existing, hpa] };
   }),
   deleteSavedHpa: (hpaId) => set((state) => ({ savedHpas: (state.savedHpas || []).filter((h) => h.id !== hpaId && h.name !== hpaId) })),
-  savedResourceLimits: [], setSavedResourceLimits: (limits) => set({ savedResourceLimits: limits }),
-  addOrUpdateSavedResourceLimit: (limit) => set((state) => {
-    const existing = state.savedResourceLimits || [];
-    const idx = existing.findIndex((r) => r.id === limit.id || r.name === limit.name);
-    return { savedResourceLimits: idx >= 0 ? existing.map((r, i) => (i === idx ? limit : r)) : [...existing, limit] };
+  savedResourceLimits: [], setSavedResourceLimits: (limits) => set({
+    savedResourceLimits: limits.map(normalizeResourceLimitItem),
   }),
-  deleteSavedResourceLimit: (limitId) => set((state) => ({ savedResourceLimits: (state.savedResourceLimits || []).filter((r) => r.id !== limitId && r.name !== limitId) })),
+  addOrUpdateSavedResourceLimit: (limit) => set((state) => {
+    const updated = normalizeResourceLimitItem({ ...limit, updatedAt: Date.now() });
+    const existing = state.savedResourceLimits || [];
+    const idx = existing.findIndex((r) => r.id === updated.id || r.name === updated.name);
+    const savedResourceLimits = idx >= 0
+      ? existing.map((r, i) => (i === idx ? { ...updated, id: r.id } : r))
+      : [...existing, updated];
+    const targetId = idx >= 0 ? existing[idx].id : updated.id;
+    return {
+      savedResourceLimits,
+      nodes: state.nodes.map((node) => {
+        const data = node.data as K8sNodeData;
+        const isReferenced = data?.resourceLimitItemId === targetId ||
+          (Array.isArray(data?.resourceLimits) && data.resourceLimits.some((r) => r?.id === targetId));
+        if (!isReferenced) return node;
+        return { ...node, data: { ...data, ...getResourceLimitPatch(data, { ...updated, id: targetId }) } };
+      }),
+    };
+  }),
+  deleteSavedResourceLimit: (limitId) => set((state) => ({
+    savedResourceLimits: (state.savedResourceLimits || []).filter((r) => r.id !== limitId && r.name !== limitId),
+    nodes: state.nodes.map((node) => {
+      const data = node.data as K8sNodeData;
+      const patch = clearResourceLimitPatch(data, limitId);
+      return Object.keys(patch).length > 0 ? { ...node, data: { ...data, ...patch } } : node;
+    }),
+  })),
   isInternetProfileModalOpen: false, setInternetProfileModalOpen: (open) => set({ isInternetProfileModalOpen: open }),
   internetProfileTargetId: null, setInternetProfileTargetId: (id) => set({ internetProfileTargetId: id }),
   isTerminalCommandTreeModalOpen: false, setTerminalCommandTreeModalOpen: (open) => set({ isTerminalCommandTreeModalOpen: open }),

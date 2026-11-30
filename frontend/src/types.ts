@@ -101,7 +101,20 @@ export interface K8sResourceLimitItem {
   cpuLimit?: string;
   memoryRequest?: string;
   memoryLimit?: string;
+  /** Legacy field names accepted from older saved projects. */
+  requestCpu?: string;
+  limitCpu?: string;
+  requestMemory?: string;
+  limitMemory?: string;
+  /** Last modification time for reusable library items. */
+  updatedAt?: number;
 }
+
+/** Per-node overrides applied on top of a reusable resource limit item. */
+export type ResourceLimitOverrides = Partial<Pick<
+  K8sResourceLimitItem,
+  'cpuRequest' | 'cpuLimit' | 'memoryRequest' | 'memoryLimit'
+>>;
 
 export interface K8sNodeData {
   [key: string]: any;
@@ -140,6 +153,10 @@ export interface K8sNodeData {
   cpuLimit?: string;
   memoryRequest?: string;
   memoryLimit?: string;
+  /** Reference to a reusable resource limit library item. */
+  resourceLimitItemId?: string;
+  /** Values overridden for this node without changing the shared library item. */
+  resourceLimitOverrides?: ResourceLimitOverrides;
 
   // HPA specific fields
   minReplicas?: number;

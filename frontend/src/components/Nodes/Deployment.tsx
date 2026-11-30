@@ -42,9 +42,10 @@ export const DeploymentNode = memo((props: NodeProps) => {
   const draggingSidebarItem = useFlowStore((state) => state.draggingSidebarItem);
   const edges = useFlowStore((state) => state.edges);
   const nodes = useFlowStore((state) => state.nodes);
+  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
   const { transitionClasses } = useNodeStyles(props.id);
 
-  const showHPAWarning = checkShowHPAWarning(props.id, data, edges, nodes);
+  const showHPAWarning = checkShowHPAWarning(props.id, data, edges, nodes, savedResourceLimits);
   const roleDragClass = getRoleDragClass(draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA', props.type || 'Deployment', data.isHovered);
 
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, errorMessage } =

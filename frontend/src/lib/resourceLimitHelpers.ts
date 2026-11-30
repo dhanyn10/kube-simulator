@@ -1,4 +1,11 @@
 import { Node, Edge } from '@xyflow/react';
+import { K8sResourceLimitItem } from '@/types';
+import {
+  ResourceLimitNodeData,
+  getNodeResourceLimitItem,
+  parseCpuQuantity,
+  parseMemoryQuantity,
+} from './resourceLimitItems';
 
 /**
  * Checks whether a target node has a Resource Limit attached, connected, or defined.
@@ -37,4 +44,17 @@ export function hasResourceLimitAttachedOrConnected(
   }
 
   return false;
+}
+
+/**
+ * Checks the exact CPU and memory limits required to run an HPA simulation.
+ * A reusable item is resolved first, so references and legacy data share one rule.
+ */
+export function hasUsableLimitsForSimulation(
+  data: ResourceLimitNodeData | undefined,
+  items: K8sResourceLimitItem[] = []
+): boolean {
+  const limit = getNodeResourceLimitItem(data, items);
+  if (!limit?.cpuLimit || !limit.memoryLimit) return false;
+  return !parseCpuQuantity(limit.cpuLimit).error && !parseMemoryQuantity(limit.memoryLimit).error;
 }

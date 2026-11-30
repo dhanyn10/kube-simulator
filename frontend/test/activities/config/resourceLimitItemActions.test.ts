@@ -1,0 +1,111 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { persistResourceLimitItem, removeResourceLimitFromLocal } = vi.hoisted(() => ({
+  persistResourceLimitItem: vi.fn().mockResolvedValue([]),
+  removeResourceLimitFromLocal: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('@/storage/resourceLimitStorage', () => ({
+  persistResourceLimitItem,
+  removeResourceLimitFromLocal,
+  loadResourceLimitsFromLocal: vi.fn().mockResolvedValue([]),
+  saveResourceLimitsToLocal: vi.fn().mockResolvedValue(true),
+}));
+
+import { useFlowStore } from '@/store';
+import { K8sNodeData, K8sResourceLimitItem } from '@/types';
+import {
+  attachResourceLimitLibraryItem,
+  deleteResourceLimitLibraryItem,
+  detachResourceLimitItem,
+  duplicateResourceLimitLibraryItem,
+  saveResourceLimitItem,
+  saveResourceLimitOverride,
+} from '@/activities/config/resourceLimitItemActions';
+import { resolveResourceLimitItem } from '@/lib/resourceLimitItems';
+
+const standard: K8sResourceLimitItem = {
+  id: 'rl-1',
+  name: 'standard',
+  cpuRequest: '250m',
+  cpuLimit: '500m',
+  memoryRequest: '256Mi',
+  memoryLimit: '512Mi',
+};
+
+const makeNode = (id: string, itemId?: string) => ({
+  id,
+  type: 'Deployment',
+  position: { x: 0, y: 0 },
+  data: { label: id, resourceLimitItemId: itemId } as K8sNodeData,
+});
+
+const setupStore = () => {
+  const addLog = vi.fn();
+  useFlowStore.setState({
+    nodes: [makeNode('dep-a', 'rl-1'), makeNode('dep-b', 'rl-1')],
+    savedResourceLimits: [standard],
+    addLog,
+  });
+  return addLog;
+};
+
+describe('resourceLimitItemActions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupStore();
+  });
+
+  it('propagates library edits to every node using the item', () => {
+    saveResourceLimitItem({ ...standard, cpuLimit: '1000m' });
+
+    for (const id of ['dep-a', 'dep-b']) {
+      const node = useFlowStore.getState().nodes.find((candidate) => candidate.id === id);
+      expect((node?.data as K8sNodeData).cpuLimit).toBe('1000m');
+      expect((node?.data as K8sNodeData).resourceLimits?.[0]?.cpuLimit).toBe('1000m');
+    }
+    expect(persistResourceLimitItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'rl-1' }));
+  });
+
+  it('attaches a library item without copying ownership', () => {
+    useFlowStore.setState({ nodes: [makeNode('dep-c')], savedResourceLimits: [standard] });
+    expect(attachResourceLimitLibraryItem('dep-c', 'rl-1')).toBe(true);
+
+    const data = useFlowStore.getState().nodes[0].data as K8sNodeData;
+    expect(data.resourceLimitItemId).toBe('rl-1');
+    expect(data.cpuLimit).toBe('500m');
+    expect(useFlowStore.getState().savedResourceLimits).toHaveLength(1);
+  });
+
+  it('stores only differing values as a node-local override', () => {
+    expect(saveResourceLimitOverride('dep-a', 'rl-1', { ...standard, cpuLimit: '800m' })).toBe(true);
+
+    const data = useFlowStore.getState().nodes.find((node) => node.id === 'dep-a')?.data as K8sNodeData;
+    expect(data.resourceLimitOverrides).toEqual({ cpuLimit: '800m' });
+    expect(resolveResourceLimitItem(standard, data.resourceLimitOverrides)?.cpuLimit).toBe('800m');
+    expect(useFlowStore.getState().savedResourceLimits[0].cpuLimit).toBe('500m');
+  });
+
+  it('blocks deletion while an item is in use and allows it after detaching', () => {
+    const addLog = useFlowStore.getState().addLog;
+    expect(deleteResourceLimitLibraryItem('rl-1', 'standard')).toBe(false);
+    expect(useFlowStore.getState().savedResourceLimits).toHaveLength(1);
+    expect(addLog).toHaveBeenCalledWith('error', expect.stringContaining('In Use'), 'UI');
+
+    detachResourceLimitItem('dep-a', 'rl-1', 'standard');
+    expect(deleteResourceLimitLibraryItem('rl-1', 'standard')).toBe(false);
+
+    detachResourceLimitItem('dep-b', 'rl-1', 'standard');
+    expect(deleteResourceLimitLibraryItem('rl-1', 'standard')).toBe(true);
+    expect(useFlowStore.getState().savedResourceLimits).toHaveLength(0);
+    expect(removeResourceLimitFromLocal).toHaveBeenCalledWith('rl-1');
+  });
+
+  it('duplicates an item with a new ID for divergent profiles', () => {
+    const copy = duplicateResourceLimitLibraryItem('rl-1');
+    expect(copy?.id).not.toBe('rl-1');
+    expect(copy?.name).toBe('standard copy');
+    expect(useFlowStore.getState().savedResourceLimits).toHaveLength(2);
+    expect(persistResourceLimitItem).toHaveBeenCalledWith(expect.objectContaining({ id: copy?.id }));
+  });
+});

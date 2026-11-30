@@ -1,5 +1,12 @@
-import { K8sNodeData } from '@/types';
-import { parseCPU, parseMemory } from '@/lib/utils';
+import { K8sNodeData, K8sResourceLimitItem } from '@/types';
+import { useFlowStore } from '@/store';
+import {
+  getNodeResourceLimitItem,
+  parseCpuQuantity,
+  parseMemoryQuantity,
+} from '@/lib/resourceLimitItems';
+
+const getLibraryItems = (): K8sResourceLimitItem[] => useFlowStore.getState().savedResourceLimits;
 
 /**
  * Calculates aggregated CPU and Memory request/limit resource totals and flags missing limits across workload canvas nodes.
@@ -43,10 +50,11 @@ export const calculateWorkloadLimitMetrics = (nodes: any[]): WorkloadLimitMetric
         }
       }
 
-      const hasCpuLim = Boolean(data.cpuLimit);
-      const hasMemLim = Boolean(data.memoryLimit);
-      const parsedCpuLim = data.cpuLimit ? parseCPU(data.cpuLimit) : 0;
-      const parsedMemLim = data.memoryLimit ? parseMemory(data.memoryLimit) : 0;
+      const limit = getNodeResourceLimitItem(data, getLibraryItems());
+      const hasCpuLim = Boolean(limit?.cpuLimit);
+      const hasMemLim = Boolean(limit?.memoryLimit);
+      const parsedCpuLim = limit?.cpuLimit ? parseCpuQuantity(limit.cpuLimit).value ?? 0 : 0;
+      const parsedMemLim = limit?.memoryLimit ? parseMemoryQuantity(limit.memoryLimit).value ?? 0 : 0;
       const isConstrained = hasCpuLim || hasMemLim;
 
       return {
@@ -77,19 +85,20 @@ export const calculateResourceTotals = (nodes: any[]) => {
         }
       }
 
-      const effectiveCpuReq = data.cpuRequest || data.cpuLimit || '0';
-      const effectiveMemReq = data.memoryRequest || data.memoryLimit || '0';
-      const cpuReq = parseCPU(effectiveCpuReq);
-      const memReq = parseMemory(effectiveMemReq);
-      const cpuLim = data.cpuLimit ? parseCPU(data.cpuLimit) : cpuReq;
-      const memLim = data.memoryLimit ? parseMemory(data.memoryLimit) : memReq;
+      const limit = getNodeResourceLimitItem(data, getLibraryItems());
+      const cpuReqValue = limit?.cpuRequest ?? limit?.cpuLimit;
+      const memReqValue = limit?.memoryRequest ?? limit?.memoryLimit;
+      const cpuReq = cpuReqValue ? parseCpuQuantity(cpuReqValue).value ?? 0 : 0;
+      const memReq = memReqValue ? parseMemoryQuantity(memReqValue).value ?? 0 : 0;
+      const cpuLim = limit?.cpuLimit ? parseCpuQuantity(limit.cpuLimit).value ?? cpuReq : cpuReq;
+      const memLim = limit?.memoryLimit ? parseMemoryQuantity(limit.memoryLimit).value ?? memReq : memReq;
 
       return {
         cpuReq: totalsAccumulator.cpuReq + cpuReq * replicas,
         memReq: totalsAccumulator.memReq + memReq * replicas,
         cpuLim: totalsAccumulator.cpuLim + cpuLim * replicas,
         memLim: totalsAccumulator.memLim + memLim * replicas,
-        hasMissingLimits: totalsAccumulator.hasMissingLimits || (!data.cpuLimit || !data.memoryLimit),
+        hasMissingLimits: totalsAccumulator.hasMissingLimits || (!limit?.cpuLimit || !limit?.memoryLimit),
       };
     },
     { cpuReq: 0, memReq: 0, cpuLim: 0, memLim: 0, hasMissingLimits: false }

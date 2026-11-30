@@ -16,6 +16,7 @@ interface ResourceLimitModalProps {
   readonly targetNodeLabel?: string;
   readonly initialResourceLimit?: K8sResourceLimitItem | null;
   readonly onSave: (resourceLimitItem: K8sResourceLimitItem) => void;
+  readonly saveLabel?: string;
 }
 
 /**
@@ -31,6 +32,7 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
   targetNodeLabel,
   initialResourceLimit,
   onSave,
+  saveLabel,
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
 
@@ -91,7 +93,7 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
             : "bg-purple-600 hover:bg-purple-500 text-white cursor-pointer"
         )}
       >
-        {initialResourceLimit ? 'Update Resource Limit' : 'Attach Resource Limit'}
+        {saveLabel ?? (initialResourceLimit ? 'Update Resource Limit' : 'Attach Resource Limit')}
       </button>
     </div>
   );

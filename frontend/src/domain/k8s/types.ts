@@ -1,4 +1,4 @@
-import { K8sResourceType, K8sNodeData, SimulationMetricPoint } from '@/types';
+import { K8sResourceType, K8sNodeData, K8sResourceLimitItem, SimulationMetricPoint } from '@/types';
 
 /**
  * Pure domain representation of a Kubernetes resource node in the cluster graph,
@@ -48,6 +48,7 @@ export interface DomainSimulationTickOptions {
   activeSimulationEdges?: string[];
   metrics?: Record<string, SimulationMetricPoint[]>;
   onLog?: (level: string, message: string, category: string) => void;
+  resourceLimitItems?: K8sResourceLimitItem[];
 }
 
 /**

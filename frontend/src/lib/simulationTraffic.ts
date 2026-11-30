@@ -1,6 +1,7 @@
 import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { parseCPU, parseMemory, safeRandom } from './utils';
+import { safeRandom } from './utils';
+import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from './resourceLimitItems';
 import { evaluateImageResourceConsumption } from './imageCharacteristics';
 import { SimulationContext, updateNodeData } from './simulationTypes';
 import { isInternetConnectionRed } from './simulationReachability';
@@ -243,21 +244,22 @@ export const calculateResponseLatencyMs = (
 export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx: SimulationContext) => {
   const deploymentData = dep.data as K8sNodeData;
   const replicas = (deploymentData.replicas as number) || 1;
-  const cpuLimitMilli = parseCPU(deploymentData.cpuLimit);
-  const memLimitMiB = parseMemory(deploymentData.memoryLimit);
+  const limit = getNodeResourceLimitItem(deploymentData, ctx.resourceLimitItems ?? []);
+  const cpuLimitMilli = limit?.cpuLimit ? parseCpuQuantity(limit.cpuLimit).value ?? 0 : 0;
+  const memLimitMiB = limit?.memoryLimit ? parseMemoryQuantity(limit.memoryLimit).value ?? 0 : 0;
 
   const imageName = (deploymentData.image as string) || 'nginx:latest';
   const noiseVal = safeRandom() * 20 - 10;
   const computed = evaluateImageResourceConsumption(imageName, incomingTraffic, replicas, noiseVal);
 
-  const cpuValue = Math.max(10, Math.min(computed.cpuValue, cpuLimitMilli));
-  const memValue = Math.max(10, Math.min(computed.memValue, memLimitMiB));
+  const cpuValue = cpuLimitMilli > 0 ? Math.max(10, Math.min(computed.cpuValue, cpuLimitMilli)) : computed.cpuValue;
+  const memValue = memLimitMiB > 0 ? Math.max(10, Math.min(computed.memValue, memLimitMiB)) : computed.memValue;
 
-  const isThrottled = cpuValue >= cpuLimitMilli;
-  const isOOM = memValue >= memLimitMiB;
+  const isThrottled = cpuLimitMilli > 0 && cpuValue >= cpuLimitMilli;
+  const isOOM = memLimitMiB > 0 && memValue >= memLimitMiB;
 
-  const cpuPercent = (cpuValue / cpuLimitMilli) * 100;
-  const memoryPercent = (memValue / memLimitMiB) * 100;
+  const cpuPercent = cpuLimitMilli > 0 ? (cpuValue / cpuLimitMilli) * 100 : 0;
+  const memoryPercent = memLimitMiB > 0 ? (memValue / memLimitMiB) * 100 : 0;
 
   const characteristics = computed.characteristics;
   const safeCapacityRpm = characteristics.maxTrafficRpm * characteristics.spikeToleranceRatio;

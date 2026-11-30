@@ -11,6 +11,7 @@ import {
   addEdge,
 } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
+import type { K8sResourceLimitItem } from '@/types';
 import { getConnectionError, checkPvcTemplateTopologyConflict } from '@/constants/connections';
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';
 import { safeRandom } from '@/lib/utils';
@@ -20,7 +21,7 @@ import {
 } from '@/lib/liveCommands';
 import { runLiveCommand } from '@/store/handlers/liveCommandPort';
 import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
-import { hasResourceLimitAttachedOrConnected } from '@/lib/resourceLimitHelpers';
+import { hasUsableLimitsForSimulation } from '@/lib/resourceLimitHelpers';
 import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import {
@@ -417,9 +418,8 @@ const rerouteChildPodConnection = (
 const checkHpaPrerequisite = (
   sourceNode: Node | undefined,
   targetNode: Node | undefined,
-  nodes: Node[],
-  edges: Edge[],
-  addLog: (level: string, message: string, component: string) => void
+  addLog: (level: string, message: string, component: string) => void,
+  savedResourceLimits: K8sResourceLimitItem[] = []
 ): boolean => {
   const isHpaConnection =
     (sourceNode?.type === 'HPA' && ['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet'].includes(targetNode?.type || '')) ||
@@ -428,7 +428,10 @@ const checkHpaPrerequisite = (
   if (!isHpaConnection) return true;
 
   const workloadNode = sourceNode?.type === 'HPA' ? targetNode : sourceNode;
-  const hasLimit = hasResourceLimitAttachedOrConnected(workloadNode, nodes, edges);
+  const hasLimit = hasUsableLimitsForSimulation(
+    workloadNode?.data,
+    savedResourceLimits
+  );
   if (!hasLimit) {
     addLog(
       'error',
@@ -970,7 +973,7 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
 
     const { sourceHandle, targetHandle } = resolveConnectionHandles(connection, sourceNode, targetNode, nodes);
 
-    if (!checkHpaPrerequisite(sourceNode, targetNode, nodes, get().edges, addLog)) {
+    if (!checkHpaPrerequisite(sourceNode, targetNode, addLog, get().savedResourceLimits)) {
       return;
     }
 

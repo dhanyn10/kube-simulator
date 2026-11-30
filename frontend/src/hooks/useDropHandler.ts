@@ -3,7 +3,7 @@ import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { POD_MIN_DIMENSIONS } from '@/lib/podSizing';
 import { K8sResourceType } from '@/types';
-import { hasResourceLimitAttachedOrConnected } from '@/lib/resourceLimitHelpers';
+import { hasUsableLimitsForSimulation } from '@/lib/resourceLimitHelpers';
 
 const CENTER_OFFSETS: Record<K8sResourceType, { x: number; y: number }> = {
   Pod: { x: POD_MIN_DIMENSIONS.width / 2, y: POD_MIN_DIMENSIONS.height / 2 },
@@ -174,8 +174,8 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
           });
         } else {
           // Check HPA prerequisite
-          const edges = useFlowStore.getState().edges;
-          const hasLimit = hasResourceLimitAttachedOrConnected(targetNode, nodes, edges);
+          const state = useFlowStore.getState();
+          const hasLimit = hasUsableLimitsForSimulation(targetNode.data, state.savedResourceLimits);
           if (!hasLimit) {
             useFlowStore.getState().addLog(
               'error',

@@ -21,6 +21,8 @@ export interface AttachedResourceSettingsSectionProps<T extends BaseResourceItem
   readonly lightBorderColorClass?: string;
   readonly lightTextColorClass?: string;
   readonly lightHoverBorderClass?: string;
+  readonly onSaveItem?: (item: T) => void;
+  readonly onDeleteItem?: (itemId: string, itemName: string) => void;
   readonly renderListModal: (props: {
     readonly isOpen: boolean;
     readonly onClose: () => void;
@@ -63,6 +65,8 @@ export function AttachedResourceSettingsSection<T extends BaseResourceItem>({
   lightBorderColorClass = "border-indigo-200",
   lightTextColorClass = "text-indigo-600",
   lightHoverBorderClass = "hover:border-indigo-400",
+  onSaveItem,
+  onDeleteItem,
   renderListModal,
   renderEditModal,
 }: AttachedResourceSettingsSectionProps<T>): React.ReactElement | null {
@@ -79,7 +83,7 @@ export function AttachedResourceSettingsSection<T extends BaseResourceItem>({
     handleAddNew,
     handleDeleteItem,
     handleSaveItem,
-  } = useAttachedResourceSettings<T>(data, nodeId, resourceKey, resourceName, logResourceName);
+  } = useAttachedResourceSettings<T>(data, nodeId, resourceKey, resourceName, logResourceName, onSaveItem, onDeleteItem);
 
   if (items.length === 0) return null;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasResourceLimitAttachedOrConnected } from '@/lib/resourceLimitHelpers';
+import { hasResourceLimitAttachedOrConnected, hasUsableLimitsForSimulation } from '@/lib/resourceLimitHelpers';
 import { Node, Edge } from '@xyflow/react';
 
 describe('resourceLimitHelpers', () => {
@@ -53,5 +53,18 @@ describe('resourceLimitHelpers', () => {
     const edges = [edge];
 
     expect(hasResourceLimitAttachedOrConnected(targetNode, nodes, edges)).toBe(false);
+  });
+
+  it('only accepts valid CPU and memory limits for HPA simulation', () => {
+    const library = [{
+      id: 'rl-1',
+      name: 'standard',
+      cpuLimit: '500m',
+      memoryLimit: '512Mi',
+    }];
+
+    expect(hasUsableLimitsForSimulation({ cpuRequest: '250m', memoryRequest: '256Mi' }, library)).toBe(false);
+    expect(hasUsableLimitsForSimulation({ resourceLimitItemId: 'rl-1' }, library)).toBe(true);
+    expect(hasUsableLimitsForSimulation({ cpuLimit: 'invalid', memoryLimit: '512Mi' }, library)).toBe(false);
   });
 });

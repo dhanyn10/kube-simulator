@@ -124,6 +124,7 @@ export const runDomainSimulationStep = (
     internetNodes,
     nodeIndexMap,
     internetReachableMap: new Map(),
+    resourceLimitItems: options.resourceLimitItems,
   };
 
   let hasChanges = false;

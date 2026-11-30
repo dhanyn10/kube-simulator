@@ -699,7 +699,9 @@ describe('useAppHelpers', () => {
       });
 
       updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.resourceLimits).toEqual([resItem, newResItem]);
+      // One active item per workload: a new save replaces the previous reference.
+      expect(updatedNodes[0].data.resourceLimits).toEqual([newResItem]);
+      expect(updatedNodes[0].data.resourceLimitItemId).toBe('res-2');
     });
 
     it('handles saving role, configMap, and resourceLimit when target node has undefined collections', () => {

@@ -7,6 +7,7 @@ export * from './useWorkloadConfig';
 export * from './useRoleConfig';
 export * from './useEdgeConfig';
 export * from './useAttachedResourceSettings';
+export * from './resourceLimitItemActions';
 export * from './internetConfigHelpers';
 export * from '@/lib/pvcAnalysis';
 export * from './workloadConfigHelpers';

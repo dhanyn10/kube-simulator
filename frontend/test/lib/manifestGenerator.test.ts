@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateYamlClientSide, isStatefulSetVolumeClaimTemplate, sanitizeConfigKey } from '@/lib/manifestGenerator';
+import { getResourceLimitPatch } from '@/lib/resourceLimitItems';
 import yaml from 'js-yaml';
 
 describe('manifestGenerator test suite', () => {
@@ -1469,6 +1470,27 @@ describe('manifestGenerator test suite', () => {
     expect(fallbackSecDoc).toBeDefined();
     expect(fallbackSecDoc.metadata.namespace).toBe('prod');
     expect(fallbackSecDoc.stringData.TOKEN).toBe('token-val');
+  });
+
+  it('emits resources from a reusable item attached through a node reference', () => {
+    const baseData = { label: 'linked-pod', image: 'nginx' };
+    const patch = getResourceLimitPatch(baseData, {
+      id: 'rl-shared',
+      name: 'standard',
+      cpuRequest: '250m',
+      cpuLimit: '500m',
+      memoryRequest: '256Mi',
+      memoryLimit: '512Mi',
+    });
+    const nodes = [{ id: 'pod-linked', type: 'Pod', data: { ...baseData, ...patch } }];
+
+    const docs = yaml.loadAll(generateYamlClientSide(nodes, [])) as any[];
+    const podDoc = docs.find((doc) => doc?.kind === 'Pod');
+
+    expect(podDoc.spec.containers[0].resources).toEqual({
+      requests: { cpu: '250m', memory: '256Mi' },
+      limits: { cpu: '500m', memory: '512Mi' },
+    });
   });
 
   it('handles resource limits without requests', () => {

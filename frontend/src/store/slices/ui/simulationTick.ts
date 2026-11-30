@@ -217,6 +217,7 @@ export const runSimulationTick = ({
     internetNodes,
     nodeIndexMap,
     internetReachableMap: new Map(),
+    resourceLimitItems: state.savedResourceLimits,
   };
 
   let hasTrafficChanges = false;

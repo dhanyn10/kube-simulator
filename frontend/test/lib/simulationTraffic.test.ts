@@ -322,8 +322,9 @@ describe('simulationTraffic', () => {
       } as any;
 
       const metrics = calculateResourceMetrics(dep, 1000, ctx);
-      expect(metrics.cpuPercent).toBeGreaterThan(0);
-      expect(metrics.memoryPercent).toBeGreaterThan(0);
+      // Workloads without a resource limit must not invent 500m/512Mi defaults.
+      expect(metrics.cpuPercent).toBe(0);
+      expect(metrics.memoryPercent).toBe(0);
       expect(ctx.newMetrics['dep-1']).toHaveLength(1);
       expect(ctx.newMetrics['dep-1'][0].trafficRpm).toBe(1000);
       expect(ctx.newMetrics['dep-1'][0].latencyMs).toBeGreaterThan(0);
@@ -336,6 +337,32 @@ describe('simulationTraffic', () => {
       ctx.ticks = 6;
       calculateResourceMetrics(dep, 1200, ctx);
       expect(ctx.newMetrics['dep-1']).toHaveLength(2);
+    });
+
+    it('uses limits resolved from the reusable library', () => {
+      const dep: Node = {
+        id: 'dep-library',
+        position: { x: 0, y: 0 },
+        data: { image: 'nginx:latest', resourceLimitItemId: 'rl-1', resourceLimitOverrides: { cpuLimit: '1000m' } },
+      };
+      const ctx: SimulationContext = {
+        ticks: 0,
+        newMetrics: {},
+        childPodMap: new Map(),
+        resourceLimitItems: [{
+          id: 'rl-1',
+          name: 'standard',
+          cpuRequest: '250m',
+          cpuLimit: '500m',
+          memoryRequest: '256Mi',
+          memoryLimit: '512Mi',
+        }],
+      } as any;
+
+      calculateResourceMetrics(dep, 1000, ctx);
+
+      expect(ctx.newMetrics['dep-library'][0].cpuLimit).toBe(1000);
+      expect(ctx.newMetrics['dep-library'][0].memoryLimit).toBe(512);
     });
 
     it('uses the global tick clock for metric minuteIndex with multiple Internet nodes', () => {
