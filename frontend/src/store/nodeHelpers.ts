@@ -6,6 +6,7 @@ import {
   resolveGlobalCollisions
 } from '@/store/helpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
+import { migrateNodeResourceLimitData } from '@/lib/resourceLimitItems';
 import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/store/handlers/nodeUtils';
 import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from './deploymentYogaLayout';
 
@@ -77,12 +78,14 @@ export const hydrateNodes = (nodes: any[], get: () => FlowState): any[] => {
       ...node.data.yamlSettings
     };
 
-    const data = syncWorkloadMetadata(node.type, {
+    const baseData = syncWorkloadMetadata(node.type, {
       ...defaultInitialData,
       ...node.data,
       displaySettings,
       yamlSettings
     });
+    const migrationPatch = migrateNodeResourceLimitData(baseData);
+    const data = migrationPatch ? { ...baseData, ...migrationPatch } : baseData;
 
     const isContainer = ['Namespace', 'Deployment', 'StatefulSet', 'ReplicaSet'].includes(node.type);
     let effectiveWidth = node.width;

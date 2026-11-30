@@ -5,6 +5,8 @@ import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { loadConfigMapsFromLocal } from '@/storage/configMapStorage';
 import { loadSecretsFromLocal } from '@/storage/secretStorage';
+import { loadResourceLimitsFromLocal } from '@/storage/resourceLimitStorage';
+import { migrateNodeResourceLimitData, normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -75,6 +77,9 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   loadSettingsJson: () => {
     void loadConfigMapsFromLocal().then((savedCMs) => { if (savedCMs?.length) set({ savedConfigMaps: savedCMs }); });
     void loadSecretsFromLocal().then((savedSecs) => { if (savedSecs?.length) set({ savedSecrets: savedSecs }); });
+    void loadResourceLimitsFromLocal().then((savedLimits) => {
+      if (savedLimits?.length) set({ savedResourceLimits: normalizeResourceLimitItems(savedLimits) });
+    });
     const gw = getBackendGateway();
     void gw.getSetting('app_settings_json').then((val: string) => { if (val) applyParsedSettings(val, set); else fallbackToLegacySettings(set); });
     void gw.getSetting('auto_saved_profile_content').then((content: string) => {
@@ -83,7 +88,12 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
         const parsed = JSON.parse(content);
         if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges) && parsed.nodes.length > 0) {
           const nodesWithStrings = parsed.nodes.map((n: any) => ({ ...n, id: String(n.id), parentId: n.parentId ? String(n.parentId) : undefined }));
-          set({ nodes: hydrateNodes(nodesWithStrings, () => get()), edges: parsed.edges });
+          const hydrated = hydrateNodes(nodesWithStrings, () => get());
+          const migrated = hydrated.map((node) => {
+            const patch = migrateNodeResourceLimitData(node.data);
+            return patch ? { ...node, data: { ...node.data, ...patch } } : node;
+          });
+          set({ nodes: migrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');
         }
       } catch (e) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', e); }

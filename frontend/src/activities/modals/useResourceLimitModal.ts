@@ -2,6 +2,11 @@ import { useState, useEffect } from 'react';
 import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { parseCPU, parseMemory, generateRandomHash } from '@/lib/utils';
+import {
+  normalizeResourceLimitItem,
+  parseCpuQuantity,
+  parseMemoryQuantity,
+} from '@/lib/resourceLimitItems';
 
 /**
  * Custom hook managing form state, QoS validation, and saving logic for Resource Limit modal.
@@ -14,6 +19,7 @@ export const useResourceLimitModal = (
   onClose: () => void
 ) => {
   const addLog = useFlowStore((state) => state.addLog);
+  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
 
   const [name, setName] = useState('');
   const [cpuRequest, setCpuRequest] = useState('500m');
@@ -24,13 +30,14 @@ export const useResourceLimitModal = (
   useEffect(() => {
     if (isOpen) {
       if (initialResourceLimit) {
-        setName(initialResourceLimit.name);
-        setCpuRequest(initialResourceLimit.cpuRequest || '500m');
-        setCpuLimit(initialResourceLimit.cpuLimit || '1000m');
-        setMemoryRequest(initialResourceLimit.memoryRequest || '256Mi');
-        setMemoryLimit(initialResourceLimit.memoryLimit || '512Mi');
+        const normalized = normalizeResourceLimitItem(initialResourceLimit);
+        setName(normalized.name);
+        setCpuRequest(normalized.cpuRequest || '500m');
+        setCpuLimit(normalized.cpuLimit || '1000m');
+        setMemoryRequest(normalized.memoryRequest || '256Mi');
+        setMemoryLimit(normalized.memoryLimit || '512Mi');
       } else {
-        const id = generateRandomHash(5);
+        const id = generateRandomHash(8);
         setName(`res-limit-${id}`);
         setCpuRequest('500m');
         setCpuLimit('1000m');
@@ -70,22 +77,40 @@ export const useResourceLimitModal = (
   const isCpuInvalid = Boolean(cpuLimit && cpuRequest && parsedCpuReq > parsedCpuLim);
   const isMemoryInvalid = Boolean(memoryLimit && memoryRequest && parsedMemReq > parsedMemLim);
   const hasResourceError = isCpuInvalid || isMemoryInvalid;
-  const isFormInvalid = hasResourceError || !name.trim();
+  const normalizedName = name.trim();
+
+  const quantityErrors = [
+    { label: 'CPU request', result: parseCpuQuantity(cpuRequest) },
+    { label: 'CPU limit', result: parseCpuQuantity(cpuLimit) },
+    { label: 'Memory request', result: parseMemoryQuantity(memoryRequest) },
+    { label: 'Memory limit', result: parseMemoryQuantity(memoryLimit) },
+  ].filter((entry) => Boolean(entry.result.error));
+
+  const hasDuplicateName = savedResourceLimits.some((item) =>
+    item.id !== initialResourceLimit?.id &&
+    item.name.trim().toLowerCase() === normalizedName.toLowerCase()
+  );
+
+  const getValidationError = (): string | null => {
+    if (!normalizedName) return 'Resource Limit name cannot be empty.';
+    if (hasDuplicateName) return `Resource Limit name "${normalizedName}" already exists.`;
+    if (quantityErrors.length > 0) return `${quantityErrors[0].label}: ${quantityErrors[0].result.error}`;
+    if (hasResourceError) return 'Resource requests must be less than or equal to limits.';
+    return null;
+  };
+
+  const isFormInvalid = Boolean(getValidationError());
 
   const handleSave = () => {
-    if (!name.trim()) {
-      addLog('error', 'Resource Limit name cannot be empty.', 'UI');
-      return;
-    }
-
-    if (hasResourceError) {
-      addLog('error', 'Cannot save: Resource requests must be less than or equal to limits.', 'UI');
+    const error = getValidationError();
+    if (error) {
+      addLog('error', `Cannot save: ${error}`, 'UI');
       return;
     }
 
     const item: K8sResourceLimitItem = {
-      id: initialResourceLimit?.id || `res-limit-${Date.now()}`,
-      name: name.trim(),
+      id: initialResourceLimit?.id || `res-limit-${generateRandomHash(8)}`,
+      name: normalizedName,
       cpuRequest,
       cpuLimit,
       memoryRequest,

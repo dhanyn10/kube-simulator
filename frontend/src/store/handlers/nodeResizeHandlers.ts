@@ -3,7 +3,13 @@ import {
   layoutPodsInDeployment,
   getAbsPos
 } from '@/store/helpers';
-import { getPodMinimumSize, POD_MIN_DIMENSIONS } from '@/lib/podSizing';
+import { getPodMinimumSize } from '@/lib/podSizing';
+import {
+  WORKLOAD_POD_CONTAINERS,
+  getContainerChildren,
+  getContainerMinSize,
+} from '@/store/deploymentYogaLayout';
+import { isChildPodOf } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 
 /**
@@ -23,11 +29,7 @@ const getMinNodeSize = (node: Node) => {
  * @param pods Array of child pod nodes
  * @returns Object containing minimum required `width` and `height` numbers
  */
-const calculateMinContainerBounds = (pods: Node[]) => {
-  const maxX = Math.max(0, ...pods.map(p => (p.position.x || 0) + (p.width || p.measured?.width || 160)));
-  const maxY = Math.max(0, ...pods.map(p => (p.position.y || 0) + (p.height || p.measured?.height || Number((p.style as any)?.minHeight) || POD_MIN_DIMENSIONS.height)));
-  return { width: maxX + 20, height: maxY + 40 };
-};
+const calculateMinContainerBounds = (pods: Node[]) => getContainerMinSize(pods);
 
 /**
  * Updates a container node's dimensions to ensure it expands sufficiently to fit child nodes.
@@ -42,7 +44,13 @@ const syncContainerSizeToBounds = (nodes: Node[], containerId: string, bounds: {
     if (n.id !== containerId) return n;
     const finalW = Math.max(n.width || 0, bounds.width);
     const finalH = Math.max(n.height || 0, bounds.height);
-    return { ...n, width: finalW, height: finalH, style: { ...n.style, width: finalW, height: finalH } };
+    return {
+      ...n,
+      width: finalW,
+      height: finalH,
+      measured: { width: finalW, height: finalH },
+      style: { ...n.style, width: finalW, height: finalH },
+    };
   });
 };
 
@@ -54,7 +62,7 @@ const syncContainerSizeToBounds = (nodes: Node[], containerId: string, bounds: {
  * @returns Reconciled array of canvas nodes
  */
 const applyPodResize = (nodes: Node[], resizedNode: Node) => {
-  const parentId = resizedNode.parentId;
+  const parentId = resizedNode.parentId ?? (resizedNode.data as any)?.parentId;
   if (!parentId) return nodes;
 
   const parentDeployment = nodes.find(n => n.id === parentId);
@@ -64,7 +72,7 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
   
   // 1. Sync all sibling pods to the same size
   let nextNodes = nodes.map(n => {
-    if (n.parentId !== parentId) return n;
+    if (!isChildPodOf(n, String(parentId))) return n;
     return {
       ...n,
       width: resizedNode.width,
@@ -76,7 +84,7 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
   });
 
   // 2. Re-layout pods in the deployment
-  const siblingPods = nextNodes.filter(n => n.parentId === parentId);
+  const siblingPods = nextNodes.filter(n => isChildPodOf(n, String(parentId)));
   const laidOut = layoutPodsInDeployment(parentDeployment, siblingPods);
   nextNodes = nextNodes.map(n => laidOut.find(p => p.id === n.id) || n);
 
@@ -91,15 +99,18 @@ const applyPodResize = (nodes: Node[], resizedNode: Node) => {
  * @param resizedNode Deployment container node being resized
  * @returns Reconciled array of canvas nodes
  */
-const applyDeploymentResize = (nodes: Node[], resizedNode: Node) => {
-  const childPods = nodes.filter(n => n.parentId === resizedNode.id);
-  const laidOut = layoutPodsInDeployment(resizedNode, childPods);
-  
-  // 1. Apply new layout to children
-  let nextNodes = nodes.map(n => laidOut.find(p => p.id === n.id) || n);
+const applyWorkloadResize = (nodes: Node[], resizedNode: Node) => {
+  const childPods = getContainerChildren(nodes, resizedNode.id);
 
-  // 2. Enforce minimum size to fit children
-  return syncContainerSizeToBounds(nextNodes, resizedNode.id, calculateMinContainerBounds(laidOut));
+  // Pod widths are never changed by a container resize; only their layout is recalculated.
+  const laidOut = layoutPodsInDeployment(resizedNode, childPods);
+  const nextNodes = nodes.map(n => laidOut.find(p => p.id === n.id) || n);
+
+  return syncContainerSizeToBounds(
+    nextNodes,
+    resizedNode.id,
+    calculateMinContainerBounds(laidOut)
+  );
 };
 
 /**
@@ -118,7 +129,11 @@ export const resizeHandlers = (set: any, get?: () => FlowState) => ({
       const currentNode = state.nodes.find((n: Node) => n.id === node.id);
       if (!currentNode) return state;
 
-      const minSize = getMinNodeSize(currentNode);
+      // A container may shrink down to its children, but never past their right padding.
+      const childPods = getContainerChildren(state.nodes, node.id);
+      const minSize = childPods.length > 0
+        ? calculateMinContainerBounds(childPods)
+        : getMinNodeSize(currentNode);
       const nextW = Math.max(node.width || 0, minSize.width);
       const nextH = Math.max(node.height || 0, minSize.height);
 
@@ -136,8 +151,8 @@ export const resizeHandlers = (set: any, get?: () => FlowState) => ({
       
       if (resized.type === 'Pod') {
         nextNodes = applyPodResize(nextNodes, resized);
-      } else if (resized.type === 'Deployment' || resized.type === 'StatefulSet') {
-        nextNodes = applyDeploymentResize(nextNodes, resized);
+      } else if (resized.type && WORKLOAD_POD_CONTAINERS.has(resized.type)) {
+        nextNodes = applyWorkloadResize(nextNodes, resized);
       }
 
       return { nodes: nextNodes };

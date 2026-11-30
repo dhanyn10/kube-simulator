@@ -164,6 +164,121 @@ describe('resizeHandlers', () => {
     );
   });
 
+  it('keeps a right gap equal to the left padding when shrinking a Deployment around a resized Pod', () => {
+    const depNode: Node = {
+      id: 'dep-padding',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 320,
+      height: 240,
+      data: {},
+    };
+    const pod: Node = {
+      id: 'pod-padding',
+      type: 'Pod',
+      parentId: 'dep-padding',
+      position: { x: 24, y: 48 },
+      width: 226,
+      height: 92,
+      style: { width: 226, minHeight: 92 },
+      measured: { width: 226, height: 92 },
+      data: { isManuallyResized: true },
+    };
+    storeState.nodes = [depNode, pod];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-padding', width: 250, height: 240 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-padding')!;
+    const updatedPod = storeState.nodes.find((n: Node) => n.id === 'pod-padding')!;
+    const rightGap = (updatedDep.width || 0) - (updatedPod.position.x + (updatedPod.width || 0));
+
+    expect(updatedPod.position.x).toBe(24);
+    expect(rightGap).toBe(24);
+    expect(updatedPod.width).toBe(226);
+    expect(updatedDep.style.width).toBe(updatedDep.width);
+    expect(updatedDep.measured).toEqual({ width: updatedDep.width, height: updatedDep.height });
+  });
+
+  it('applies the same padding clamp to ReplicaSet cards', () => {
+    const replicaSet: Node = {
+      id: 'rs1',
+      type: 'ReplicaSet',
+      position: { x: 0, y: 0 },
+      width: 320,
+      height: 160,
+      data: {},
+    };
+    const pod: Node = {
+      id: 'rs-pod',
+      type: 'Pod',
+      parentId: 'rs1',
+      position: { x: 24, y: 30 },
+      width: 226,
+      height: 92,
+      data: { isManuallyResized: true },
+    };
+    storeState.nodes = [replicaSet, pod];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'rs1', width: 200, height: 160 } as Node);
+
+    const updatedRs = storeState.nodes.find((n: Node) => n.id === 'rs1')!;
+    const updatedPod = storeState.nodes.find((n: Node) => n.id === 'rs-pod')!;
+
+    expect(updatedRs.width).toBe(274);
+    expect(updatedPod.width).toBe(226);
+    expect((updatedRs.width || 0) - (updatedPod.position.x + (updatedPod.width || 0))).toBe(24);
+  });
+
+  it('stops at the child right edge plus padding when the handle is dragged past it', () => {
+    const depNode: Node = { id: 'dep-floor', type: 'Deployment', position: { x: 0, y: 0 }, width: 320, height: 240, data: {} };
+    const pod: Node = {
+      id: 'pod-floor',
+      type: 'Pod',
+      parentId: 'dep-floor',
+      position: { x: 24, y: 48 },
+      width: 226,
+      height: 92,
+      data: { isManuallyResized: true },
+    };
+    storeState.nodes = [depNode, pod];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-floor', width: 200, height: 240 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-floor')!;
+    const updatedPod = storeState.nodes.find((n: Node) => n.id === 'pod-floor')!;
+
+    expect(updatedDep.width).toBe(274);
+    expect(updatedPod.width).toBe(226);
+    expect((updatedDep.width || 0) - (updatedPod.position.x + (updatedPod.width || 0))).toBe(24);
+  });
+
+  it('keeps child pod widths unchanged when the right handle is dragged outward', () => {
+    const depNode: Node = { id: 'dep-grow', type: 'Deployment', position: { x: 0, y: 0 }, width: 274, height: 240, data: {} };
+    const pod: Node = {
+      id: 'pod-grow',
+      type: 'Pod',
+      parentId: 'dep-grow',
+      position: { x: 24, y: 48 },
+      width: 226,
+      height: 92,
+      data: { isManuallyResized: true },
+    };
+    storeState.nodes = [depNode, pod];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-grow', width: 350, height: 240 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grow')!;
+    const updatedPod = storeState.nodes.find((n: Node) => n.id === 'pod-grow')!;
+
+    expect(updatedDep.width).toBe(350);
+    expect(updatedPod.width).toBe(226);
+    expect((updatedDep.width || 0) - (updatedPod.position.x + (updatedPod.width || 0))).toBe(100);
+  });
+
   it('covers calculateMinContainerBounds and syncContainerSizeToBounds fallbacks via layoutPodsInDeployment spy', () => {
     const layoutSpy = vi.spyOn(helpers, 'layoutPodsInDeployment').mockReturnValue([
       {

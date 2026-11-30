@@ -12,7 +12,9 @@ export function useAttachedResourceSettings<T extends BaseResourceItem>(
   nodeId: string,
   resourceKey: keyof K8sNodeData,
   resourceName: string,
-  logResourceName?: string
+  logResourceName?: string,
+  onSaveItem?: (item: T) => void,
+  onDeleteItem?: (itemId: string, itemName: string) => void
 ) {
   const colorMode = useFlowStore((state) => state.colorMode);
   const updateNodeData = useFlowStore((state) => state.updateNodeData);
@@ -38,12 +40,21 @@ export function useAttachedResourceSettings<T extends BaseResourceItem>(
   };
 
   const handleDeleteItem = (itemId: string, itemName: string) => {
+    if (onDeleteItem) {
+      onDeleteItem(itemId, itemName);
+      return;
+    }
     const updated = items.filter((item) => item.id !== itemId);
     updateNodeData(nodeId, { [resourceKey]: updated });
     addLog('info', `[${resourceName} Removed] Removed ${logLabel} "${itemName}" from node`, 'UI');
   };
 
   const handleSaveItem = (item: T) => {
+    if (onSaveItem) {
+      onSaveItem(item);
+      setIsEditModalOpen(false);
+      return;
+    }
     const cmResourceName = (item as any).resourceName;
     if (resourceKey === 'configMaps') {
       const isAttachedToThisNode = Boolean(

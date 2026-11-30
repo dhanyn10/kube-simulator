@@ -1,4 +1,5 @@
-import { K8sNodeData } from '@/types';
+import { K8sNodeData, K8sResourceLimitItem } from '@/types';
+import { getNodeResourceLimitItem } from '@/lib/resourceLimitItems';
 
 /**
  * Checks whether an HPA warning banner should be rendered above a Deployment card
@@ -10,8 +11,17 @@ import { K8sNodeData } from '@/types';
  * @param nodes - Array of active canvas nodes.
  * @returns Boolean indicating whether the HPA warning banner should be displayed.
  */
-export const checkShowHPAWarning = (nodeId: string, data: K8sNodeData, edges: any[], nodes: any[]): boolean => {
-  const hasRequests = Boolean((data.cpuRequest || data.cpuLimit) && (data.memoryRequest || data.memoryLimit));
+export const checkShowHPAWarning = (
+  nodeId: string,
+  data: K8sNodeData,
+  edges: any[],
+  nodes: any[],
+  savedResourceLimits: K8sResourceLimitItem[] = []
+): boolean => {
+  const limit = getNodeResourceLimitItem(data, savedResourceLimits);
+  const hasRequests = Boolean(
+    (limit?.cpuRequest || limit?.cpuLimit) && (limit?.memoryRequest || limit?.memoryLimit)
+  );
   if (hasRequests) return false;
 
   const hasAttachedHpa = Array.isArray(data.hpas) && data.hpas.length > 0;

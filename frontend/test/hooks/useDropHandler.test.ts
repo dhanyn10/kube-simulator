@@ -562,7 +562,12 @@ describe('useDropHandler', () => {
       // Now with attached Resource Limit
       const depNodeWithLimit = {
         ...depNodeNoLimit,
-        data: { label: 'Dep With Limit', resourceLimits: ['rl1'] }
+        data: {
+          label: 'Dep With Limit',
+          resourceLimitItemId: 'rl1',
+          cpuLimit: '500m',
+          memoryLimit: '512Mi',
+        }
       };
 
       useFlowStore.setState({
@@ -618,7 +623,7 @@ describe('useDropHandler', () => {
         position: { x: 0, y: 0 },
         width: 300,
         height: 200,
-        data: { resourceLimits: ['rl1'] }
+        data: { cpuLimit: '500m', memoryLimit: '512Mi' }
       };
       const podChild = {
         id: 'pod1',
@@ -627,7 +632,7 @@ describe('useDropHandler', () => {
         position: { x: 10, y: 10 },
         width: 100,
         height: 50,
-        data: { resourceLimits: ['rl1'] }
+        data: { cpuLimit: '500m', memoryLimit: '512Mi' }
       };
 
       useFlowStore.setState({

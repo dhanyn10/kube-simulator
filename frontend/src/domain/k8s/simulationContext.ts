@@ -1,5 +1,5 @@
 import { Node, Edge } from '@xyflow/react';
-import { SimulationMetricPoint } from '@/types';
+import { K8sResourceLimitItem, SimulationMetricPoint } from '@/types';
 import { logger } from '@/lib/logger';
 import { SimulationLogEntry, ISimulationEventSink } from './types';
 import { K8sClusterGraph } from './K8sClusterGraph';
@@ -38,6 +38,8 @@ export interface SimulationContext {
   internetNodes?: Node[];
   internetReachableMap?: Map<string, Set<string>>;
   nodeIndexMap?: Map<string, number>;
+  /** Reusable resource limit library used to resolve effective node values. */
+  resourceLimitItems?: K8sResourceLimitItem[];
 }
 
 /**

@@ -6,7 +6,7 @@ import '@testing-library/jest-dom';
 
 // Mock @xyflow/react
 vi.mock('@xyflow/react', () => ({
-  NodeResizer: () => <div data-testid="node-resizer" />,
+  NodeResizer: ({ minWidth }: any) => <div data-testid="node-resizer" data-min-width={minWidth} />,
   Handle: () => <div data-testid="handle" />,
   Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
 }));
@@ -23,6 +23,23 @@ describe('ReplicaSetNode', () => {
     dragging: false,
     type: 'replicaSet',
   } as any;
+
+  it('uses the child-aware minimum width on the resize handle', () => {
+    useFlowStore.setState({
+      nodes: [{
+        id: 'rs-pod',
+        type: 'Pod',
+        parentId: '1',
+        position: { x: 24, y: 30 },
+        data: { isManuallyResized: true },
+        width: 226,
+        height: 92,
+      }] as any,
+    });
+
+    render(<ReplicaSetNode {...defaultProps} />);
+    expect(screen.getByTestId('node-resizer').getAttribute('data-min-width')).toBe('274');
+  });
 
   it('renders correctly', () => {
     render(<ReplicaSetNode {...defaultProps} />);

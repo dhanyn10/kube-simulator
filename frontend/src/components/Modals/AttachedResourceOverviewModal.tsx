@@ -12,6 +12,7 @@ import {
 } from '@/activities/modals/attachedResourceOverviewHelpers';
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
+import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/activities/config/resourceLimitItemActions';
 
 export interface AttachedResourceOverviewModalProps {
   readonly type: K8sResourceType | null;
@@ -177,7 +178,6 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
   const savedHpas = useFlowStore((state) => state.savedHpas);
   const deleteSavedHpa = useFlowStore((state) => state.deleteSavedHpa);
   const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
-  const deleteSavedResourceLimit = useFlowStore((state) => state.deleteSavedResourceLimit);
 
   const setConfigMapModalTargetNode = useFlowStore((state) => state.setConfigMapModalTargetNode);
   const setSecretModalTargetNode = useFlowStore((state) => state.setSecretModalTargetNode);
@@ -221,6 +221,14 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
   };
 
   const handleDelete = (item: OverviewItem) => {
+    if (type === 'ResourceLimit') {
+      if (item.ownerNode.id === 'cluster-storage') {
+        deleteResourceLimitLibraryItem(item.rawItem.id, item.name);
+      } else {
+        detachResourceLimitItem(item.ownerNode.id, item.rawItem.id, item.name);
+      }
+      return;
+    }
     if (item.ownerNode.id !== 'cluster-storage') {
       const owner = nodes.find((n) => n.id === item.ownerNode.id);
       if (owner) {
@@ -242,8 +250,6 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
       deleteSavedSecret(item.rawItem.id);
     } else if (type === 'HPA') {
       deleteSavedHpa(item.rawItem.id);
-    } else if (type === 'ResourceLimit') {
-      deleteSavedResourceLimit(item.rawItem.id);
     }
   };
 

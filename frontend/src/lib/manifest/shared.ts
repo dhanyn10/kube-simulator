@@ -4,6 +4,7 @@
  */
 
 import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, sanitizeSlug, parseCPU, parseMemory } from '../utils';
+import { getConnectedResourceLimitItem, getNodeResourceLimitItem } from '../resourceLimitItems';
 
 /** Node types that can own child pods and produce workload manifests. */
 export const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
@@ -167,7 +168,7 @@ export const createResourceObject = (data: any) => {
   return res;
 };
 
-/** Builds a resources block only when limits are enabled and present. */
+/** Builds a resources block from the effective workload or connected-node limit values. */
 export const getResourceConfig = (
   data: any,
   targetIDs: string[],
@@ -177,14 +178,17 @@ export const getResourceConfig = (
 ) => {
   if (data.yamlSettings?.resources === false) return undefined;
 
-  let hasResourceLimit = Array.isArray(data.resourceLimits) && data.resourceLimits.length > 0;
-  if (!hasResourceLimit) {
-    hasResourceLimit = hasConnectedResourceLimit(targetIDs, targetEdgeMap, sourceEdgeMap, nodeMap);
-  }
+  const effective = getNodeResourceLimitItem(data, []) ??
+    getConnectedResourceLimitItem(targetIDs, targetEdgeMap, sourceEdgeMap, nodeMap);
+  if (!effective) return undefined;
 
-  if (!hasResourceLimit) return undefined;
-
-  return createResourceObject(data);
+  return createResourceObject({
+    ...data,
+    cpuRequest: effective.cpuRequest ?? data.cpuRequest,
+    cpuLimit: effective.cpuLimit ?? data.cpuLimit,
+    memoryRequest: effective.memoryRequest ?? data.memoryRequest,
+    memoryLimit: effective.memoryLimit ?? data.memoryLimit,
+  });
 };
 
 /** Appends de-duplicated environment entries from attached ConfigMaps. */

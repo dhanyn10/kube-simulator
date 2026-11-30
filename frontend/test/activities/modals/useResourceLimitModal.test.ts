@@ -133,7 +133,7 @@ describe('useResourceLimitModal', () => {
     expect(mockOnClose).not.toHaveBeenCalled();
 
     const logs = useFlowStore.getState().logs;
-    expect(logs.some(l => l.message === 'Resource Limit name cannot be empty.')).toBe(true);
+    expect(logs.some(l => l.message === 'Cannot save: Resource Limit name cannot be empty.')).toBe(true);
   });
 
   it('calls onSave and onClose when handleSave is called with a valid name', () => {
