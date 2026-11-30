@@ -6,6 +6,7 @@ describe('useFlowStore - Terminal Slice', () => {
     const state = useFlowStore.getState();
     state.clearTerminalLogs();
     state.setTerminalOpen(false);
+    state.setTerminalDetached(false);
     state.setTerminalActiveTab('activity');
     state.setTerminalSelectedResourceId(null);
   });
@@ -15,6 +16,14 @@ describe('useFlowStore - Terminal Slice', () => {
 
     useFlowStore.getState().setTerminalOpen(true);
     expect(useFlowStore.getState().isTerminalOpen).toBe(true);
+  });
+
+  it('tracks detached terminal state independently of visibility', () => {
+    expect(useFlowStore.getState().isTerminalDetached).toBe(false);
+
+    useFlowStore.getState().setTerminalDetached(true);
+    expect(useFlowStore.getState().isTerminalDetached).toBe(true);
+    expect(useFlowStore.getState().isTerminalOpen).toBe(false);
   });
 
   it('updates terminal active tab correctly', () => {

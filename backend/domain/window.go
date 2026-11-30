@@ -9,4 +9,6 @@ type WindowController interface {
 	CloseSimulationWindow() bool
 	OpenSidebarWindow(side string) bool
 	CloseSidebarWindow(side string) bool
+	OpenTerminalWindow() bool
+	CloseTerminalWindow() bool
 }

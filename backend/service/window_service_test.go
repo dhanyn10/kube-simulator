@@ -14,6 +14,7 @@ type mockWindowCtrl struct {
 	closed       bool
 	simOpenState bool
 	sidebars     map[string]bool
+	terminalOpen bool
 }
 
 var _ domain.WindowController = (*mockWindowCtrl)(nil)
@@ -56,6 +57,16 @@ func (m *mockWindowCtrl) CloseSidebarWindow(side string) bool {
 	return true
 }
 
+func (m *mockWindowCtrl) OpenTerminalWindow() bool {
+	m.terminalOpen = true
+	return true
+}
+
+func (m *mockWindowCtrl) CloseTerminalWindow() bool {
+	m.terminalOpen = false
+	return true
+}
+
 func TestWindowService_WithMockController(t *testing.T) {
 	mock := &mockWindowCtrl{}
 	ws := NewWindowService(mock)
@@ -76,6 +87,7 @@ func TestWindowService_WithMockController(t *testing.T) {
 
 	assertSimulationWindowForwards(t, ws, mock)
 	assertSidebarWindowForwards(t, ws, mock)
+	assertTerminalWindowForwards(t, ws, mock)
 
 	ws.Close()
 	if !mock.closed {
@@ -120,6 +132,18 @@ func assertSidebarWindowForwards(t *testing.T, ws *WindowService, mock *mockWind
 		if !got || mock.sidebars[tc.side] != tc.expect {
 			t.Errorf("%s not forwarded to mock controller as expected", tc.name)
 		}
+	}
+}
+
+func assertTerminalWindowForwards(t *testing.T, ws *WindowService, mock *mockWindowCtrl) {
+	t.Helper()
+
+	if !ws.OpenTerminalWindow() || !mock.terminalOpen {
+		t.Error("Expected OpenTerminalWindow to be forwarded to mock controller")
+	}
+
+	if !ws.CloseTerminalWindow() || mock.terminalOpen {
+		t.Error("Expected CloseTerminalWindow to be forwarded to mock controller")
 	}
 }
 

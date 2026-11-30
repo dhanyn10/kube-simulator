@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Node } from '@xyflow/react';
-import { Terminal, Search, Download, Trash2, X, ShieldCheck } from 'lucide-react';
+import { Terminal, Search, Download, Trash2, X, ShieldCheck, ExternalLink } from 'lucide-react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { TerminalContextMenu } from './TerminalContextMenu';
@@ -18,6 +18,8 @@ export interface TerminalToolbarProps {
   handleExportLogs: () => void;
   clearTerminalLogs: () => void;
   setTerminalOpen: (open: boolean) => void;
+  onDetachTerminal?: () => void;
+  onAttachTerminal?: () => void;
   colorMode: 'dark' | 'light';
   showAuth?: boolean;
   setShowAuth?: (show: boolean) => void;
@@ -41,6 +43,8 @@ export const TerminalToolbar = ({
   handleExportLogs,
   clearTerminalLogs,
   setTerminalOpen,
+  onDetachTerminal,
+  onAttachTerminal,
   colorMode,
   showAuth: propShowAuth,
   setShowAuth: propSetShowAuth,
@@ -226,6 +230,21 @@ export const TerminalToolbar = ({
         )}
 
         {/* Action buttons */}
+        {onDetachTerminal && (
+          <button
+            type="button"
+            onClick={onDetachTerminal}
+            title="Detach Terminal Window"
+            aria-label="Detach Terminal Window"
+            data-testid="terminal-detach-btn"
+            className={cn(
+              "terminal-action-btn",
+              isDark ? "hover:bg-slate-800 text-slate-500 hover:text-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+            )}
+          >
+            <ExternalLink size={12} />
+          </button>
+        )}
         {showExportLogs && (
           <button
             type="button"
@@ -253,8 +272,9 @@ export const TerminalToolbar = ({
         </button>
         <button
           type="button"
-          onClick={() => setTerminalOpen(false)}
-          title="Minimize Panel"
+          onClick={() => (onAttachTerminal ? onAttachTerminal() : setTerminalOpen(false))}
+          title={onAttachTerminal ? 'Attach to Main Window' : 'Minimize Panel'}
+          aria-label={onAttachTerminal ? 'Attach to Main Window' : 'Minimize Panel'}
           className={cn(
             "terminal-action-btn",
             isDark ? "hover:bg-slate-800 text-slate-500 hover:text-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-700"
@@ -276,6 +296,7 @@ export const TerminalToolbar = ({
           onToggleFilterLogs={toggleFilterLogs}
           showExportLogs={showExportLogs}
           onToggleExportLogs={toggleExportLogs}
+          onDetachTerminal={onDetachTerminal}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
+import { Check, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useContextMenuPosition } from '@/lib/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
@@ -16,6 +16,7 @@ export interface TerminalContextMenuProps {
   onToggleFilterLogs: () => void;
   showExportLogs: boolean;
   onToggleExportLogs: () => void;
+  onDetachTerminal?: () => void;
 }
 
 export const TerminalContextMenu = ({
@@ -29,6 +30,7 @@ export const TerminalContextMenu = ({
   onToggleFilterLogs,
   showExportLogs,
   onToggleExportLogs,
+  onDetachTerminal,
 }: TerminalContextMenuProps) => {
   const isDark = colorMode === 'dark';
   const menuRef = useRef<HTMLDivElement>(null);
@@ -98,6 +100,29 @@ export const TerminalContextMenu = ({
           <span className="flex-1 truncate">{item.label}</span>
         </button>
       ))}
+      {onDetachTerminal && (
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="terminal-context-detach"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDetachTerminal();
+            onClose();
+          }}
+          className={cn(
+            "w-full px-2 py-1.5 rounded-[3px] text-xs flex items-center gap-2 transition-colors text-left cursor-pointer outline-none",
+            isDark
+              ? "hover:bg-blue-600 text-slate-200 hover:text-white"
+              : "hover:bg-blue-600 text-slate-700 hover:text-white"
+          )}
+        >
+          <span data-testid="terminal-detach-slot" className="w-4 h-4 flex items-center justify-center shrink-0">
+            <ExternalLink size={13} />
+          </span>
+          <span className="flex-1 truncate">Detach window</span>
+        </button>
+      )}
     </div>,
     document.body
   );

@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
+import { getBackendGateway } from '@/gateway';
+import type { TerminalSyncActions } from '@/activities/terminal/useTerminalSync';
 import {
   getAutocompleteSuggestions,
   SuggestionItem,
@@ -18,15 +20,26 @@ import { TerminalCommandForm } from './TerminalCommandForm';
 import { TerminalToolbar } from './TerminalToolbar';
 import { TerminalContextMenu } from './TerminalContextMenu';
 
+/** Props for rendering the terminal panel in the canvas drawer or a detached window. */
+export interface TerminalPanelProps {
+  /** Renders the panel inside a detached terminal window instead of the canvas drawer. */
+  isDetached?: boolean;
+  /** Cross-window actions supplied by the main window's terminal sync hook. */
+  syncActions?: TerminalSyncActions;
+  /** Requests re-attachment from a detached window. */
+  onAttachTerminal?: () => void;
+}
+
 /**
  * TerminalPanel renders the interactive Kubernetes Console (Kube Terminal) drawer panel.
  * It provides mock CLI execution, auto-completing suggestion menus, and live stdout log streaming.
  *
  * @returns Renderable React component for the terminal panel or null if closed.
  */
-export const TerminalPanel = () => {
+export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTerminal }: TerminalPanelProps) => {
   const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);
   const setTerminalOpen = useFlowStore((state) => state.setTerminalOpen);
+  const setTerminalDetached = useFlowStore((state) => state.setTerminalDetached);
   const terminalActiveTab = useFlowStore((state) => state.terminalActiveTab);
   const setTerminalActiveTab = useFlowStore((state) => state.setTerminalActiveTab);
   const terminalSelectedResourceId = useFlowStore((state) => state.terminalSelectedResourceId);
@@ -72,7 +85,8 @@ export const TerminalPanel = () => {
     isSimulating,
     clearTerminalLogs,
     setTerminalSelectedResourceId,
-    setTerminalActiveTab
+    setTerminalActiveTab,
+    isDetached ? syncActions?.broadcastTerminalCommand : undefined
   );
 
   useEffect(() => {
@@ -230,7 +244,22 @@ export const TerminalPanel = () => {
     processCommandSubmit(commandInput, setDropdownOpenCustom, setIsNavigatingHistory);
   };
 
-  if (!isTerminalOpen) {
+  /** Clears logs in the owning window when detached. */
+  const handleClearTerminalLogs = () => {
+    if (isDetached) {
+      syncActions?.broadcastTerminalClear();
+      return;
+    }
+    clearTerminalLogs();
+  };
+
+  /** Opens a separate terminal window from the main canvas. */
+  const handleDetachTerminal = () => {
+    setTerminalDetached(true);
+    void getBackendGateway().openTerminalWindow();
+  };
+
+  if (!isTerminalOpen && !isDetached) {
     return null;
   }
 
@@ -240,6 +269,7 @@ export const TerminalPanel = () => {
       onContextMenu={handleTerminalContextMenu}
       className={cn(
         "terminal-panel-container",
+        isDetached && "terminal-panel-container-detached",
         colorMode === 'dark'
           ? "bg-slate-950/95 border-slate-800 text-slate-200"
           : "bg-white/95 border-slate-200 text-slate-800"
@@ -257,8 +287,10 @@ export const TerminalPanel = () => {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         handleExportLogs={handleExportLogs}
-        clearTerminalLogs={clearTerminalLogs}
+        clearTerminalLogs={handleClearTerminalLogs}
         setTerminalOpen={setTerminalOpen}
+        onDetachTerminal={isDetached ? undefined : handleDetachTerminal}
+        onAttachTerminal={isDetached ? onAttachTerminal : undefined}
         colorMode={colorMode}
       />
 
@@ -341,6 +373,7 @@ export const TerminalPanel = () => {
           onToggleFilterLogs={() => setTerminalShowFilterLogs(!terminalShowFilterLogs)}
           showExportLogs={terminalShowExportLogs}
           onToggleExportLogs={() => setTerminalShowExportLogs(!terminalShowExportLogs)}
+          onDetachTerminal={isDetached ? undefined : handleDetachTerminal}
         />
       )}
     </div>

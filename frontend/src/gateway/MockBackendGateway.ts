@@ -217,6 +217,14 @@ export class MockBackendGateway extends BaseBackendGateway {
     return true;
   }
 
+  async openTerminalWindow(): Promise<boolean> {
+    return true;
+  }
+
+  async closeTerminalWindow(): Promise<boolean> {
+    return true;
+  }
+
   private mockSimulationSnapshot: string = '{}';
   private mockSimulationSpeed: number = 1;
   private mockIsSimulating: boolean = false;

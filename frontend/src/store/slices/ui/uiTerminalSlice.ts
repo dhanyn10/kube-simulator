@@ -7,7 +7,8 @@ import { deduplicateOrAppendLogLine } from '@/store/handlers/uiHelpers';
 import type { UiSlice } from './uiSliceTypes';
 
 type Picked = Pick<UiSlice,
-  'isTerminalOpen'|'terminalActiveTab'|'terminalSelectedResourceId'|'terminalLogs'|'activityLogs'|
+  'isTerminalOpen'|'isTerminalDetached'|'setTerminalDetached'|
+  'terminalActiveTab'|'terminalSelectedResourceId'|'terminalLogs'|'activityLogs'|
   'hoveredAutocompletePodName'|'quickConnectTargetNodeId'|
   'setTerminalOpen'|'setTerminalActiveTab'|'setTerminalSelectedResourceId'|
   'setHoveredAutocompletePodName'|'setQuickConnectTargetNodeId'|
@@ -19,9 +20,11 @@ type Picked = Pick<UiSlice,
 
 /** Creates terminal tabs, logs, and panel visibility state. */
 export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set) => ({
-  isTerminalOpen: false, terminalActiveTab: 'activity', terminalSelectedResourceId: null,
+  isTerminalOpen: false, isTerminalDetached: false,
+  terminalActiveTab: 'activity', terminalSelectedResourceId: null,
   terminalLogs: {}, activityLogs: [], hoveredAutocompletePodName: null, quickConnectTargetNodeId: null,
   setTerminalOpen: (open) => set({ isTerminalOpen: open }),
+  setTerminalDetached: (detached) => set({ isTerminalDetached: detached }),
   setTerminalActiveTab: (tab) => set({ terminalActiveTab: tab }),
   setTerminalSelectedResourceId: (id) => set({ terminalSelectedResourceId: id }),
   setHoveredAutocompletePodName: (name) => set({ hoveredAutocompletePodName: name }),

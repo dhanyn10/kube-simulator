@@ -35,7 +35,7 @@ type BackendGateway = ReturnType<typeof getBackendGateway>;
 /**
  * Removes function-valued properties so nodes/edges can cross the BroadcastChannel.
  */
-const sanitizeForBroadcast = (value: any): any => {
+export const sanitizeForBroadcast = (value: any): any => {
   if (Array.isArray(value)) {
     return value.map(sanitizeForBroadcast);
   }

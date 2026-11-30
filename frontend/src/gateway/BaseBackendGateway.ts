@@ -55,6 +55,8 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   abstract closeSimulationWindow(): Promise<boolean>;
   abstract openSidebarWindow(side: 'left' | 'right'): Promise<boolean>;
   abstract closeSidebarWindow(side: 'left' | 'right'): Promise<boolean>;
+  abstract openTerminalWindow(): Promise<boolean>;
+  abstract closeTerminalWindow(): Promise<boolean>;
   abstract calculateAppHeight(screenHeight: number): Promise<number>;
   abstract getTargetScreen(screens: any[]): Promise<any>;
   abstract getTargetScreenHeight(screens: any[]): Promise<number | boolean>;
@@ -138,6 +140,8 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   CloseSimulationWindow() { return this.closeSimulationWindow(); }
   OpenSidebarWindow(side: 'left' | 'right') { return this.openSidebarWindow(side); }
   CloseSidebarWindow(side: 'left' | 'right') { return this.closeSidebarWindow(side); }
+  OpenTerminalWindow() { return this.openTerminalWindow(); }
+  CloseTerminalWindow() { return this.closeTerminalWindow(); }
   CloseWindow() { return this.closeWindow(); }
   DeleteInternetProfile(n: string) { return this.deleteInternetProfile(n); }
   DeleteProject(id: number) { return this.deleteProject(id); }

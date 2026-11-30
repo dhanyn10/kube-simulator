@@ -1,4 +1,5 @@
 export * from './TerminalPanel';
+export * from './DetachedTerminal';
 export * from './TerminalToolbar';
 export * from './TerminalLogBody';
 export * from './TerminalCommandForm';

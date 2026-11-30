@@ -481,6 +481,53 @@ export class WailsBackendGateway extends BaseBackendGateway {
     return false;
   }
 
+  /**
+   * Opens the detached terminal as a native Wails window, falling back to a browser popup.
+   */
+  async openTerminalWindow(): Promise<boolean> {
+    if (typeof this.app?.OpenTerminalWindow === 'function') {
+      try {
+        const opened = await this.app.OpenTerminalWindow();
+        if (opened) return true;
+      } catch {
+        // Fall back to the browser popup below.
+      }
+    }
+
+    const width = 900;
+    const height = 560;
+    const screenW = globalThis.screen?.width || 1920;
+    const screenH = globalThis.screen?.height || 1080;
+    const left = Math.max(0, Math.round((screenW - width) / 2));
+    const top = Math.max(0, Math.round((screenH - height) / 2));
+
+    try {
+      const url = `${globalThis.location.origin}${globalThis.location.pathname}?mode=terminal`;
+      const win = globalThis.open?.(
+        url,
+        'terminal',
+        `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no`
+      );
+      return Boolean(win);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Closes the detached terminal window when the native binding is available.
+   */
+  async closeTerminalWindow(): Promise<boolean> {
+    if (typeof this.app?.CloseTerminalWindow === 'function') {
+      try {
+        return await this.app.CloseTerminalWindow();
+      } catch {
+        // No browser-side window handle to close.
+      }
+    }
+    return false;
+  }
+
   // --- Simulation Broker Operations ---
 
   async startSimulation(speed: number = 1): Promise<boolean> {

@@ -545,6 +545,16 @@ func (a *App) CloseSidebarWindow(side string) bool {
 	return a.window.CloseSidebarWindow(side)
 }
 
+// OpenTerminalWindow opens or focuses the detached terminal window.
+func (a *App) OpenTerminalWindow() bool {
+	return a.window.OpenTerminalWindow()
+}
+
+// CloseTerminalWindow closes the detached terminal window if open.
+func (a *App) CloseTerminalWindow() bool {
+	return a.window.CloseTerminalWindow()
+}
+
 // StartSimulation starts the cluster simulation with given speed.
 func (a *App) StartSimulation(speed int) bool {
 	return a.simulation.StartSimulation(speed)

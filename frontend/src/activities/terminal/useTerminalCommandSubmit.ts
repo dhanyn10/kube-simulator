@@ -104,12 +104,71 @@ export const executeKubectlCommand = (
   fullCtx.addActivityLog(`kubectl-mock: command not found: "${cmd}". Type "help" to see available commands.`);
 };
 
+/**
+ * Checks whether a detached window should mask its input immediately after
+ * `kubesim admin`, before the main window's state broadcast arrives.
+ *
+ * @param cmd - Command submitted from the detached terminal.
+ */
+const shouldAwaitPasswordLocally = (cmd: string): boolean => {
+  const state = useFlowStore.getState();
+  return (
+    cmd.trim().toLowerCase() === 'kubesim admin' &&
+    !state.isAdminAuthenticated &&
+    !state.isAwaitingAdminPassword
+  );
+};
+
+/**
+ * Executes a terminal command using the live store as its only context.
+ * Used when a command arrives from a detached terminal window.
+ *
+ * @param cmd - Raw command received from the detached terminal.
+ */
+export const executeTerminalCommandFromStore = (cmd: string): void => {
+  const command = cmd.trim();
+  if (!command) return;
+
+  const state = useFlowStore.getState();
+  const isAwaitingPassword = Boolean(state.isAwaitingAdminPassword);
+  const displayCommand = isAwaitingPassword ? '*'.repeat(command.length) : command;
+  const timestamp = formatCommandTimestamp();
+
+  state.addActivityLog(`$ ${displayCommand}`);
+  getBackendGateway().writeLog('kubeconsole', 'info', `${timestamp} $ ${displayCommand}`).catch(() => {});
+
+  if (command.toLowerCase() === 'clear') {
+    state.clearTerminalLogs();
+    return;
+  }
+
+  const ctx: CommandContext = {
+    cmd: command,
+    cmdLower: command.toLowerCase(),
+    nodes: state.nodes,
+    isSimulating: state.isSimulating,
+    addActivityLog: state.addActivityLog,
+    deleteNodes: state.deleteNodes,
+    getStoreState: () => useFlowStore.getState(),
+    setStoreState: (partial) => useFlowStore.setState(partial),
+    updateNodeData: state.updateNodeData,
+  };
+
+  executeKubectlCommand(
+    command,
+    ctx,
+    (id) => useFlowStore.getState().setTerminalSelectedResourceId(id),
+    (tab) => useFlowStore.getState().setTerminalActiveTab(tab)
+  );
+};
+
 export const useTerminalCommandSubmit = (
   nodes: Node[],
   isSimulating: boolean,
   clearTerminalLogs: () => void,
   setTerminalSelectedResourceId: (id: string | null) => void,
-  setTerminalActiveTab: (tab: 'activity' | 'logs') => void
+  setTerminalActiveTab: (tab: 'activity' | 'logs') => void,
+  executeCommand?: (command: string) => void
 ) => {
   const [commandInput, setCommandInput] = useState('');
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
@@ -148,6 +207,14 @@ export const useTerminalCommandSubmit = (
     }
     setHistoryIndex(-1);
 
+    if (executeCommand) {
+      if (shouldAwaitPasswordLocally(cmd)) {
+        useFlowStore.setState({ isAwaitingAdminPassword: true });
+      }
+      executeCommand(cmd);
+      return;
+    }
+
     const addActivityLog = useFlowStore.getState().addActivityLog;
     addActivityLog(`$ ${displayCmd}`);
 
@@ -171,7 +238,15 @@ export const useTerminalCommandSubmit = (
     };
 
     executeKubectlCommand(cmd, ctx, setTerminalSelectedResourceId, setTerminalActiveTab, nextHistoryEntries);
-  }, [nodes, isSimulating, clearTerminalLogs, setTerminalSelectedResourceId, setTerminalActiveTab, commandHistoryEntries]);
+  }, [
+    nodes,
+    isSimulating,
+    clearTerminalLogs,
+    setTerminalSelectedResourceId,
+    setTerminalActiveTab,
+    commandHistoryEntries,
+    executeCommand,
+  ]);
 
   return {
     commandInput,
