@@ -30,6 +30,9 @@ describe('useTerminalSync', () => {
       activityLogs: [],
       isSimulating: false,
       nodes: [],
+      isAdminAuthenticated: false,
+      isAwaitingAdminPassword: false,
+      adminLoginAttempts: 0,
     });
   });
 
@@ -97,6 +100,38 @@ describe('useTerminalSync', () => {
     unmount();
   });
 
+  it('broadcasts admin authentication state to the detached window', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    useFlowStore.setState({
+      isTerminalDetached: true,
+      isAdminAuthenticated: false,
+      isAwaitingAdminPassword: false,
+      adminLoginAttempts: 0,
+    });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({ isAwaitingAdminPassword: true, adminLoginAttempts: 1 });
+      await waitForMessages();
+    });
+
+    expect(received).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'TERMINAL_STATE_UPDATE',
+          state: expect.objectContaining({
+            isAwaitingAdminPassword: true,
+            adminLoginAttempts: 1,
+          }),
+        }),
+      ])
+    );
+
+    channel.close();
+    unmount();
+  });
+
   it('applies synced state and broadcasts commands from a detached window', async () => {
     setLocationSearch('?mode=terminal');
     const { channel, received } = createObserver();
@@ -105,13 +140,22 @@ describe('useTerminalSync', () => {
     await act(async () => {
       channel.postMessage({
         type: 'TERMINAL_STATE_UPDATE',
-        state: { activityLogs: ['$ kubectl get pods'], terminalActiveTab: 'logs' },
+        state: {
+          activityLogs: ['$ kubectl get pods'],
+          terminalActiveTab: 'logs',
+          isAdminAuthenticated: true,
+          isAwaitingAdminPassword: true,
+          adminLoginAttempts: 2,
+        },
       });
       await waitForMessages();
     });
 
     expect(useFlowStore.getState().activityLogs).toEqual(['$ kubectl get pods']);
     expect(useFlowStore.getState().terminalActiveTab).toBe('logs');
+    expect(useFlowStore.getState().isAdminAuthenticated).toBe(true);
+    expect(useFlowStore.getState().isAwaitingAdminPassword).toBe(true);
+    expect(useFlowStore.getState().adminLoginAttempts).toBe(2);
 
     await act(async () => {
       result.current.broadcastTerminalCommand('kubectl get pods');

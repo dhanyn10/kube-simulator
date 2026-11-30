@@ -105,6 +105,21 @@ export const executeKubectlCommand = (
 };
 
 /**
+ * Checks whether a detached window should mask its input immediately after
+ * `kubesim admin`, before the main window's state broadcast arrives.
+ *
+ * @param cmd - Command submitted from the detached terminal.
+ */
+const shouldAwaitPasswordLocally = (cmd: string): boolean => {
+  const state = useFlowStore.getState();
+  return (
+    cmd.trim().toLowerCase() === 'kubesim admin' &&
+    !state.isAdminAuthenticated &&
+    !state.isAwaitingAdminPassword
+  );
+};
+
+/**
  * Executes a terminal command using the live store as its only context.
  * Used when a command arrives from a detached terminal window.
  *
@@ -193,6 +208,9 @@ export const useTerminalCommandSubmit = (
     setHistoryIndex(-1);
 
     if (executeCommand) {
+      if (shouldAwaitPasswordLocally(cmd)) {
+        useFlowStore.setState({ isAwaitingAdminPassword: true });
+      }
       executeCommand(cmd);
       return;
     }

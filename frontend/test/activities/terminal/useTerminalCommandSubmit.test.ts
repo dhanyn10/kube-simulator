@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
   executeKubectlCommand,
+  executeTerminalCommandFromStore,
   useTerminalCommandSubmit,
 } from '@/activities/terminal/useTerminalCommandSubmit';
 import { useFlowStore } from '@/store';
@@ -92,6 +93,21 @@ describe('useTerminalCommandSubmit', () => {
 
       executeKubectlCommand('kubesim admin', ctx, setTerminalSelectedResourceId, setTerminalActiveTab);
       expect(addActivityLog).toHaveBeenCalledWith('[Admin Authentication] Please enter admin password:');
+    });
+
+    it('masks the echoed password when executing a command from a detached window', () => {
+      const addActivityLog = vi.fn();
+      useFlowStore.setState({
+        addActivityLog,
+        isAdminAuthenticated: false,
+        isAwaitingAdminPassword: true,
+      });
+
+      executeTerminalCommandFromStore('admin123');
+
+      expect(addActivityLog).toHaveBeenCalledWith('$ ********');
+      expect(addActivityLog).not.toHaveBeenCalledWith('$ admin123');
+      expect(addActivityLog).toHaveBeenCalledWith('[Secret Mode Unlocked!] Admin privileges authenticated.');
     });
 
     it('handles RBAC check failure for restricted user', () => {
@@ -213,6 +229,39 @@ describe('useTerminalCommandSubmit', () => {
 
       expect(addActivityLog).toHaveBeenCalledWith('$ kubectl get pods');
       expect(addActivityLog).toHaveBeenCalledWith(expect.stringContaining('web-pod'));
+    });
+
+    it('masks admin password entry in the detached terminal and forwards the raw command', () => {
+      const addActivityLog = vi.fn();
+      const executeCommand = vi.fn();
+      useFlowStore.setState({ addActivityLog, isAdminAuthenticated: false, isAwaitingAdminPassword: false });
+      const nodes = useFlowStore.getState().nodes;
+      const { result } = renderHook(() =>
+        useTerminalCommandSubmit(
+          nodes,
+          true,
+          clearTerminalLogs,
+          setTerminalSelectedResourceId,
+          setTerminalActiveTab,
+          executeCommand
+        )
+      );
+
+      act(() => {
+        result.current.processCommandSubmit('kubesim admin', setIsDropdownOpen, setIsNavigatingHistory);
+      });
+
+      expect(executeCommand).toHaveBeenCalledWith('kubesim admin');
+      expect(useFlowStore.getState().isAwaitingAdminPassword).toBe(true);
+
+      act(() => {
+        result.current.processCommandSubmit('admin123', setIsDropdownOpen, setIsNavigatingHistory);
+      });
+
+      expect(executeCommand).toHaveBeenLastCalledWith('admin123');
+      expect(addActivityLog).not.toHaveBeenCalledWith('$ admin123');
+      expect(result.current.commandHistory).not.toContain('admin123');
+      expect(result.current.commandHistoryEntries.every((entry) => entry.command !== 'admin123')).toBe(true);
     });
 
     it('processCommandSubmit handles "clear" command and resets state', () => {

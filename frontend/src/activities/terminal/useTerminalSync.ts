@@ -16,6 +16,9 @@ export interface TerminalSyncState {
   activityLogs?: string[];
   isSimulating?: boolean;
   nodes?: any[];
+  isAdminAuthenticated?: boolean;
+  isAwaitingAdminPassword?: boolean;
+  adminLoginAttempts?: number;
 }
 
 /** Message exchanged between the main window and the detached terminal. */
@@ -48,6 +51,9 @@ const captureTerminalState = (store: StoreState): TerminalSyncState => ({
   activityLogs: sanitizeForBroadcast(store.activityLogs),
   isSimulating: store.isSimulating,
   nodes: sanitizeForBroadcast(store.nodes),
+  isAdminAuthenticated: store.isAdminAuthenticated,
+  isAwaitingAdminPassword: store.isAwaitingAdminPassword,
+  adminLoginAttempts: store.adminLoginAttempts,
 });
 
 const sendStateToWindow = (channel: BroadcastChannel, store: StoreState): void => {
@@ -68,6 +74,11 @@ const applyTerminalState = (state: TerminalSyncState): void => {
   if (state.activityLogs !== undefined) updates.activityLogs = state.activityLogs;
   if (state.isSimulating !== undefined) updates.isSimulating = state.isSimulating;
   if (state.nodes !== undefined) updates.nodes = state.nodes;
+  if (state.isAdminAuthenticated !== undefined) updates.isAdminAuthenticated = state.isAdminAuthenticated;
+  if (state.isAwaitingAdminPassword !== undefined) {
+    updates.isAwaitingAdminPassword = state.isAwaitingAdminPassword;
+  }
+  if (state.adminLoginAttempts !== undefined) updates.adminLoginAttempts = state.adminLoginAttempts;
   if (Object.keys(updates).length > 0) {
     useFlowStore.setState(updates);
   }

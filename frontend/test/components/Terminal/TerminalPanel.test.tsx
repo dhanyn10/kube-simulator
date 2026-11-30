@@ -71,6 +71,23 @@ describe('TerminalPanel', () => {
     expect(openTerminalWindow).toHaveBeenCalledTimes(1);
   });
 
+  it('hides the detached terminal input while awaiting the admin password', () => {
+    act(() => {
+      useFlowStore.setState({ isTerminalOpen: true, isAwaitingAdminPassword: true });
+    });
+    const syncActions = {
+      broadcastTerminalCommand: vi.fn(),
+      broadcastTerminalClear: vi.fn(),
+      broadcastAttachTerminal: vi.fn(),
+    };
+
+    render(<TerminalPanel isDetached syncActions={syncActions} />);
+
+    const input = screen.getByTestId('terminal-cli-input') as HTMLInputElement;
+    expect(input.type).toBe('password');
+    expect(input.placeholder).toContain('input hidden');
+  });
+
   it('renders kubectl activity logs', () => {
     act(() => {
       useFlowStore.setState({

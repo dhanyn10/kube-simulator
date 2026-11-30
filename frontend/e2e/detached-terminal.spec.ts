@@ -39,6 +39,13 @@ test('detaches the terminal and attaches it back to the main window', async ({ p
   }).toPass({ timeout: 5000 });
   await expect(page.getByTestId('terminal-container')).toHaveCount(0);
 
+  // Admin password entry must be masked in the detached window too.
+  const input = detached.getByTestId('terminal-cli-input');
+  await input.fill('kubesim admin');
+  await input.press('Enter');
+  await expect(input).toHaveAttribute('type', 'password');
+  await expect(input).toHaveAttribute('placeholder', /input hidden/);
+
   await detached.getByTestId('attach-terminal-btn').click();
   await expect(async () => {
     expect((await mainStore(page)).isTerminalDetached).toBe(false);
