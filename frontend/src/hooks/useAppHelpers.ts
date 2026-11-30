@@ -14,6 +14,7 @@ import {
   emitLiveHpaCommand,
 } from '@/activities/terminal/liveUpdateCommands';
 
+/** Initializes app-wide state and side effects on mount. */
 export function useAppInit(
   isDetachedMode: boolean,
   loadSettingsJson: () => void,
@@ -84,6 +85,7 @@ function matchesAttachedName(name: string, targetLabel: string, target: any): bo
   return false;
 }
 
+/** Checks whether a node references the given saved ConfigMap. */
 export function isNodeAttachedToConfigMap(
   target: any,
   targetNodeModal: { id: string; label?: string; initialViewMode?: string } | null,
@@ -98,6 +100,7 @@ export function isNodeAttachedToConfigMap(
   return targetNodeModal?.initialViewMode !== 'list';
 }
 
+/** Creates a ConfigMap item enriched for attachment pickers. */
 export function createEnrichedConfigMapItem(
   cmItem: K8sConfigMapItem,
   target: any,
@@ -122,6 +125,7 @@ export function createEnrichedConfigMapItem(
   };
 }
 
+/** Attaches a saved ConfigMap to a node as data. */
 export function attachConfigMapToNode(
   target: any,
   cmItem: K8sConfigMapItem,
@@ -155,6 +159,7 @@ export function attachConfigMapToNode(
   emitLiveConfigMapCommand(cmItem.name, targetLabel);
 }
 
+/** Detaches a saved ConfigMap from a node. */
 export function detachConfigMapFromNode(
   target: any,
   cmItem: K8sConfigMapItem,
@@ -175,6 +180,7 @@ export function detachConfigMapFromNode(
     );
   }
 }
+/** Creates a Secret item enriched for attachment pickers. */
 export function createEnrichedSecretItem(
   secretItem: K8sSecretItem,
   target: any,
@@ -199,6 +205,7 @@ export function createEnrichedSecretItem(
   };
 }
 
+/** Attaches a saved Secret to a node as data. */
 export function attachSecretToNode(
   target: any,
   secretItem: K8sSecretItem,
@@ -232,6 +239,7 @@ export function attachSecretToNode(
   emitLiveSecretCommand(secretItem.name, secretItem.type || 'Opaque', targetLabel);
 }
 
+/** Detaches a saved Secret from a node. */
 export function detachSecretFromNode(
   target: any,
   secretItem: K8sSecretItem,
@@ -254,6 +262,7 @@ export function detachSecretFromNode(
 }
 
 
+/** Hook exposing ConfigMap and Secret attachment handlers. */
 export function useAttachmentHandlers() {
   const nodes = useFlowStore((state) => state.nodes);
   const updateNodeData = useFlowStore((state) => state.updateNodeData);

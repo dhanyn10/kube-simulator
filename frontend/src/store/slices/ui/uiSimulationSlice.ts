@@ -1,3 +1,5 @@
+/** Simulation state and actions exposed through the public UI slice contract. */
+
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import type { UiSimulationSlice } from './uiSimulationSliceTypes';

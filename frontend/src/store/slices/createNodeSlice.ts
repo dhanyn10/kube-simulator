@@ -9,6 +9,7 @@ import { dragHandlers } from '../handlers/nodeDragHandlers';
 import { resizeHandlers } from '../handlers/nodeResizeHandlers';
 import { clipboardHandlers } from '../handlers/nodeClipboardHandlers';
 
+/** Node CRUD and update actions exposed by the flow store. */
 export interface NodeSlice {
   addNode: (type: K8sResourceType, position?: { x: number; y: number }, parentId?: string) => void;
   deleteNodes: (nodesToDelete: Node[]) => void;
@@ -27,6 +28,7 @@ export interface NodeSlice {
   alignAllNodesToGrid: (gridGap?: number) => void;
 }
 
+/** Creates node CRUD and update actions. */
 export const createNodeSlice: StateCreator<FlowState, [], [], NodeSlice> = (set, get) => {
   // Initialize handlers with set/get
   const actions = nodeActions(set, get);

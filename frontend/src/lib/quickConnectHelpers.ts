@@ -1,16 +1,24 @@
+/**
+ * Geometry and validation helpers for directional quick-connect gestures.
+ * A candidate is valid only when it lies in the requested direction and satisfies connection rules.
+ */
+
 import { Node, Edge } from '@xyflow/react';
 import { getAbsPos } from '@/lib/utils';
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';
 import { getConnectionError } from '@/constants/connections';
 
+/** Cardinal directions supported by the quick-connect gesture. */
 export type QuickConnectDirection = 'top' | 'bottom' | 'left' | 'right';
 
+/** Result of resolving the best quick-connect target and edge orientation. */
 export interface QuickConnectCandidateResult {
   targetNode: Node;
   edgeSource: Node;
   edgeTarget: Node;
 }
 
+/** Returns the absolute center point of a node, accounting for parent offsets. */
 export const getNodeAbsCenter = (node: Node, nodes: Node[]) => {
   const absPos = getAbsPos(node.id, nodes);
   return {
@@ -19,6 +27,7 @@ export const getNodeAbsCenter = (node: Node, nodes: Node[]) => {
   };
 };
 
+/** Checks whether a target center lies within the angular cone of a direction. */
 export const isDirectionMatch = (
   sourceCenter: { x: number; y: number },
   targetCenter: { x: number; y: number },
@@ -35,6 +44,7 @@ export const isDirectionMatch = (
   return false;
 };
 
+/** Applies simulator connection rules to a source/target pair. */
 export const canConnectRule = (
   sourceNode: Node,
   targetNode: Node,
@@ -64,6 +74,7 @@ export const canConnectRule = (
   );
 };
 
+/** Returns the valid edge orientation for a node pair, or null when invalid. */
 export const checkValidConnectionDirection = (
   nodeA: Node,
   nodeB: Node,
@@ -78,6 +89,7 @@ export const checkValidConnectionDirection = (
   return null;
 };
 
+/** Checks whether a candidate node is in the requested direction and can connect. */
 export const isNodeInDirection = (
   sourceNode: Node,
   targetNode: Node,
@@ -99,6 +111,7 @@ export const isNodeInDirection = (
   return checkValidConnectionDirection(sourceNode, targetNode, nodes) !== null;
 };
 
+/** Returns the source and target handle ids for a quick-connect direction. */
 export const getQuickConnectHandles = (direction: QuickConnectDirection) => {
   if (direction === 'right') return { sourceHandle: 'right-s', targetHandle: 'left-t' };
   if (direction === 'left') return { sourceHandle: 'left-s', targetHandle: 'right-t' };
@@ -106,6 +119,7 @@ export const getQuickConnectHandles = (direction: QuickConnectDirection) => {
   return { sourceHandle: 'bottom-s', targetHandle: 'top-t' };
 };
 
+/** Chooses edge handles from the relative positions of two nodes. */
 export const resolveEdgeHandlesByPosition = (
   sourceNode?: Node,
   targetNode?: Node,
@@ -126,6 +140,7 @@ export const resolveEdgeHandlesByPosition = (
   return { sourceHandle: 'top-s', targetHandle: 'bottom-t' };
 };
 
+/** Finds the nearest valid, preferably unconnected node in a direction. */
 export const findBestCandidateInDirection = (
   sourceNode: Node,
   direction: QuickConnectDirection,

@@ -31,6 +31,7 @@ const findConnectedPVCs = (dep: Node, ctx: SimulationContext): Node[] => {
   return connectedPVCs;
 };
 
+/** PVC replica, pod, worker, and conflict data produced by a simulation check. */
 export interface PvcSimulationCountResult {
   totalReplicas: number;
   connectedEdges: Edge[];

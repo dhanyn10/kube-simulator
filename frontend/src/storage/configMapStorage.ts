@@ -7,7 +7,9 @@ import {
   ResourceStorageConfig,
 } from '@/storage/resourceStorage';
 
+/** Local storage key for persisted ConfigMaps. */
 export const CONFIG_MAPS_STORAGE_KEY = 'kube_simulator_configmaps';
+/** Backend settings key for persisted ConfigMaps. */
 export const CONFIG_MAPS_SETTING_KEY = 'kube_configmaps_data';
 
 const configMapStorageConfig: ResourceStorageConfig = {

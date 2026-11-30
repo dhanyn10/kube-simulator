@@ -1,8 +1,14 @@
+/**
+ * Manifest builders for resources attached to a workload or RBAC node.
+ * Attached items are embedded in canvas data rather than represented as standalone nodes.
+ */
+
 import type { ConfigMap, Secret } from 'kubernetes-types/core/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
 import { sanitizeName, getNamespace, sanitizeConfigKey } from './shared';
 
+/** Builds a ConfigMap manifest for a ConfigMap attached to a workload. */
 export const buildAttachedConfigMapManifest = (
   cmItem: any,
   node: any,
@@ -34,6 +40,7 @@ export const buildAttachedConfigMapManifest = (
   };
 };
 
+/** Builds a Secret manifest for a Secret attached to a workload. */
 export const buildAttachedSecretManifest = (
   secretItem: any,
   node: any,
@@ -78,6 +85,7 @@ const resolveHpaReplicaBounds = (hpaItem: any): { minReplicas: number; maxReplic
   return { minReplicas, maxReplicas };
 };
 
+/** Builds autoscaling/v2 metric targets for an attached HPA. */
 export const buildAttachedHpaMetrics = (hpaItem: any): any[] => {
   const metrics: any[] = [];
   const targetCpu = Number(hpaItem.targetCPU);
@@ -111,6 +119,7 @@ export const buildAttachedHpaMetrics = (hpaItem: any): any[] => {
   return metrics;
 };
 
+/** Builds an HPA manifest for an HPA attached to a supported workload. */
 export const buildAttachedHpaManifest = (
   hpaItem: any,
   node: any,
@@ -157,6 +166,7 @@ export const buildAttachedHpaManifest = (
   };
 };
 
+/** Builds a Role or ClusterRole manifest from a canvas RBAC node. */
 export const buildRoleManifest = (node: any, metadata: any): Role | ClusterRole => {
   const isClusterRole = node.data?.roleKind === 'ClusterRole' || (!metadata.namespace && node.data?.roleKind !== 'Role');
   const kind: 'Role' | 'ClusterRole' = isClusterRole ? 'ClusterRole' : 'Role';
@@ -184,6 +194,7 @@ export const buildRoleManifest = (node: any, metadata: any): Role | ClusterRole 
   } as Role | ClusterRole;
 };
 
+/** Resolves the namespace field for a RoleBinding subject. */
 export const buildSubjectNamespace = (
   subject: any,
   isServiceAccount: boolean,
@@ -227,6 +238,7 @@ const extractRoleSubjects = (
   return subjects;
 };
 
+/** Builds a RoleBinding or ClusterRoleBinding for a Role node and its subjects. */
 export const buildRoleBindingManifestForNode = (node: any, roleName: string, metadata: any): RoleBinding | ClusterRoleBinding | null => {
   const subjects = extractRoleSubjects(node.data?.assignedUsers, node.data?.subjects, metadata?.namespace);
   if (subjects.length === 0) return null;
@@ -254,6 +266,7 @@ export const buildRoleBindingManifestForNode = (node: any, roleName: string, met
   } as RoleBinding | ClusterRoleBinding;
 };
 
+/** Builds a Role or ClusterRole manifest for an attached RBAC item. */
 export const buildAttachedRoleManifest = (
   roleItem: any,
   node: any,
@@ -288,6 +301,7 @@ export const buildAttachedRoleManifest = (
   } as Role | ClusterRole;
 };
 
+/** Builds a RoleBinding manifest for an attached RoleBinding item. */
 export const buildAttachedRoleBindingManifest = (
   rbItem: any,
   node: any,
@@ -321,6 +335,7 @@ export const buildAttachedRoleBindingManifest = (
   };
 };
 
+/** Sort order used when serializing mixed Kubernetes resource kinds. */
 export const KIND_ORDER: Record<string, number> = {
   Namespace: 1,
   CustomResourceDefinition: 2,

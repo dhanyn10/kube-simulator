@@ -1,10 +1,12 @@
 import { normalizeIngressPath, safeRandom } from '@/lib/utils';
 
+/** ClusterIP services and their names available to an Ingress node. */
 export interface IngressClusterIpServices {
   readonly clusterIpServices: any[];
   readonly availableServiceNames: string[];
 }
 
+/** Per-field validation messages for one ingress path row. */
 export interface IngressPathRowErrors {
   readonly path?: string;
   readonly port?: string;

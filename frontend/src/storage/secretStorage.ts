@@ -7,7 +7,9 @@ import {
   ResourceStorageConfig,
 } from '@/storage/resourceStorage';
 
+/** Local storage key for persisted Secrets. */
 export const SECRETS_STORAGE_KEY = 'kube_simulator_secrets';
+/** Backend settings key for persisted Secrets. */
 export const SECRETS_SETTING_KEY = 'kube_secrets_data';
 
 const secretStorageConfig: ResourceStorageConfig = {

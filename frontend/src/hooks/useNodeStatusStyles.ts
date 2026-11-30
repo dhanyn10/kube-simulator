@@ -40,6 +40,7 @@ export const useNodeStatus = (data: K8sNodeData, statusOverride: string | undefi
   };
 };
 
+/** Hex color lookup for node status colors. */
 export const COLOR_HEX_MAP: Record<string, string> = {
   red: '#ef4444',
   rose: '#f43f5e',
@@ -64,6 +65,7 @@ export const COLOR_HEX_MAP: Record<string, string> = {
   slate: '#64748b',
 };
 
+/** Returns the border color hex for a node status. */
 export const getNodeBorderColorHex = (
   isPending: boolean,
   isReady: boolean,
@@ -77,6 +79,7 @@ export const getNodeBorderColorHex = (
   return '#10b981';
 };
 
+/** Options for computing node container styles. */
 export interface NodeContainerStylesOptions {
   selected?: boolean;
   isReady: boolean;
@@ -106,8 +109,10 @@ const getReadyClasses = (isReady: boolean, isDark: boolean): string => {
     : "border-emerald-500/30 ring-4 ring-emerald-500/10";
 };
 
+/** Node types that accept attached resources. */
 export const COMPATIBLE_ATTACHMENT_TARGETS = ['Pod', 'Deployment', 'Service', 'Namespace', 'Ingress', 'HPA', 'PVC'];
 
+/** Returns drag classes for role-related nodes. */
 export const getRoleDragClasses = (isRoleDragging?: boolean, nodeType?: string, isHovered?: boolean): string => {
   if (!isRoleDragging) return "";
   const isCompatible = nodeType ? COMPATIBLE_ATTACHMENT_TARGETS.includes(nodeType) : true;

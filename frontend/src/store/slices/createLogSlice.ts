@@ -3,6 +3,7 @@ import type { FlowState, LogEntry, LogLevel, LogScope } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { parseLogLine, formatLogLineWithCount } from '@/store/handlers/uiHelpers';
 
+/** Activity and terminal log state exposed by the flow store. */
 export interface LogSlice {
   logs: LogEntry[];
   isLogToastVisible: boolean;
@@ -72,6 +73,7 @@ const isSameLogEntry = (
   return lastLog.level === level && lastScope === scope && lastParsed.coreMessage === newParsed.coreMessage;
 };
 
+/** Creates activity and terminal log state and actions. */
 export const createLogSlice: StateCreator<FlowState, [], [], LogSlice> = (set, get) => {
   const initialLogs = loadLogsFromStorage();
 

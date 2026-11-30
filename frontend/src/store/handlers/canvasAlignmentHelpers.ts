@@ -1,6 +1,7 @@
 import { Node } from '@xyflow/react';
 import { resolveGlobalCollisions } from '@/store/helpers';
 
+/** Alignment guide line coordinates shown while dragging a node. */
 export interface AlignmentGuideLines {
   horizontal: number | null;
   vertical: number | null;
@@ -8,6 +9,7 @@ export interface AlignmentGuideLines {
   snapY?: number;
 }
 
+/** Bounding box of a node used for alignment calculations. */
 export interface NodeBounds {
   left: number;
   right: number;
@@ -19,6 +21,7 @@ export interface NodeBounds {
   height: number;
 }
 
+/** Result of matching a dragged node against an alignment target. */
 export interface MatchResult {
   line: number;
   snap: number;

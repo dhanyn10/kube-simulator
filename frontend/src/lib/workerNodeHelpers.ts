@@ -1,5 +1,6 @@
 import { K8sNodeData } from '@/types';
 
+/** Display metadata for a simulated worker node. */
 export interface WorkerNodeInfo {
   id: string;
   name: string;
@@ -141,6 +142,7 @@ export const getAssignedWorker = (
   return `worker-${workerIdx}`;
 };
 
+/** Result of evaluating one traffic hop from service entry to target pod. */
 export interface TrafficHopResult {
   entryNode: string;
   targetNode: string;
@@ -194,6 +196,7 @@ export const getWorkerForIndex = (
   return `worker-${safeIndex}`;
 };
 
+/** Minimal node shape used when resolving Service endpoints. */
 export interface EndpointCandidate {
   id: string;
   type?: string;
@@ -236,6 +239,7 @@ export const resolveServiceEndpointPods = (
   return endpoints;
 };
 
+/** Chosen kube-proxy route plus endpoint counts for the Service. */
 export interface KubeProxyRoute extends TrafficHopResult {
   endpointCount: number;
   localEndpointCount: number;

@@ -223,6 +223,7 @@ const NAMESPACE_RULES: NamespaceRuleChecker[] = [
   (sourceType, targetType, _sourceData, _targetData, sourceNs, targetNs) => checkHpaWorkloadNamespace(sourceType, targetType, sourceNs, targetNs),
 ];
 
+/** Validates namespace isolation for a proposed connection. */
 export const checkNamespaceIsolation = (
   sourceType: string,
   targetType: string,
@@ -287,6 +288,7 @@ export const getConnectionError = (
   return null;
 };
 
+/** Returns true when a node is a StatefulSet. */
 export const isStatefulSetResource = (
   type?: string,
   data?: Record<string, any>

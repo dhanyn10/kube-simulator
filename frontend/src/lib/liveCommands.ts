@@ -11,6 +11,7 @@ export interface LiveCommandOverrides {
   readonly prevImage?: string;
 }
 
+/** A kubectl command string plus optional state overrides to apply after execution. */
 export interface LiveCommandRequest {
   readonly cmd: string;
   readonly overrides?: LiveCommandOverrides;

@@ -1,12 +1,14 @@
 import { logger } from '@/lib/logger';
 import { getBackendGateway, IBackendGateway } from '@/gateway';
 
+/** Minimal shape required to persist a resource item. */
 export interface StorageResourceItem {
   id?: string;
   name: string;
   [key: string]: any;
 }
 
+/** Storage keys and log tag used by a resource persistence adapter. */
 export interface ResourceStorageConfig {
   localStorageKey: string;
   settingKey: string;

@@ -3,12 +3,14 @@ import { useFlowStore } from '@/store';
 import { sanitizeSlug } from '@/lib/utils';
 import { isDuplicateResourceName, resolveTargetInfo } from '@/store/handlers/nodeUtils';
 
+/** Options for the inline node rename hook. */
 export interface UseNodeRenameOptions {
   nodeId?: string;
   type?: string;
   parentId?: string;
 }
 
+/** Hook providing inline rename state and handlers. */
 export const useNodeRename = (
   initialLabel: string,
   onRename?: (newName: string) => void,
@@ -90,6 +92,7 @@ export const useNodeRename = (
   };
 };
 
+/** Hook providing resize state and handlers for a node. */
 export const useNodeResize = (id: string, type: string) => {
   const onNodeResize = useFlowStore((state) => state.onNodeResize);
   const onNodeResizeStop = useFlowStore((state) => state.onNodeResizeStop);

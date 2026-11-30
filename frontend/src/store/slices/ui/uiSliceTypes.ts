@@ -1,8 +1,12 @@
+/** Public UI slice contract composed from the focused UI sub-slices. */
+
 import { K8sConfigMapItem, K8sHpaItem, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, KubeIAMUser } from '@/types';
 import type { UiSimulationSlice } from './uiSimulationSliceTypes';
 
+/** Supported minimap anchor positions. */
 export type MiniMapPosition = 'bottom-right' | 'bottom-left' | 'top-right';
 
+/** Public UI state and actions exposed through the flow store. */
 export interface UiSlice extends UiSimulationSlice {
   colorMode: 'dark' | 'light';
   minimapPosition: MiniMapPosition;

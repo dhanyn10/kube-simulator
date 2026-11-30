@@ -1,7 +1,13 @@
+/**
+ * Service and Ingress manifest builders for the client-side Kubernetes exporter.
+ * The functions resolve selectors, ports, namespaces, and ingress backends from graph data.
+ */
+
 import { DEFAULT_CLOUD_INGRESS_HOST, normalizeIngressEnvironment, normalizeIngressPath } from '../utils';
 import { resolveIngressNamespaceId } from '../ingressPaths';
 import { sanitizeName, normalizePort, normalizeServiceType, isHeadlessServiceType, resolveServiceClusterIP, resolveIngressHost, resolveIngressClassName, isValidPort, DEFAULT_SERVICE_PORT, VALID_EXTERNAL_TRAFFIC_POLICIES, WORKLOAD_TYPES, type NormalizedServiceType, type IngressPathRuleInput, INGRESS_PATH_TYPES } from './shared';
 
+/** Returns a valid NodePort when the Service is externally accessible and exposes one. */
 export const determineServiceNodePort = (nodeData: any): number | undefined => {
   const serviceType = normalizeServiceType(nodeData.serviceType);
   const isExternallyAccessible = serviceType === 'NodePort' || serviceType === 'LoadBalancer';
@@ -12,6 +18,7 @@ export const determineServiceNodePort = (nodeData: any): number | undefined => {
   return Number.isInteger(port) && port >= 30000 && port <= 32767 ? port : undefined;
 };
 
+/** Checks whether a Service is an ingress controller or explicitly targets an Ingress. */
 export const isTargetingIngress = (
   node: any,
   nodeMap: Map<string, any>,
@@ -41,6 +48,7 @@ export const isTargetingIngress = (
   return false;
 };
 
+/** Resolves the app label used by a Service selector for a workload node. */
 export const resolveWorkloadAppLabel = (target: any, nodeMap: Map<string, any>): string | null => {
   if (!target) return null;
   if (target.type === 'Pod' && target.parentId) {
@@ -55,6 +63,7 @@ export const resolveWorkloadAppLabel = (target: any, nodeMap: Map<string, any>):
   return null;
 };
 
+/** Builds the Service selector from explicit config, edges, or the Service name. */
 export const determineServiceSelector = (
   node: any,
   name: string,
@@ -95,6 +104,7 @@ export const determineServiceSelector = (
   return { app: sanitizeName(name) };
 };
 
+/** Returns true for StatefulSet nodes and their child pods. */
 export const isStatefulWorkloadNode = (n: any, nodeMap: Map<string, any>): boolean => {
   if (!n) return false;
   if (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet') return true;
@@ -107,6 +117,7 @@ export const isStatefulWorkloadNode = (n: any, nodeMap: Map<string, any>): boole
   return false;
 };
 
+/** Checks whether an edge endpoint is a StatefulSet-related node. */
 export const hasStatefulWorkloadInEdges = (
   edges: any[],
   nodeMap: Map<string, any>,
@@ -114,6 +125,7 @@ export const hasStatefulWorkloadInEdges = (
 ): boolean =>
   edges.some((edge) => isStatefulWorkloadNode(nodeMap.get(edge[endpoint]), nodeMap));
 
+/** Checks whether a workload matches a StatefulSet Service selector. */
 export const matchesStatefulSelector = (
   candidate: any,
   selector: string,
@@ -124,6 +136,7 @@ export const matchesStatefulSelector = (
   candidate.data?.baseName === selector ||
   sanitizeName(candidate.data?.label || candidate.data?.baseName || '') === sanitizedSelector;
 
+/** Returns true when a Service is connected to or selects a StatefulSet. */
 export const isServiceTargetingStatefulSet = (
   node: any,
   nodeMap: Map<string, any>,
@@ -148,6 +161,7 @@ export const isServiceTargetingStatefulSet = (
   );
 };
 
+/** Matches a node by id, label, or sanitized label against a reference string. */
 export const matchesNodeReference = (
   candidate: any,
   reference: string,
@@ -157,6 +171,7 @@ export const matchesNodeReference = (
   candidate.data?.label === reference ||
   sanitizeName(candidate.data?.label || '') === sanitizedReference;
 
+/** Returns the first edge endpoint whose node type is in the supplied set. */
 export const findNodeInEdgesByType = (
   edges: any[],
   nodeMap: Map<string, any>,
@@ -172,6 +187,7 @@ export const findNodeInEdgesByType = (
   return null;
 };
 
+/** Finds the workload connected to or selected by a Service. */
 export const findConnectedWorkloadForService = (
   node: any,
   nodeMap: Map<string, any>,
@@ -209,6 +225,7 @@ export const findConnectedWorkloadForService = (
   );
 };
 
+/** Resolves a workload port from the workload or one of its child pods. */
 export const resolveWorkloadPort = (workload: any, nodeMap: Map<string, any>): number | undefined => {
   if (!workload) return undefined;
   if (workload.data?.port && !Number.isNaN(Number(workload.data.port))) {
@@ -223,6 +240,7 @@ export const resolveWorkloadPort = (workload: any, nodeMap: Map<string, any>): n
   return undefined;
 };
 
+/** Resolves an explicit or workload-derived targetPort for a Service. */
 export const resolveServiceTargetPort = (
   node: any,
   servicePort: number,
@@ -244,6 +262,7 @@ export const resolveServiceTargetPort = (
     : undefined;
 };
 
+/** Resolves the effective Service type and ClusterIP, including headless Services. */
 export const resolveServiceTypeAndClusterIP = (
   data: any,
   serviceType: NormalizedServiceType,
@@ -255,6 +274,7 @@ export const resolveServiceTypeAndClusterIP = (
   return { specType: serviceType, clusterIP: resolveServiceClusterIP(data.clusterIP) };
 };
 
+/** Validates externalTrafficPolicy for externally exposed Services. */
 export const resolveExternalTrafficPolicy = (
   data: any,
   serviceType: NormalizedServiceType
@@ -267,6 +287,7 @@ export const resolveExternalTrafficPolicy = (
   return VALID_EXTERNAL_TRAFFIC_POLICIES.has(candidate) ? candidate : undefined;
 };
 
+/** Builds a Kubernetes Service manifest from a canvas Service node. */
 export const buildServiceManifest = (
   node: any,
   metadata: any,
@@ -320,6 +341,7 @@ export const buildServiceManifest = (
   };
 };
 
+/** Builds one Ingress path entry with a validated path type and backend Service. */
 export const buildIngressPathEntry = (
   rule: IngressPathRuleInput,
   defaultServiceName: string,
@@ -340,6 +362,7 @@ export const buildIngressPathEntry = (
   return entry;
 };
 
+/** Builds de-duplicated Ingress path rules from node config or connected Services. */
 export const buildIngressRulePaths = (
   nodeData: any,
   connectedServices: Array<{ name: string; port: number }>,
@@ -380,6 +403,7 @@ export const buildIngressRulePaths = (
   return paths;
 };
 
+/** Collects same-namespace Services connected to an Ingress. */
 export const collectConnectedIngressServices = (
   ingressNode: any,
   nodeMap: Map<string, any>,
@@ -413,6 +437,7 @@ export const collectConnectedIngressServices = (
   return connectedServices;
 };
 
+/** Builds a Kubernetes Ingress manifest from a canvas Ingress node. */
 export const buildIngressManifest = (
   node: any,
   metadata: any,

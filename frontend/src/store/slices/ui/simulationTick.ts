@@ -1,3 +1,8 @@
+/**
+ * Single-tick simulation processing: workload progress, traffic, metrics, logs, and broadcasts.
+ * This module is intentionally independent of React and the UI slice composition.
+ */
+
 import type { Node } from '@xyflow/react';
 import type { LogLevel } from '@/store/types';
 import { logger } from '@/lib/logger';

@@ -14,6 +14,7 @@ import {
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
 import { getPodSpacing } from './layoutHelpers';
 
+/** Cached Yoga layout engine type used for deployment pod layout. */
 export type YogaEngine = Awaited<ReturnType<typeof loadYoga>>;
 
 let cachedYogaInstance: YogaEngine | null = null;
@@ -394,6 +395,7 @@ const buildPodYogaSubTree = (
   return podYogaNode;
 };
 
+/** Inputs for the non-Yoga fallback pod layout algorithm. */
 export interface FallbackLayoutConfig {
   pods: Node[];
   paddingX: number;

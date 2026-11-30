@@ -1,3 +1,4 @@
+/** A named internet traffic profile with hourly (and optional daily) samples. */
 export interface InternetProfileItem {
   name: string;
   hourly: Record<string, number>;
@@ -5,6 +6,7 @@ export interface InternetProfileItem {
   timestamp?: number;
 }
 
+/** Hover state captured when the pointer is over a chart point. */
 export interface ProfileHoverData {
   x: number;
   y: number;
@@ -14,6 +16,7 @@ export interface ProfileHoverData {
   refKey?: string;
 }
 
+/** Optional per-side padding used when rendering a chart. */
 export interface ChartPadding {
   padLeft?: number;
   padRight?: number;
@@ -21,12 +24,14 @@ export interface ChartPadding {
   padBottom?: number;
 }
 
+/** A single timestamp/value pair accepted by the time-series chart helper. */
 export interface TimeSeriesPoint {
   time: string | number;
   value: number;
   label?: string;
 }
 
+/** Dimensions and scaling options for rendering a time-series chart. */
 export interface ChartOptions {
   width: number;
   height: number;
@@ -36,6 +41,7 @@ export interface ChartOptions {
   maxVal?: number;
 }
 
+/** A computed chart point with domain values and pixel coordinates. */
 export interface ChartPoint {
   x: number;
   y: number;
@@ -45,12 +51,14 @@ export interface ChartPoint {
   rawTime?: string | number;
 }
 
+/** A rendered Y-axis tick with its domain value and pixel position. */
 export interface YAxisTick {
   val: number;
   y: number;
   label: string;
 }
 
+/** Computed geometry for drawing the chart path, area, and axes. */
 export interface ChartLayoutResult {
   points: ChartPoint[];
   values: number[];
@@ -67,14 +75,21 @@ export interface ChartLayoutResult {
   padBottom: number;
 }
 
+/** Selectable profile aggregation intervals in minutes. */
 export const PROFILE_INTERVAL_OPTIONS = [{ label: '1 Hour', minutes: 60 }, { label: '30 Minutes', minutes: 30 }, { label: '10 Minutes', minutes: 10 }] as const;
 
+/** Number of minutes in one hour. */
 export const MINUTES_PER_HOUR = 60;
+/** Number of hours in a day. */
 export const HOURS_IN_DAY = 24;
+/** Number of minutes in a day (24 * 60). */
 export const MINUTES_IN_DAY = HOURS_IN_DAY * MINUTES_PER_HOUR; // 1440
+/** Number of hourly buckets used by a full-day profile. */
 export const PROFILE_HOURLY_INTERVALS = 24;
+/** Total minutes covered by a full-day profile. */
 export const PROFILE_SPAN_MINUTES = MINUTES_IN_DAY; // 1440 minutes (00:00 to 24:00)
 
+/** Hour labels from 00:00 through 23:00. */
 export const HOURS_OF_DAY = Array.from({ length: HOURS_IN_DAY }, (_, i) => `${String(i).padStart(2, '0')}:00`);
 
 /**

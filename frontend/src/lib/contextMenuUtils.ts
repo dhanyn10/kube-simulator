@@ -1,20 +1,24 @@
 import { useState, useLayoutEffect, RefObject } from 'react';
 
+/** Screen coordinates supplied when positioning a context menu. */
 export interface PositionInput {
   readonly x: number;
   readonly y: number;
 }
 
+/** Rendered width and height of a context menu. */
 export interface DimensionsInput {
   readonly width: number;
   readonly height: number;
 }
 
+/** Viewport dimensions used to keep a context menu on screen. */
 export interface ViewportInput {
   readonly innerWidth: number;
   readonly innerHeight: number;
 }
 
+/** Final viewport-safe left/top coordinates for a context menu. */
 export interface AdjustedPosition {
   readonly left: number;
   readonly top: number;

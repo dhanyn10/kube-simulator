@@ -32,6 +32,7 @@ export const isAllowed = (parentType: string, childType: string, _childData?: Re
   return false;
 };
 
+/** Returns the absolute canvas position of a node, including parent offsets. */
 export const getAbsPos = (
   nodeId: string,
   currentNodes: Node[],
@@ -53,6 +54,7 @@ export const getAbsPos = (
 };
 
 
+/** Sorts nodes into a stable parent-before-child order for rendering. */
 export const sortNodes = (nodes: Node[]): Node[] => {
   const priority: Record<string, number> = {
     Namespace: 0,
@@ -342,6 +344,7 @@ export const layoutPodsInDeployment = (deployment: Node, pods: Node[]): Node[] =
 };
 
 
+/** Reads the measured DOM size of a rendered React Flow node. */
 export const getDomMeasuredNodeSize = (nodeId: string | undefined): { width: number; height: number } => {
   if (!nodeId || globalThis.document === undefined) {
     return { width: 0, height: 0 };
@@ -365,6 +368,7 @@ const getServiceDefaultSize = (node: Node): { w: number; h: number } => {
   return { w: 150, h: isLbOrNodePort ? 200 : 180 };
 };
 
+/** Resolves the effective size of a node from measured, stored, and fallback values. */
 export const getEffectiveSize = (node: Node) => {
   const domSize = getDomMeasuredNodeSize(node.id);
   const styleW = Number(node.style?.width) || 0;
@@ -509,6 +513,7 @@ const performCollisionIteration = (nextNodes: Node[], padding: number, fixedNode
   return anyCollision;
 };
 
+/** Nudges overlapping nodes apart while keeping the given node fixed. */
 export const resolveGlobalCollisions = (nodes: Node[], fixedNodeId?: string, iterations = 3): Node[] => {
   let nextNodes = nodes.map(n => ({ ...n, position: { ...n.position } }));
   const PADDING = 32;

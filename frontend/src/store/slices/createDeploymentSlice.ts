@@ -1,6 +1,7 @@
 import { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 
+/** Deployment and pod synchronization actions exposed by the flow store. */
 export interface DeploymentSlice {
   activeDeploymentId: string | null;
   hoveredDeploymentId: string | null;
@@ -16,6 +17,7 @@ export interface DeploymentSlice {
   toggleEdgeSettings: (id: string) => void;
 }
 
+/** Creates deployment and pod synchronization actions. */
 export const createDeploymentSlice: StateCreator<FlowState, [], [], DeploymentSlice> = (set, get) => ({
   activeDeploymentId: null,
   hoveredDeploymentId: null,

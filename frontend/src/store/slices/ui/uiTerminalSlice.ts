@@ -1,3 +1,5 @@
+/** Terminal tabs, logs, and panel visibility state for the flow store. */
+
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
@@ -15,6 +17,7 @@ type Picked = Pick<UiSlice,
   'terminalShowExportLogs'|'setTerminalShowExportLogs'
 >;
 
+/** Creates terminal tabs, logs, and panel visibility state. */
 export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set) => ({
   isTerminalOpen: false, terminalActiveTab: 'activity', terminalSelectedResourceId: null,
   terminalLogs: {}, activityLogs: [], hoveredAutocompletePodName: null, quickConnectTargetNodeId: null,

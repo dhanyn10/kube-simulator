@@ -1,7 +1,9 @@
 import packageJson from '../../package.json';
 
+/** Current application version string. */
 export const APP_VERSION: string = packageJson.version || '0.17.0';
 
+/** Returns the next minor version string. */
 export const getNextMinorVersion = (version: string = APP_VERSION): string => {
   const parts = version.replace(/^v/i, '').split('.').map(n => Number.parseInt(n, 10) || 0);
   const major = parts[0] || 0;
@@ -9,6 +11,7 @@ export const getNextMinorVersion = (version: string = APP_VERSION): string => {
   return `${major}.${minor}.0`;
 };
 
+/** Supported runtime options for container workloads. */
 export const RUNTIMES = {
   none: { label: 'None', frameworks: [] },
   php: { label: 'PHP', frameworks: ['Laravel', 'Symfony', 'WordPress', 'Slim'] },
@@ -18,29 +21,36 @@ export const RUNTIMES = {
   python: { label: 'Python', frameworks: ['Django', 'FastAPI', 'Flask'] },
 } as const;
 
+/** Supported web server options. */
 export const WEBSERVERS = [{ id: 'none', label: 'None' }, { id: 'nginx', label: 'Nginx' }, { id: 'apache', label: 'Apache' }] as const;
 
+/** Selectable CPU request and limit presets. */
 export const CPU_OPTIONS = [
   { label: '100m', value: '100m' }, { label: '250m', value: '250m' }, { label: '500m', value: '500m' },
   { label: '1 Core', value: '1' }, { label: '2 Cores', value: '2' }
 ] as const;
 
+/** Selectable memory request and limit presets. */
 export const MEMORY_OPTIONS = [
   { label: '128 Mi', value: '128Mi' }, { label: '256 Mi', value: '256Mi' }, { label: '512 Mi', value: '512Mi' },
   { label: '1 Gi', value: '1Gi' }, { label: '2 Gi', value: '2Gi' }
 ] as const;
 
+/** Identifier for a supported runtime. */
 export type RuntimeType = keyof typeof RUNTIMES;
+/** Identifier for a supported web server. */
 export type WebserverType = typeof WEBSERVERS[number]['id'];
 
 import { getImageCharacteristics, ImageCharacteristics } from '@/lib/imageCharacteristics';
 
+/** A registry image entry shown in image pickers. */
 export interface RegistryImageItem {
   name: string;
   desc: string;
   characteristics: ImageCharacteristics;
 }
 
+/** Default registry images available in image pickers. */
 export const DEFAULT_REGISTRY_IMAGES: readonly RegistryImageItem[] = [
   { name: 'nginx:latest', desc: 'Official high-performance HTTP server & reverse proxy', characteristics: getImageCharacteristics('nginx:latest') },
   { name: 'redis:7-alpine', desc: 'In-memory data structure store (v7 LTS), alpine edition', characteristics: getImageCharacteristics('redis:7-alpine') },

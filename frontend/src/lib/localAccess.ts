@@ -6,6 +6,7 @@ import {
   type IngressEnvironment,
 } from './utils';
 
+/** Resolved local-access details for an Ingress, including URL and controller info. */
 export type IngressLocalAccess = {
   readonly environment: IngressEnvironment;
   readonly host: string;
