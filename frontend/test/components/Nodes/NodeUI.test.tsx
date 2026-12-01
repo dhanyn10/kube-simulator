@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { NodeActionButtons, NodeRenameInput } from '@/components/Nodes/NodeUI';
+import { NodeActionButtons, NodeRenameInput, WorkloadPodLayoutToggle } from '@/components/Nodes/NodeUI';
 import { useFlowStore } from '@/store';
 
 describe('NodeUI', () => {
@@ -68,6 +68,34 @@ describe('NodeUI', () => {
       render(<NodeActionButtons id="n1" onDelete={mockOnDelete} colorMode="dark" hideSettings={true} />);
       const buttons = screen.getAllByRole('button');
       expect(buttons).toHaveLength(1);
+    });
+  });
+
+  describe('WorkloadPodLayoutToggle', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it('switches the default vertical layout to grid', () => {
+      const updateNodeDataSpy = vi.spyOn(useFlowStore.getState(), 'updateNodeData');
+      render(<WorkloadPodLayoutToggle nodeId="dep1" colorMode="dark" />);
+
+      const button = screen.getByTestId('pod-layout-toggle-dep1');
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+      fireEvent.click(button);
+
+      expect(updateNodeDataSpy).toHaveBeenCalledWith('dep1', { podLayoutMode: 'grid' });
+    });
+
+    it('switches a grid layout back to vertical', () => {
+      const updateNodeDataSpy = vi.spyOn(useFlowStore.getState(), 'updateNodeData');
+      render(<WorkloadPodLayoutToggle nodeId="rs1" mode="grid" colorMode="light" />);
+
+      const button = screen.getByTestId('pod-layout-toggle-rs1');
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      fireEvent.click(button);
+
+      expect(updateNodeDataSpy).toHaveBeenCalledWith('rs1', { podLayoutMode: 'vertical' });
     });
   });
 

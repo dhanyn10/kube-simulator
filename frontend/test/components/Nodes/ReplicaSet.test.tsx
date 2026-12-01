@@ -6,7 +6,9 @@ import '@testing-library/jest-dom';
 
 // Mock @xyflow/react
 vi.mock('@xyflow/react', () => ({
-  NodeResizer: ({ minWidth }: any) => <div data-testid="node-resizer" data-min-width={minWidth} />,
+  NodeResizer: ({ minWidth, minHeight }: any) => (
+    <div data-testid="node-resizer" data-min-width={minWidth} data-min-height={minHeight} />
+  ),
   Handle: () => <div data-testid="handle" />,
   Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
 }));
@@ -38,6 +40,39 @@ describe('ReplicaSetNode', () => {
     });
 
     render(<ReplicaSetNode {...defaultProps} />);
+    expect(screen.getByTestId('node-resizer').getAttribute('data-min-width')).toBe('274');
+  });
+
+  it('keeps the one-column width floor when grid Pods are currently wrapped', () => {
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'rs-pod-1',
+          type: 'Pod',
+          parentId: '1',
+          position: { x: 24, y: 30 },
+          data: { isManuallyResized: true },
+          width: 226,
+          height: 92,
+        },
+        {
+          id: 'rs-pod-2',
+          type: 'Pod',
+          parentId: '1',
+          position: { x: 270, y: 30 },
+          data: { isManuallyResized: true },
+          width: 226,
+          height: 92,
+        },
+      ] as any,
+    });
+
+    const props = {
+      ...defaultProps,
+      data: { ...defaultProps.data, podLayoutMode: 'grid' },
+    };
+    render(<ReplicaSetNode {...props} />);
+
     expect(screen.getByTestId('node-resizer').getAttribute('data-min-width')).toBe('274');
   });
 

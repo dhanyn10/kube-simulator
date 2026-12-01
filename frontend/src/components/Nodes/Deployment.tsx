@@ -4,13 +4,17 @@ import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
-import { getContainerChildren, getContainerMinSize } from '@/store/deploymentYogaLayout';
+import {
+  getContainerChildren,
+  getContainerFloorSize,
+  getPodLayoutMode,
+} from '@/store/deploymentYogaLayout';
 import { QuickConnectArrows } from './QuickConnectArrows';
 import { NodeHandles } from './NodeHandles';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
 import { checkShowHPAWarning } from '@/activities/nodes';
-import { NodeActionButtons, NodeRenameInput } from './NodeUI';
+import { NodeActionButtons, NodeRenameInput, WorkloadPodLayoutToggle } from './NodeUI';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 
 const getRoleDragClass = (isRoleDragging: boolean, nodeType: string, isHovered?: boolean): string => {
@@ -54,9 +58,11 @@ export const DeploymentNode = memo((props: NodeProps) => {
 
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(props.id, props.type);
 
-  // React Flow enforces this during the drag, so the right handle stops at the padding limit.
+  // React Flow enforces this during the drag, so the handle stops at the child-aware floor.
   const childPods = getContainerChildren(nodes, props.id);
-  const minResizeWidth = Math.max(218, Math.ceil(getContainerMinSize(childPods, data).width));
+  const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
+  const minResizeWidth = Math.max(218, Math.ceil(resizeFloor.width));
+  const minResizeHeight = Math.max(152, Math.ceil(resizeFloor.height));
 
   const borderClass = getDeploymentBorderClass(props.selected, colorMode);
   const badgeColor = getBadgeColor(data);
@@ -79,7 +85,7 @@ export const DeploymentNode = memo((props: NodeProps) => {
       <QuickConnectArrows nodeId={props.id} color="violet" />
       <NodeResizer
         minWidth={minResizeWidth}
-        minHeight={152}
+        minHeight={minResizeHeight}
         isVisible={props.selected}
         lineClassName="border-violet-500"
         handleClassName="h-2 w-2 bg-white border-2 border-violet-500 rounded"
@@ -115,12 +121,19 @@ export const DeploymentNode = memo((props: NodeProps) => {
         replicas: {data.replicas || 0}
       </div>
 
-      <NodeActionButtons
-        id={props.id}
-        onDelete={data.onDelete}
-        colorMode={colorMode}
-        className="absolute top-2 right-2 z-10"
-      />
+      <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5">
+        <WorkloadPodLayoutToggle
+          nodeId={props.id}
+          mode={getPodLayoutMode(data)}
+          colorMode={colorMode}
+          className="opacity-0 group-hover:opacity-100"
+        />
+        <NodeActionButtons
+          id={props.id}
+          onDelete={data.onDelete}
+          colorMode={colorMode}
+        />
+      </div>
 
       {showHPAWarning && (
         <div className="absolute -top-10 left-0 right-0 animate-pulse flex justify-center z-[1]">

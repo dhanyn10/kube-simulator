@@ -189,6 +189,57 @@ describe('nodeActions', () => {
     expect(state.nodes[0].height).toBe(400);
   });
 
+  it('updateNodeData snaps a grid workload card to the width of its Pod columns', () => {
+    const depNode: Node = {
+      id: 'dep-grid-toggle',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 600,
+      height: 180,
+      measured: { width: 600, height: 180 },
+      style: { width: 600, height: 180 },
+      data: { label: 'grid-dep', type: 'Deployment', replicas: 2, isManuallyResized: true },
+    };
+    const pod1: Node = {
+      id: 'toggle-pod-1',
+      type: 'Pod',
+      parentId: 'dep-grid-toggle',
+      position: { x: 24, y: 48 },
+      width: 226,
+      height: 92,
+      measured: { width: 226, height: 92 },
+      data: { label: 'grid-dep-1', type: 'Pod', isManuallyResized: true },
+    };
+    const pod2: Node = {
+      ...pod1,
+      id: 'toggle-pod-2',
+      position: { x: 270, y: 48 },
+      data: { label: 'grid-dep-2', type: 'Pod', isManuallyResized: true },
+    };
+    useFlowStore.setState({ nodes: [depNode, pod1, pod2] });
+
+    const { updateNodeData } = useFlowStore.getState();
+    updateNodeData('dep-grid-toggle', { podLayoutMode: 'grid' });
+
+    const state = useFlowStore.getState();
+    const updatedDep = state.nodes.find((n) => n.id === 'dep-grid-toggle')!;
+    const updatedPods = state.nodes.filter((n) => n.type === 'Pod');
+
+    // Two columns of 226px Pods + 24px padding each side + one 20px gap = 520px.
+    expect(updatedDep.width).toBe(520);
+    expect(updatedPods.map((pod) => pod.position.x)).toEqual([24, 270]);
+
+    updateNodeData('dep-grid-toggle', { podLayoutMode: 'vertical' });
+
+    const verticalState = useFlowStore.getState();
+    const verticalDep = verticalState.nodes.find((n) => n.id === 'dep-grid-toggle')!;
+    const verticalPods = verticalState.nodes.filter((n) => n.type === 'Pod');
+
+    // Back to one column: 226px Pod + 24px padding each side = 274px.
+    expect(verticalDep.width).toBe(274);
+    expect(verticalPods.map((pod) => pod.position.x)).toEqual([24, 24]);
+  });
+
   it('updateNodeData returns early if target node is missing or data has no changes', () => {
     const pod = { id: 'p1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'my-pod', type: 'Pod' } };
     useFlowStore.setState({ nodes: [pod] as any, lastActionName: 'init' });

@@ -6,7 +6,8 @@ import {
   getNodeData,
   sortNodes,
   getAbsPos,
-  resolveGlobalCollisions
+  resolveGlobalCollisions,
+  fitWorkloadCardToPods,
 } from '@/store/helpers';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import { calculateCardLayoutWithYoga } from '@/store/deploymentYogaLayout';
@@ -1017,6 +1018,11 @@ const updateNodeDataImpl = (set: (state: Partial<FlowState>) => void, get: () =>
   };
 
   let nextNodes = syncUpdatedNode(nodeId, updatedNode, updatedData, target, newData, nodes, get);
+
+  // Switching workload layout reflows its Pods, so the card hugs them again.
+  if (newData.podLayoutMode !== undefined) {
+    nextNodes = fitWorkloadCardToPods(nextNodes, nodeId, true);
+  }
 
   const newLabel = (updatedData.label as string) || (updatedData.baseName as string);
   if (

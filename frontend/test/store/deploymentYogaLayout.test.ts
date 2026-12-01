@@ -6,7 +6,10 @@ import {
   getYogaEngine,
   getYogaInstanceSync,
   calculateCardContentExtraHeight,
+  getContainerBounds,
+  getContainerFloorSize,
   getContainerMinSize,
+  getPodLayoutMode,
   _resetCachedYogaEngineForTesting,
 } from '@/store/deploymentYogaLayout';
 import type { YogaEngine } from '@/store/deploymentYogaLayout';
@@ -103,6 +106,69 @@ describe('deploymentYogaLayout', () => {
     const bounds = getContainerMinSize([pod]);
     expect(bounds.width).toBe(24 + 320 + 24);
     expect(bounds.height).toBe(48 + 92 + 40);
+  });
+
+  it('lays Pods out in row-major columns without widening them in grid mode', () => {
+    const deployment: Node = {
+      id: 'dep-grid',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 600,
+      height: 260,
+      data: { podLayoutMode: 'grid', isManuallyResized: true },
+    };
+    const pods = [1, 2, 3].map(index => ({
+      id: `grid-pod-${index}`,
+      type: 'Pod',
+      parentId: 'dep-grid',
+      position: { x: 0, y: 0 },
+      width: 226,
+      height: 92,
+      style: { width: 226, minHeight: 92 },
+      measured: { width: 226, height: 92 },
+      data: { isManuallyResized: true },
+    })) as Node[];
+
+    const layout = calculateDeploymentLayoutWithYoga(deployment, pods, yoga);
+    const [first, second, third] = layout.laidOutPods;
+
+    expect(layout.laidOutPods.every(pod => pod.width === 226)).toBe(true);
+    expect(second.position.x).toBeGreaterThan(first.position.x);
+    expect(second.position.y).toBe(first.position.y);
+    expect(third.position.x).toBe(first.position.x);
+    expect(third.position.y).toBeGreaterThan(first.position.y);
+  });
+
+  it('uses a one-column width floor for grid layouts while keeping the current row height', () => {
+    const pods = [
+      {
+        id: 'grid-pod-1',
+        type: 'Pod',
+        position: { x: 24, y: 48 },
+        width: 226,
+        height: 92,
+        measured: { width: 226, height: 92 },
+        data: { isManuallyResized: true },
+      },
+      {
+        id: 'grid-pod-2',
+        type: 'Pod',
+        position: { x: 270, y: 48 },
+        width: 226,
+        height: 92,
+        measured: { width: 226, height: 92 },
+        data: { isManuallyResized: true },
+      },
+    ] as Node[];
+
+    const bounds = getContainerBounds(pods);
+    const floor = getContainerFloorSize(pods, {}, 'grid');
+
+    expect(bounds.width).toBe(520);
+    expect(floor.width).toBe(274);
+    expect(floor.height).toBe(bounds.height);
+    expect(getPodLayoutMode({ podLayoutMode: 'grid' } as any)).toBe('grid');
+    expect(getPodLayoutMode({} as any)).toBe('vertical');
   });
 
   it('preserves horizontal padding when a manually resized Pod is wider than the default', () => {
