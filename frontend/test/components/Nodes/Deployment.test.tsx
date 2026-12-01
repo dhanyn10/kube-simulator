@@ -65,6 +65,24 @@ describe('DeploymentNode', () => {
     expect(screen.getByText('Workload Zone')).toBeDefined();
   });
 
+  it('exposes the Pod layout toggle and stores the selected mode', () => {
+    const updateNodeDataSpy = vi.spyOn(useFlowStore.getState(), 'updateNodeData');
+    const props = {
+      id: 'd1',
+      type: 'Deployment',
+      data: { label: 'My Dep', replicas: 3 },
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <DeploymentNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('pod-layout-toggle-d1'));
+    expect(updateNodeDataSpy).toHaveBeenCalledWith('d1', { podLayoutMode: 'grid' });
+  });
+
   it('renders correctly in light mode when selected, hovered, detaching, and with assignedUsers in attached roles', () => {
     useFlowStore.setState({ colorMode: 'light' });
 

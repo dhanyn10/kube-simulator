@@ -116,11 +116,16 @@ export type ResourceLimitOverrides = Partial<Pick<
   'cpuRequest' | 'cpuLimit' | 'memoryRequest' | 'memoryLimit'
 >>;
 
+/** Canvas layout mode for Pod cards hosted by a workload. */
+export type PodLayoutMode = 'vertical' | 'grid';
+
 export interface K8sNodeData {
   [key: string]: any;
   label: string;
   type: K8sResourceType;
   workloadType?: 'Deployment' | 'StatefulSet' | 'ReplicaSet';
+  /** Per-workload canvas presentation of its child Pod cards. Defaults to `vertical`. */
+  podLayoutMode?: PodLayoutMode;
   replicas?: number;
   image?: string;
   serviceType?: 'ClusterIP' | 'NodePort' | 'LoadBalancer' | 'Headless';

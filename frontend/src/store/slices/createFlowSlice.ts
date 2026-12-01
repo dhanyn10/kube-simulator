@@ -482,6 +482,23 @@ const syncNodeDimensionsOnChange = (allowedChanges: NodeChange[], nextNodes: Nod
   });
 };
 
+/**
+ * NodeResizer reports its dragged dimensions through `onNodesChange`, which would
+ * otherwise overwrite the authoritative workload card size chosen by the resize
+ * handler (including an intentional snap-back). Re-apply the stored size instead.
+ */
+const applyWorkloadDimensionOverrides = (changes: NodeChange[], nodes: Node[]): NodeChange[] => {
+  return changes.map((change) => {
+    if (change.type !== 'dimensions' || !change.id || change.resizing === undefined) return change;
+    const targetNode = nodes.find((n) => n.id === change.id);
+    if (!targetNode?.type || !WORKLOAD_CONTROLLERS.has(targetNode.type)) return change;
+    const width = targetNode.width ?? targetNode.measured?.width ?? change.dimensions?.width;
+    const height = targetNode.height ?? targetNode.measured?.height ?? change.dimensions?.height;
+    if (width === undefined || height === undefined) return change;
+    return { ...change, dimensions: { width, height } };
+  });
+};
+
 const syncParentContainersOnDimensionChange = (
   allowedChanges: NodeChange[],
   nextNodes: Node[],
@@ -886,8 +903,10 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
     const allowedChanges = filterAllowedNodeChanges(changes, nodes, activeIdentity, iamUsers || []);
     const extraChanges = getGroupDragExtraChanges(allowedChanges, nodes);
 
+    const appliedChanges = applyWorkloadDimensionOverrides(allowedChanges, nodes);
+
     set((state) => {
-      const nextNodes = applyNodeChanges([...allowedChanges, ...extraChanges], state.nodes);
+      const nextNodes = applyNodeChanges([...appliedChanges, ...extraChanges], state.nodes);
       const dimensionSyncedNodes = syncNodeDimensionsOnChange(allowedChanges, nextNodes);
       const containerSyncedNodes = syncParentContainersOnDimensionChange(allowedChanges, dimensionSyncedNodes, get);
       const syncedNodes = syncRoleRulesFromConnections(containerSyncedNodes, state.edges);

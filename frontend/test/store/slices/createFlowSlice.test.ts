@@ -616,6 +616,111 @@ describe('createFlowSlice', () => {
       expect(useFlowStore.getState().nodes).toHaveLength(1);
     });
 
+    it('keeps the authoritative workload size when NodeResizer reports dragged dimensions', () => {
+      const depNode: Node = {
+        id: 'dep-grid',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        width: 520,
+        height: 180,
+        measured: { width: 520, height: 180 },
+        style: { width: 520, height: 180 },
+        data: { podLayoutMode: 'grid' },
+      };
+      useFlowStore.setState({ nodes: [depNode] });
+
+      const { onNodesChange } = useFlowStore.getState();
+      onNodesChange([{
+        id: 'dep-grid',
+        type: 'dimensions',
+        resizing: true,
+        setAttributes: true,
+        dimensions: { width: 600, height: 180 },
+      }]);
+
+      const updatedDep = useFlowStore.getState().nodes.find((n) => n.id === 'dep-grid')!;
+      expect(updatedDep.width).toBe(520);
+      expect(updatedDep.measured).toEqual({ width: 520, height: 180 });
+    });
+
+    it('stretches the grid card during drag and snaps back on release without a new column', () => {
+      const depNode: Node = {
+        id: 'dep-snap',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        width: 520,
+        height: 180,
+        measured: { width: 520, height: 180 },
+        style: { width: 520, height: 180 },
+        data: { podLayoutMode: 'grid', isManuallyResized: true },
+      };
+      const pod1: Node = {
+        id: 'snap-int-1',
+        type: 'Pod',
+        parentId: 'dep-snap',
+        position: { x: 24, y: 48 },
+        width: 226,
+        height: 92,
+        data: { isManuallyResized: true },
+      };
+      const pod2: Node = {
+        id: 'snap-int-2',
+        type: 'Pod',
+        parentId: 'dep-snap',
+        position: { x: 270, y: 48 },
+        width: 226,
+        height: 92,
+        data: { isManuallyResized: true },
+      };
+      useFlowStore.setState({ nodes: [depNode, pod1, pod2] });
+
+      const { onNodeResize, onNodeResizeStop, onNodesChange } = useFlowStore.getState();
+      // React Flow calls onResize before it dispatches the dimension change.
+      onNodeResize({}, { id: 'dep-snap', type: 'Deployment', width: 600, height: 180 });
+      onNodesChange([{
+        id: 'dep-snap',
+        type: 'dimensions',
+        resizing: true,
+        setAttributes: true,
+        dimensions: { width: 600, height: 180 },
+      }]);
+
+      const stretchedDep = useFlowStore.getState().nodes.find((n) => n.id === 'dep-snap')!;
+      expect(stretchedDep.width).toBe(600);
+
+      onNodeResizeStop({}, { id: 'dep-snap', type: 'Deployment', width: 600, height: 180 });
+      onNodesChange([{
+        id: 'dep-snap',
+        type: 'dimensions',
+        resizing: false,
+        dimensions: { width: 600, height: 180 },
+      }]);
+
+      const updatedDep = useFlowStore.getState().nodes.find((n) => n.id === 'dep-snap')!;
+      expect(updatedDep.width).toBe(520);
+      expect(updatedDep.measured?.width).toBe(520);
+    });
+
+    it('still accepts DOM measurements for workload nodes that are not being resized', () => {
+      const depNode: Node = {
+        id: 'dep-measure',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        data: {},
+      };
+      useFlowStore.setState({ nodes: [depNode] });
+
+      const { onNodesChange } = useFlowStore.getState();
+      onNodesChange([{
+        id: 'dep-measure',
+        type: 'dimensions',
+        dimensions: { width: 480, height: 200 },
+      }]);
+
+      const updatedDep = useFlowStore.getState().nodes.find((n) => n.id === 'dep-measure')!;
+      expect(updatedDep.measured).toEqual({ width: 480, height: 200 });
+    });
+
     it('handles dimension change on standalone node without parentId', () => {
       const podNode = { id: 'pod1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'pod-1' } };
       useFlowStore.setState({ nodes: [podNode] as any });

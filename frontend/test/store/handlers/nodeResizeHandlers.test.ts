@@ -279,6 +279,218 @@ describe('resizeHandlers', () => {
     expect((updatedDep.width || 0) - (updatedPod.position.x + (updatedPod.width || 0))).toBe(100);
   });
 
+  it('lets a grid workload shrink back to one column without widening its Pods', () => {
+    const depNode: Node = {
+      id: 'dep-grid',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 520,
+      height: 180,
+      data: { podLayoutMode: 'grid', isManuallyResized: true },
+    };
+    const pod1: Node = {
+      id: 'grid-pod-1',
+      type: 'Pod',
+      parentId: 'dep-grid',
+      position: { x: 24, y: 48 },
+      width: 226,
+      height: 92,
+      data: { isManuallyResized: true },
+    };
+    const pod2: Node = {
+      id: 'grid-pod-2',
+      type: 'Pod',
+      parentId: 'dep-grid',
+      position: { x: 270, y: 48 },
+      width: 226,
+      height: 92,
+      data: { isManuallyResized: true },
+    };
+    storeState.nodes = [depNode, pod1, pod2];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-grid', width: 200, height: 180 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid')!;
+    const updatedPods = storeState.nodes.filter((n: Node) => n.type === 'Pod');
+
+    expect(updatedDep.width).toBe(274);
+    expect(updatedPods.map(pod => pod.width)).toEqual([226, 226]);
+    expect(updatedPods[1].position.y).toBeGreaterThan(updatedPods[0].position.y);
+  });
+
+  const createGridWorkload = (id: string, width: number, pods: Node[]) => {
+    const depNode: Node = {
+      id,
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width,
+      height: 180,
+      data: { podLayoutMode: 'grid', isManuallyResized: true },
+    };
+    return [depNode, ...pods];
+  };
+
+  const createGridPod = (id: string, parentId: string, x: number, y: number): Node => ({
+    id,
+    type: 'Pod',
+    parentId,
+    position: { x, y },
+    width: 226,
+    height: 92,
+    data: { isManuallyResized: true },
+  });
+
+  it('stretches during a grid right drag and snaps back on release when no new column appears', () => {
+    storeState.nodes = createGridWorkload('dep-grid-snap', 520, [
+      createGridPod('snap-pod-1', 'dep-grid-snap', 24, 48),
+      createGridPod('snap-pod-2', 'dep-grid-snap', 270, 48),
+    ]);
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-grid-snap', width: 600, height: 180 } as Node);
+
+    const stretchedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid-snap')!;
+    expect(stretchedDep.width).toBe(600);
+
+    handlers.onNodeResizeStop({}, { id: 'dep-grid-snap', width: 600, height: 180 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid-snap')!;
+    const updatedPods = storeState.nodes.filter((n: Node) => n.type === 'Pod');
+
+    expect(updatedDep.width).toBe(520);
+    expect(updatedPods.map(pod => pod.position.x)).toEqual([24, 270]);
+    expect(updatedPods.map(pod => pod.width)).toEqual([226, 226]);
+  });
+
+  it('snaps a brand new grid card from one column to two columns on release', () => {
+    storeState.nodes = createGridWorkload('dep-grid-new', 274, [
+      createGridPod('new-pod-1', 'dep-grid-new', 24, 48),
+      createGridPod('new-pod-2', 'dep-grid-new', 24, 160),
+    ]);
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-grid-new', width: 600, height: 180 } as Node);
+
+    const stretchedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid-new')!;
+    expect(stretchedDep.width).toBe(600);
+
+    handlers.onNodeResizeStop({}, { id: 'dep-grid-new', width: 600, height: 180 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid-new')!;
+    const updatedPods = storeState.nodes.filter((n: Node) => n.type === 'Pod');
+
+    // 24px padding + 2 Pod columns + one 20px gap = 520px, not the stretched 600px.
+    expect(updatedDep.width).toBe(520);
+    expect(updatedPods.map(pod => pod.position.x)).toEqual([24, 270]);
+  });
+
+  it('snaps a grid card to the exact padding plus Pod column width on release', () => {
+    storeState.nodes = createGridWorkload('dep-grid-grow', 520, [
+      createGridPod('grow-pod-1', 'dep-grid-grow', 24, 48),
+      createGridPod('grow-pod-2', 'dep-grid-grow', 270, 48),
+      createGridPod('grow-pod-3', 'dep-grid-grow', 24, 160),
+    ]);
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-grid-grow', width: 770, height: 180 } as Node);
+    handlers.onNodeResizeStop({}, { id: 'dep-grid-grow', width: 770, height: 180 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid-grow')!;
+    const thirdPod = storeState.nodes.find((n: Node) => n.id === 'grow-pod-3')!;
+
+    // 24 + 226 + 20 + 226 + 20 + 226 + 24 = 766px for three columns.
+    expect(updatedDep.width).toBe(766);
+    expect(thirdPod.position.x).toBe(516);
+  });
+
+  it('leaves grid workloads untouched when only the height changes', () => {
+    storeState.nodes = createGridWorkload('dep-grid-tall', 520, [
+      createGridPod('tall-pod-1', 'dep-grid-tall', 24, 48),
+      createGridPod('tall-pod-2', 'dep-grid-tall', 270, 48),
+    ]);
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-grid-tall', width: 520, height: 320 } as Node);
+    handlers.onNodeResizeStop({}, { id: 'dep-grid-tall', width: 520, height: 320 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-grid-tall')!;
+
+    expect(updatedDep.width).toBe(520);
+    expect(updatedDep.height).toBe(320);
+  });
+
+  it('snaps a vertical workload card back to its Pod width on release', () => {
+    storeState.nodes = [
+      {
+        id: 'dep-vertical-snap',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        width: 274,
+        height: 180,
+        measured: { width: 274, height: 180 },
+        style: { width: 274, height: 180 },
+        data: { label: 'web', podLayoutMode: 'vertical' },
+      },
+      {
+        id: 'vert-pod-1',
+        type: 'Pod',
+        parentId: 'dep-vertical-snap',
+        position: { x: 24, y: 48 },
+        width: 226,
+        height: 92,
+        measured: { width: 226, height: 92 },
+        data: { label: 'web-1', parentId: 'dep-vertical-snap' },
+      },
+    ];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-vertical-snap', width: 600, height: 180 } as Node);
+
+    const stretchedDep = storeState.nodes.find((n: Node) => n.id === 'dep-vertical-snap')!;
+    expect(stretchedDep.width).toBe(600);
+
+    handlers.onNodeResizeStop({}, { id: 'dep-vertical-snap', width: 600, height: 180 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-vertical-snap')!;
+    expect(updatedDep.width).toBe(216);
+  });
+
+  it('snaps ReplicaSet and StatefulSet workload cards back to their Pod width on release', () => {
+    for (const workloadType of ['ReplicaSet', 'StatefulSet'] as const) {
+      const id = `${workloadType.toLowerCase()}-snap`;
+      storeState.nodes = [
+        {
+          id,
+          type: workloadType,
+          position: { x: 0, y: 0 },
+          width: 216,
+          height: 180,
+          measured: { width: 216, height: 180 },
+          style: { width: 216, height: 180 },
+          data: { label: id, podLayoutMode: 'vertical' },
+        },
+        {
+          id: `${id}-pod-1`,
+          type: 'Pod',
+          parentId: id,
+          position: { x: 24, y: 48 },
+          width: 168,
+          height: 92,
+          measured: { width: 168, height: 92 },
+          data: { label: 'pod-1', parentId: id },
+        },
+      ];
+
+      const handlers = resizeHandlers(setStore, getStore);
+      handlers.onNodeResize({}, { id, width: 500, height: 180 } as Node);
+      expect(storeState.nodes.find((n: Node) => n.id === id)!.width).toBe(500);
+
+      handlers.onNodeResizeStop({}, { id, width: 500, height: 180 } as Node);
+      expect(storeState.nodes.find((n: Node) => n.id === id)!.width).toBe(216);
+    }
+  });
+
   it('covers calculateMinContainerBounds and syncContainerSizeToBounds fallbacks via layoutPodsInDeployment spy', () => {
     const layoutSpy = vi.spyOn(helpers, 'layoutPodsInDeployment').mockReturnValue([
       {

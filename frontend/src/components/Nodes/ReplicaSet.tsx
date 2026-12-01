@@ -3,9 +3,14 @@ import { NodeProps, NodeResizer, Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { useReplicaSetNodeHandler } from '@/activities/nodes';
 import { useFlowStore } from '@/store';
-import { getContainerChildren, getContainerMinSize } from '@/store/deploymentYogaLayout';
+import {
+  getContainerChildren,
+  getContainerFloorSize,
+  getPodLayoutMode,
+} from '@/store/deploymentYogaLayout';
 import { useNodeResize } from '@/hooks/useNodeEditor';
 import { cn } from '@/lib/utils';
+import { WorkloadPodLayoutToggle } from './NodeUI';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 import { QuickConnectArrows } from './QuickConnectArrows';
@@ -15,14 +20,16 @@ import { NodeHandles } from './NodeHandles';
  * ReplicaSet node card with quick-connect target ring and standard NodeHandles.
  */
 export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNodeData>>) => {
-  const { containerClass, badgeClass } = useReplicaSetNodeHandler(selected);
+  const { containerClass, badgeClass, colorMode } = useReplicaSetNodeHandler(selected);
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
   const nodes = useFlowStore((state) => state.nodes);
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(id, 'ReplicaSet');
 
   // Keep the same child-aware stop limit as Deployment cards.
   const childPods = getContainerChildren(nodes, id);
-  const minResizeWidth = Math.max(180, Math.ceil(getContainerMinSize(childPods, data).width));
+  const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
+  const minResizeWidth = Math.max(180, Math.ceil(resizeFloor.width));
+  const minResizeHeight = Math.max(100, Math.ceil(resizeFloor.height));
 
   return (
     <div className={cn(
@@ -33,7 +40,7 @@ export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNo
       <QuickConnectArrows nodeId={id} color="emerald" />
       <NodeResizer
         minWidth={minResizeWidth}
-        minHeight={100}
+        minHeight={minResizeHeight}
         isVisible={selected}
         lineClassName="border-emerald-500/40"
         handleClassName="w-2 h-2 bg-white border-2 border-emerald-500 rounded"
@@ -50,6 +57,15 @@ export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNo
             x{data.replicas}
           </span>
         )}
+      </div>
+
+      <div className="absolute top-1 right-2 z-10">
+        <WorkloadPodLayoutToggle
+          nodeId={id}
+          mode={getPodLayoutMode(data)}
+          colorMode={colorMode}
+          className="opacity-70 hover:opacity-100"
+        />
       </div>
 
       <div className="flex-1" />

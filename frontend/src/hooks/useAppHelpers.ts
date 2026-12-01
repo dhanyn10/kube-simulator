@@ -416,8 +416,8 @@ export function useAttachmentHandlers() {
     const targetId = isClusterTarget ? undefined : resourceLimitModalTargetNode.id;
 
     if (targetId) {
-      const target = useFlowStore.getState().nodes.find((candidate) => candidate.id === targetId);
-      if (!target) return;
+      const targetExists = useFlowStore.getState().nodes.some((candidate) => candidate.id === targetId);
+      if (!targetExists) return;
     }
 
     saveResourceLimitItem(resItem, targetId);
