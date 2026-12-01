@@ -569,9 +569,8 @@ const calculateFallbackLayout = (config: FallbackLayoutConfig) => {
   const gridBottom = lastRowIndex >= 0
     ? (rowTops[lastRowIndex] ?? paddingY) + (rowHeights[lastRowIndex] ?? 0) + bottomPadding
     : minHeight;
-  const calculatedHeight = pods.length === 0
-    ? minHeight
-    : isGrid ? gridBottom : currentY + bottomPadding;
+  const contentHeight = isGrid ? gridBottom : currentY + bottomPadding;
+  const calculatedHeight = pods.length === 0 ? minHeight : contentHeight;
   const width = data.isManuallyResized ? Math.max(deploymentWidth, deployment.width || minHeight) : deploymentWidth;
   const height = data.isManuallyResized ? Math.max(calculatedHeight, deployment.height || minHeight) : calculatedHeight;
 
