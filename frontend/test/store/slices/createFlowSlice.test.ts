@@ -2400,5 +2400,39 @@ describe('createFlowSlice', () => {
         tgtId: 'empty-tgt',
       })).toBe(completelyEmptyTarget);
     });
+
+    it('covers applyWorkloadDimensionOverrides fallback branches in onNodesChange', () => {
+      const depNoDims: Node = {
+        id: 'dep-no-dims',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        data: { label: 'dep-no-dims' },
+      };
+      const svcNode: Node = {
+        id: 'svc-dim',
+        type: 'Service',
+        position: { x: 100, y: 0 },
+        data: { label: 'svc-dim' },
+      };
+
+      useFlowStore.setState({
+        nodes: [depNoDims, svcNode] as any,
+        edges: [],
+      });
+
+      useFlowStore.getState().onNodesChange([
+        // Missing targetNode -> !targetNode?.type
+        { type: 'dimensions', id: 'non-existent', resizing: true, dimensions: { width: 100, height: 100 } },
+        // Non-workload targetNode -> !WORKLOAD_CONTROLLERS.has(targetNode.type)
+        { type: 'dimensions', id: 'svc-dim', resizing: true, dimensions: { width: 120, height: 80 } },
+        // Workload with no stored/measured/change dimensions -> width === undefined
+        { type: 'dimensions', id: 'dep-no-dims', resizing: true },
+        // Workload with no stored/measured dimensions, falls back to change.dimensions
+        { type: 'dimensions', id: 'dep-no-dims', resizing: false, dimensions: { width: 220, height: 140 } },
+      ]);
+
+      const updatedDep = useFlowStore.getState().nodes.find((n) => n.id === 'dep-no-dims');
+      expect(updatedDep?.measured).toEqual({ width: 220, height: 140 });
+    });
   });
 });

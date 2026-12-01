@@ -65,6 +65,27 @@ describe('ResourceManager', () => {
     expect(screen.getByText('Focused')).toBeDefined();
   });
 
+  it('does not throw when targetImage is not found in list after scroll timeout', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ResourceManager
+          isOpen={true}
+          onClose={vi.fn()}
+          targetImage="non-existent-image:latest"
+        />
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(60);
+      });
+
+      expect(screen.getByText('Resource Manager')).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('highlights target image from store state and handles light mode styling', () => {
     useFlowStore.setState({
       colorMode: 'light',
@@ -77,6 +98,27 @@ describe('ResourceManager', () => {
     expect(targetCard).toBeDefined();
     expect(targetCard.className).toContain('ring-2 ring-blue-500');
     expect(screen.getByText('Focused')).toBeDefined();
+  });
+
+  it('does not throw when targetImage is not found in list after scroll timeout', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ResourceManager
+          isOpen={true}
+          onClose={vi.fn()}
+          targetImage="non-existent-image:latest"
+        />
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(60);
+      });
+
+      expect(screen.getByText('Resource Manager')).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('applies image to active configuring workload node on Apply click', () => {
