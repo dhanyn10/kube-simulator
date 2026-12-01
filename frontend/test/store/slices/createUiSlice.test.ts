@@ -1501,4 +1501,20 @@ describe('createUiSlice', () => {
       vi.useRealTimers();
     }
   });
+
+  it('sets colorMode via setColorMode and sidebarDetached via setSidebarDetached', () => {
+    const { setColorMode, setSidebarDetached } = useFlowStore.getState();
+
+    setColorMode('light');
+    expect(useFlowStore.getState().colorMode).toBe('light');
+
+    setColorMode('dark');
+    expect(useFlowStore.getState().colorMode).toBe('dark');
+
+    setSidebarDetached(true);
+    expect(useFlowStore.getState().isSidebarDetached).toBe(true);
+
+    setSidebarDetached(false);
+    expect(useFlowStore.getState().isSidebarDetached).toBe(false);
+  });
 });
