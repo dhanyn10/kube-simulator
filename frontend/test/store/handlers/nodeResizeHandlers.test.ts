@@ -456,6 +456,41 @@ describe('resizeHandlers', () => {
     expect(updatedDep.width).toBe(216);
   });
 
+  it('snaps ReplicaSet and StatefulSet workload cards back to their Pod width on release', () => {
+    for (const workloadType of ['ReplicaSet', 'StatefulSet'] as const) {
+      const id = `${workloadType.toLowerCase()}-snap`;
+      storeState.nodes = [
+        {
+          id,
+          type: workloadType,
+          position: { x: 0, y: 0 },
+          width: 216,
+          height: 180,
+          measured: { width: 216, height: 180 },
+          style: { width: 216, height: 180 },
+          data: { label: id, podLayoutMode: 'vertical' },
+        },
+        {
+          id: `${id}-pod-1`,
+          type: 'Pod',
+          parentId: id,
+          position: { x: 24, y: 48 },
+          width: 168,
+          height: 92,
+          measured: { width: 168, height: 92 },
+          data: { label: 'pod-1', parentId: id },
+        },
+      ];
+
+      const handlers = resizeHandlers(setStore, getStore);
+      handlers.onNodeResize({}, { id, width: 500, height: 180 } as Node);
+      expect(storeState.nodes.find((n: Node) => n.id === id)!.width).toBe(500);
+
+      handlers.onNodeResizeStop({}, { id, width: 500, height: 180 } as Node);
+      expect(storeState.nodes.find((n: Node) => n.id === id)!.width).toBe(216);
+    }
+  });
+
   it('covers calculateMinContainerBounds and syncContainerSizeToBounds fallbacks via layoutPodsInDeployment spy', () => {
     const layoutSpy = vi.spyOn(helpers, 'layoutPodsInDeployment').mockReturnValue([
       {
