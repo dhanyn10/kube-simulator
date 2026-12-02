@@ -8,7 +8,8 @@ import {
   layoutPodsInDeployment,
   resolveGlobalCollisions,
   getDomMeasuredNodeSize,
-  getEffectiveSize
+  getEffectiveSize,
+  fitWorkloadCardToPods
 } from '@/store/helpers';
 import { Node } from '@xyflow/react';
 
@@ -889,6 +890,54 @@ describe('store helpers', () => {
     expect(resolvedXB.find(n => n.id === 'xB')?.position.x).toBe(10);
     expect(resolvedXB.find(n => n.id === 'xA')?.position.x).not.toBe(0);
 
+  });
+
+  it('fitWorkloadCardToPods handles guard clauses and snaps oversized grid cards', () => {
+    const svc = { id: 'svc-1', type: 'Service', position: { x: 0, y: 0 }, data: {} } as Node;
+    expect(fitWorkloadCardToPods([svc], 'missing')).toEqual([svc]);
+    expect(fitWorkloadCardToPods([svc], 'svc-1')).toEqual([svc]);
+
+    const verticalDep = {
+      id: 'dep-vert',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 240,
+      data: { podLayoutMode: 'vertical' },
+    } as Node;
+    expect(fitWorkloadCardToPods([verticalDep], 'dep-vert', false)).toEqual([verticalDep]);
+
+    const emptyGridDep = {
+      id: 'dep-empty-grid',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 400,
+      data: { podLayoutMode: 'grid' },
+    } as Node;
+    expect(fitWorkloadCardToPods([emptyGridDep], 'dep-empty-grid')).toEqual([emptyGridDep]);
+
+    const oversizedGridDep = {
+      id: 'dep-grid',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 800,
+      data: { podLayoutMode: 'grid' },
+    } as Node;
+    const childPod = {
+      id: 'pod-1',
+      type: 'Pod',
+      parentId: 'dep-grid',
+      position: { x: 20, y: 40 },
+      data: { label: 'pod-1' },
+    } as Node;
+    const unrelated = { id: 'other', type: 'Service', position: { x: 500, y: 0 }, data: {} } as Node;
+
+    const fitted = fitWorkloadCardToPods([oversizedGridDep, childPod, unrelated], 'dep-grid');
+    const updatedDep = fitted.find(n => n.id === 'dep-grid')!;
+    expect(updatedDep.width).toBeLessThan(800);
+    expect(fitted.find(n => n.id === 'other')).toBe(unrelated);
+
+    // Calling again when already fitted should be a no-op (Math.abs(fittedWidth - currentWidth) < 1)
+    expect(fitWorkloadCardToPods(fitted, 'dep-grid')).toBe(fitted);
   });
 });
 

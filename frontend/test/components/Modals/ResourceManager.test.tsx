@@ -65,7 +65,7 @@ describe('ResourceManager', () => {
     expect(screen.getByText('Focused')).toBeDefined();
   });
 
-  it('does not throw when targetImage is not found in list after scroll timeout', () => {
+  it('does not throw when the targetImage prop is not found in the list after the scroll timeout', () => {
     vi.useFakeTimers();
     try {
       render(
@@ -81,6 +81,7 @@ describe('ResourceManager', () => {
       });
 
       expect(screen.getByText('Resource Manager')).toBeDefined();
+      expect(screen.queryByText('Focused')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -100,22 +101,20 @@ describe('ResourceManager', () => {
     expect(screen.getByText('Focused')).toBeDefined();
   });
 
-  it('does not throw when targetImage is absent from the rendered list after scroll timeout', () => {
+  it('does not throw when the store target image is not found in the list after the scroll timeout', () => {
     vi.useFakeTimers();
     try {
-      render(
-        <ResourceManager
-          isOpen={true}
-          onClose={vi.fn()}
-          targetImage="non-existent-image:latest"
-        />
-      );
+      useFlowStore.setState({ resourceManagerTargetImage: 'missing-store-image:v9' });
+
+      render(<ResourceManager isOpen={true} onClose={vi.fn()} />);
 
       act(() => {
         vi.advanceTimersByTime(60);
       });
 
       expect(screen.getByText('Resource Manager')).toBeDefined();
+      expect(screen.queryByText('missing-store-image:v9')).toBeNull();
+      expect(screen.queryByText('Focused')).toBeNull();
     } finally {
       vi.useRealTimers();
     }

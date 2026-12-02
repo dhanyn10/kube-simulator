@@ -64,6 +64,10 @@ const sendStateToWindow = (channel: BroadcastChannel, store: StoreState) => {
   });
 };
 
+/** Narrows an untrusted value to a supported sidebar side. */
+const isSidebarSide = (value: unknown): value is 'left' | 'right' =>
+  value === 'left' || value === 'right';
+
 const attachSidebarToMainWindow = (side: 'left' | 'right', store: StoreState, gw: BackendGateway) => {
   if (side === 'left') {
     store.setSidebarDetached(false);
@@ -87,7 +91,7 @@ const handleMainWindowMessage = (
     store.addNode(msg.nodeType);
   } else if (msg.type === 'UPDATE_NODE_DATA' && msg.nodeId && msg.data) {
     store.updateNodeData(msg.nodeId, msg.data);
-  } else if (msg.type === 'ATTACH_SIDEBAR' && msg.side) {
+  } else if (msg.type === 'ATTACH_SIDEBAR' && isSidebarSide(msg.side)) {
     attachSidebarToMainWindow(msg.side, store, gw);
   } else if (msg.type === 'MODAL_REQUEST' && msg.modalId) {
     openModalRequest(msg.modalId, msg.nodeId ?? null);
@@ -241,8 +245,8 @@ export const useSidebarSync = () => {
 
     // Wails event transport for attach: detached windows reattach through the main window.
     const unsubAttachReq = gw.onEvent('sidebar-attach-request', (side: string | null) => {
-      if (!isDetachedSidebar && side) {
-        attachSidebarToMainWindow(side as 'left' | 'right', useFlowStore.getState(), gw);
+      if (!isDetachedSidebar && isSidebarSide(side)) {
+        attachSidebarToMainWindow(side, useFlowStore.getState(), gw);
       }
     });
 

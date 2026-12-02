@@ -447,6 +447,37 @@ describe('useSidebarSync', () => {
 
       unmount();
     });
+
+    it('ignores ATTACH_SIDEBAR with an unknown side without touching the backend', async () => {
+      setLocationSearch('');
+      const gw = getBackendGateway();
+      const closeSidebarSpy = vi.spyOn(gw, 'closeSidebarWindow');
+      const sidebarDetachedSpy = vi.spyOn(useFlowStore.getState(), 'setSidebarDetached');
+      const rightSidebarDetachedSpy = vi.spyOn(useFlowStore.getState(), 'setRightSidebarDetached');
+      const { unmount } = renderHook(() => useSidebarSync());
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+
+      await act(async () => {
+        channel.postMessage({ type: 'ATTACH_SIDEBAR', side: 'unknown' as any });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(closeSidebarSpy).not.toHaveBeenCalled();
+      expect(sidebarDetachedSpy).not.toHaveBeenCalled();
+      expect(rightSidebarDetachedSpy).not.toHaveBeenCalled();
+      expect(useFlowStore.getState().isSidebarDetached).toBe(false);
+      expect(useFlowStore.getState().isSidebarVisible).toBe(true);
+
+      await act(async () => {
+        gw.emitEvent('sidebar-attach-request', 'unknown-side');
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(closeSidebarSpy).not.toHaveBeenCalled();
+
+      channel.close();
+      unmount();
+    });
   });
 
   describe('Detached Window mode (mode is sidebar-left or sidebar-right)', () => {
@@ -579,26 +610,6 @@ describe('useSidebarSync', () => {
 
       expect(useFlowStore.getState().isKubeIamModalOpen).toBe(false);
 
-      unmount();
-    });
-
-    it('handles SIDEBAR_ATTACH with unknown side gracefully', async () => {
-      setLocationSearch('');
-      const gw = getBackendGateway();
-      const closeSidebarSpy = vi.spyOn(gw, 'closeSidebarWindow');
-      const { unmount } = renderHook(() => useSidebarSync());
-      const channel = new BroadcastChannel('kube-simulator-sidebar-sync');
-
-      await act(async () => {
-        channel.postMessage({ type: 'SIDEBAR_ATTACH', side: 'unknown' as any });
-        await new Promise((r) => setTimeout(r, 20));
-      });
-
-      expect(closeSidebarSpy).not.toHaveBeenCalled();
-      expect(useFlowStore.getState().isSidebarDetached).toBe(false);
-      expect(useFlowStore.getState().isSidebarVisible).toBe(true);
-
-      channel.close();
       unmount();
     });
   });
