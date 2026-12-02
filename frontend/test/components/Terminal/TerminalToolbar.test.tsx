@@ -248,4 +248,25 @@ describe('TerminalToolbar', () => {
     expect(screen.getByTestId('terminal-filter-section')).toBeInTheDocument();
     expect(screen.getByTestId('terminal-export-log-btn')).toBeInTheDocument();
   });
+
+  it('renders detach and attach buttons when onDetachTerminal and onAttachTerminal are provided', () => {
+    const onDetachTerminal = vi.fn();
+    const onAttachTerminal = vi.fn();
+    render(
+      <TerminalToolbar
+        {...defaultProps}
+        colorMode="light"
+        onDetachTerminal={onDetachTerminal}
+        onAttachTerminal={onAttachTerminal}
+      />
+    );
+
+    const detachBtn = screen.getByTestId('terminal-detach-btn');
+    fireEvent.click(detachBtn);
+    expect(onDetachTerminal).toHaveBeenCalledTimes(1);
+
+    const attachBtn = screen.getByRole('button', { name: 'Attach to Main Window' });
+    fireEvent.click(attachBtn);
+    expect(onAttachTerminal).toHaveBeenCalledTimes(1);
+  });
 });

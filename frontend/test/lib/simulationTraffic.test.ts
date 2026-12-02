@@ -401,6 +401,35 @@ describe('simulationTraffic', () => {
       calculateResourceMetrics(bareDep, 500, zeroTickCtx);
       expect(zeroTickCtx.newMetrics['dep-bare'][0].minuteIndex).toBe(0);
     });
+
+    it('falls back to 0 when cpuLimit or memoryLimit cannot be parsed', () => {
+      const dep: Node = {
+        id: 'dep-invalid-limits',
+        position: { x: 0, y: 0 },
+        data: {
+          image: 'nginx:latest',
+          resourceLimitItemId: 'rl-invalid',
+        },
+      };
+      const ctx: SimulationContext = {
+        ticks: 10,
+        newMetrics: {},
+        childPodMap: new Map(),
+        resourceLimitItems: [{
+          id: 'rl-invalid',
+          name: 'invalid',
+          cpuRequest: '100m',
+          cpuLimit: 'not-a-cpu',
+          memoryRequest: '128Mi',
+          memoryLimit: 'not-a-mem',
+        }],
+      } as any;
+
+      calculateResourceMetrics(dep, 1000, ctx);
+
+      expect(ctx.newMetrics['dep-invalid-limits'][0].cpuLimit).toBe(0);
+      expect(ctx.newMetrics['dep-invalid-limits'][0].memoryLimit).toBe(0);
+    });
   });
 
   describe('calculateResponseLatencyMs', () => {

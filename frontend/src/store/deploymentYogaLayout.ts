@@ -566,12 +566,14 @@ const calculateFallbackLayout = (config: FallbackLayoutConfig) => {
   });
 
   const lastRowIndex = rowHeights.length - 1;
-  const gridBottom = lastRowIndex >= 0
-    ? (rowTops[lastRowIndex] ?? paddingY) + (rowHeights[lastRowIndex] ?? 0) + bottomPadding
-    : minHeight;
-  const calculatedHeight = pods.length === 0
-    ? minHeight
-    : isGrid ? gridBottom : currentY + bottomPadding;
+  let gridBottom = minHeight;
+  if (lastRowIndex >= 0) {
+    const lastRowTop = rowTops[lastRowIndex] ?? paddingY;
+    const lastRowHeight = rowHeights[lastRowIndex] ?? 0;
+    gridBottom = lastRowTop + lastRowHeight + bottomPadding;
+  }
+  const contentHeight = isGrid ? gridBottom : currentY + bottomPadding;
+  const calculatedHeight = pods.length === 0 ? minHeight : contentHeight;
   const width = data.isManuallyResized ? Math.max(deploymentWidth, deployment.width || minHeight) : deploymentWidth;
   const height = data.isManuallyResized ? Math.max(calculatedHeight, deployment.height || minHeight) : calculatedHeight;
 

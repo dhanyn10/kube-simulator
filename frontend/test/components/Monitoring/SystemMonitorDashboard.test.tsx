@@ -120,4 +120,42 @@ describe('SystemMonitorDashboard', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByTestId('system-monitor-context-menu')).toBeNull();
   });
+
+  it('renders overload alert banner and critical error threshold when overloaded', () => {
+    vi.spyOn(monitoringActivities, 'useSystemMonitorDashboard').mockReturnValue({
+      metrics: {
+        'dep-over': [{ cpuPercent: 100, memoryPercent: 95, isThrottled: true, isOOM: false }],
+      },
+      deployments: [{ id: 'dep-over', label: 'overloaded-svc', replicas: 1, readyReplicas: 1 }],
+      isSimulating: true,
+      isPaused: true,
+      simulationSpeed: 1,
+      canStart: true,
+      hasHpa: false,
+      hpaTarget: 80,
+      colorMode: 'light',
+      selectedDeploymentId: 'all',
+      setSelectedDeploymentId: vi.fn(),
+      isLive: true,
+      clusterTotals: {
+        cpuPercent: 100,
+        memoryPercent: 95,
+        readyPods: 1,
+        totalPods: 1,
+        rps: 10,
+        totalTrafficRpm: 600,
+        latencyMs: 500,
+        errorRate: 5,
+        podStatusSummary: { running: 1, pending: 0, failed: 0 },
+      },
+      handleStartStop: vi.fn(),
+      handlePauseResume: vi.fn(),
+      handleSpeedChange: vi.fn(),
+      handleReset: vi.fn(),
+      toggleTheme: vi.fn(),
+    } as any);
+
+    render(<SystemMonitorDashboard />);
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
 });

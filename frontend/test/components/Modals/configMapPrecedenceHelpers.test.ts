@@ -300,6 +300,23 @@ describe('configMapPrecedenceHelpers remaining branches', () => {
     expect(setSaved).not.toHaveBeenCalled();
   });
 
+  it('sorts savedItems with 999 fallback when both id and name are missing from orderRank', () => {
+    const updateNodeData = vi.fn();
+    const setSaved = vi.fn();
+    const reordered = [
+      { id: 'cm-1', name: 'cm-one', data: {}, source: 'saved' as const },
+    ];
+    const savedItems = [
+      { id: 'cm-1', name: 'cm-one', data: {} },
+      { id: 'cm-unknown', name: 'cm-unknown-name', data: {} },
+    ];
+    syncConfigMapPrecedenceOrder(reordered, [], updateNodeData, savedItems, setSaved);
+    expect(setSaved).toHaveBeenCalledWith([
+      { id: 'cm-1', name: 'cm-one', data: {} },
+      { id: 'cm-unknown', name: 'cm-unknown-name', data: {} },
+    ]);
+  });
+
   it('sorts savedItems by name fallback and 999 fallback when id is not in orderRank', () => {
     const updateNodeData = vi.fn();
     const setSaved = vi.fn();
