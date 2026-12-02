@@ -100,7 +100,7 @@ describe('ResourceManager', () => {
     expect(screen.getByText('Focused')).toBeDefined();
   });
 
-  it('does not throw when targetImage is not found in list after scroll timeout', () => {
+  it('does not throw when targetImage is absent from the rendered list after scroll timeout', () => {
     vi.useFakeTimers();
     try {
       render(

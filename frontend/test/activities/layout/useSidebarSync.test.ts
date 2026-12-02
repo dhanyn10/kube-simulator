@@ -584,6 +584,8 @@ describe('useSidebarSync', () => {
 
     it('handles SIDEBAR_ATTACH with unknown side gracefully', async () => {
       setLocationSearch('');
+      const gw = getBackendGateway();
+      const closeSidebarSpy = vi.spyOn(gw, 'closeSidebarWindow');
       const { unmount } = renderHook(() => useSidebarSync());
       const channel = new BroadcastChannel('kube-simulator-sidebar-sync');
 
@@ -591,6 +593,10 @@ describe('useSidebarSync', () => {
         channel.postMessage({ type: 'SIDEBAR_ATTACH', side: 'unknown' as any });
         await new Promise((r) => setTimeout(r, 20));
       });
+
+      expect(closeSidebarSpy).not.toHaveBeenCalled();
+      expect(useFlowStore.getState().isSidebarDetached).toBe(false);
+      expect(useFlowStore.getState().isSidebarVisible).toBe(true);
 
       channel.close();
       unmount();
