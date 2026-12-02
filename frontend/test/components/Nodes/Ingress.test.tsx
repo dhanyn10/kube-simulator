@@ -158,6 +158,24 @@ describe('IngressNode', () => {
     expect(hostEl).toHaveClass('text-slate-500');
   });
 
+  it('renders backend service text styling in light colorMode', () => {
+    useFlowStore.setState({ colorMode: 'light' });
+    const props = {
+      id: 'i1',
+      type: 'Ingress',
+      data: { label: 'My Ingress Light', backendServiceName: 'api-service' }
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <IngressNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    const backendEl = screen.getByText(/backend:/);
+    expect(backendEl).toHaveClass('text-slate-500');
+  });
+
   it('renders multiple paths as block elements showing only path strings', () => {
     const props = {
       id: 'i-multi',

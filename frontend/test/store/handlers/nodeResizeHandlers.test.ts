@@ -554,4 +554,42 @@ describe('resizeHandlers', () => {
 
     layoutSpy.mockRestore();
   });
+
+  it('falls back to default pod data for container nodes without data and preserves unrelated nodes', () => {
+    const depNode: Node = {
+      id: 'dep-no-data',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 300,
+      height: 200,
+      data: undefined as any,
+    };
+    const pod: Node = {
+      id: 'no-data-pod',
+      type: 'Pod',
+      parentId: 'dep-no-data',
+      position: { x: 24, y: 48 },
+      width: 168,
+      height: 92,
+      data: {},
+    };
+    const unrelatedNode: Node = {
+      id: 'svc-unrelated',
+      type: 'Service',
+      position: { x: 40, y: 40 },
+      width: 150,
+      height: 88,
+      data: { label: 'unrelated' },
+    };
+    storeState.nodes = [depNode, pod, unrelatedNode];
+
+    const handlers = resizeHandlers(setStore, getStore);
+    handlers.onNodeResize({}, { id: 'dep-no-data', width: 500, height: 300 } as Node);
+
+    const updatedDep = storeState.nodes.find((n: Node) => n.id === 'dep-no-data')!;
+
+    expect(updatedDep.width).toBe(500);
+    // Nodes absent from the relayout result keep their existing object.
+    expect(storeState.nodes.find((n: Node) => n.id === 'svc-unrelated')).toEqual(unrelatedNode);
+  });
 });
