@@ -135,4 +135,26 @@ describe('resourceLimitItems', () => {
     expect(parseMemoryQuantity('0Mi').error).toBeTruthy();
     expect(parseMemoryQuantity('-1Mi').error).toBeTruthy();
   });
+
+  it('handles missing inputs and unnamed resource limit nodes', () => {
+    expect(resolveResourceLimitItem(null)).toBeNull();
+    expect(getNodeResourceLimitItem(undefined, [])).toBeNull();
+    expect(getResourceLimitPatch(undefined, null as any)).toEqual({});
+
+    const connected = { id: 'rl-node', type: 'ResourceLimit', data: {} } as Node;
+    const workload = { id: 'dep', type: 'Deployment', data: {} } as Node;
+    const nodeMap = new Map([[connected.id, connected], [workload.id, workload]]);
+    const targetEdgeMap = new Map([[workload.id, [{ source: connected.id, target: workload.id }]]]);
+
+    expect(getConnectedResourceLimitItem(
+      [workload.id],
+      targetEdgeMap,
+      new Map(),
+      nodeMap
+    )).toMatchObject({ id: 'rl-node', name: 'Resource Limit' });
+  });
+
+  it('parses unitless memory quantities as bytes', () => {
+    expect(parseMemoryQuantity('1048576').value).toBe(1);
+  });
 });

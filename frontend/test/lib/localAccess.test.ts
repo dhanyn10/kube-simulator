@@ -160,4 +160,45 @@ describe('resolveIngressLocalAccess', () => {
     expect(access.usesTls).toBe(false);
     expect(access.url).toBe('http://localhost/api');
   });
+
+  it('ignores non-Service nodes and Services without an explicit type', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [
+        { id: 'pod-1', type: 'Pod', data: {} },
+        { id: 'svc-untyped', type: 'Service', data: { label: 'untyped' } },
+      ],
+      []
+    );
+
+    expect(access.hasController).toBe(false);
+    expect(access.controllerServiceName).toBeUndefined();
+  });
+
+  it('uses port 80 for a LoadBalancer controller without a valid port', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ serviceType: 'LoadBalancer', port: undefined })],
+      [{ source: 'ing-1', target: 'svc-controller' }]
+    );
+
+    expect(access.controllerPort).toBe(80);
+    expect(access.url).toBe('http://localhost:80/api');
+  });
+
+  it('falls back to the Service id when the controller has no label', () => {
+    const access = resolveIngressLocalAccess(
+      ingress(),
+      [nodePortService({ label: undefined })],
+      [{ source: 'ing-1', target: 'svc-controller' }]
+    );
+
+    expect(access.controllerServiceName).toBe('svc-controller');
+  });
+
+  it('tolerates an Ingress node without an id', () => {
+    const access = resolveIngressLocalAccess({ type: 'Ingress', data: { ingressPath: '/health' } });
+
+    expect(access.url).toBe('http://localhost/health');
+  });
 });

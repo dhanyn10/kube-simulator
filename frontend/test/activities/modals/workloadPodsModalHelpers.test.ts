@@ -26,6 +26,23 @@ describe('workloadPodsModalHelpers', () => {
       expect(resolved).toBe(parentDeployment);
     });
 
+    it('returns the StatefulSet or ReplicaSet parent when a child pod is selected', () => {
+      const statefulSet = { id: 'sts-1', type: 'StatefulSet', data: {} };
+      const replicaSet = { id: 'rs-1', type: 'ReplicaSet', data: {} };
+      const stsPod = { id: 'pod-sts', type: 'Pod', parentId: 'sts-1', data: {} };
+      const rsPod = { id: 'pod-rs', type: 'Pod', parentId: 'rs-1', data: {} };
+
+      expect(resolveWorkloadController(stsPod, [statefulSet, stsPod])).toBe(statefulSet);
+      expect(resolveWorkloadController(rsPod, [replicaSet, rsPod])).toBe(replicaSet);
+    });
+
+    it('keeps the selected pod when its parent is not a workload controller', () => {
+      const parentService = { id: 'svc-1', type: 'Service', data: {} };
+      const childPod = { id: 'pod-1', type: 'Pod', parentId: 'svc-1', data: {} };
+
+      expect(resolveWorkloadController(childPod, [parentService, childPod])).toBe(childPod);
+    });
+
     it('returns null when selectedNode is null or undefined', () => {
       expect(resolveWorkloadController(null, [])).toBeNull();
       expect(resolveWorkloadController(undefined, [])).toBeNull();
@@ -167,6 +184,15 @@ describe('workloadPodsModalHelpers', () => {
 
     it('returns empty array if controller cannot be resolved', () => {
       expect(buildWorkloadPodList(null, [])).toEqual([]);
+    });
+
+    it('builds pods for a controller without data', () => {
+      const bare = { id: 'bare-1', type: 'Deployment' };
+
+      const pods = buildWorkloadPodList(bare, [bare]);
+
+      expect(pods).toHaveLength(1);
+      expect(pods[0].podName).toContain('pod');
     });
 
     it('uses cached suffixes if provided', () => {
