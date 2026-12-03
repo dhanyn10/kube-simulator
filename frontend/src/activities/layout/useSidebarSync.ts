@@ -72,7 +72,7 @@ const attachSidebarToMainWindow = (side: 'left' | 'right', store: StoreState, gw
   if (side === 'left') {
     store.setSidebarDetached(false);
     store.setSidebarVisible(true);
-  } else if (side === 'right') {
+  } else {
     store.setRightSidebarDetached(false);
     store.setRightSidebarVisible(true);
   }
@@ -177,9 +177,6 @@ export const useSidebarSync = () => {
   const channelRef = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
-    const isBrowser = typeof globalThis !== 'undefined';
-    if (!isBrowser) return;
-
     const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
     channelRef.current = channel;
     const gw = getBackendGateway();

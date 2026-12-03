@@ -121,6 +121,46 @@ describe('SystemMonitorDashboard', () => {
     expect(screen.queryByTestId('system-monitor-context-menu')).toBeNull();
   });
 
+  it('renders sparklines when metric values are zero', () => {
+    vi.spyOn(monitoringActivities, 'useSystemMonitorDashboard').mockReturnValue({
+      metrics: {
+        'dep-zero': [
+          { timestamp: 1, cpuPercent: 0, memoryPercent: 0, rps: 0, latencyMs: 0, errorRate: 0 },
+        ],
+      },
+      deployments: [{ id: 'dep-zero', label: 'idle-svc', replicas: 1, readyReplicas: 1 }],
+      isSimulating: true,
+      isPaused: false,
+      simulationSpeed: 1,
+      canStart: true,
+      hasHpa: false,
+      hpaTarget: 80,
+      colorMode: 'dark',
+      selectedDeploymentId: 'all',
+      setSelectedDeploymentId: vi.fn(),
+      isLive: true,
+      clusterTotals: {
+        cpuPercent: 0,
+        memoryPercent: 0,
+        readyPods: 1,
+        totalPods: 1,
+        rps: 0,
+        totalTrafficRpm: 0,
+        latencyMs: 0,
+        errorRate: 0,
+        podStatusSummary: { running: 1, pending: 0, failed: 0 },
+      },
+      handleStartStop: vi.fn(),
+      handlePauseResume: vi.fn(),
+      handleSpeedChange: vi.fn(),
+      handleReset: vi.fn(),
+      toggleTheme: vi.fn(),
+    } as any);
+
+    const { container } = render(<SystemMonitorDashboard />);
+    expect(container.querySelectorAll('svg').length).toBeGreaterThan(0);
+  });
+
   it('renders overload alert banner and critical error threshold when overloaded', () => {
     vi.spyOn(monitoringActivities, 'useSystemMonitorDashboard').mockReturnValue({
       metrics: {

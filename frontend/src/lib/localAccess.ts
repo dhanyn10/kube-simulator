@@ -50,7 +50,7 @@ const isExternallyAccessibleService = (node: any): boolean => {
 };
 
 const resolveControllerPort = (service: any): number | undefined => {
-  const serviceType = service.data?.serviceType || 'ClusterIP';
+  const serviceType = service.data?.serviceType;
   if (serviceType === 'LoadBalancer') {
     return isValidServicePort(service.data?.port) ? Number(service.data.port) : 80;
   }
