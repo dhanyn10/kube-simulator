@@ -6,7 +6,7 @@ import { getBackendGateway } from '@/gateway';
 import { loadConfigMapsFromLocal } from '@/storage/configMapStorage';
 import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { loadResourceLimitsFromLocal } from '@/storage/resourceLimitStorage';
-import { migrateNodeResourceLimitData, normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
+import { normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -89,11 +89,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
         if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges) && parsed.nodes.length > 0) {
           const nodesWithStrings = parsed.nodes.map((n: any) => ({ ...n, id: String(n.id), parentId: n.parentId ? String(n.parentId) : undefined }));
           const hydrated = hydrateNodes(nodesWithStrings, () => get());
-          const migrated = hydrated.map((node) => {
-            const patch = migrateNodeResourceLimitData(node.data);
-            return patch ? { ...node, data: { ...node.data, ...patch } } : node;
-          });
-          set({ nodes: migrated, edges: parsed.edges });
+          set({ nodes: hydrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');
         }
       } catch (e) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', e); }
