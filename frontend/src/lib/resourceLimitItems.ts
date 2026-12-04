@@ -150,6 +150,35 @@ export const migrateNodeResourceLimitData = (data: ResourceLimitNodeData): Parti
 export const normalizeResourceLimitItems = (items: K8sResourceLimitItem[]): K8sResourceLimitItem[] =>
   items.map(normalizeResourceLimitItem);
 
+/**
+ * Merges reusable limit items embedded in loaded/imported nodes into the library.
+ * This keeps a profile created in one canvas available in every other canvas.
+ */
+export const mergeEmbeddedResourceLimitItems = (
+  nodes: Node[],
+  library: K8sResourceLimitItem[]
+): { items: K8sResourceLimitItem[]; added: K8sResourceLimitItem[] } => {
+  const knownIds = new Set(library.map((item) => item.id));
+  const knownNames = new Set(library.map((item) => item.name));
+  const added: K8sResourceLimitItem[] = [];
+
+  for (const node of nodes) {
+    const data = node?.data as K8sNodeData | undefined;
+    const attached = Array.isArray(data?.resourceLimits) ? data.resourceLimits : [];
+    for (const raw of attached) {
+      const item = raw as K8sResourceLimitItem | undefined;
+      const id = String(item?.id || '');
+      const name = String(item?.name || '');
+      if (!id || !name || knownIds.has(id) || knownNames.has(name)) continue;
+      knownIds.add(id);
+      knownNames.add(name);
+      added.push(normalizeResourceLimitItem(item as K8sResourceLimitItem));
+    }
+  }
+
+  return { items: added.length > 0 ? [...library, ...added] : library, added };
+};
+
 type QuantityValidation = { value?: number; error?: string };
 
 /** Validates CPU quantities without silently substituting defaults. */

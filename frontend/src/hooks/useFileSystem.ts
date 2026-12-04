@@ -5,6 +5,7 @@ import { useFlowStore } from '@/store';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { Node, Edge } from '@xyflow/react';
 import { getBackendGateway } from '@/gateway';
+import { registerEmbeddedResourceLimitItems } from '@/activities/config/resourceLimitItemActions';
 
 interface CanvasPayload {
   nodes?: any[];
@@ -96,6 +97,7 @@ export const parseAndHydrateProject = (json: string): boolean => {
       currentProject: { id: -1, name: projectName },
       lastSavedSnapshot: rawSnapshot,
     });
+    registerEmbeddedResourceLimitItems(hydratedNodes);
 
     useFlowStore.getState().addLog('info', `Imported architecture "${projectName}" successfully.`, 'System');
     return true;

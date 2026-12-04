@@ -10,6 +10,7 @@ import { resolveResourceLimitItem } from '@/lib/resourceLimitItems';
 import { useFlowStore } from '@/store';
 import {
   attachResourceLimitLibraryItem,
+  deleteResourceLimitLibraryItem,
   detachResourceLimitItem,
   duplicateResourceLimitLibraryItem,
   saveResourceLimitItem,
@@ -146,6 +147,9 @@ export const ResourceLimitSettingsSection: React.FC<ResourceLimitSettingsSection
         onCustomize={(item) => {
           handleCustomize(item);
           setIsLibraryOpen(false);
+        }}
+        onDelete={(item) => {
+          deleteResourceLimitLibraryItem(item.id, item.name);
         }}
         onCreate={() => setTarget({ mode: 'create', item: null })}
       />

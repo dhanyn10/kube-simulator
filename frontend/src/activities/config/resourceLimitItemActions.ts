@@ -1,15 +1,21 @@
 /** Shared actions for the reusable resource limit item library. */
 
 import { useFlowStore } from '@/store';
+import { Node } from '@xyflow/react';
 import { K8sNodeData, K8sResourceLimitItem, ResourceLimitOverrides } from '@/types';
 import {
   clearResourceLimitPatch,
   countResourceLimitUsage,
   getResourceLimitPatch,
+  mergeEmbeddedResourceLimitItems,
   normalizeResourceLimitItem,
   resolveResourceLimitItem,
 } from '@/lib/resourceLimitItems';
-import { persistResourceLimitItem, removeResourceLimitFromLocal } from '@/storage/resourceLimitStorage';
+import {
+  persistResourceLimitItem,
+  removeResourceLimitFromLocal,
+  saveResourceLimitsToLocal,
+} from '@/storage/resourceLimitStorage';
 
 /** Generates a collision-safe library item ID. */
 export const createResourceLimitItemId = (): string => {
@@ -43,7 +49,7 @@ export const saveResourceLimitItem = (item: K8sResourceLimitItem, nodeId?: strin
   }
 };
 
-/** Releases a node from an item, deleting the library entry only when nobody else uses it. */
+/** Releases a node from an item. The shared library item is intentionally kept. */
 export const detachResourceLimitItem = (nodeId: string, itemId: string, itemName: string): void => {
   const store = useFlowStore.getState();
   const node = store.nodes.find((candidate) => candidate.id === nodeId);
@@ -54,14 +60,32 @@ export const detachResourceLimitItem = (nodeId: string, itemId: string, itemName
     }
   }
 
-  const remaining = countResourceLimitUsage(useFlowStore.getState().nodes, itemId);
-  if (remaining === 0) {
-    store.deleteSavedResourceLimit(itemId);
-    void removeResourceLimitFromLocal(itemId);
-    store.addLog('info', `[Resource Limit Removed] Deleted unused library item "${itemName}"`, 'UI');
-    return;
-  }
-  store.addLog('info', `[Resource Limit Detached] "${itemName}" is still used by ${remaining} node(s)`, 'UI');
+  store.addLog(
+    'info',
+    `[Resource Limit Detached] "${itemName}" was removed from this node but stays in the shared library.`,
+    'UI'
+  );
+};
+
+/**
+ * Registers reusable items embedded in loaded/imported nodes into the global
+ * library, so profiles created in one canvas can be attached in every other canvas.
+ */
+export const registerEmbeddedResourceLimitItems = (nodes: Node[]): number => {
+  const store = useFlowStore.getState();
+  const library = store.savedResourceLimits || [];
+  const { items, added } = mergeEmbeddedResourceLimitItems(nodes, library);
+
+  if (added.length === 0) return 0;
+
+  store.setSavedResourceLimits(items);
+  void saveResourceLimitsToLocal(items);
+  store.addLog(
+    'info',
+    `[Resource Limit Library] Registered ${added.length} reusable profile(s) from this architecture.`,
+    'UI'
+  );
+  return added.length;
 };
 
 /** Deletes a library item only when no node references it. */

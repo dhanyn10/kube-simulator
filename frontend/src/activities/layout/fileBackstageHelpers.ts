@@ -5,6 +5,7 @@ import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { getBackendGateway, WailsBackendGateway, IBackendGateway } from '@/gateway';
 import { isWailsDesktop } from '@/lib/mocks';
+import { registerEmbeddedResourceLimitItems } from '@/activities/config/resourceLimitItemActions';
 
 export type BackstageTab = 'home' | 'settings-view' | 'settings-canvas';
 
@@ -233,6 +234,7 @@ const restoreAutosaveItem = async (
       lastActionId: `restore-save-${Date.now()}`,
       lastActionName: 'Restored Recent File',
     });
+    registerEmbeddedResourceLimitItems(hydratedNodes);
     onClose();
     setTimeout(() => fitView({ padding: 0.1, duration: 800 }), 50);
   } catch (err: any) {
@@ -274,6 +276,7 @@ const restoreProjectItem = async (
       lastActionId: `load-recent-${Date.now()}`,
       lastActionName: 'Load Recent Project',
     });
+    registerEmbeddedResourceLimitItems(hydratedNodes);
     onClose();
     setTimeout(() => fitView({ padding: 0.1, duration: 800 }), 50);
   } catch (err: any) {

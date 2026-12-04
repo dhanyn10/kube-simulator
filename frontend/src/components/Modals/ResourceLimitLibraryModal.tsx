@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gauge, Link2, Copy, Pencil, SlidersHorizontal, Plus } from 'lucide-react';
+import { Gauge, Link2, Copy, Pencil, SlidersHorizontal, Plus, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,7 @@ interface ResourceLimitLibraryModalProps {
   readonly onDuplicate: (item: K8sResourceLimitItem) => void;
   readonly onEdit: (item: K8sResourceLimitItem) => void;
   readonly onCustomize: (item: K8sResourceLimitItem) => void;
+  readonly onDelete: (item: K8sResourceLimitItem) => void;
   readonly onCreate: () => void;
 }
 
@@ -38,6 +39,7 @@ export const ResourceLimitLibraryModal: React.FC<ResourceLimitLibraryModalProps>
   onDuplicate,
   onEdit,
   onCustomize,
+  onDelete,
   onCreate,
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
@@ -76,7 +78,9 @@ export const ResourceLimitLibraryModal: React.FC<ResourceLimitLibraryModalProps>
       isOpen={isOpen}
       onClose={onClose}
       title="Resource Limit Library"
-      subtitle={targetNodeLabel ? `Reusable profiles for ${targetNodeLabel}` : 'Reusable CPU and memory profiles'}
+      subtitle={targetNodeLabel
+        ? `Shared profiles across canvases · reuse on ${targetNodeLabel}`
+        : 'Reusable CPU and memory profiles shared across all canvases'}
       icon={Gauge}
       iconColorClass="text-purple-400"
       widthClass="w-full max-w-3xl"
@@ -86,7 +90,7 @@ export const ResourceLimitLibraryModal: React.FC<ResourceLimitLibraryModalProps>
       <div className="space-y-3">
         {items.length === 0 ? (
           <div className="text-center py-6 text-slate-400 text-xs">
-            No saved profiles yet. Create one to reuse it across workloads.
+            No saved profiles yet. Create one to reuse it across workloads and canvases.
           </div>
         ) : items.map((item) => {
           const isActive = item.id === activeItemId;
@@ -144,6 +148,14 @@ export const ResourceLimitLibraryModal: React.FC<ResourceLimitLibraryModalProps>
                   className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
                 >
                   <Copy size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(item)}
+                  title="Delete from library"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 size={13} />
                 </button>
               </div>
             </div>

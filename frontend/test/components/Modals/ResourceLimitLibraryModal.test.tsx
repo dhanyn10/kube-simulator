@@ -13,12 +13,13 @@ const item = {
 };
 
 describe('ResourceLimitLibraryModal', () => {
-  it('offers reuse, override, edit and duplicate actions for a library item', () => {
+  it('offers reuse, override, edit, duplicate and delete actions for a library item', () => {
     useFlowStore.setState({ colorMode: 'dark' });
     const onAttach = vi.fn();
     const onDuplicate = vi.fn();
     const onEdit = vi.fn();
     const onCustomize = vi.fn();
+    const onDelete = vi.fn();
 
     render(
       <ResourceLimitLibraryModal
@@ -31,6 +32,7 @@ describe('ResourceLimitLibraryModal', () => {
         onDuplicate={onDuplicate}
         onEdit={onEdit}
         onCustomize={onCustomize}
+        onDelete={onDelete}
         onCreate={vi.fn()}
       />
     );
@@ -42,10 +44,12 @@ describe('ResourceLimitLibraryModal', () => {
     fireEvent.click(screen.getByTitle('Override values for this node only'));
     fireEvent.click(screen.getByTitle('Edit shared profile (updates every user)'));
     fireEvent.click(screen.getByTitle('Duplicate profile'));
+    fireEvent.click(screen.getByTitle('Delete from library'));
 
     expect(onAttach).toHaveBeenCalledWith(item);
     expect(onCustomize).toHaveBeenCalledWith(item);
     expect(onEdit).toHaveBeenCalledWith(item);
     expect(onDuplicate).toHaveBeenCalledWith(item);
+    expect(onDelete).toHaveBeenCalledWith(item);
   });
 });

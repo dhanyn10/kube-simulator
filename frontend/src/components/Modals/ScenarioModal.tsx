@@ -10,6 +10,7 @@ import {
   ResourceBadgeList,
 } from '@/scenarios';
 import { hydrateNodes } from '@/store/nodeHelpers';
+import { registerEmbeddedResourceLimitItems } from '@/activities/config/resourceLimitItemActions';
 import { Modal } from './Modal';
 import { useFitView } from '@/hooks/useFitView';
 
@@ -87,6 +88,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
       lastActionId: `scenario-${Date.now()}`,
       lastActionName: 'Load Scenario'
     });
+    registerEmbeddedResourceLimitItems(hydratedNodes);
 
     onClose();
     setShowConfirm(false);
