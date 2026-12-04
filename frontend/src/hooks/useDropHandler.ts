@@ -44,7 +44,8 @@ const isPositionInsideNode = (position: { x: number; y: number }, n: Node, nodes
   return position.x >= absX && position.x <= absX + w && position.y >= absY && position.y <= absY + h;
 };
 
-const WORKLOAD_ATTACHMENT_TARGETS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet', 'Pod']);
+// HPA can only scale controllers that own a pod template, not a bare Pod.
+const WORKLOAD_ATTACHMENT_TARGETS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
 const findRoleTargetNode = (
   roleCenter: { x: number; y: number },

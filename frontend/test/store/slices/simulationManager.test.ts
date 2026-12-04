@@ -369,17 +369,18 @@ describe('simulationManager', () => {
       };
       expect(validateHpaTargets([depEmptyHpas], [])).toBe(true);
 
-      // 4. validateHpaTargets: standalone Pod with HPA connected and valid limits
+      // 4. validateHpaTargets: a standalone Pod is not a valid HPA target, so its
+      // missing limits must not block the simulation.
       const hpaNode: Node = { id: 'hpa-node', type: 'HPA', data: {}, position: { x: 0, y: 0 } };
-      const standalonePodWithLimits: Node = {
-        id: 'pod-standalone-limits',
+      const standalonePod: Node = {
+        id: 'pod-standalone',
         type: 'Pod',
         parentId: undefined,
-        data: { cpuLimit: '500m', memoryLimit: '512Mi' },
+        data: {},
         position: { x: 0, y: 0 }
       };
-      const hpaEdge: Edge = { id: 'e-hpa', source: 'hpa-node', target: 'pod-standalone-limits' };
-      expect(validateHpaTargets([hpaNode, standalonePodWithLimits], [hpaEdge])).toBe(true);
+      const hpaEdge: Edge = { id: 'e-hpa', source: 'hpa-node', target: 'pod-standalone' };
+      expect(validateHpaTargets([hpaNode, standalonePod], [hpaEdge])).toBe(true);
 
       // 5. hasMonitorError: pending pods are not an error, crashed pods are
       const pendingNodes: Node[] = [

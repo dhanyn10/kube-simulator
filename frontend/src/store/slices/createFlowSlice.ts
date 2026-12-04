@@ -421,9 +421,10 @@ const checkHpaPrerequisite = (
   addLog: (level: string, message: string, component: string) => void,
   savedResourceLimits: K8sResourceLimitItem[] = []
 ): boolean => {
+  const targetTypes = ['Deployment', 'StatefulSet', 'ReplicaSet'];
   const isHpaConnection =
-    (sourceNode?.type === 'HPA' && ['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet'].includes(targetNode?.type || '')) ||
-    (targetNode?.type === 'HPA' && ['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet'].includes(sourceNode?.type || ''));
+    (sourceNode?.type === 'HPA' && targetTypes.includes(targetNode?.type || '')) ||
+    (targetNode?.type === 'HPA' && targetTypes.includes(sourceNode?.type || ''));
 
   if (!isHpaConnection) return true;
 
