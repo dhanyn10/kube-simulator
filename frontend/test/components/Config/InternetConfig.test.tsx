@@ -494,7 +494,10 @@ describe('InternetConfig', () => {
     useFlowStore.setState({
       isSimulating: true,
       edges: [{ id: 'e1', source: 'int1', target: 'svc1' }] as any,
-      nodes: [{ id: 'svc1', type: 'Service', data: { label: 'my-svc', serviceType: 'NodePort' } }] as any
+      nodes: [
+        { id: 'svc1', type: 'Service', data: { label: 'my-svc', serviceType: 'NodePort', selector: 'web' } },
+        { id: 'pod1', type: 'Pod', data: { label: 'web', status: 'ready' } }
+      ] as any
     });
 
     const profileNode = {

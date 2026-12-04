@@ -119,7 +119,8 @@ describe('InternetProfileModal', () => {
       useFlowStore.setState({
         nodes: [
           { id: 'node-internet-1', type: 'Internet', data: {} },
-          { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort' } }
+          { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort', selector: 'web' } },
+          { id: 'pod-web', type: 'Pod', data: { label: 'web', status: 'ready' } }
         ],
         edges: [{ id: 'e1', source: 'node-internet-1', target: 'svc-1', data: {} }]
       });

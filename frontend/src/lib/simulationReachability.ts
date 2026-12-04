@@ -3,43 +3,62 @@ import { SimulationContext } from './simulationTypes';
 import { K8sNodeData } from '@/types';
 import { getAssignedWorker } from './workerNodeHelpers';
 import { resolveNodeNamespace } from './namespaceUtils';
+import {
+  collectIncomingEdges,
+  resolveEffectiveServiceSelector,
+  workloadMatchesServiceSelector,
+} from './serviceSelectorResolver';
+
+const WORKLOAD_ATTACHMENT_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
+
+const buildNodeLookup = (nodes: Node[], extraNodes: Node[] = []): Map<string, Node> => {
+  const lookup = new Map<string, Node>();
+  for (const node of [...nodes, ...extraNodes]) {
+    lookup.set(String(node.id), node);
+  }
+  return lookup;
+};
 
 /**
- * Helper to check if a Service's selector matches a target workload's label.
- * Enforces intra-namespace matching for all services.
+ * Resolves the Service's effective selector (explicit or derived from its edges)
+ * and checks it against a workload. Enforces intra-namespace matching.
  */
 export const isServiceSelectorMatching = (
   serviceNode: Node,
   workloadNode: Node,
-  nodes?: Node[]
+  nodes?: Node[],
+  edgeMap?: Map<string, Edge[]>
 ): boolean => {
-  const selector = serviceNode.data?.selector;
-  if (!selector || typeof selector !== 'string' || selector.trim() === '') {
-    return false;
-  }
-  const serviceNamespace = resolveNodeNamespace(serviceNode, nodes || [serviceNode]);
-  const workloadNamespace = resolveNodeNamespace(workloadNode, nodes || [workloadNode]);
+  const allNodes = nodes && nodes.length > 0 ? nodes : [];
+  const nodeMap = buildNodeLookup(allNodes, [serviceNode, workloadNode]);
+  const selector = resolveEffectiveServiceSelector(
+    serviceNode,
+    nodeMap,
+    edgeMap?.get(serviceNode.id) || [],
+    collectIncomingEdges(serviceNode.id, edgeMap)
+  );
+  if (!selector) return false;
+
+  const serviceNamespace = resolveNodeNamespace(serviceNode, allNodes.length > 0 ? allNodes : [serviceNode]);
+  const workloadNamespace = resolveNodeNamespace(workloadNode, allNodes.length > 0 ? allNodes : [workloadNode]);
   if (serviceNamespace !== workloadNamespace) {
     return false;
   }
-  const targetLabel = workloadNode.data?.label || workloadNode.data?.baseName;
-  const matchLabels = (workloadNode.data as K8sNodeData)?.labels?.app;
-  return targetLabel === selector || matchLabels === selector;
+  return workloadMatchesServiceSelector(workloadNode, nodeMap, selector);
 };
 
 /**
  * Checks if a Service has at least one matching workload (Pod or Deployment) on the canvas.
  */
-export const hasValidServiceSelectorTarget = (serviceNode: Node, nodes: Node[]): boolean => {
-  const selector = serviceNode.data?.selector;
-  if (!selector || typeof selector !== 'string' || selector.trim() === '') {
-    return false;
-  }
-  return nodes.some(candidateNode =>
-    (candidateNode.type === 'Pod' || candidateNode.type === 'Deployment' || candidateNode.type === 'ReplicaSet' || candidateNode.type === 'StatefulSet') &&
-    isServiceSelectorMatching(serviceNode, candidateNode, nodes)
+export const hasValidServiceSelectorTarget = (
+  serviceNode: Node,
+  nodes: Node[],
+  edgeMap?: Map<string, Edge[]>
+): boolean =>
+  nodes.some(candidateNode =>
+    WORKLOAD_ATTACHMENT_TYPES.has(candidateNode.type || '') &&
+    isServiceSelectorMatching(serviceNode, candidateNode, nodes, edgeMap)
   );
-};
 
 const matchesIngressRule = (
   serviceNode: Node,
@@ -93,10 +112,8 @@ const isServiceValidForProcessing = (
   edgeMap: Map<string, Edge[]>
 ): boolean => {
   if (currentNode.type !== 'Service') return true;
-  const serviceType = currentNode.data?.serviceType || 'ClusterIP';
-  if (serviceType === 'NodePort') return true;
 
-  const hasWorkloadTarget = hasValidServiceSelectorTarget(currentNode, nodes);
+  const hasWorkloadTarget = hasValidServiceSelectorTarget(currentNode, nodes, edgeMap);
   const outgoingEdges = edgeMap.get(currentId) || [];
   const hasIngressTarget = outgoingEdges.some(edge => {
     const targetNode = nodes.find(candidateNode => candidateNode.id === edge.target);
@@ -141,12 +158,13 @@ const isLocalPolicyBlocked = (
 const enqueueDynamicServiceTargets = (
   currentNode: Node,
   nodes: Node[] | undefined,
-  queue: string[]
+  queue: string[],
+  edgeMap?: Map<string, Edge[]>
 ) => {
   if (currentNode.type !== 'Service' || !nodes) return;
   const selectorTargets = nodes.filter(candidateNode =>
-    (candidateNode.type === 'Pod' || candidateNode.type === 'Deployment' || candidateNode.type === 'ReplicaSet' || candidateNode.type === 'StatefulSet') &&
-    isServiceSelectorMatching(currentNode, candidateNode, nodes) &&
+    WORKLOAD_ATTACHMENT_TYPES.has(candidateNode.type || '') &&
+    isServiceSelectorMatching(currentNode, candidateNode, nodes, edgeMap) &&
     !isLocalPolicyBlocked(currentNode, candidateNode, nodes)
   );
   for (const target of selectorTargets) {
@@ -213,14 +231,25 @@ const processOutgoingEdges = (
   const outgoingEdges = edgeMap.get(currentId);
   if (outgoingEdges) {
     for (const edge of outgoingEdges) {
-      if (activeEdgesSet.has(String(edge.id)) && !edge.data?.validationError) {
-        queue.push(String(edge.target));
+      if (!activeEdgesSet.has(String(edge.id)) || edge.data?.validationError) continue;
+
+      const targetNode = nodes?.find(candidateNode => candidateNode.id === edge.target);
+      // A Service reaches workloads through its selector, not merely through a
+      // drawn edge. Skip edges to workloads the selector does not select.
+      if (
+        currentNode?.type === 'Service' &&
+        targetNode &&
+        WORKLOAD_ATTACHMENT_TYPES.has(targetNode.type || '') &&
+        !isServiceSelectorMatching(currentNode, targetNode, nodes, edgeMap)
+      ) {
+        continue;
       }
+      queue.push(String(edge.target));
     }
   }
 
   if (currentNode) {
-    enqueueDynamicServiceTargets(currentNode, nodes, queue);
+    enqueueDynamicServiceTargets(currentNode, nodes, queue, edgeMap);
     enqueueDynamicIngressTargets(currentNode, nodes, queue);
   }
 };
@@ -284,7 +313,11 @@ export const isWorkloadNodeUnready = (node: Node | undefined, nodes: Node[]): bo
   return false;
 };
 
-const checkNodeUnreadyInternal = (node: Node | undefined, nodes: Node[]): boolean => {
+const checkNodeUnreadyInternal = (
+  node: Node | undefined,
+  nodes: Node[],
+  edgeMap?: Map<string, Edge[]>
+): boolean => {
   if (!node) return true;
 
   if (
@@ -297,13 +330,12 @@ const checkNodeUnreadyInternal = (node: Node | undefined, nodes: Node[]): boolea
   }
 
   if (node.type === 'Service') {
-    const serviceType = node.data?.serviceType || 'ClusterIP';
     const matchingWorkloads = nodes.filter(candidateWorkload =>
-      (candidateWorkload.type === 'Pod' || candidateWorkload.type === 'Deployment' || candidateWorkload.type === 'ReplicaSet' || candidateWorkload.type === 'StatefulSet') &&
-      isServiceSelectorMatching(node, candidateWorkload, nodes)
+      WORKLOAD_ATTACHMENT_TYPES.has(candidateWorkload.type || '') &&
+      isServiceSelectorMatching(node, candidateWorkload, nodes, edgeMap)
     );
     const hasIngressTarget = nodes.some(candidateNode => candidateNode.type === 'Ingress');
-    if (matchingWorkloads.length === 0 && !hasIngressTarget && serviceType !== 'NodePort') {
+    if (matchingWorkloads.length === 0 && !hasIngressTarget) {
       return true;
     }
   }
@@ -339,7 +371,7 @@ const hasUnreadyDownstreamPath = (
     visited.add(currentId);
 
     const targetNode = graph.nodeMap?.get(currentId) || graph.nodes.find(candidateNode => String(candidateNode.id) === currentId);
-    if (checkNodeUnreadyInternal(targetNode, graph.nodes)) {
+    if (checkNodeUnreadyInternal(targetNode, graph.nodes, graph.edgeMap)) {
       return true;
     }
 

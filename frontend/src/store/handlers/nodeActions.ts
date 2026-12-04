@@ -385,10 +385,23 @@ const syncServiceEdgesFromFormSelection = (
   const desiredTargets = getServiceTargetLabels(targetNode, newData, effectiveServiceType);
 
   const nextEdges = edges.filter((e) => {
-    if (e.source !== targetNode.id) return true;
-    const target = nodes.find((n) => n.id === e.target);
-    if (!target || !['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet', 'Ingress'].includes(target.type || '')) return true;
-    if (target.type === 'Ingress' && effectiveServiceType !== 'LoadBalancer') return false;
+    const isOutgoing = e.source === targetNode.id;
+    const isIncoming = e.target === targetNode.id;
+    if (!isOutgoing && !isIncoming) return true;
+
+    const otherId = isOutgoing ? e.target : e.source;
+    const target = nodes.find((n) => n.id === otherId);
+    if (!target) return true;
+
+    const workloadTypes = ['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet'];
+    if (isOutgoing) {
+      if (![...workloadTypes, 'Ingress'].includes(target.type || '')) return true;
+      if (target.type === 'Ingress' && effectiveServiceType !== 'LoadBalancer') return false;
+    } else if (!workloadTypes.includes(target.type || '')) {
+      // Incoming traffic sources (Ingress, Internet) are not selector targets.
+      return true;
+    }
+
     if (desiredTargets.size === 0) return false;
     const tLabel = (target.data?.label as string) || (target.data?.baseName as string) || target.id;
     return desiredTargets.has(tLabel);

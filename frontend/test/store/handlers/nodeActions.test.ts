@@ -544,6 +544,22 @@ describe('nodeActions', () => {
     expect(state.edges.some(e => e.source === 's1')).toBe(false);
   });
 
+  it('removes incoming workload edges that no longer match the Service selector', () => {
+    const svc = { id: 's1', type: 'Service', position: { x: 0, y: 0 }, data: { label: 'web-svc', type: 'Service', selector: '' } };
+    const webPod = { id: 'p1', type: 'Pod', position: { x: 100, y: 0 }, data: { label: 'web-pod', type: 'Pod' } };
+    const apiPod = { id: 'p2', type: 'Pod', position: { x: 200, y: 0 }, data: { label: 'api-pod', type: 'Pod' } };
+    const incomingApi = { id: 'e2', source: 'p2', target: 's1', type: 'custom' };
+
+    useFlowStore.setState({ nodes: [svc, webPod, apiPod] as any, edges: [incomingApi] as any });
+
+    const { updateNodeData } = useFlowStore.getState();
+    updateNodeData('s1', { selector: 'web-pod' });
+
+    const state = useFlowStore.getState();
+    expect(state.edges.some(e => e.source === 's1' && e.target === 'p1')).toBe(true);
+    expect(state.edges.some(e => e.source === 'p2' && e.target === 's1')).toBe(false);
+  });
+
   it('supports Service selector edge creation targeting Ingress node when selector is updated', () => {
     const lbSvc = { id: 's1', type: 'Service', position: { x: 0, y: 0 }, data: { label: 'lb-svc', type: 'Service', serviceType: 'LoadBalancer', selector: '' } };
     const ing = { id: 'i1', type: 'Ingress', position: { x: 100, y: 0 }, data: { label: 'main-ingress', type: 'Ingress' } };

@@ -187,14 +187,15 @@ describe('simulationTraffic', () => {
       };
 
       const edge = { id: 'e1', source: 'net-1', target: 'svc-1', data: {} } as any;
-      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort' } } as any;
+      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort', selector: 'web' } } as any;
+      const podNode = { id: 'pod-1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'web', status: 'ready' } } as any;
       const edgeMap = new Map([['net-1', [edge]]]);
 
       const ctx: SimulationContext = {
         ticks: 10,
-        nodes: [internetNode, svcNode],
+        nodes: [internetNode, svcNode, podNode],
         updatedNodes: [internetNode],
-        nodeMap: new Map([['net-1', internetNode], ['svc-1', svcNode]]),
+        nodeMap: new Map([['net-1', internetNode], ['svc-1', svcNode], ['pod-1', podNode]]),
         edgeMap,
         nodeIndexMap: new Map([['net-1', 0]]),
         get: () => ({ simulationSpeed: 1 }) as any,
@@ -261,7 +262,8 @@ describe('simulationTraffic', () => {
 
     it('ramps up traffic when currentTraffic is below targetTraffic and handles connectionProfile when active', () => {
       const edge = { id: 'e1', source: 'net-1', target: 'svc-1', data: {} } as any;
-      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort' } } as any;
+      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort', selector: 'web' } } as any;
+      const podNode = { id: 'pod-1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'web', status: 'ready' } } as any;
       const edgeMap = new Map([['net-1', [edge]]]);
 
       // 1. Ramping up from undefined currentTraffic (0) towards default traffic (1000) with default simulationSpeed (1)
@@ -272,9 +274,9 @@ describe('simulationTraffic', () => {
       };
       const rampCtx: SimulationContext = {
         ticks: 10,
-        nodes: [rampNode, svcNode],
+        nodes: [rampNode, svcNode, podNode],
         updatedNodes: [rampNode],
-        nodeMap: new Map([['net-1', rampNode], ['svc-1', svcNode]]),
+        nodeMap: new Map([['net-1', rampNode], ['svc-1', svcNode], ['pod-1', podNode]]),
         edgeMap,
         nodeIndexMap: new Map([['net-1', 0]]),
       } as any;
@@ -293,9 +295,9 @@ describe('simulationTraffic', () => {
       };
       const profileCtx: SimulationContext = {
         ticks: 10,
-        nodes: [profileNode, svcNode],
+        nodes: [profileNode, svcNode, podNode],
         updatedNodes: [profileNode],
-        nodeMap: new Map([['net-1', profileNode], ['svc-1', svcNode]]),
+        nodeMap: new Map([['net-1', profileNode], ['svc-1', svcNode], ['pod-1', podNode]]),
         edgeMap,
         nodeIndexMap: new Map([['net-1', 0]]),
       } as any;

@@ -300,7 +300,7 @@ describe('createFlowSlice', () => {
     expect(updatedSvc?.data.serviceType).toBe('NodePort');
   });
 
-  it('onConnect updates Service selector when Workload connects to Service without selector, but preserves existing selector', () => {
+  it('onConnect adopts the latest connected workload label and drops conflicting Service edges', () => {
     // 1. Workload -> Service without selector: sets selector
     const depBackend = { id: 'dep-backend', type: 'Deployment', data: { label: 'backend-app', port: 8080 } };
     const svcBackend = { id: 'svc-backend', type: 'Service', data: { label: 'backend-svc' } };
@@ -313,7 +313,8 @@ describe('createFlowSlice', () => {
     expect(updatedSvc?.data.selector).toBe('backend-app');
     expect(updatedSvc?.data.targetPort).toBe(8080);
 
-    // 2. Workload B -> Service with existing selector for Workload A: does NOT overwrite selector
+    // 2. Workload B -> Service with existing selector for Workload A: edge is the
+    // source of truth, so the selector follows B and the stale A edge is pruned.
     const depFrontend = { id: 'dep-frontend', type: 'Deployment', data: { label: 'frontend-app', port: 3000 } };
     useFlowStore.setState({ nodes: [depBackend, depFrontend, updatedSvc] as any, edges: state.edges });
 
@@ -321,8 +322,26 @@ describe('createFlowSlice', () => {
 
     state = useFlowStore.getState();
     updatedSvc = state.nodes.find((n) => n.id === 'svc-backend');
-    expect(updatedSvc?.data.selector).toBe('backend-app');
-    expect(state.edges).toHaveLength(2);
+    expect(updatedSvc?.data.selector).toBe('frontend-app');
+    expect(state.edges).toHaveLength(1);
+    expect(state.edges[0]).toMatchObject({ source: 'dep-frontend', target: 'svc-backend' });
+  });
+
+  it('keeps multiple workload edges when they share the same selector label', () => {
+    const svc = { id: 'svc-shared', type: 'Service', data: { label: 'shared-svc', selector: '' } };
+    const podA = { id: 'pod-a', type: 'Pod', data: { label: 'shared-app', status: 'ready' } };
+    const podB = { id: 'pod-b', type: 'Pod', data: { label: 'shared-app', status: 'ready' } };
+    const firstEdge = { id: 'e-a', source: 'svc-shared', target: 'pod-a', type: 'custom' };
+
+    useFlowStore.setState({ nodes: [svc, podA, podB] as any, edges: [firstEdge] as any });
+    useFlowStore.getState().onConnect({ source: 'svc-shared', target: 'pod-b' });
+
+    const state = useFlowStore.getState();
+    const updatedSvc = state.nodes.find((n) => n.id === 'svc-shared');
+    expect(updatedSvc?.data.selector).toBe('shared-app');
+    expect(state.edges.map((e) => e.id)).toHaveLength(2);
+    expect(state.edges.some((e) => e.source === 'svc-shared' && e.target === 'pod-a')).toBe(true);
+    expect(state.edges.some((e) => e.source === 'svc-shared' && e.target === 'pod-b')).toBe(true);
   });
 
   it('onQuickConnect connects nodes in orthogonal directions (right, left, top, bottom) and logs action', () => {
@@ -2161,7 +2180,7 @@ describe('createFlowSlice', () => {
 
       expect(useFlowStore.getState().nodes.find((n) => n.id === 'svc-src-id')?.data?.selector).toBe('virtual-src-id');
 
-      // 3. Service has non-matching selector -> should not be overwritten
+      // 3. Service has a stale selector -> the connected workload label wins
       const diffPod: Node = {
         id: 'diff-pod',
         type: 'Pod',
@@ -2185,14 +2204,14 @@ describe('createFlowSlice', () => {
         target: 'svc-keep-sel',
       });
 
-      expect(useFlowStore.getState().nodes.find((n) => n.id === 'svc-keep-sel')?.data?.selector).toBe('preserve-original-selector');
+      expect(useFlowStore.getState().nodes.find((n) => n.id === 'svc-keep-sel')?.data?.selector).toBe('new-app-label');
 
-      // 4. Source node is undefined and srcId is empty/undefined -> returns false when selector exists
+      // 4. Source node is undefined and srcId is empty/undefined -> selector stays
       useFlowStore.getState().onConnect({
         source: '',
         target: 'svc-keep-sel',
       });
-      expect(useFlowStore.getState().nodes.find((n) => n.id === 'svc-keep-sel')?.data?.selector).toBe('preserve-original-selector');
+      expect(useFlowStore.getState().nodes.find((n) => n.id === 'svc-keep-sel')?.data?.selector).toBe('new-app-label');
     });
 
     it('covers fallback types from srcNode and tgtNode in syncConnectedSourceNode and syncConnectedTargetNode', () => {
