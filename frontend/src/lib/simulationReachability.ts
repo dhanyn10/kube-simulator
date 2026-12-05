@@ -210,6 +210,32 @@ const enqueueDynamicIngressTargets = (
   }
 };
 
+const canProcessOutgoingEdges = (
+  currentNode: Node,
+  currentId: string,
+  nodes: Node[],
+  edgeMap: Map<string, Edge[]>
+): boolean => {
+  if (!isServiceValidForProcessing(currentNode, currentId, nodes, edgeMap)) return false;
+  if (currentNode.type === 'Ingress' && !hasValidIngressBackend(currentNode, nodes, edgeMap)) {
+    return false;
+  }
+  return true;
+};
+
+// A Service reaches workloads through its selector, not merely through a drawn
+// edge. Edges to workloads the selector does not select are ignored.
+const shouldSkipServiceWorkloadEdge = (
+  currentNode: Node | undefined,
+  targetNode: Node | undefined,
+  nodes: Node[] | undefined,
+  edgeMap: Map<string, Edge[]>
+): boolean => {
+  if (currentNode?.type !== 'Service' || !targetNode) return false;
+  if (!WORKLOAD_ATTACHMENT_TYPES.has(targetNode.type || '')) return false;
+  return !isServiceSelectorMatching(currentNode, targetNode, nodes, edgeMap);
+};
+
 const processOutgoingEdges = (
   currentId: string,
   edgeMap: Map<string, Edge[]>,
@@ -219,33 +245,16 @@ const processOutgoingEdges = (
 ) => {
   const currentNode = nodes?.find(candidateNode => candidateNode.id === currentId);
 
-  if (currentNode && nodes) {
-    if (!isServiceValidForProcessing(currentNode, currentId, nodes, edgeMap)) {
-      return;
-    }
-    if (currentNode.type === 'Ingress' && !hasValidIngressBackend(currentNode, nodes, edgeMap)) {
-      return;
-    }
+  if (currentNode && nodes && !canProcessOutgoingEdges(currentNode, currentId, nodes, edgeMap)) {
+    return;
   }
 
-  const outgoingEdges = edgeMap.get(currentId);
-  if (outgoingEdges) {
-    for (const edge of outgoingEdges) {
-      if (!activeEdgesSet.has(String(edge.id)) || edge.data?.validationError) continue;
+  for (const edge of edgeMap.get(currentId) ?? []) {
+    if (!activeEdgesSet.has(String(edge.id)) || edge.data?.validationError) continue;
 
-      const targetNode = nodes?.find(candidateNode => candidateNode.id === edge.target);
-      // A Service reaches workloads through its selector, not merely through a
-      // drawn edge. Skip edges to workloads the selector does not select.
-      if (
-        currentNode?.type === 'Service' &&
-        targetNode &&
-        WORKLOAD_ATTACHMENT_TYPES.has(targetNode.type || '') &&
-        !isServiceSelectorMatching(currentNode, targetNode, nodes, edgeMap)
-      ) {
-        continue;
-      }
-      queue.push(String(edge.target));
-    }
+    const targetNode = nodes?.find(candidateNode => candidateNode.id === edge.target);
+    if (shouldSkipServiceWorkloadEdge(currentNode, targetNode, nodes, edgeMap)) continue;
+    queue.push(String(edge.target));
   }
 
   if (currentNode) {
