@@ -1816,16 +1816,9 @@ describe('manifestGenerator test suite', () => {
     const yamlOutput = generateYamlClientSide(nodes, []);
     const docs = yaml.loadAll(yamlOutput) as any[];
     const hpaDocs = docs.filter((d) => d?.kind === 'HorizontalPodAutoscaler');
-    expect(hpaDocs).toHaveLength(2);
-
-    const bareHpa = hpaDocs.find((d) => d?.metadata?.name === 'pod-bare-id-hpa');
-    expect(bareHpa).toBeDefined();
-    expect(bareHpa.spec.scaleTargetRef.apiVersion).toBe('v1');
-    expect(bareHpa.spec.scaleTargetRef.kind).toBe('Pod');
-    expect(bareHpa.spec.scaleTargetRef.name).toBe('pod-bare-id');
-    expect(bareHpa.spec.minReplicas).toBe(1);
-    expect(bareHpa.spec.maxReplicas).toBe(10);
-    expect(bareHpa.spec.metrics).toBeUndefined();
+    // An HPA attached to a bare Pod is invalid and must not be exported.
+    expect(hpaDocs).toHaveLength(1);
+    expect(hpaDocs.some((d) => d?.spec?.scaleTargetRef?.kind === 'Pod')).toBe(false);
 
     const appHpa = hpaDocs.find((d) => d?.metadata?.name === 'my-app-hpa');
     expect(appHpa).toBeDefined();
@@ -1837,7 +1830,7 @@ describe('manifestGenerator test suite', () => {
     const nodes = [
       {
         id: 'pod-with-null-attachments',
-        type: 'Pod',
+        type: 'Deployment',
         data: {
           label: 'app-with-nulls',
           image: 'nginx',

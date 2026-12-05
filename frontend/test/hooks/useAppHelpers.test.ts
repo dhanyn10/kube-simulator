@@ -676,7 +676,12 @@ describe('useAppHelpers', () => {
       });
 
       let updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.resourceLimits).toEqual([resItem]);
+      expect(updatedNodes[0].data.resourceLimits).toEqual([{
+        ...resItem,
+        profileName: expect.any(String),
+        resourceName: 'Test Node',
+        resourceType: 'Deployment',
+      }]);
       expect(updatedNodes[0].data.cpuLimit).toBe('500m');
       expect(useFlowStore.getState().configuringNodeId).toBe('node-1');
 
@@ -700,7 +705,12 @@ describe('useAppHelpers', () => {
 
       updatedNodes = useFlowStore.getState().nodes;
       // One active item per workload: a new save replaces the previous reference.
-      expect(updatedNodes[0].data.resourceLimits).toEqual([newResItem]);
+      expect(updatedNodes[0].data.resourceLimits).toEqual([{
+        ...newResItem,
+        profileName: expect.any(String),
+        resourceName: 'Test Node',
+        resourceType: 'Deployment',
+      }]);
       expect(updatedNodes[0].data.resourceLimitItemId).toBe('res-2');
     });
 
@@ -781,7 +791,12 @@ describe('useAppHelpers', () => {
         result.current.handleResourceLimitSave(newLimit);
       });
       updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.resourceLimits).toEqual([newLimit]);
+      expect(updatedNodes[0].data.resourceLimits).toEqual([{
+        ...newLimit,
+        profileName: expect.any(String),
+        resourceName: 'Clean Node',
+        resourceType: 'Deployment',
+      }]);
     });
   });
 

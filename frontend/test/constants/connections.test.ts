@@ -107,6 +107,11 @@ describe('connections constants', () => {
     expect(getConnectionError('Deployment', 'Pod')).toBe('Deployment cannot be connected to Pod.');
   });
 
+  it('should reject HPA connections to a bare Pod', () => {
+    expect(getConnectionError('HPA', 'Pod')).toBe('HPA cannot be connected to Pod.');
+    expect(getConnectionError('Pod', 'HPA')).toBe('Pod cannot be connected to HPA.');
+  });
+
   it('should return null for valid LoadBalancer incoming and outgoing connections', () => {
     // Internet -> Service: LoadBalancer
     expect(getConnectionError('Internet', 'Service', {}, { serviceType: 'LoadBalancer' })).toBeNull();

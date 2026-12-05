@@ -74,11 +74,6 @@ export const buildAttachedSecretManifest = (
   };
 };
 
-const getHpaWorkloadKind = (node: any, podReplicas: number): string => {
-  if (node.type !== 'Pod') return node.type;
-  return podReplicas > 1 ? 'Deployment' : 'Pod';
-};
-
 const resolveHpaReplicaBounds = (hpaItem: any): { minReplicas: number; maxReplicas: number } => {
   const minReplicas = Math.max(1, Number(hpaItem.minReplicas) || 1);
   const maxReplicas = Math.max(minReplicas, Number(hpaItem.maxReplicas) || 10);
@@ -127,7 +122,8 @@ export const buildAttachedHpaManifest = (
 ): HorizontalPodAutoscaler | null => {
   if (!hpaItem) return null;
 
-  const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet', 'Pod']);
+  // A bare Pod cannot be scaled by an HPA; only controller-managed workloads can.
+  const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
   const isSupportedTarget = HPA_SCALE_TARGET_TYPES.has(node.type);
   if (!isSupportedTarget) return null;
 
@@ -138,16 +134,14 @@ export const buildAttachedHpaManifest = (
     metadata.namespace = namespace;
   }
 
-  const podReplicas = Number(node.data?.replicas ?? 1);
-  const workloadKind = getHpaWorkloadKind(node, podReplicas);
-  const workloadApiVersion = workloadKind === 'Pod' ? 'v1' : 'apps/v1';
+  const workloadKind = node.type;
   const workloadName = sanitizeName(node.data?.label) || node.id;
   const { minReplicas, maxReplicas } = resolveHpaReplicaBounds(hpaItem);
   const metrics = buildAttachedHpaMetrics(hpaItem);
 
   const spec: HorizontalPodAutoscaler['spec'] = {
     scaleTargetRef: {
-      apiVersion: workloadApiVersion,
+      apiVersion: 'apps/v1',
       kind: workloadKind,
       name: workloadName,
     },

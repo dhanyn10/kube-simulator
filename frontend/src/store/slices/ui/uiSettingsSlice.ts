@@ -5,8 +5,8 @@ import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { loadConfigMapsFromLocal } from '@/storage/configMapStorage';
 import { loadSecretsFromLocal } from '@/storage/secretStorage';
-import { loadResourceLimitsFromLocal } from '@/storage/resourceLimitStorage';
-import { normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
+import { loadResourceLimitsFromLocal, saveResourceLimitsToLocal } from '@/storage/resourceLimitStorage';
+import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -77,23 +77,28 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   loadSettingsJson: () => {
     void loadConfigMapsFromLocal().then((savedCMs) => { if (savedCMs?.length) set({ savedConfigMaps: savedCMs }); });
     void loadSecretsFromLocal().then((savedSecs) => { if (savedSecs?.length) set({ savedSecrets: savedSecs }); });
-    void loadResourceLimitsFromLocal().then((savedLimits) => {
-      if (savedLimits?.length) set({ savedResourceLimits: normalizeResourceLimitItems(savedLimits) });
-    });
     const gw = getBackendGateway();
-    void gw.getSetting('app_settings_json').then((val: string) => { if (val) applyParsedSettings(val, set); else fallbackToLegacySettings(set); });
-    void gw.getSetting('auto_saved_profile_content').then((content: string) => {
+    void Promise.all([loadResourceLimitsFromLocal(), gw.getSetting('auto_saved_profile_content')]).then(([savedLimits, content]) => {
+      let library = normalizeResourceLimitItems(savedLimits ?? []);
+      if (library.length) set({ savedResourceLimits: library });
       if (!content) return;
       try {
         const parsed = JSON.parse(content);
         if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges) && parsed.nodes.length > 0) {
           const nodesWithStrings = parsed.nodes.map((n: any) => ({ ...n, id: String(n.id), parentId: n.parentId ? String(n.parentId) : undefined }));
           const hydrated = hydrateNodes(nodesWithStrings, () => get());
+          const merged = mergeEmbeddedResourceLimitItems(hydrated, library);
+          if (merged.added.length > 0) {
+            library = merged.items;
+            set({ savedResourceLimits: library });
+            void saveResourceLimitsToLocal(library);
+          }
           set({ nodes: hydrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');
         }
       } catch (e) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', e); }
     });
+    void gw.getSetting('app_settings_json').then((val: string) => { if (val) applyParsedSettings(val, set); else fallbackToLegacySettings(set); });
     void gw.getSetting('active_identity').then((val: string) => { if (val) set({ activeIdentity: val }); });
     void gw.getSetting('minimap_position').then((val: string) => { if (val === 'bottom-left' || val === 'bottom-right' || val === 'top-right') set({ minimapPosition: val }); });
     void gw.getSetting('kube_iam_users').then((val: string) => {

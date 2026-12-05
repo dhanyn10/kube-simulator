@@ -163,6 +163,8 @@ export const MonitoringDashboard = () => {
                     label="CPU Usage"
                     valueFormatter={formatCPU}
                     limitValue={lastPoint?.cpuLimit}
+                    currentValue={lastPoint?.cpuValue}
+                    referenceValue={lastPoint?.cpuRequest}
                     isAlert={Boolean(lastPoint?.isThrottled || lastPoint?.isOOM)}
                   />
                   <LineChart
@@ -171,6 +173,8 @@ export const MonitoringDashboard = () => {
                     label="Memory Usage"
                     valueFormatter={formatMemory}
                     limitValue={lastPoint?.memoryLimit}
+                    currentValue={lastPoint?.memoryValue}
+                    referenceValue={lastPoint?.memoryRequest}
                     isAlert={Boolean(lastPoint?.isThrottled || lastPoint?.isOOM)}
                   />
                 </div>

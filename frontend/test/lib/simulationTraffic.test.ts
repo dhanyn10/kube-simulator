@@ -187,14 +187,15 @@ describe('simulationTraffic', () => {
       };
 
       const edge = { id: 'e1', source: 'net-1', target: 'svc-1', data: {} } as any;
-      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort' } } as any;
+      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort', selector: 'web' } } as any;
+      const podNode = { id: 'pod-1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'web', status: 'ready' } } as any;
       const edgeMap = new Map([['net-1', [edge]]]);
 
       const ctx: SimulationContext = {
         ticks: 10,
-        nodes: [internetNode, svcNode],
+        nodes: [internetNode, svcNode, podNode],
         updatedNodes: [internetNode],
-        nodeMap: new Map([['net-1', internetNode], ['svc-1', svcNode]]),
+        nodeMap: new Map([['net-1', internetNode], ['svc-1', svcNode], ['pod-1', podNode]]),
         edgeMap,
         nodeIndexMap: new Map([['net-1', 0]]),
         get: () => ({ simulationSpeed: 1 }) as any,
@@ -261,7 +262,8 @@ describe('simulationTraffic', () => {
 
     it('ramps up traffic when currentTraffic is below targetTraffic and handles connectionProfile when active', () => {
       const edge = { id: 'e1', source: 'net-1', target: 'svc-1', data: {} } as any;
-      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort' } } as any;
+      const svcNode = { id: 'svc-1', type: 'Service', data: { serviceType: 'NodePort', selector: 'web' } } as any;
+      const podNode = { id: 'pod-1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'web', status: 'ready' } } as any;
       const edgeMap = new Map([['net-1', [edge]]]);
 
       // 1. Ramping up from undefined currentTraffic (0) towards default traffic (1000) with default simulationSpeed (1)
@@ -272,9 +274,9 @@ describe('simulationTraffic', () => {
       };
       const rampCtx: SimulationContext = {
         ticks: 10,
-        nodes: [rampNode, svcNode],
+        nodes: [rampNode, svcNode, podNode],
         updatedNodes: [rampNode],
-        nodeMap: new Map([['net-1', rampNode], ['svc-1', svcNode]]),
+        nodeMap: new Map([['net-1', rampNode], ['svc-1', svcNode], ['pod-1', podNode]]),
         edgeMap,
         nodeIndexMap: new Map([['net-1', 0]]),
       } as any;
@@ -293,9 +295,9 @@ describe('simulationTraffic', () => {
       };
       const profileCtx: SimulationContext = {
         ticks: 10,
-        nodes: [profileNode, svcNode],
+        nodes: [profileNode, svcNode, podNode],
         updatedNodes: [profileNode],
-        nodeMap: new Map([['net-1', profileNode], ['svc-1', svcNode]]),
+        nodeMap: new Map([['net-1', profileNode], ['svc-1', svcNode], ['pod-1', podNode]]),
         edgeMap,
         nodeIndexMap: new Map([['net-1', 0]]),
       } as any;
@@ -363,6 +365,70 @@ describe('simulationTraffic', () => {
 
       expect(ctx.newMetrics['dep-library'][0].cpuLimit).toBe(1000);
       expect(ctx.newMetrics['dep-library'][0].memoryLimit).toBe(512);
+      expect(ctx.newMetrics['dep-library'][0].cpuRequest).toBe(250);
+      expect(ctx.newMetrics['dep-library'][0].memoryRequest).toBe(256);
+    });
+
+    it('measures utilization against the request while keeping the limit as the ceiling', () => {
+      const dep: Node = {
+        id: 'dep-request-baseline',
+        position: { x: 0, y: 0 },
+        data: { image: 'nginx:latest', resourceLimitItemId: 'rl-request' },
+      };
+      const ctx: SimulationContext = {
+        ticks: 0,
+        newMetrics: {},
+        childPodMap: new Map(),
+        resourceLimitItems: [{
+          id: 'rl-request',
+          name: 'request-baseline',
+          cpuRequest: '250m',
+          cpuLimit: '1000m',
+          memoryRequest: '256Mi',
+          memoryLimit: '512Mi',
+        }],
+      } as any;
+
+      calculateResourceMetrics(dep, 10000, ctx);
+
+      const point = ctx.newMetrics['dep-request-baseline'][0];
+      expect(point.cpuRequest).toBe(250);
+      expect(point.memoryRequest).toBe(256);
+      expect(point.cpuLimit).toBe(1000);
+      expect(point.memoryLimit).toBe(512);
+      // 100% means "at request"; values are capped at the limit, so the
+      // reported utilization may legitimately exceed 100%.
+      expect(point.cpuPercent).toBeCloseTo((point.cpuValue / 250) * 100);
+      expect(point.memoryPercent).toBeCloseTo((point.memoryValue / 256) * 100);
+      expect(point.cpuPercent).toBeGreaterThan(100);
+      // The limit is still the hard ceiling even though 100% means "at request".
+      expect(point.cpuValue).toBeLessThanOrEqual(point.cpuLimit);
+      expect(point.memoryValue).toBeLessThanOrEqual(point.memoryLimit);
+    });
+
+    it('falls back to the limit when the request is missing for old projects', () => {
+      const dep: Node = {
+        id: 'dep-request-fallback',
+        position: { x: 0, y: 0 },
+        data: { image: 'nginx:latest', resourceLimitItemId: 'rl-limit-only' },
+      };
+      const ctx: SimulationContext = {
+        ticks: 0,
+        newMetrics: {},
+        childPodMap: new Map(),
+        resourceLimitItems: [{
+          id: 'rl-limit-only',
+          name: 'limit-only',
+          cpuLimit: '800m',
+          memoryLimit: '1024Mi',
+        }],
+      } as any;
+
+      calculateResourceMetrics(dep, 1000, ctx);
+
+      const point = ctx.newMetrics['dep-request-fallback'][0];
+      expect(point.cpuRequest).toBe(800);
+      expect(point.memoryRequest).toBe(1024);
     });
 
     it('uses the global tick clock for metric minuteIndex with multiple Internet nodes', () => {
@@ -482,6 +548,26 @@ describe('simulationTraffic', () => {
       expect(addActivityLog).toHaveBeenCalledWith(expect.stringContaining('[HPA Autoscaler] Scaled up'));
     });
 
+    it('never scales a bare Pod, even with a legacy attached HPA', () => {
+      const pod: Node = {
+        id: 'pod-bare',
+        type: 'Pod',
+        position: { x: 0, y: 0 },
+        data: {
+          replicas: 1,
+          hpas: [{ id: 'hpa-legacy', minReplicas: 1, maxReplicas: 10, targetCPU: 10 }],
+        },
+      };
+      const ctx: SimulationContext = {
+        updatedNodes: [pod],
+        nodeIndexMap: new Map([['pod-bare', 0]]),
+        get: () => ({ addActivityLog: vi.fn() }) as any,
+      } as any;
+
+      expect(handleHpaScaling(pod, 90, ctx)).toBe(false);
+      expect(ctx.updatedNodes[0].data.replicas).toBe(1);
+    });
+
     it('uses targetMemory from an attached HPA to decide scaling', () => {
       const dep: Node = {
         id: 'dep-memory',
@@ -515,6 +601,30 @@ describe('simulationTraffic', () => {
       const scaledUp = makeCtx();
       expect(handleHpaScaling(dep, 60, scaledUp, 90)).toBe(true);
       expect(scaledUp.updatedNodes[0].data.replicas).toBe(8);
+    });
+
+    it('evaluates every attached HPA and uses the largest desired replica count', () => {
+      const dep: Node = {
+        id: 'dep-multi-hpa',
+        position: { x: 0, y: 0 },
+        data: {
+          replicas: 4,
+          hpas: [
+            { id: 'hpa-conservative', name: 'conservative', minReplicas: 1, maxReplicas: 2, targetCPU: 99 },
+            { id: 'hpa-aggressive', name: 'aggressive', minReplicas: 1, maxReplicas: 10, targetCPU: 10 },
+          ],
+        },
+      };
+      const addActivityLog = vi.fn();
+      const ctx: SimulationContext = {
+        updatedNodes: [dep],
+        nodeIndexMap: new Map([['dep-multi-hpa', 0]]),
+        get: () => ({ addActivityLog }) as any,
+      } as any;
+
+      expect(handleHpaScaling(dep, 50, ctx)).toBe(true);
+      expect(ctx.updatedNodes[0].data.replicas).toBe(10);
+      expect(addActivityLog).toHaveBeenCalledWith(expect.stringContaining('Target: 10%'));
     });
 
     it('handles connected HPA node with missing minReplicas, maxReplicas, and targetCPU fallbacks', () => {

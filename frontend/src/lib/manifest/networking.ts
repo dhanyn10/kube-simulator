@@ -6,6 +6,7 @@
 import { DEFAULT_CLOUD_INGRESS_HOST, normalizeIngressEnvironment, normalizeIngressPath } from '../utils';
 import { resolveIngressNamespaceId } from '../ingressPaths';
 import { sanitizeName, normalizePort, normalizeServiceType, isHeadlessServiceType, resolveServiceClusterIP, resolveIngressHost, resolveIngressClassName, isValidPort, DEFAULT_SERVICE_PORT, VALID_EXTERNAL_TRAFFIC_POLICIES, WORKLOAD_TYPES, type NormalizedServiceType, type IngressPathRuleInput, INGRESS_PATH_TYPES } from './shared';
+import { resolveEffectiveServiceSelector } from '../serviceSelectorResolver';
 
 /** Returns a valid NodePort when the Service is externally accessible and exposes one. */
 export const determineServiceNodePort = (nodeData: any): number | undefined => {
@@ -48,21 +49,6 @@ export const isTargetingIngress = (
   return false;
 };
 
-/** Resolves the app label used by a Service selector for a workload node. */
-export const resolveWorkloadAppLabel = (target: any, nodeMap: Map<string, any>): string | null => {
-  if (!target) return null;
-  if (target.type === 'Pod' && target.parentId) {
-    const parent = nodeMap.get(target.parentId);
-    if (parent && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(parent.type)) {
-      return sanitizeName(parent.data?.label || parent.id) || null;
-    }
-  }
-  if (['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet'].includes(target.type)) {
-    return target.data?.label ? sanitizeName(target.data.label) : null;
-  }
-  return null;
-};
-
 /** Builds the Service selector from explicit config, edges, or the Service name. */
 export const determineServiceSelector = (
   node: any,
@@ -78,30 +64,14 @@ export const determineServiceSelector = (
     };
   }
 
-  const configuredSelector = sanitizeName(node.data?.selector || '');
-  if (configuredSelector) {
-    return { app: configuredSelector };
-  }
-
-  const outgoing = sourceEdgeMap.get(node.id) || [];
-  for (const e of outgoing) {
-    const resolved = resolveWorkloadAppLabel(nodeMap.get(e.target), nodeMap);
-    if (resolved) {
-      return { app: resolved };
-    }
-  }
-
-  if (targetEdgeMap) {
-    const incoming = targetEdgeMap.get(node.id) || [];
-    for (const e of incoming) {
-      const resolved = resolveWorkloadAppLabel(nodeMap.get(e.source), nodeMap);
-      if (resolved) {
-        return { app: resolved };
-      }
-    }
-  }
-
-  return { app: sanitizeName(name) };
+  const selector = resolveEffectiveServiceSelector(
+    node,
+    nodeMap,
+    sourceEdgeMap.get(node.id) || [],
+    targetEdgeMap?.get(node.id) || [],
+    name
+  );
+  return { app: selector };
 };
 
 /** Returns true for StatefulSet nodes and their child pods. */

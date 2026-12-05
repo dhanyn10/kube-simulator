@@ -222,8 +222,7 @@ export const validateHpaTargets = (nodes: Node[], edges: Edge[]): boolean => {
     const workloads = nodes.filter(n =>
       n.type === 'Deployment' ||
       n.type === 'StatefulSet' ||
-      n.type === 'ReplicaSet' ||
-      (n.type === 'Pod' && !n.parentId)
+      n.type === 'ReplicaSet'
     );
 
     for (const target of workloads) {

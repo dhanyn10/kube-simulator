@@ -238,6 +238,16 @@ export const calculateResponseLatencyMs = (
   return Math.round(Math.min(LATENCY_MAX_MS, LATENCY_BASE_MS + queueingMs + penaltyMs));
 };
 
+/** Resolves an optional request, falling back to the limit for legacy projects. */
+const resolveRequestValue = (
+  rawRequest: string | undefined,
+  fallback: number,
+  parse: (input: string) => { value?: number }
+): number => {
+  if (!rawRequest) return fallback;
+  return parse(rawRequest).value ?? fallback;
+};
+
 /**
  * Computes CPU, Memory, and response latency metrics for a workload node based on traffic load.
  */
@@ -247,6 +257,12 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
   const limit = getNodeResourceLimitItem(deploymentData, ctx.resourceLimitItems ?? []);
   const cpuLimitMilli = limit?.cpuLimit ? parseCpuQuantity(limit.cpuLimit).value ?? 0 : 0;
   const memLimitMiB = limit?.memoryLimit ? parseMemoryQuantity(limit.memoryLimit).value ?? 0 : 0;
+
+  // Kubernetes HPA utilization is measured against the request, while the limit
+  // remains the hard ceiling where throttling/OOM occurs. Old projects that only
+  // define a limit keep working because the request falls back to it.
+  const cpuRequestMilli = resolveRequestValue(limit?.cpuRequest, cpuLimitMilli, parseCpuQuantity);
+  const memRequestMiB = resolveRequestValue(limit?.memoryRequest, memLimitMiB, parseMemoryQuantity);
 
   const imageName = (deploymentData.image as string) || 'nginx:latest';
   const noiseVal = safeRandom() * 20 - 10;
@@ -258,8 +274,8 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
   const isThrottled = cpuLimitMilli > 0 && cpuValue >= cpuLimitMilli;
   const isOOM = memLimitMiB > 0 && memValue >= memLimitMiB;
 
-  const cpuPercent = cpuLimitMilli > 0 ? (cpuValue / cpuLimitMilli) * 100 : 0;
-  const memoryPercent = memLimitMiB > 0 ? (memValue / memLimitMiB) * 100 : 0;
+  const cpuPercent = cpuRequestMilli > 0 ? (cpuValue / cpuRequestMilli) * 100 : 0;
+  const memoryPercent = memRequestMiB > 0 ? (memValue / memRequestMiB) * 100 : 0;
 
   const characteristics = computed.characteristics;
   const safeCapacityRpm = characteristics.maxTrafficRpm * characteristics.spikeToleranceRatio;
@@ -283,6 +299,8 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
     memoryPercent,
     cpuValue,
     memoryValue: memValue,
+    cpuRequest: cpuRequestMilli,
+    memoryRequest: memRequestMiB,
     cpuLimit: cpuLimitMilli,
     memoryLimit: memLimitMiB,
     isThrottled,
@@ -351,7 +369,7 @@ const desiredForMetric = (
 export const calculateDesiredReplicas = (
   replicas: number,
   cpuPercent: number,
-  hpaData: K8sNodeData,
+  hpaData: Partial<K8sNodeData>,
   memoryPercent?: number | null
 ): number => {
   const minReplicas = hpaData.minReplicas || 1;
@@ -367,63 +385,59 @@ export const calculateDesiredReplicas = (
   return Math.max(desiredCPU, desiredMemory);
 };
 
-const resolveDirectHpaConfig = (depData: K8sNodeData) => {
-  if (Array.isArray(depData.hpas) && depData.hpas.length > 0) {
-    const first = depData.hpas[0];
-    return {
-      minReplicas: first.minReplicas || 1,
-      maxReplicas: first.maxReplicas || 10,
-      targetCPU: first.targetCPU || 50,
-      targetMemory: first.targetMemory,
-    };
-  }
-  return null;
+interface HpaConfig {
+  minReplicas: number;
+  maxReplicas: number;
+  targetCPU: number;
+  targetMemory?: number;
+}
+
+const toHpaConfig = (data: Partial<K8sNodeData>): HpaConfig => ({
+  minReplicas: data.minReplicas || 1,
+  maxReplicas: data.maxReplicas || 10,
+  targetCPU: data.targetCPU || 50,
+  targetMemory: data.targetMemory,
+});
+
+// Multiple HPAs may target the same workload. Kubernetes lets each autoscaler
+// compute independently, so the simulation evaluates every attached HPA and uses
+// the largest desired replica count instead of silently ignoring all but the first.
+const resolveDirectHpaConfigs = (depData: K8sNodeData): HpaConfig[] => {
+  if (!Array.isArray(depData.hpas)) return [];
+  return depData.hpas.filter(Boolean).map((item) => toHpaConfig(item));
 };
 
 const resolveConnectedHpaConfig = (depId: string, ctx: SimulationContext) => {
   const connectedHPA = findConnectedHPA(depId, ctx);
-  if (connectedHPA) {
-    const hpaData = connectedHPA.data as K8sNodeData;
-    return {
-      config: {
-        minReplicas: hpaData.minReplicas || 1,
-        maxReplicas: hpaData.maxReplicas || 10,
-        targetCPU: hpaData.targetCPU || 50,
-        targetMemory: hpaData.targetMemory,
-      },
-      connectedHPA,
-    };
-  }
-  return null;
+  if (!connectedHPA) return null;
+  return {
+    configs: [toHpaConfig(connectedHPA.data as K8sNodeData)],
+    connectedHPA,
+  };
 };
 
-const resolveNodeBoundHpaConfig = (depData: K8sNodeData) => {
+const resolveNodeBoundHpaConfigs = (depData: K8sNodeData): HpaConfig[] => {
   if (depData.minReplicas && depData.maxReplicas) {
-    return {
-      minReplicas: depData.minReplicas,
-      maxReplicas: depData.maxReplicas,
-      targetCPU: depData.targetCPU || 50,
-      targetMemory: depData.targetMemory,
-    };
+    return [toHpaConfig(depData)];
   }
-  return null;
+  return [];
 };
 
-const resolveHpaConfig = (dep: Node, ctx: SimulationContext): {
-  config: { minReplicas: number; maxReplicas: number; targetCPU: number; targetMemory?: number } | null;
+const resolveHpaConfigs = (dep: Node, ctx: SimulationContext): {
+  configs: HpaConfig[];
   connectedHPA: Node | undefined;
 } => {
   const depData = dep.data as K8sNodeData;
-  const directConfig = resolveDirectHpaConfig(depData);
-  if (directConfig) return { config: directConfig, connectedHPA: undefined };
+  const directConfigs = resolveDirectHpaConfigs(depData);
+  if (directConfigs.length > 0) return { configs: directConfigs, connectedHPA: undefined };
 
   const connectedResult = resolveConnectedHpaConfig(dep.id, ctx);
   if (connectedResult) return connectedResult;
 
-  const nodeBoundConfig = resolveNodeBoundHpaConfig(depData);
-  if (nodeBoundConfig) return { config: nodeBoundConfig, connectedHPA: undefined };
+  const nodeBoundConfigs = resolveNodeBoundHpaConfigs(depData);
+  if (nodeBoundConfigs.length > 0) return { configs: nodeBoundConfigs, connectedHPA: undefined };
 
-  return { config: null, connectedHPA: undefined };
+  return { configs: [], connectedHPA: undefined };
 };
 
 interface StabilizedReplicaDecision {
@@ -518,14 +532,26 @@ export const handleHpaScaling = (
   ctx: SimulationContext,
   memoryPercent?: number | null
 ): boolean => {
-  const deploymentData = dep.data as K8sNodeData;
-  const { config: hpaConfig, connectedHPA } = resolveHpaConfig(dep, ctx);
+  // HPA cannot scale a bare Pod; ignore legacy attachments instead of producing
+  // behaviour that would never happen in a real cluster.
+  if (dep.type === 'Pod') return false;
 
-  if (!hpaConfig) return false;
+  const deploymentData = dep.data as K8sNodeData;
+  const { configs: hpaConfigs, connectedHPA } = resolveHpaConfigs(dep, ctx);
+
+  if (hpaConfigs.length === 0) return false;
 
   let hasChanges = false;
   const replicas = deploymentData.replicas || 1;
-  const formulaReplicas = calculateDesiredReplicas(replicas, cpuPercent, hpaConfig as any, memoryPercent);
+  let formulaReplicas = -1;
+  let drivingConfig = hpaConfigs[0];
+  for (const config of hpaConfigs) {
+    const desired = calculateDesiredReplicas(replicas, cpuPercent, config, memoryPercent);
+    if (desired > formulaReplicas) {
+      formulaReplicas = desired;
+      drivingConfig = config;
+    }
+  }
 
   // Real HPA uses a stabilization window before scaling down so a short CPU dip
   // does not remove replicas. Counting consecutive low-CPU ticks is deterministic
@@ -544,7 +570,7 @@ export const handleHpaScaling = (
     hasChanges = scaleDeploymentReplicas(dep, desiredReplicas - replicas, ctx);
     if (hasChanges) {
       const depLabel = dep.data?.label || dep.id;
-      const targetCpu = hpaConfig.targetCPU;
+      const targetCpu = drivingConfig.targetCPU;
       const direction = desiredReplicas > replicas ? 'up' : 'down';
       const logMsg = `[HPA Autoscaler] Scaled ${direction} deployment/${depLabel} from ${replicas} to ${desiredReplicas} replicas (CPU: ${Math.round(cpuPercent)}%, Target: ${targetCpu}%)`;
       ctx.get?.()?.addActivityLog?.(logMsg);

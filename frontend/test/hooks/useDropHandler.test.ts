@@ -616,7 +616,7 @@ describe('useDropHandler', () => {
       );
     });
 
-    it('handles target node label fallback to node id when label is missing for Pods', () => {
+    it('falls back to the controller node id when no label is set and skips bare Pods', () => {
       const rsParent = {
         id: 'rs1',
         type: 'ReplicaSet',
@@ -654,9 +654,10 @@ describe('useDropHandler', () => {
         result.current.onDrop(mockEvent);
       });
 
+      // A bare Pod is not a valid HPA target, so the enclosing ReplicaSet is used.
       expect(useFlowStore.getState().hpaModalTargetNode).toEqual({
-        id: 'pod1',
-        label: 'pod1'
+        id: 'rs1',
+        label: 'rs1'
       });
     });
 

@@ -29,6 +29,10 @@ import {
   findBestCandidateInDirection,
   QuickConnectDirection,
 } from '@/lib/quickConnectHelpers';
+import {
+  pruneConflictingServiceWorkloadEdges,
+  resolveServiceWorkloadAttachment,
+} from '@/lib/serviceSelectorResolver';
 
 export type { QuickConnectDirection };
 /** Layout directions supported by automatic graph layout. */
@@ -421,9 +425,10 @@ const checkHpaPrerequisite = (
   addLog: (level: string, message: string, component: string) => void,
   savedResourceLimits: K8sResourceLimitItem[] = []
 ): boolean => {
+  const targetTypes = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
   const isHpaConnection =
-    (sourceNode?.type === 'HPA' && ['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet'].includes(targetNode?.type || '')) ||
-    (targetNode?.type === 'HPA' && ['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet'].includes(sourceNode?.type || ''));
+    (sourceNode?.type === 'HPA' && targetTypes.has(targetNode?.type || '')) ||
+    (targetNode?.type === 'HPA' && targetTypes.has(sourceNode?.type || ''));
 
   if (!isHpaConnection) return true;
 
@@ -856,6 +861,19 @@ const applyConnectedNodesSync = (
 ): { nextEdges: Edge[]; nextNodes: Node[] } => {
   let nextEdges = addEdge(newEdge, state.edges);
   let nextNodes = syncRoleRulesFromConnections(state.nodes, nextEdges);
+  const nodeMap = new Map(nextNodes.map((n) => [String(n.id), n]));
+  const attachment = resolveServiceWorkloadAttachment(newEdge, nodeMap);
+
+  // A Service can only select a single app label. When a workload is attached,
+  // rewire the canvas to that label so no drawn edge contradicts the YAML.
+  if (attachment) {
+    nextEdges = pruneConflictingServiceWorkloadEdges(
+      attachment.serviceId,
+      attachment.label,
+      nodeMap,
+      nextEdges
+    );
+  }
 
   nextNodes = nextNodes.map((n) =>
     updateConnectedNodeState(n, {
@@ -867,6 +885,14 @@ const applyConnectedNodesSync = (
       tgtNode: targetNode,
     })
   );
+
+  if (attachment) {
+    nextNodes = nextNodes.map((n) =>
+      String(n.id) === attachment.serviceId
+        ? { ...n, data: { ...n.data, selector: attachment.label } }
+        : n
+    );
+  }
 
   const hasPvc = sourceNode?.type === 'PVC' || targetNode?.type === 'PVC' || nextNodes.some((n) => n.type === 'PVC');
   if (hasPvc) {
@@ -1039,9 +1065,35 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
     }
   },
   onReconnect: (oldEdge: Edge, newConnection: Connection) => {
-    const { edges, validateEdge } = get();
-    const newEdges = edges.map((e) => (e.id === oldEdge.id ? validateEdge({ ...e, ...newConnection }) : e));
-    set({ edges: newEdges });
+    const { validateEdge, nodes } = get();
+    const nodeMap = new Map(nodes.map((n) => [String(n.id), n]));
+
+    set((state) => {
+      let nextEdges = state.edges.map((e) =>
+        e.id === oldEdge.id ? validateEdge({ ...e, ...newConnection }) : e
+      );
+      let nextNodes = state.nodes;
+      const merged = nextEdges.find((e) => e.id === oldEdge.id);
+
+      if (merged) {
+        const attachment = resolveServiceWorkloadAttachment(merged, nodeMap);
+        if (attachment) {
+          nextEdges = pruneConflictingServiceWorkloadEdges(
+            attachment.serviceId,
+            attachment.label,
+            nodeMap,
+            nextEdges
+          );
+          nextNodes = nextNodes.map((n) =>
+            String(n.id) === attachment.serviceId
+              ? { ...n, data: { ...n.data, selector: attachment.label } }
+              : n
+          );
+        }
+      }
+
+      return { edges: nextEdges, nodes: nextNodes };
+    });
   },
   setNodes: (nodes: Node[]) => set({ nodes }),
   setEdges: (edges: Edge[]) => {

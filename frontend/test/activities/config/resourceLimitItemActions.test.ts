@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { persistResourceLimitItem, removeResourceLimitFromLocal } = vi.hoisted(() => ({
+const { persistResourceLimitItem, removeResourceLimitFromLocal, saveResourceLimitsToLocal } = vi.hoisted(() => ({
   persistResourceLimitItem: vi.fn().mockResolvedValue([]),
   removeResourceLimitFromLocal: vi.fn().mockResolvedValue([]),
+  saveResourceLimitsToLocal: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock('@/storage/resourceLimitStorage', () => ({
   persistResourceLimitItem,
   removeResourceLimitFromLocal,
   loadResourceLimitsFromLocal: vi.fn().mockResolvedValue([]),
-  saveResourceLimitsToLocal: vi.fn().mockResolvedValue(true),
+  saveResourceLimitsToLocal,
 }));
 
 import { useFlowStore } from '@/store';
@@ -19,6 +20,7 @@ import {
   deleteResourceLimitLibraryItem,
   detachResourceLimitItem,
   duplicateResourceLimitLibraryItem,
+  registerEmbeddedResourceLimitItems,
   saveResourceLimitItem,
   saveResourceLimitOverride,
 } from '@/activities/config/resourceLimitItemActions';
@@ -99,6 +101,38 @@ describe('resourceLimitItemActions', () => {
     expect(deleteResourceLimitLibraryItem('rl-1', 'standard')).toBe(true);
     expect(useFlowStore.getState().savedResourceLimits).toHaveLength(0);
     expect(removeResourceLimitFromLocal).toHaveBeenCalledWith('rl-1');
+  });
+
+  it('records the canvas profile and target element for the overview table', () => {
+    useFlowStore.setState({ currentProject: { id: 1, name: 'Canvas A' } });
+
+    saveResourceLimitItem({ ...standard, profileName: undefined, resourceName: undefined, resourceType: undefined }, 'dep-a');
+
+    const saved = useFlowStore.getState().savedResourceLimits.find((item) => item.id === 'rl-1');
+    expect(saved?.profileName).toBe('Canvas A');
+    expect(saved?.resourceName).toBe('dep-a');
+    expect(saved?.resourceType).toBe('Deployment');
+  });
+
+  it('keeps a library item after every node detaches it', () => {
+    detachResourceLimitItem('dep-a', 'rl-1', 'standard');
+    detachResourceLimitItem('dep-b', 'rl-1', 'standard');
+
+    expect(useFlowStore.getState().savedResourceLimits).toHaveLength(1);
+    expect(removeResourceLimitFromLocal).not.toHaveBeenCalled();
+  });
+
+  it('registers embedded items from a loaded canvas so they are reusable elsewhere', () => {
+    const embedded = { ...standard, id: 'rl-imported', name: 'imported-profile' };
+    const nodes = [{ ...makeNode('dep-imported'), data: { label: 'dep-imported', resourceLimits: [embedded] } }];
+
+    expect(registerEmbeddedResourceLimitItems(nodes as any)).toBe(1);
+    expect(useFlowStore.getState().savedResourceLimits.map((item) => item.id)).toContain('rl-imported');
+    expect(saveResourceLimitsToLocal).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ id: 'rl-imported' })])
+    );
+
+    expect(registerEmbeddedResourceLimitItems(nodes as any)).toBe(0);
   });
 
   it('duplicates an item with a new ID for divergent profiles', () => {

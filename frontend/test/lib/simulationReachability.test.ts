@@ -3,6 +3,7 @@ import { Node, Edge } from '@xyflow/react';
 import {
   hasValidIngressBackend,
   hasValidServiceSelectorTarget,
+  isServiceSelectorMatching,
   calculateReachability,
   isInternetConnectionRed,
   isWorkloadNodeUnready,
@@ -679,6 +680,54 @@ describe('simulationReachability', () => {
     // Dynamic ingress reachability: Ingress in staging reaches Service in staging
     const ingressReachableSame = calculateReachability([ingressStaging], ingressEdgeMap, [], [nsStaging, nsProd, ingressStaging, svcStaging]);
     expect(ingressReachableSame.has('svc-staging')).toBe(true);
+  });
+
+  it('derives the NodePort selector from its connected workload when the field is empty', () => {
+    const svcNode: Node = {
+      id: 'svc-nodeport-derived',
+      type: 'Service',
+      data: { serviceType: 'NodePort' },
+      position: { x: 0, y: 0 },
+    };
+    const podNode: Node = {
+      id: 'pod-nodeport-derived',
+      type: 'Pod',
+      data: { label: 'web-app', status: 'ready' },
+      position: { x: 100, y: 0 },
+    };
+    const edgeMap = new Map<string, Edge[]>([
+      ['svc-nodeport-derived', [{ id: 'e-np', source: 'svc-nodeport-derived', target: 'pod-nodeport-derived' }]],
+    ]);
+    const allNodes = [svcNode, podNode];
+
+    expect(hasValidServiceSelectorTarget(svcNode, allNodes, edgeMap)).toBe(true);
+    const reachable = calculateReachability([svcNode], edgeMap, ['e-np'], allNodes);
+    expect(reachable.has('pod-nodeport-derived')).toBe(true);
+  });
+
+  it('follows the connected workload instead of a stale explicit selector on NodePort', () => {
+    const svcNode: Node = {
+      id: 'svc-nodeport-mismatch',
+      type: 'Service',
+      data: { serviceType: 'NodePort', selector: 'api-pod' },
+      position: { x: 0, y: 0 },
+    };
+    const podNode: Node = {
+      id: 'pod-nodeport-mismatch',
+      type: 'Pod',
+      data: { label: 'web-app', status: 'ready' },
+      position: { x: 100, y: 0 },
+    };
+    const edgeMap = new Map<string, Edge[]>([
+      ['svc-nodeport-mismatch', [{ id: 'e-np-mismatch', source: 'svc-nodeport-mismatch', target: 'pod-nodeport-mismatch' }]],
+    ]);
+    const allNodes = [svcNode, podNode];
+
+    // Canvas connections are the source of truth, so both the simulator and the
+    // exported YAML resolve the selector to the connected workload label.
+    expect(isServiceSelectorMatching(svcNode, podNode, allNodes, edgeMap)).toBe(true);
+    const reachable = calculateReachability([svcNode], edgeMap, ['e-np-mismatch'], allNodes);
+    expect(reachable.has('pod-nodeport-mismatch')).toBe(true);
   });
 
   it('covers uncovered conditions when node or internet is undefined in isWorkloadNodeUnready and isInternetConnectionUnhealthy', () => {

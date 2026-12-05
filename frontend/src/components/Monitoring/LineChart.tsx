@@ -30,6 +30,8 @@ export const LineChart = ({
   label,
   valueFormatter,
   limitValue,
+  currentValue,
+  referenceValue,
   isPercent = true,
   isAlert = false
 }: {
@@ -38,6 +40,10 @@ export const LineChart = ({
   label: string,
   valueFormatter?: (v: number) => string,
   limitValue?: number,
+  /** Raw current value for the header readout; defaults to the latest data point. */
+  currentValue?: number,
+  /** Raw reference value (usually the request) shown next to the current value. */
+  referenceValue?: number,
   isPercent?: boolean,
   isAlert?: boolean
 }) => {
@@ -69,7 +75,7 @@ export const LineChart = ({
         <div className="flex items-center gap-2">
           {valueFormatter && data.length > 0 && (
             <span className="text-[8px] font-mono text-slate-400">
-              {valueFormatter(data.at(-1) || 0)} / {valueFormatter(limitValue || 0)}
+              {valueFormatter(currentValue ?? data.at(-1) ?? 0)} / {valueFormatter(referenceValue ?? limitValue ?? 0)}
             </span>
           )}
           <span className={cn("text-[11px] font-mono font-bold", isAlert ? "text-red-500" : `text-${color}-500`)}>
