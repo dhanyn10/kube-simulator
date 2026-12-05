@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { K8sHpaItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
 import { HPA_DEFAULT_MAX_REPLICAS } from '@/activities/config/hpaConfigHelpers';
@@ -25,23 +25,31 @@ export function useHpaModal(
   const [maxReplicas, setMaxReplicas] = useState<number>(HPA_DEFAULT_MAX_REPLICAS);
   const [targetCPU, setTargetCPU] = useState<number>(80);
   const [targetMemory, setTargetMemory] = useState<number | undefined>(undefined);
+  const [editingItemId, setEditingItemId] = useState<string | undefined>(undefined);
+
+  /** Loads a recorded profile into the form, or a blank template when null. */
+  const loadHpa = useCallback((hpa: K8sHpaItem | null | undefined) => {
+    if (hpa) {
+      setEditingItemId(hpa.id);
+      setHpaName(hpa.name || 'app-hpa');
+      setMinReplicas(hpa.minReplicas ?? 1);
+      setMaxReplicas(hpa.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS);
+      setTargetCPU(hpa.targetCPU ?? 80);
+      setTargetMemory(hpa.targetMemory);
+      return;
+    }
+    setEditingItemId(undefined);
+    const randomSuffix = crypto.randomUUID().split('-')[0];
+    setHpaName(`hpa-${randomSuffix}`);
+    setMinReplicas(1);
+    setMaxReplicas(HPA_DEFAULT_MAX_REPLICAS);
+    setTargetCPU(80);
+    setTargetMemory(undefined);
+  }, []);
 
   useEffect(() => {
-    if (initialHpa) {
-      setHpaName(initialHpa.name || 'app-hpa');
-      setMinReplicas(initialHpa.minReplicas ?? 1);
-      setMaxReplicas(initialHpa.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS);
-      setTargetCPU(initialHpa.targetCPU ?? 80);
-      setTargetMemory(initialHpa.targetMemory);
-    } else {
-      const randomSuffix = crypto.randomUUID().split('-')[0];
-      setHpaName(`hpa-${randomSuffix}`);
-      setMinReplicas(1);
-      setMaxReplicas(HPA_DEFAULT_MAX_REPLICAS);
-      setTargetCPU(80);
-      setTargetMemory(undefined);
-    }
-  }, [initialHpa, isOpen, targetNodeId]);
+    if (isOpen) loadHpa(initialHpa);
+  }, [initialHpa, isOpen, targetNodeId, loadHpa]);
 
   const handleSave = () => {
     const minVal = Math.max(1, Number(minReplicas) || 1);
@@ -54,7 +62,7 @@ export function useHpaModal(
         : undefined;
 
     const hpaItem: K8sHpaItem = {
-      id: initialHpa?.id || `hpa-${Date.now()}-${crypto.randomUUID().split('-')[0]}`,
+      id: editingItemId || `hpa-${Date.now()}-${crypto.randomUUID().split('-')[0]}`,
       name: sanitizeSlug(hpaName) || 'unnamed-hpa',
       minReplicas: minVal,
       maxReplicas: maxVal,
@@ -76,6 +84,8 @@ export function useHpaModal(
     setTargetCPU,
     targetMemory,
     setTargetMemory,
-    handleSave
+    handleSave,
+    loadHpa,
+    editingItemId
   };
 }

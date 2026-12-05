@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { getBackendGateway, WailsBackendGateway, IBackendGateway } from '@/gateway';
 import { isWailsDesktop } from '@/lib/mocks';
 import { registerEmbeddedResourceLimitItems } from '@/activities/config/resourceLimitItemActions';
+import { registerEmbeddedHpaItems } from '@/activities/config/hpaItemActions';
 
 export type BackstageTab = 'home' | 'settings-view' | 'settings-canvas';
 
@@ -235,6 +236,7 @@ const restoreAutosaveItem = async (
       lastActionName: 'Restored Recent File',
     });
     registerEmbeddedResourceLimitItems(hydratedNodes);
+    registerEmbeddedHpaItems(hydratedNodes);
     onClose();
     setTimeout(() => fitView({ padding: 0.1, duration: 800 }), 50);
   } catch (err: any) {
@@ -277,6 +279,7 @@ const restoreProjectItem = async (
       lastActionName: 'Load Recent Project',
     });
     registerEmbeddedResourceLimitItems(hydratedNodes);
+    registerEmbeddedHpaItems(hydratedNodes);
     onClose();
     setTimeout(() => fitView({ padding: 0.1, duration: 800 }), 50);
   } catch (err: any) {

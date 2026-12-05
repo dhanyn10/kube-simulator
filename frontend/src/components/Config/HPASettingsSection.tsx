@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Activity } from 'lucide-react';
 import { K8sNodeData, K8sHpaItem } from '@/types';
 import { HPAModal } from '@/components/Modals/HPAModal';
 import { HPAListModal } from '@/components/Modals/HPAListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
+import { detachHpaItem, saveHpaItem } from '@/activities/config/hpaItemActions';
 
 interface HPASettingsSectionProps {
   data: K8sNodeData;
@@ -12,9 +13,18 @@ interface HPASettingsSectionProps {
 
 /**
  * Settings section for the HPA resource type on a node card: delegates to
- * `AttachedResourceSettingsSection` with HPA list/edit modals.
+ * `AttachedResourceSettingsSection` with HPA list/edit modals. HPA profiles are
+ * stored in a global library so they can be reused across canvases.
  */
 export const HPASettingsSection: React.FC<HPASettingsSectionProps> = ({ data, nodeId }) => {
+  const handleSave = useCallback((item: K8sHpaItem) => {
+    saveHpaItem(item, nodeId);
+  }, [nodeId]);
+
+  const handleDelete = useCallback((itemId: string, itemName: string) => {
+    detachHpaItem(nodeId, itemId, itemName);
+  }, [nodeId]);
+
   return (
     <AttachedResourceSettingsSection<K8sHpaItem>
       data={data}
@@ -22,6 +32,8 @@ export const HPASettingsSection: React.FC<HPASettingsSectionProps> = ({ data, no
       resourceKey="hpas"
       resourceName="HPA"
       logResourceName="HPA"
+      onSaveItem={handleSave}
+      onDeleteItem={handleDelete}
       icon={Activity}
       badgeBgColorClass="bg-fuchsia-600"
       darkBorderColorClass="border-fuchsia-500/50"

@@ -6,7 +6,9 @@ import { getBackendGateway } from '@/gateway';
 import { loadConfigMapsFromLocal } from '@/storage/configMapStorage';
 import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { loadResourceLimitsFromLocal, saveResourceLimitsToLocal } from '@/storage/resourceLimitStorage';
+import { loadHpasFromLocal, saveHpasToLocal } from '@/storage/hpaStorage';
 import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
+import { mergeEmbeddedHpaItems } from '@/lib/hpaItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -78,9 +80,15 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
     void loadConfigMapsFromLocal().then((savedCMs) => { if (savedCMs?.length) set({ savedConfigMaps: savedCMs }); });
     void loadSecretsFromLocal().then((savedSecs) => { if (savedSecs?.length) set({ savedSecrets: savedSecs }); });
     const gw = getBackendGateway();
-    void Promise.all([loadResourceLimitsFromLocal(), gw.getSetting('auto_saved_profile_content')]).then(([savedLimits, content]) => {
+    void Promise.all([
+      loadResourceLimitsFromLocal(),
+      loadHpasFromLocal(),
+      gw.getSetting('auto_saved_profile_content'),
+    ]).then(([savedLimits, savedHpas, content]) => {
       let library = normalizeResourceLimitItems(savedLimits ?? []);
+      let hpaLibrary = savedHpas ?? [];
       if (library.length) set({ savedResourceLimits: library });
+      if (hpaLibrary.length) set({ savedHpas: hpaLibrary });
       if (!content) return;
       try {
         const parsed = JSON.parse(content);
@@ -92,6 +100,12 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
             library = merged.items;
             set({ savedResourceLimits: library });
             void saveResourceLimitsToLocal(library);
+          }
+          const mergedHpas = mergeEmbeddedHpaItems(hydrated, hpaLibrary);
+          if (mergedHpas.added.length > 0) {
+            hpaLibrary = mergedHpas.items;
+            set({ savedHpas: hpaLibrary });
+            void saveHpasToLocal(hpaLibrary);
           }
           set({ nodes: hydrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');

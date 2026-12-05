@@ -493,6 +493,7 @@ export default function App() {
             targetNodeId={hpaModalTargetNode?.id || null}
             targetNodeLabel={hpaModalTargetNode?.label}
             initialHpa={hpaModalTargetNode?.initialItem}
+            initialViewMode={hpaModalTargetNode?.initialViewMode}
             onSave={handleHpaSave}
           />
 

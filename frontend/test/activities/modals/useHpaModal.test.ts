@@ -73,6 +73,44 @@ describe('useHpaModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('loads a recorded profile or a blank template on demand', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+
+    const { result } = renderHook(() =>
+      useHpaModal(true, 'node-1', null, onSave, onClose)
+    );
+
+    act(() => {
+      result.current.loadHpa({
+        id: 'hpa-loaded',
+        name: 'loaded-hpa',
+        minReplicas: 4,
+        maxReplicas: 12,
+        targetCPU: 65,
+        targetMemory: 55,
+      });
+    });
+
+    expect(result.current.hpaName).toBe('loaded-hpa');
+    expect(result.current.minReplicas).toBe(4);
+    expect(result.current.maxReplicas).toBe(12);
+    expect(result.current.targetCPU).toBe(65);
+    expect(result.current.targetMemory).toBe(55);
+    expect(result.current.editingItemId).toBe('hpa-loaded');
+
+    act(() => {
+      result.current.handleSave();
+    });
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'hpa-loaded' }));
+
+    act(() => {
+      result.current.loadHpa(null);
+    });
+    expect(result.current.editingItemId).toBeUndefined();
+    expect(result.current.hpaName).toMatch(/^hpa-/);
+  });
+
   it('clamps invalid/extreme values and omits undefined/zero memory limit', () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
