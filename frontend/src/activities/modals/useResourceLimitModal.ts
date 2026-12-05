@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { parseCPU, parseMemory, generateRandomHash } from '@/lib/utils';
@@ -26,26 +26,31 @@ export const useResourceLimitModal = (
   const [cpuLimit, setCpuLimit] = useState('1000m');
   const [memoryRequest, setMemoryRequest] = useState('256Mi');
   const [memoryLimit, setMemoryLimit] = useState('512Mi');
+  const [editingItemId, setEditingItemId] = useState<string | undefined>(undefined);
+
+  /** Loads a recorded profile into the form, or a blank template when null. */
+  const loadResourceLimit = useCallback((limit: K8sResourceLimitItem | null | undefined) => {
+    if (limit) {
+      const normalized = normalizeResourceLimitItem(limit);
+      setEditingItemId(normalized.id);
+      setName(normalized.name);
+      setCpuRequest(normalized.cpuRequest || '500m');
+      setCpuLimit(normalized.cpuLimit || '1000m');
+      setMemoryRequest(normalized.memoryRequest || '256Mi');
+      setMemoryLimit(normalized.memoryLimit || '512Mi');
+      return;
+    }
+    setEditingItemId(undefined);
+    setName(`res-limit-${generateRandomHash(8)}`);
+    setCpuRequest('500m');
+    setCpuLimit('1000m');
+    setMemoryRequest('256Mi');
+    setMemoryLimit('512Mi');
+  }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      if (initialResourceLimit) {
-        const normalized = normalizeResourceLimitItem(initialResourceLimit);
-        setName(normalized.name);
-        setCpuRequest(normalized.cpuRequest || '500m');
-        setCpuLimit(normalized.cpuLimit || '1000m');
-        setMemoryRequest(normalized.memoryRequest || '256Mi');
-        setMemoryLimit(normalized.memoryLimit || '512Mi');
-      } else {
-        const id = generateRandomHash(8);
-        setName(`res-limit-${id}`);
-        setCpuRequest('500m');
-        setCpuLimit('1000m');
-        setMemoryRequest('256Mi');
-        setMemoryLimit('512Mi');
-      }
-    }
-  }, [isOpen, initialResourceLimit]);
+    if (isOpen) loadResourceLimit(initialResourceLimit);
+  }, [isOpen, initialResourceLimit, loadResourceLimit]);
 
   const handleCpuLimitChange = (newLimit: string) => {
     setCpuLimit(newLimit);
@@ -87,7 +92,7 @@ export const useResourceLimitModal = (
   ].filter((entry) => Boolean(entry.result.error));
 
   const hasDuplicateName = savedResourceLimits.some((item) =>
-    item.id !== initialResourceLimit?.id &&
+    item.id !== editingItemId &&
     item.name.trim().toLowerCase() === normalizedName.toLowerCase()
   );
 
@@ -109,7 +114,7 @@ export const useResourceLimitModal = (
     }
 
     const item: K8sResourceLimitItem = {
-      id: initialResourceLimit?.id || `res-limit-${generateRandomHash(8)}`,
+      id: editingItemId || `res-limit-${generateRandomHash(8)}`,
       name: normalizedName,
       cpuRequest,
       cpuLimit,
@@ -143,5 +148,7 @@ export const useResourceLimitModal = (
     parsedMemReq,
     parsedMemLim,
     handleSave,
+    loadResourceLimit,
+    editingItemId,
   };
 };

@@ -103,6 +103,17 @@ describe('resourceLimitItemActions', () => {
     expect(removeResourceLimitFromLocal).toHaveBeenCalledWith('rl-1');
   });
 
+  it('records the canvas profile and target element for the overview table', () => {
+    useFlowStore.setState({ currentProject: { id: 1, name: 'Canvas A' } });
+
+    saveResourceLimitItem({ ...standard, profileName: undefined, resourceName: undefined, resourceType: undefined }, 'dep-a');
+
+    const saved = useFlowStore.getState().savedResourceLimits.find((item) => item.id === 'rl-1');
+    expect(saved?.profileName).toBe('Canvas A');
+    expect(saved?.resourceName).toBe('dep-a');
+    expect(saved?.resourceType).toBe('Deployment');
+  });
+
   it('keeps a library item after every node detaches it', () => {
     detachResourceLimitItem('dep-a', 'rl-1', 'standard');
     detachResourceLimitItem('dep-b', 'rl-1', 'standard');

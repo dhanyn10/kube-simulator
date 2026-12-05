@@ -108,6 +108,12 @@ export interface K8sResourceLimitItem {
   limitMemory?: string;
   /** Last modification time for reusable library items. */
   updatedAt?: number;
+  /** Canvas/profile where the reusable item was created, for overview tables. */
+  profileName?: string;
+  /** Target element label recorded when the item was saved from a node. */
+  resourceName?: string;
+  /** Target element type recorded when the item was saved from a node. */
+  resourceType?: string;
 }
 
 /** Per-node overrides applied on top of a reusable resource limit item. */

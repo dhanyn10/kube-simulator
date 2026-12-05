@@ -1,12 +1,22 @@
-import React from 'react';
-import { Gauge, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Gauge, AlertTriangle, ArrowLeft, Search, Link2, Pencil, Copy, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';
+import { getActiveProfileName } from '@/store/useFlowStore';
 import { cn, getPodQoSClass } from '@/lib/utils';
+import { normalizeResourceLimitItem } from '@/lib/resourceLimitItems';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
 import { ResourceRangeBar } from '@/components/UI/ResourceRangeBar';
 import { useResourceLimitModal } from '@/activities/modals/useResourceLimitModal';
+import {
+  extractAllOverviewItems,
+  type OverviewItem,
+} from '@/activities/modals/attachedResourceOverviewHelpers';
+import {
+  deleteResourceLimitLibraryItem,
+  duplicateResourceLimitLibraryItem,
+} from '@/activities/config/resourceLimitItemActions';
 import { CPU_OPTIONS, MEMORY_OPTIONS } from '@/constants/config';
 
 interface ResourceLimitModalProps {
@@ -17,6 +27,7 @@ interface ResourceLimitModalProps {
   readonly initialResourceLimit?: K8sResourceLimitItem | null;
   readonly onSave: (resourceLimitItem: K8sResourceLimitItem) => void;
   readonly saveLabel?: string;
+  readonly initialViewMode?: 'form' | 'list';
 }
 
 /**
@@ -33,8 +44,14 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
   initialResourceLimit,
   onSave,
   saveLabel,
+  initialViewMode = 'form',
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
+  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
+  const nodes = useFlowStore((state) => state.nodes);
+  const currentProject = useFlowStore((state) => state.currentProject);
+  const [mode, setMode] = useState<'form' | 'list'>('form');
+  const [search, setSearch] = useState('');
 
   const {
     name,
@@ -57,7 +74,45 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
     parsedMemReq,
     parsedMemLim,
     handleSave,
+    loadResourceLimit,
+    editingItemId,
   } = useResourceLimitModal(isOpen, targetNodeId, initialResourceLimit, onSave, onClose);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSearch('');
+    setMode(initialResourceLimit ? 'form' : initialViewMode);
+  }, [isOpen, initialResourceLimit, initialViewMode]);
+
+  const currentProfileName = getActiveProfileName(currentProject);
+  const overviewItems = useMemo(
+    () => extractAllOverviewItems(nodes, 'ResourceLimit', savedResourceLimits, currentProfileName),
+    [nodes, savedResourceLimits, currentProfileName]
+  );
+  const searchTerm = search.trim().toLowerCase();
+  const filteredProfiles = useMemo(() => {
+    if (!searchTerm) return overviewItems;
+    return overviewItems.filter((row) =>
+      row.name.toLowerCase().includes(searchTerm) ||
+      (row.profileName ?? '').toLowerCase().includes(searchTerm) ||
+      row.ownerNode.label.toLowerCase().includes(searchTerm) ||
+      row.ownerNode.type.toLowerCase().includes(searchTerm)
+    );
+  }, [overviewItems, searchTerm]);
+  const activeProfileId = editingItemId;
+
+  const handleNewProfile = () => {
+    loadResourceLimit(null);
+    setMode('form');
+  };
+  const handleSelectProfile = (item: K8sResourceLimitItem) => {
+    loadResourceLimit(item);
+    setMode('form');
+  };
+  const handleReuseProfile = (item: K8sResourceLimitItem) => {
+    onSave(item);
+    onClose();
+  };
 
   const qosClass = getPodQoSClass({ cpuRequest, cpuLimit, memoryRequest, memoryLimit });
   const qosBadgeStyles = {
@@ -68,7 +123,29 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
 
   if (!isOpen) return null;
 
-  const footer = (
+  const footer = mode === 'list' ? (
+    <div className="flex items-center justify-between w-full">
+      <button
+        type="button"
+        onClick={handleNewProfile}
+        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white shadow-md transition-all cursor-pointer"
+      >
+        + New Resource Limit
+      </button>
+      <button
+        type="button"
+        onClick={onClose}
+        className={cn(
+          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border",
+          colorMode === 'dark'
+            ? "border-slate-700 hover:bg-slate-800 text-slate-300"
+            : "border-slate-300 hover:bg-slate-100 text-slate-700"
+        )}
+      >
+        Close
+      </button>
+    </div>
+  ) : (
     <div className="flex items-center justify-end gap-2">
       <button
         type="button"
@@ -93,7 +170,7 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
             : "bg-purple-600 hover:bg-purple-500 text-white cursor-pointer"
         )}
       >
-        {saveLabel ?? (initialResourceLimit ? 'Update Resource Limit' : 'Attach Resource Limit')}
+        {saveLabel ?? (editingItemId ? 'Update Resource Limit' : 'Attach Resource Limit')}
       </button>
     </div>
   );
@@ -102,15 +179,178 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialResourceLimit ? 'Edit Resource Limit' : 'Attach Resource Limit'}
-      subtitle={targetNodeLabel ? `Target card: ${targetNodeLabel}` : 'Configure CPU and Memory limits/requests'}
+      title={mode === 'list'
+        ? 'Resource Limit List'
+        : editingItemId ? 'Edit Resource Limit' : 'Attach Resource Limit'}
+      subtitle={mode === 'list'
+        ? 'Reuse recorded profiles across canvases'
+        : targetNodeLabel ? `Target card: ${targetNodeLabel}` : 'Configure CPU and Memory limits/requests'}
       icon={Gauge}
       iconColorClass="text-purple-400"
       widthClass="w-full max-w-3xl"
       maxHeightClass="h-[75vh]"
       footer={footer}
     >
+      {mode === 'list' && (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search size={14} className="search-input-icon" />
+            <input
+              type="text"
+              placeholder="Search by profile, canvas, or target element..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={cn(
+                "w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors",
+                colorMode === 'dark'
+                  ? "bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500 focus:border-purple-500"
+                  : "bg-white border-slate-300 text-slate-800 placeholder:text-slate-400 focus:border-purple-500"
+              )}
+            />
+          </div>
+
+          {filteredProfiles.length === 0 ? (
+            <div className="text-center py-10 px-4">
+              <Gauge size={32} className="mx-auto mb-2 opacity-30 text-purple-400" />
+              <p className="text-xs text-slate-400 font-medium">
+                No recorded resource limits yet. Click &quot;+ New Resource Limit&quot; to create one.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-lg border max-h-[52vh] overflow-auto custom-scrollbar">
+              <table className="w-full min-w-[760px] text-left border-collapse text-xs">
+                <thead className={cn(
+                  "sticky top-0 z-10",
+                  colorMode === 'dark' ? "bg-slate-900 text-slate-400" : "bg-slate-100 text-slate-600"
+                )}>
+                  <tr>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">Profile</th>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">Canvas Location</th>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">Target Element</th>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">CPU</th>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">Memory</th>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">QoS</th>
+                    <th className={cn(
+                      "py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l",
+                      colorMode === 'dark'
+                        ? "bg-slate-900 border-slate-800"
+                        : "bg-slate-100 border-slate-200"
+                    )}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className={colorMode === 'dark' ? 'divide-y divide-slate-800/60' : 'divide-y divide-slate-200'}>
+                  {filteredProfiles.map((row: OverviewItem) => {
+                    const item = row.rawItem as K8sResourceLimitItem;
+                    const normalized = normalizeResourceLimitItem(item);
+                    const isActive = item.id === activeProfileId;
+                    const qos = getPodQoSClass({
+                      cpuRequest: normalized.cpuRequest,
+                      cpuLimit: normalized.cpuLimit,
+                      memoryRequest: normalized.memoryRequest,
+                      memoryLimit: normalized.memoryLimit,
+                    });
+                    return (
+                      <tr
+                        key={`res-limit-row-${row.ownerNode.id}-${row.id}`}
+                        className={cn(
+                          "group transition-colors",
+                          colorMode === 'dark' ? "hover:bg-slate-900/60" : "hover:bg-slate-50",
+                          isActive && (colorMode === 'dark' ? "bg-purple-500/5" : "bg-purple-50/60")
+                        )}
+                      >
+                        <td className="py-2 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-purple-400 truncate max-w-[140px]">{normalized.name}</span>
+                            {isActive && (
+                              <span className="text-[9px] badge-chip uppercase border-purple-500/30 text-purple-300">Active</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className={cn("py-2 px-3 max-w-[150px] truncate", colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+                          {row.profileName || '—'}
+                        </td>
+                        <td className="py-2 px-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className={cn("truncate max-w-[130px]", colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+                              {row.ownerNode.label}
+                            </span>
+                            <span className="text-[9px] badge-chip font-medium border-purple-500/30 text-purple-300">
+                              {row.ownerNode.type}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 font-mono whitespace-nowrap">{normalized.cpuRequest || '-'} / {normalized.cpuLimit || '-'}</td>
+                        <td className="py-2 px-3 font-mono whitespace-nowrap">{normalized.memoryRequest || '-'} / {normalized.memoryLimit || '-'}</td>
+                        <td className="py-2 px-3">
+                          <span className="text-[9px] badge-chip uppercase font-semibold border-purple-500/30 text-purple-300">
+                            {qos}
+                          </span>
+                        </td>
+                        <td className={cn(
+                          "py-2 px-3 sticky right-0 z-10 border-l transition-colors",
+                          colorMode === 'dark'
+                            ? "bg-slate-950 border-slate-800 group-hover:bg-slate-900"
+                            : "bg-white border-slate-200 group-hover:bg-slate-50"
+                        )}>
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleReuseProfile(item)}
+                              title="Reuse this recorded profile"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
+                            >
+                              <Link2 size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectProfile(item)}
+                              title="Edit this recorded profile"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => duplicateResourceLimitLibraryItem(item.id)}
+                              title="Duplicate profile"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
+                            >
+                              <Copy size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteResourceLimitLibraryItem(item.id, item.name)}
+                              title="Delete from recorded profiles"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode === 'form' && (
       <div className="space-y-4">
+        <div className="section-header-bordered">
+          <button
+            type="button"
+            data-testid="res-limit-header-back-button"
+            onClick={() => setMode('list')}
+            className="flex items-center gap-1.5 text-xs text-purple-400 hover:text-purple-300 font-medium transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={13} />
+            <span>Back to Resource Limit list</span>
+          </button>
+        </div>
+
         {/* Name */}
         <div>
           <label htmlFor="res-limit-name-input" className="form-label">
@@ -249,6 +489,7 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
           </div>
         </div>
       </div>
+      )}
     </Modal>
   );
 };

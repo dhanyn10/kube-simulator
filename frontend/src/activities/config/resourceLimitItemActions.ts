@@ -1,6 +1,7 @@
 /** Shared actions for the reusable resource limit item library. */
 
 import { useFlowStore } from '@/store';
+import { getActiveProfileName } from '@/store/useFlowStore';
 import { Node } from '@xyflow/react';
 import { K8sNodeData, K8sResourceLimitItem, ResourceLimitOverrides } from '@/types';
 import {
@@ -26,9 +27,15 @@ export const createResourceLimitItemId = (): string => {
 /** Saves an item to the library and optionally makes it the active limit of one node. */
 export const saveResourceLimitItem = (item: K8sResourceLimitItem, nodeId?: string): void => {
   const store = useFlowStore.getState();
+  const targetNode = nodeId ? store.nodes.find((candidate) => candidate.id === nodeId) : undefined;
   const saved = normalizeResourceLimitItem({
     ...item,
     id: item.id || createResourceLimitItemId(),
+    profileName: item.profileName || getActiveProfileName(store.currentProject),
+    resourceName: targetNode
+      ? String(targetNode.data?.label || nodeId)
+      : item.resourceName,
+    resourceType: targetNode ? targetNode.type : item.resourceType,
   });
 
   store.addOrUpdateSavedResourceLimit(saved);
@@ -38,8 +45,14 @@ export const saveResourceLimitItem = (item: K8sResourceLimitItem, nodeId?: strin
     const node = useFlowStore.getState().nodes.find((candidate) => candidate.id === nodeId);
     if (node) {
       const data = node.data as K8sNodeData;
+      const attachedItem = normalizeResourceLimitItem({
+        ...saved,
+        profileName: getActiveProfileName(useFlowStore.getState().currentProject),
+        resourceName: String(node.data?.label || nodeId),
+        resourceType: node.type,
+      });
       useFlowStore.getState().updateNodeData(nodeId, {
-        ...getResourceLimitPatch(data, saved, {}),
+        ...getResourceLimitPatch(data, attachedItem, {}),
         resourceLimitOverrides: undefined,
       });
     }
@@ -109,8 +122,14 @@ export const attachResourceLimitLibraryItem = (nodeId: string, itemId: string): 
   const node = store.nodes.find((candidate) => candidate.id === nodeId);
   if (!item || !node) return false;
 
+  const attachedItem = normalizeResourceLimitItem({
+    ...item,
+    profileName: getActiveProfileName(store.currentProject),
+    resourceName: String(node.data?.label || nodeId),
+    resourceType: node.type,
+  });
   store.updateNodeData(nodeId, {
-    ...getResourceLimitPatch(node.data as K8sNodeData, item, {}),
+    ...getResourceLimitPatch(node.data as K8sNodeData, attachedItem, {}),
     resourceLimitOverrides: undefined,
   });
   store.addLog('info', `[Resource Limit Attached] Reused library item "${item.name}" on node ${String(node.data?.label || nodeId)}`, 'UI');
