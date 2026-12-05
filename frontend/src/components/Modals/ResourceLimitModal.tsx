@@ -579,12 +579,12 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
   if (!isOpen) return null;
 
   const isListView = mode === 'list';
-  const modalTitle = isListView
-    ? 'Resource Limit List'
-    : (editingItemId ? 'Edit Resource Limit' : 'Attach Resource Limit');
-  const modalSubtitle = isListView
-    ? 'Reuse recorded profiles across canvases'
-    : (targetNodeLabel ? `Target card: ${targetNodeLabel}` : 'Configure CPU and Memory limits/requests');
+  const formTitle = editingItemId ? 'Edit Resource Limit' : 'Attach Resource Limit';
+  const formSubtitle = targetNodeLabel
+    ? `Target card: ${targetNodeLabel}`
+    : 'Configure CPU and Memory limits/requests';
+  const modalTitle = isListView ? 'Resource Limit List' : formTitle;
+  const modalSubtitle = isListView ? 'Reuse recorded profiles across canvases' : formSubtitle;
 
   return (
     <Modal
