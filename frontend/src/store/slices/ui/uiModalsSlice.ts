@@ -56,11 +56,39 @@ export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (
   deleteSavedSecret: (secId) => set((state) => ({ savedSecrets: (state.savedSecrets || []).filter((s) => s.id !== secId && s.name !== secId) })),
   savedHpas: [], setSavedHpas: (hpas) => set({ savedHpas: hpas }),
   addOrUpdateSavedHpa: (hpa) => set((state) => {
+    const updated = { ...hpa, updatedAt: Date.now() };
     const existing = state.savedHpas || [];
     const idx = existing.findIndex((h) => h.id === hpa.id || h.name === hpa.name);
-    return { savedHpas: idx >= 0 ? existing.map((h, i) => (i === idx ? hpa : h)) : [...existing, hpa] };
+    const targetId = idx >= 0 ? existing[idx].id : updated.id;
+    const normalized = { ...updated, id: targetId };
+    const savedHpas = idx >= 0
+      ? existing.map((h, i) => (i === idx ? normalized : h))
+      : [...existing, normalized];
+    return {
+      savedHpas,
+      nodes: state.nodes.map((node) => {
+        const data = node.data as K8sNodeData;
+        const hpas = data?.hpas;
+        if (!Array.isArray(hpas) || !hpas.some((h) => h?.id === targetId)) return node;
+        return {
+          ...node,
+          data: {
+            ...data,
+            hpas: hpas.map((h) => (h?.id === targetId ? normalized : h)),
+          },
+        };
+      }),
+    };
   }),
-  deleteSavedHpa: (hpaId) => set((state) => ({ savedHpas: (state.savedHpas || []).filter((h) => h.id !== hpaId && h.name !== hpaId) })),
+  deleteSavedHpa: (hpaId) => set((state) => ({
+    savedHpas: (state.savedHpas || []).filter((h) => h.id !== hpaId && h.name !== hpaId),
+    nodes: state.nodes.map((node) => {
+      const data = node.data as K8sNodeData;
+      const hpas = data?.hpas;
+      if (!Array.isArray(hpas) || !hpas.some((h) => h?.id === hpaId)) return node;
+      return { ...node, data: { ...data, hpas: hpas.filter((h) => h?.id !== hpaId) } };
+    }),
+  })),
   savedResourceLimits: [], setSavedResourceLimits: (limits) => set({
     savedResourceLimits: limits.map(normalizeResourceLimitItem),
   }),

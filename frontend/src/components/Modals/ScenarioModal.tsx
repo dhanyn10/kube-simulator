@@ -11,6 +11,7 @@ import {
 } from '@/scenarios';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { registerEmbeddedResourceLimitItems } from '@/activities/config/resourceLimitItemActions';
+import { registerEmbeddedHpaItems } from '@/activities/config/hpaItemActions';
 import { Modal } from './Modal';
 import { useFitView } from '@/hooks/useFitView';
 
@@ -89,6 +90,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
       lastActionName: 'Load Scenario'
     });
     registerEmbeddedResourceLimitItems(hydratedNodes);
+    registerEmbeddedHpaItems(hydratedNodes);
 
     onClose();
     setShowConfirm(false);

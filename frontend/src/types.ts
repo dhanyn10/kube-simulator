@@ -92,6 +92,14 @@ export interface K8sHpaItem {
   maxReplicas: number;
   targetCPU: number;
   targetMemory?: number;
+  /** Canvas/profile where the reusable HPA profile was created, for overview tables. */
+  profileName?: string;
+  /** Target element label recorded when the profile was saved from a node. */
+  resourceName?: string;
+  /** Target element type recorded when the profile was saved from a node. */
+  resourceType?: string;
+  /** Last modification time for reusable library items. */
+  updatedAt?: number;
 }
 
 export interface K8sResourceLimitItem {

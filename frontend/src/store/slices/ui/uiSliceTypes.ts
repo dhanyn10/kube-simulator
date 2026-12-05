@@ -26,8 +26,8 @@ export interface UiSlice extends UiSimulationSlice {
   setConfigMapModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   secretModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
   setSecretModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
-  hpaModalTargetNode: { id: string; label: string; initialItem?: any } | null;
-  setHpaModalTargetNode: (target: { id: string; label: string; initialItem?: any } | null) => void;
+  hpaModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
+  setHpaModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   resourceLimitModalTargetNode: { id: string; label: string; initialItem?: any } | null;
   setResourceLimitModalTargetNode: (target: { id: string; label: string; initialItem?: any } | null) => void;
   activeOverviewModal: K8sResourceType | null;

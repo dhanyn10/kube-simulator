@@ -1,9 +1,29 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import { HPAModal } from '@/components/Modals/HPAModal';
 import { useFlowStore } from '@/store';
 import { K8sHpaItem } from '@/types';
+
+const { deleteHpaLibraryItem, duplicateHpaLibraryItem } = vi.hoisted(() => ({
+  deleteHpaLibraryItem: vi.fn(),
+  duplicateHpaLibraryItem: vi.fn(),
+}));
+
+vi.mock('@/activities/config/hpaItemActions', () => ({
+  deleteHpaLibraryItem,
+  duplicateHpaLibraryItem,
+}));
+
+import { HPAModal } from '@/components/Modals/HPAModal';
+
+const recordedProfile: K8sHpaItem = {
+  id: 'hpa-shared',
+  name: 'shared-hpa',
+  minReplicas: 2,
+  maxReplicas: 8,
+  targetCPU: 70,
+  targetMemory: 60,
+};
 
 describe('HPAModal', () => {
   const defaultProps = {
@@ -17,7 +37,7 @@ describe('HPAModal', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useFlowStore.setState({ colorMode: 'dark' });
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], currentProject: null, savedHpas: [] });
   });
 
   it('does not render when isOpen is false', () => {
@@ -115,6 +135,70 @@ describe('HPAModal', () => {
     fireEvent.click(saveButton);
 
     expect(defaultProps.onSave).toHaveBeenCalledWith(initialHpa);
+  });
+
+  it('opens the recorded profile list from the form and reuses a profile', () => {
+    useFlowStore.setState({ colorMode: 'dark', savedHpas: [recordedProfile] });
+    render(<HPAModal {...defaultProps} />);
+
+    fireEvent.click(screen.getByTestId('hpa-header-back-button'));
+
+    expect(screen.getByRole('heading', { name: 'HPA List' })).toBeInTheDocument();
+    expect(screen.getByText('shared-hpa')).toBeInTheDocument();
+    expect(screen.getByText('Reuse recorded HPA profiles across canvases')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Reuse this recorded profile'));
+    expect(defaultProps.onSave).toHaveBeenCalledWith(recordedProfile);
+    expect(defaultProps.onClose).toHaveBeenCalled();
+  });
+
+  it('renders recorded HPA profiles as a table with canvas location and target element', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [{
+        id: 'dep-1',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        data: { label: 'api-deployment', hpas: [recordedProfile] },
+      }],
+      currentProject: { id: 1, name: 'Canvas A' },
+      savedHpas: [recordedProfile],
+    });
+
+    render(<HPAModal {...defaultProps} initialViewMode="list" />);
+
+    expect(screen.getByText('Profile')).toBeInTheDocument();
+    expect(screen.getByText('Canvas Location')).toBeInTheDocument();
+    expect(screen.getByText('Target Element')).toBeInTheDocument();
+    expect(screen.getByText('Canvas A')).toBeInTheDocument();
+    expect(screen.getByText('api-deployment')).toBeInTheDocument();
+    expect(screen.getByText('Deployment')).toBeInTheDocument();
+    expect(screen.getByText('70%')).toBeInTheDocument();
+  });
+
+  it('edits a recorded profile from the list while keeping its id', () => {
+    useFlowStore.setState({ colorMode: 'dark', savedHpas: [recordedProfile] });
+    render(<HPAModal {...defaultProps} />);
+
+    fireEvent.click(screen.getByTestId('hpa-header-back-button'));
+    fireEvent.click(screen.getByTitle('Edit this recorded profile'));
+
+    expect(screen.getByDisplayValue('shared-hpa')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Update HPA' }));
+
+    expect(defaultProps.onSave).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'hpa-shared',
+      name: 'shared-hpa',
+      maxReplicas: 8,
+    }));
+  });
+
+  it('deletes a recorded profile from the integrated list', () => {
+    useFlowStore.setState({ colorMode: 'dark', savedHpas: [recordedProfile] });
+    render(<HPAModal {...defaultProps} initialViewMode="list" />);
+
+    fireEvent.click(screen.getByTitle('Delete from recorded profiles'));
+    expect(deleteHpaLibraryItem).toHaveBeenCalledWith('hpa-shared', 'shared-hpa');
   });
 
   it('renders in light mode correctly with initialHpa and targetMemory', () => {

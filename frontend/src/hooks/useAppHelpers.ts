@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/activities/config/resourceLimitItemActions';
+import { saveHpaItem } from '@/activities/config/hpaItemActions';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
 import {
@@ -370,27 +371,14 @@ export function useAttachmentHandlers() {
   const handleHpaSave = (hpaItem: K8sHpaItem) => {
     if (!hpaModalTargetNode) return;
     if (hpaModalTargetNode.id === 'cluster-storage') {
-      useFlowStore.getState().addOrUpdateSavedHpa(hpaItem);
-      useFlowStore.getState().addLog('info', `[HPA Saved] Saved cluster HPA profile "${hpaItem.name}"`, 'UI');
+      saveHpaItem(hpaItem);
       setHpaModalTargetNode(null);
       return;
     }
     const target = nodes.find((n) => n.id === hpaModalTargetNode.id);
     if (!target) return;
 
-    const existingHpas = (target.data as K8sNodeData).hpas || [];
-    const existingIndex = existingHpas.findIndex((h: K8sHpaItem) => h.id === hpaItem.id);
-    let updatedHpas: K8sHpaItem[];
-
-    if (existingIndex >= 0) {
-      updatedHpas = [...existingHpas];
-      updatedHpas[existingIndex] = hpaItem;
-    } else {
-      updatedHpas = [...existingHpas, hpaItem];
-    }
-
-    updateNodeData(target.id, { hpas: updatedHpas });
-    useFlowStore.getState().addLog('info', `[HPA Attached] Attached HPA "${hpaItem.name}" to card ${hpaModalTargetNode.label}`, 'UI');
+    saveHpaItem(hpaItem, target.id);
     setHpaModalTargetNode(null);
 
     useFlowStore.setState({

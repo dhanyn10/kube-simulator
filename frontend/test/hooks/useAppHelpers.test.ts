@@ -599,7 +599,13 @@ describe('useAppHelpers', () => {
       });
 
       let updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.hpas).toEqual([hpa1]);
+      expect(updatedNodes[0].data.hpas).toEqual([{
+        ...hpa1,
+        profileName: expect.any(String),
+        resourceName: 'Test Node',
+        resourceType: 'Deployment',
+        updatedAt: expect.any(Number),
+      }]);
 
       // Update existing HPA
       act(() => {
@@ -612,7 +618,13 @@ describe('useAppHelpers', () => {
       });
 
       updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.hpas).toEqual([hpa1Updated]);
+      expect(updatedNodes[0].data.hpas).toEqual([{
+        ...hpa1Updated,
+        profileName: expect.any(String),
+        resourceName: 'Test Node',
+        resourceType: 'Deployment',
+        updatedAt: expect.any(Number),
+      }]);
     });
 
     it('covers HPA defaults when minReplicas, maxReplicas, or targetCPUUtilizationPercentage are falsy', () => {
@@ -628,7 +640,13 @@ describe('useAppHelpers', () => {
       });
 
       const updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.hpas).toEqual([hpaFalsy]);
+      expect(updatedNodes[0].data.hpas).toEqual([{
+        ...hpaFalsy,
+        profileName: expect.any(String),
+        resourceName: 'Test Node',
+        resourceType: 'Deployment',
+        updatedAt: expect.any(Number),
+      }]);
     });
 
     it('handleResourceLimitSave returns early or attaches new/updated ResourceLimit', () => {
