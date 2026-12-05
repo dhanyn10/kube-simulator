@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Gauge, AlertTriangle, ArrowLeft, Search, Link2, Pencil, Copy, Trash2 } from 'lucide-react';
+import { Gauge, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Modal } from './Modal';
+import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
@@ -9,10 +10,7 @@ import { normalizeResourceLimitItem } from '@/lib/resourceLimitItems';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
 import { ResourceRangeBar } from '@/components/UI/ResourceRangeBar';
 import { useResourceLimitModal } from '@/activities/modals/useResourceLimitModal';
-import {
-  extractAllOverviewItems,
-  type OverviewItem,
-} from '@/activities/modals/attachedResourceOverviewHelpers';
+import { extractAllOverviewItems } from '@/activities/modals/attachedResourceOverviewHelpers';
 import {
   deleteResourceLimitLibraryItem,
   duplicateResourceLimitLibraryItem,
@@ -33,212 +31,42 @@ interface ResourceLimitModalProps {
   readonly initialViewMode?: ModalMode;
 }
 
-interface ResourceLimitListViewProps {
-  readonly colorMode: ColorMode;
-  readonly rows: OverviewItem[];
-  readonly search: string;
-  readonly onSearchChange: (value: string) => void;
-  readonly activeProfileId?: string;
-  readonly onReuse: (item: K8sResourceLimitItem) => void;
-  readonly onEdit: (item: K8sResourceLimitItem) => void;
-}
-
-const matchesSearch = (row: OverviewItem, term: string): boolean =>
-  row.name.toLowerCase().includes(term) ||
-  (row.profileName ?? '').toLowerCase().includes(term) ||
-  row.ownerNode.label.toLowerCase().includes(term) ||
-  row.ownerNode.type.toLowerCase().includes(term);
-
-const ResourceLimitRowActions: React.FC<{
-  readonly item: K8sResourceLimitItem;
-  readonly onReuse: (item: K8sResourceLimitItem) => void;
-  readonly onEdit: (item: K8sResourceLimitItem) => void;
-}> = ({ item, onReuse, onEdit }) => (
-  <div className="flex items-center justify-end gap-1">
-    <button
-      type="button"
-      onClick={() => onReuse(item)}
-      title="Reuse this recorded profile"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
-    >
-      <Link2 size={13} />
-    </button>
-    <button
-      type="button"
-      onClick={() => onEdit(item)}
-      title="Edit this recorded profile"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
-    >
-      <Pencil size={13} />
-    </button>
-    <button
-      type="button"
-      onClick={() => duplicateResourceLimitLibraryItem(item.id)}
-      title="Duplicate profile"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors cursor-pointer"
-    >
-      <Copy size={13} />
-    </button>
-    <button
-      type="button"
-      onClick={() => deleteResourceLimitLibraryItem(item.id, item.name)}
-      title="Delete from recorded profiles"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
-    >
-      <Trash2 size={13} />
-    </button>
-  </div>
-);
-
-const ResourceLimitTableRow: React.FC<{
-  readonly row: OverviewItem;
-  readonly colorMode: ColorMode;
-  readonly isActive: boolean;
-  readonly onReuse: (item: K8sResourceLimitItem) => void;
-  readonly onEdit: (item: K8sResourceLimitItem) => void;
-}> = ({ row, colorMode, isActive, onReuse, onEdit }) => {
-  const item = row.rawItem as K8sResourceLimitItem;
-  const normalized = normalizeResourceLimitItem(item);
-  const qos = getPodQoSClass({
-    cpuRequest: normalized.cpuRequest,
-    cpuLimit: normalized.cpuLimit,
-    memoryRequest: normalized.memoryRequest,
-    memoryLimit: normalized.memoryLimit,
-  });
-
-  return (
-    <tr
-      key={`res-limit-row-${row.ownerNode.id}-${row.id}`}
-      className={cn(
-        'group transition-colors',
-        colorMode === 'dark' ? 'hover:bg-slate-900/60' : 'hover:bg-slate-50',
-        isActive && (colorMode === 'dark' ? 'bg-purple-500/5' : 'bg-purple-50/60')
-      )}
-    >
-      <td className="py-2 px-3">
-        <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-purple-400 truncate max-w-[140px]">{normalized.name}</span>
-          {isActive && (
-            <span className="text-[9px] badge-chip uppercase border-purple-500/30 text-purple-300">Active</span>
-          )}
-        </div>
-      </td>
-      <td className={cn('py-2 px-3 max-w-[150px] truncate', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-        {row.profileName || '—'}
-      </td>
-      <td className="py-2 px-3">
-        <div className="flex items-center gap-1.5">
-          <span className={cn('truncate max-w-[130px]', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-            {row.ownerNode.label}
-          </span>
-          <span className="text-[9px] badge-chip font-medium border-purple-500/30 text-purple-300">
-            {row.ownerNode.type}
-          </span>
-        </div>
-      </td>
-      <td className="py-2 px-3 font-mono whitespace-nowrap">
-        {normalized.cpuRequest || '-'} / {normalized.cpuLimit || '-'}
-      </td>
-      <td className="py-2 px-3 font-mono whitespace-nowrap">
-        {normalized.memoryRequest || '-'} / {normalized.memoryLimit || '-'}
-      </td>
-      <td className="py-2 px-3">
+const RESOURCE_LIMIT_DETAIL_COLUMNS: ProfileDetailColumn[] = [
+  {
+    key: 'cpu',
+    label: 'CPU',
+    render: (row) => {
+      const item = normalizeResourceLimitItem(row.rawItem as K8sResourceLimitItem);
+      return <span className="font-mono">{item.cpuRequest || '-'} / {item.cpuLimit || '-'}</span>;
+    },
+  },
+  {
+    key: 'memory',
+    label: 'Memory',
+    render: (row) => {
+      const item = normalizeResourceLimitItem(row.rawItem as K8sResourceLimitItem);
+      return <span className="font-mono">{item.memoryRequest || '-'} / {item.memoryLimit || '-'}</span>;
+    },
+  },
+  {
+    key: 'qos',
+    label: 'QoS',
+    render: (row) => {
+      const item = normalizeResourceLimitItem(row.rawItem as K8sResourceLimitItem);
+      const qos = getPodQoSClass({
+        cpuRequest: item.cpuRequest,
+        cpuLimit: item.cpuLimit,
+        memoryRequest: item.memoryRequest,
+        memoryLimit: item.memoryLimit,
+      });
+      return (
         <span className="text-[9px] badge-chip uppercase font-semibold border-purple-500/30 text-purple-300">
           {qos}
         </span>
-      </td>
-      <td className={cn(
-        'py-2 px-3 sticky right-0 z-10 border-l transition-colors',
-        colorMode === 'dark'
-          ? 'bg-slate-950 border-slate-800 group-hover:bg-slate-900'
-          : 'bg-white border-slate-200 group-hover:bg-slate-50'
-      )}>
-        <ResourceLimitRowActions item={item} onReuse={onReuse} onEdit={onEdit} />
-      </td>
-    </tr>
-  );
-};
-
-const ResourceLimitListView: React.FC<ResourceLimitListViewProps> = ({
-  colorMode,
-  rows,
-  search,
-  onSearchChange,
-  activeProfileId,
-  onReuse,
-  onEdit,
-}) => {
-  const searchTerm = search.trim().toLowerCase();
-  const filteredRows = useMemo(
-    () => (searchTerm ? rows.filter((row) => matchesSearch(row, searchTerm)) : rows),
-    [rows, searchTerm]
-  );
-
-  return (
-    <div className="space-y-3">
-      <div className="relative">
-        <Search size={14} className="search-input-icon" />
-        <input
-          type="text"
-          placeholder="Search by profile, canvas, or target element..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className={cn(
-            'w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors',
-            colorMode === 'dark'
-              ? 'bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500 focus:border-purple-500'
-              : 'bg-white border-slate-300 text-slate-800 placeholder:text-slate-400 focus:border-purple-500'
-          )}
-        />
-      </div>
-
-      {filteredRows.length === 0 ? (
-        <div className="text-center py-10 px-4">
-          <Gauge size={32} className="mx-auto mb-2 opacity-30 text-purple-400" />
-          <p className="text-xs text-slate-400 font-medium">
-            No recorded resource limits yet. Click &quot;+ New Resource Limit&quot; to create one.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-lg border max-h-[52vh] overflow-auto custom-scrollbar">
-          <table className="w-full min-w-[760px] text-left border-collapse text-xs">
-            <thead className={cn(
-              'sticky top-0 z-10',
-              colorMode === 'dark' ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'
-            )}>
-              <tr>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Profile</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Canvas Location</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Target Element</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">CPU</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Memory</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">QoS</th>
-                <th className={cn(
-                  'py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l',
-                  colorMode === 'dark'
-                    ? 'bg-slate-900 border-slate-800'
-                    : 'bg-slate-100 border-slate-200'
-                )}>Actions</th>
-              </tr>
-            </thead>
-            <tbody className={colorMode === 'dark' ? 'divide-y divide-slate-800/60' : 'divide-y divide-slate-200'}>
-              {filteredRows.map((row: OverviewItem) => (
-                <ResourceLimitTableRow
-                  key={`res-limit-row-${row.ownerNode.id}-${row.id}`}
-                  row={row}
-                  colorMode={colorMode}
-                  isActive={(row.rawItem as K8sResourceLimitItem).id === activeProfileId}
-                  onReuse={onReuse}
-                  onEdit={onEdit}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-};
+      );
+    },
+  },
+];
 
 interface ResourceLimitFormViewProps {
   readonly colorMode: ColorMode;
@@ -610,14 +438,20 @@ export const ResourceLimitModal: React.FC<ResourceLimitModalProps> = ({
       )}
     >
       {isListView && (
-        <ResourceLimitListView
+        <RecordedProfileList
           colorMode={colorMode}
           rows={overviewItems}
           search={search}
           onSearchChange={setSearch}
           activeProfileId={editingItemId}
-          onReuse={handleReuseProfile}
-          onEdit={handleSelectProfile}
+          accent="purple"
+          icon={Gauge}
+          emptyText='No recorded resource limits yet. Click "+ New Resource Limit" to create one.'
+          detailColumns={RESOURCE_LIMIT_DETAIL_COLUMNS}
+          onReuse={(row) => handleReuseProfile(row.rawItem as K8sResourceLimitItem)}
+          onEdit={(row) => handleSelectProfile(row.rawItem as K8sResourceLimitItem)}
+          onDuplicate={(row) => duplicateResourceLimitLibraryItem(row.id)}
+          onDelete={(row) => deleteResourceLimitLibraryItem(row.id, row.name)}
         />
       )}
 

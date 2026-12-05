@@ -1,15 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowLeft, Search, Link2, Pencil, Copy, Trash2 } from 'lucide-react';
+import { Activity, ArrowLeft } from 'lucide-react';
 import { Modal } from './Modal';
+import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { K8sHpaItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { cn } from '@/lib/utils';
 import { useHpaModal } from '@/activities/modals';
-import {
-  extractAllOverviewItems,
-  type OverviewItem,
-} from '@/activities/modals/attachedResourceOverviewHelpers';
+import { extractAllOverviewItems } from '@/activities/modals/attachedResourceOverviewHelpers';
 import {
   deleteHpaLibraryItem,
   duplicateHpaLibraryItem,
@@ -28,202 +26,31 @@ interface HPAModalProps {
   readonly initialViewMode?: ModalMode;
 }
 
-const matchesSearch = (row: OverviewItem, term: string): boolean =>
-  row.name.toLowerCase().includes(term) ||
-  (row.profileName ?? '').toLowerCase().includes(term) ||
-  row.ownerNode.label.toLowerCase().includes(term) ||
-  row.ownerNode.type.toLowerCase().includes(term);
-
 const formatMemoryTarget = (value: number | undefined): string =>
   value ? `${value}%` : '—';
 
-const HpaRowActions: React.FC<{
-  readonly item: K8sHpaItem;
-  readonly onReuse: (item: K8sHpaItem) => void;
-  readonly onEdit: (item: K8sHpaItem) => void;
-}> = ({ item, onReuse, onEdit }) => (
-  <div className="flex items-center justify-end gap-1">
-    <button
-      type="button"
-      onClick={() => onReuse(item)}
-      title="Reuse this recorded profile"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-fuchsia-300 hover:bg-fuchsia-500/10 transition-colors cursor-pointer"
-    >
-      <Link2 size={13} />
-    </button>
-    <button
-      type="button"
-      onClick={() => onEdit(item)}
-      title="Edit this recorded profile"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-fuchsia-300 hover:bg-fuchsia-500/10 transition-colors cursor-pointer"
-    >
-      <Pencil size={13} />
-    </button>
-    <button
-      type="button"
-      onClick={() => duplicateHpaLibraryItem(item.id)}
-      title="Duplicate profile"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-fuchsia-300 hover:bg-fuchsia-500/10 transition-colors cursor-pointer"
-    >
-      <Copy size={13} />
-    </button>
-    <button
-      type="button"
-      onClick={() => deleteHpaLibraryItem(item.id, item.name)}
-      title="Delete from recorded profiles"
-      className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
-    >
-      <Trash2 size={13} />
-    </button>
-  </div>
-);
-
-const HpaTableRow: React.FC<{
-  readonly row: OverviewItem;
-  readonly colorMode: ColorMode;
-  readonly isActive: boolean;
-  readonly onReuse: (item: K8sHpaItem) => void;
-  readonly onEdit: (item: K8sHpaItem) => void;
-}> = ({ row, colorMode, isActive, onReuse, onEdit }) => {
-  const item = row.rawItem as K8sHpaItem;
-
-  return (
-    <tr
-      key={`hpa-row-${row.ownerNode.id}-${row.id}`}
-      className={cn(
-        'group transition-colors',
-        colorMode === 'dark' ? 'hover:bg-slate-900/60' : 'hover:bg-slate-50',
-        isActive && (colorMode === 'dark' ? 'bg-fuchsia-500/5' : 'bg-fuchsia-50/60')
-      )}
-    >
-      <td className="py-2 px-3">
-        <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-fuchsia-400 truncate max-w-[140px]">{item.name}</span>
-          {isActive && (
-            <span className="text-[9px] badge-chip uppercase border-fuchsia-500/30 text-fuchsia-300">Active</span>
-          )}
-        </div>
-      </td>
-      <td className={cn('py-2 px-3 max-w-[150px] truncate', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-        {row.profileName || '—'}
-      </td>
-      <td className="py-2 px-3">
-        <div className="flex items-center gap-1.5">
-          <span className={cn('truncate max-w-[130px]', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-            {row.ownerNode.label}
-          </span>
-          <span className="text-[9px] badge-chip font-medium border-fuchsia-500/30 text-fuchsia-300">
-            {row.ownerNode.type}
-          </span>
-        </div>
-      </td>
-      <td className="py-2 px-3 font-mono whitespace-nowrap">
-        {item.minReplicas} - {item.maxReplicas}
-      </td>
-      <td className="py-2 px-3 font-mono whitespace-nowrap">{item.targetCPU}%</td>
-      <td className="py-2 px-3 font-mono whitespace-nowrap">{formatMemoryTarget(item.targetMemory)}</td>
-      <td className={cn(
-        'py-2 px-3 sticky right-0 z-10 border-l transition-colors',
-        colorMode === 'dark'
-          ? 'bg-slate-950 border-slate-800 group-hover:bg-slate-900'
-          : 'bg-white border-slate-200 group-hover:bg-slate-50'
-      )}>
-        <HpaRowActions item={item} onReuse={onReuse} onEdit={onEdit} />
-      </td>
-    </tr>
-  );
-};
-
-interface HpaListViewProps {
-  readonly colorMode: ColorMode;
-  readonly rows: OverviewItem[];
-  readonly search: string;
-  readonly onSearchChange: (value: string) => void;
-  readonly activeProfileId?: string;
-  readonly onReuse: (item: K8sHpaItem) => void;
-  readonly onEdit: (item: K8sHpaItem) => void;
-}
-
-const HpaListView: React.FC<HpaListViewProps> = ({
-  colorMode,
-  rows,
-  search,
-  onSearchChange,
-  activeProfileId,
-  onReuse,
-  onEdit,
-}) => {
-  const searchTerm = search.trim().toLowerCase();
-  const filteredRows = useMemo(
-    () => (searchTerm ? rows.filter((row) => matchesSearch(row, searchTerm)) : rows),
-    [rows, searchTerm]
-  );
-
-  return (
-    <div className="space-y-3">
-      <div className="relative">
-        <Search size={14} className="search-input-icon" />
-        <input
-          type="text"
-          placeholder="Search by profile, canvas, or target element..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className={cn(
-            'w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors',
-            colorMode === 'dark'
-              ? 'bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500 focus:border-fuchsia-500'
-              : 'bg-white border-slate-300 text-slate-800 placeholder:text-slate-400 focus:border-fuchsia-500'
-          )}
-        />
-      </div>
-
-      {filteredRows.length === 0 ? (
-        <div className="text-center py-10 px-4">
-          <Activity size={32} className="mx-auto mb-2 opacity-30 text-fuchsia-400" />
-          <p className="text-xs text-slate-400 font-medium">
-            No recorded HPA profiles yet. Click &quot;+ New HPA&quot; to create one.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-lg border max-h-[50vh] overflow-auto custom-scrollbar">
-          <table className="w-full min-w-[820px] text-left border-collapse text-xs">
-            <thead className={cn(
-              'sticky top-0 z-10',
-              colorMode === 'dark' ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'
-            )}>
-              <tr>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Profile</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Canvas Location</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Target Element</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Replicas</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Target CPU</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Target Memory</th>
-                <th className={cn(
-                  'py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l',
-                  colorMode === 'dark'
-                    ? 'bg-slate-900 border-slate-800'
-                    : 'bg-slate-100 border-slate-200'
-                )}>Actions</th>
-              </tr>
-            </thead>
-            <tbody className={colorMode === 'dark' ? 'divide-y divide-slate-800/60' : 'divide-y divide-slate-200'}>
-              {filteredRows.map((row: OverviewItem) => (
-                <HpaTableRow
-                  key={`hpa-row-${row.ownerNode.id}-${row.id}`}
-                  row={row}
-                  colorMode={colorMode}
-                  isActive={(row.rawItem as K8sHpaItem).id === activeProfileId}
-                  onReuse={onReuse}
-                  onEdit={onEdit}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-};
+const HPA_DETAIL_COLUMNS: ProfileDetailColumn[] = [
+  {
+    key: 'replicas',
+    label: 'Replicas',
+    render: (row) => {
+      const item = row.rawItem as K8sHpaItem;
+      return <span className="font-mono">{item.minReplicas} - {item.maxReplicas}</span>;
+    },
+  },
+  {
+    key: 'target-cpu',
+    label: 'Target CPU',
+    render: (row) => <span className="font-mono">{(row.rawItem as K8sHpaItem).targetCPU}%</span>,
+  },
+  {
+    key: 'target-memory',
+    label: 'Target Memory',
+    render: (row) => (
+      <span className="font-mono">{formatMemoryTarget((row.rawItem as K8sHpaItem).targetMemory)}</span>
+    ),
+  },
+];
 
 interface HpaFormViewProps {
   readonly colorMode: ColorMode;
@@ -502,14 +329,20 @@ export const HPAModal: React.FC<HPAModalProps> = ({
       )}
     >
       {isListView && (
-        <HpaListView
+        <RecordedProfileList
           colorMode={colorMode}
           rows={overviewItems}
           search={search}
           onSearchChange={setSearch}
           activeProfileId={editingItemId}
-          onReuse={handleReuseProfile}
-          onEdit={handleSelectProfile}
+          accent="fuchsia"
+          icon={Activity}
+          emptyText='No recorded HPA profiles yet. Click "+ New HPA" to create one.'
+          detailColumns={HPA_DETAIL_COLUMNS}
+          onReuse={(row) => handleReuseProfile(row.rawItem as K8sHpaItem)}
+          onEdit={(row) => handleSelectProfile(row.rawItem as K8sHpaItem)}
+          onDuplicate={(row) => duplicateHpaLibraryItem(row.id)}
+          onDelete={(row) => deleteHpaLibraryItem(row.id, row.name)}
         />
       )}
 
