@@ -2453,5 +2453,31 @@ describe('createFlowSlice', () => {
       const updatedDep = useFlowStore.getState().nodes.find((n) => n.id === 'dep-no-dims');
       expect(updatedDep?.measured).toEqual({ width: 220, height: 140 });
     });
+
+    it('handles HPA connection when hpaNode has no data and onReconnect when oldEdge is missing', () => {
+      const hpaNoData = { id: 'hpa-empty', type: 'HPA', position: { x: 0, y: 0 } } as any;
+      const depWithReq = {
+        id: 'dep-req',
+        type: 'Deployment',
+        position: { x: 100, y: 0 },
+        data: { label: 'dep-req', resources: { requests: { cpu: '100m' } } },
+      } as any;
+      useFlowStore.setState({ nodes: [hpaNoData, depWithReq], edges: [] });
+
+      useFlowStore.getState().onConnect({
+        source: 'hpa-empty',
+        target: 'dep-req',
+        sourceHandle: null,
+        targetHandle: null,
+      });
+      expect(useFlowStore.getState().edges.length).toBe(0);
+
+      // onReconnect when oldEdge.id is not in state.edges -> merged is undefined
+      useFlowStore.getState().onReconnect(
+        { id: 'non-existent-edge', source: 'hpa-empty', target: 'dep-req' } as any,
+        { source: 'hpa-empty', target: 'dep-req', sourceHandle: null, targetHandle: null }
+      );
+      expect(useFlowStore.getState().edges).toEqual([]);
+    });
   });
 });
