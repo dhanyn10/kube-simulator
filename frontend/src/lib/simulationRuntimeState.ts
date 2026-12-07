@@ -13,7 +13,7 @@ export const SIMULATION_RUNTIME_FIELDS = ['currentCPU', 'lowCpuTicks'] as const;
 export type SimulationRuntimeField = (typeof SIMULATION_RUNTIME_FIELDS)[number];
 
 /** Value written when the runtime field is cleared. */
-export const SIMULATION_RUNTIME_DEFAULTS: Record<SimulationRuntimeField, number> = {
+export const SIMULATION_RUNTIME_DEFAULTS: Record<SimulationRuntimeField, unknown> = {
   currentCPU: 0,
   lowCpuTicks: 0,
 };
@@ -36,3 +36,21 @@ export const clearSimulationRuntimeState = <T extends Record<string, any>>(data:
   }
   return next as T;
 };
+
+/**
+ * Strips all simulation runtime fields from node data (used when serializing or
+ * hydrating saved/autosaved projects so stale runtime values are never persisted).
+ */
+export const stripSimulationRuntimeState = <T extends Record<string, any>>(data: T): T => {
+  const next: Record<string, any> = { ...data };
+  for (const field of SIMULATION_RUNTIME_FIELDS) {
+    delete next[field];
+  }
+  return next as T;
+};
+
+/**
+ * Returns a new nodes array with simulation runtime fields stripped from each node's data.
+ */
+export const sanitizeNodesRuntimeState = <T extends { data?: Record<string, any> }>(nodes: T[]): T[] =>
+  nodes.map((node) => (node.data ? { ...node, data: stripSimulationRuntimeState(node.data) } : node));

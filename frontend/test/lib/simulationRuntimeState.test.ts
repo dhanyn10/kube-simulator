@@ -3,6 +3,8 @@ import {
   SIMULATION_RUNTIME_FIELDS,
   SIMULATION_RUNTIME_DEFAULTS,
   clearSimulationRuntimeState,
+  stripSimulationRuntimeState,
+  sanitizeNodesRuntimeState,
   hasSimulationRuntimeState,
 } from '@/lib/simulationRuntimeState';
 
@@ -35,5 +37,24 @@ describe('simulationRuntimeState', () => {
     expect(cleared).toEqual({ label: 'web', targetCPU: 60 });
     expect('currentCPU' in cleared).toBe(false);
     expect('lowCpuTicks' in cleared).toBe(false);
+  });
+
+  it('strips runtime fields from node data and node arrays', () => {
+    const stripped = stripSimulationRuntimeState({
+      label: 'hpa',
+      targetCPU: 70,
+      currentCPU: 85,
+      lowCpuTicks: 3,
+    });
+    expect(stripped).toEqual({ label: 'hpa', targetCPU: 70 });
+
+    const sanitized = sanitizeNodesRuntimeState([
+      { id: 'n1', data: { label: 'hpa', currentCPU: 85, lowCpuTicks: 2 } },
+      { id: 'n2' },
+    ]);
+    expect(sanitized).toEqual([
+      { id: 'n1', data: { label: 'hpa' } },
+      { id: 'n2' },
+    ]);
   });
 });
