@@ -1,4 +1,5 @@
 import { SimulationMetricPoint } from '@/store/types';
+import { HPA_DEFAULT_TARGET_CPU, normalizeHpaConfig } from '@/lib/hpaConfig';
 import { DeploymentSummary, TimeRangeFilter } from './types';
 
 /**
@@ -724,7 +725,7 @@ export const calculatePercentFromTop = (value: number, dynamicMax: number): numb
 const getCpuThresholdLines = (
   dynamicMax: number,
   hasHpa: boolean = false,
-  hpaTarget: number = 80
+  hpaTarget: number = HPA_DEFAULT_TARGET_CPU
 ): ThresholdReferenceLine[] => {
   const lines: ThresholdReferenceLine[] = [];
   if (hasHpa && hpaTarget <= dynamicMax) {
@@ -823,16 +824,16 @@ export const getThresholdReferenceLines = (
   metrics: Record<string, SimulationMetricPoint[]> = {},
   maxVal: number = 100,
   hasHpa: boolean = false,
-  hpaTarget: number = 80
+  hpaTarget: number = HPA_DEFAULT_TARGET_CPU
 ): ThresholdReferenceLine[] => {
   if (metricKey === 'cpuPercent') {
     const isHpaPresent =
       hasHpa || deployments.some((d) => d.hasHpa || (Array.isArray(d.hpas) && d.hpas.length > 0));
     let resolvedHpaTarget = hpaTarget;
-    if (resolvedHpaTarget === 80) {
+    if (resolvedHpaTarget === HPA_DEFAULT_TARGET_CPU) {
       for (const d of deployments) {
-        if (Array.isArray(d.hpas) && d.hpas.length > 0 && d.hpas[0]?.targetCPU) {
-          resolvedHpaTarget = Number(d.hpas[0].targetCPU) || 80;
+        if (Array.isArray(d.hpas) && d.hpas.length > 0 && d.hpas[0]) {
+          resolvedHpaTarget = normalizeHpaConfig(d.hpas[0], 'attached').targetCPU;
           break;
         }
       }

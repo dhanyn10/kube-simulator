@@ -63,14 +63,14 @@ describe('HPAConfig', () => {
         toggleYaml={toggleYaml}
       />
     );
-    expect(screen.getByText('MISSING RESOURCE LIMITS')).toBeDefined();
+    expect(screen.getByText('MISSING RESOURCE REQUESTS')).toBeDefined();
   });
 
   it('renders LINKED status when connected to deployment with limits', () => {
     const depNode = {
       id: 'dep1',
       type: 'Deployment',
-      data: { label: 'My Dep', cpuLimit: '100m', memoryLimit: '128Mi' }
+      data: { label: 'My Dep', cpuRequest: '100m', cpuLimit: '100m', memoryRequest: '128Mi', memoryLimit: '128Mi' }
     };
     useFlowStore.setState({
       nodes: [selectedNode, depNode],
@@ -116,7 +116,7 @@ describe('HPAConfig', () => {
     const depWithLimitsNoLabel = {
       id: 'dep-id-linked',
       type: 'Deployment',
-      data: { cpuLimit: '100m', memoryLimit: '128Mi' }
+      data: { cpuRequest: '100m', cpuLimit: '100m', memoryRequest: '128Mi', memoryLimit: '128Mi' }
     };
     useFlowStore.setState({
       nodes: [selectedNode, depWithLimitsNoLabel],
@@ -138,7 +138,7 @@ describe('HPAConfig', () => {
     const depEmptyIdAndLabel = {
       id: '',
       type: 'Deployment',
-      data: { label: '', cpuLimit: '100m', memoryLimit: '128Mi' }
+      data: { label: '', cpuRequest: '100m', cpuLimit: '100m', memoryRequest: '128Mi', memoryLimit: '128Mi' }
     };
     useFlowStore.setState({
       nodes: [selectedNode, depEmptyIdAndLabel],
@@ -288,7 +288,7 @@ describe('HPAConfig', () => {
       />
     );
 
-    expect(screen.getByText('MISSING RESOURCE LIMITS')).toBeDefined();
+    expect(screen.getByText('MISSING RESOURCE REQUESTS')).toBeDefined();
     unmount();
 
     const depNode = {
@@ -310,7 +310,7 @@ describe('HPAConfig', () => {
       />
     );
 
-    expect(screen.getByText('MISSING RESOURCE LIMITS')).toBeDefined();
+    expect(screen.getByText('MISSING RESOURCE REQUESTS')).toBeDefined();
     const fixBtn = screen.getByText('Fix automatically');
     fireEvent.click(fixBtn);
 
@@ -340,7 +340,7 @@ describe('HPAConfig', () => {
     );
 
     expect(screen.getByText('NOT CONNECTED')).toBeDefined();
-    expect(screen.queryByText('MISSING RESOURCE LIMITS')).toBeNull();
+    expect(screen.queryByText('MISSING RESOURCE REQUESTS')).toBeNull();
     expect(screen.queryByText('Fix automatically')).toBeNull();
 
     const updatedPod = useFlowStore.getState().nodes.find(n => n.id === 'pod1');
@@ -367,7 +367,7 @@ describe('HPAConfig', () => {
       />
     );
 
-    expect(screen.getByText('MISSING RESOURCE LIMITS')).toBeDefined();
+    expect(screen.getByText('MISSING RESOURCE REQUESTS')).toBeDefined();
     const fixBtn = screen.getByText('Fix automatically');
     fireEvent.click(fixBtn);
 
@@ -393,7 +393,7 @@ describe('HPAConfig', () => {
     const rsNode = {
       id: 'rs1',
       type: 'ReplicaSet',
-      data: { label: 'My ReplicaSet', cpuLimit: '100m', memoryLimit: '128Mi' }
+      data: { label: 'My ReplicaSet', cpuRequest: '100m', cpuLimit: '100m', memoryRequest: '128Mi', memoryLimit: '128Mi' }
     };
     useFlowStore.setState({
       nodes: [selectedNode, rsNode],
@@ -468,6 +468,6 @@ describe('HPAConfig', () => {
       />
     );
 
-    expect(screen.getByText(/target workload to function/i)).toBeDefined();
+    expect(screen.getByText(/match its configured metrics on the target workload/i)).toBeDefined();
   });
 });

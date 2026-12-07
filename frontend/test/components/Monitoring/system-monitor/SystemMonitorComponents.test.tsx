@@ -219,8 +219,8 @@ describe('SystemMonitor UI Components', () => {
     expect(screen.getByText('web-server')).toBeDefined();
     expect(screen.getAllByText('60%')[0]).toBeDefined();
     // When hasHpa is false (no HPA on canvas), HPA helper line is NOT shown
-    expect(screen.queryByText('80% HPA')).toBeNull();
-    expect(screen.queryByText('80% HPA Target')).toBeNull();
+    expect(screen.queryByText('50% HPA')).toBeNull();
+    expect(screen.queryByText('50% HPA Target')).toBeNull();
     expect(screen.getByText('90% Throttle')).toBeDefined();
     expect(screen.getByText('90% Throttle Risk')).toBeDefined();
 
@@ -241,8 +241,8 @@ describe('SystemMonitor UI Components', () => {
         hasHpa={true}
       />
     );
-    expect(screen.getByText('80% HPA')).toBeDefined();
-    expect(screen.getByText('80% HPA Target')).toBeDefined();
+    expect(screen.getByText('50% HPA')).toBeDefined();
+    expect(screen.getByText('50% HPA Target')).toBeDefined();
 
     // Rerender with Memory Allocation panel
     rerender(

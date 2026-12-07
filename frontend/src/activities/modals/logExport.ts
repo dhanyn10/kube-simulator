@@ -5,15 +5,15 @@ import { logger } from '@/lib/logger';
 /**
  * Formats timestamp to ISO-like local date time string: YYYY-MM-DD HH:mm:ss
  */
-export const formatFullDateTime = (ts: number): string => {
-  const d = new Date(ts);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const year = d.getFullYear();
-  const month = pad(d.getMonth() + 1);
-  const day = pad(d.getDate());
-  const hours = pad(d.getHours());
-  const minutes = pad(d.getMinutes());
-  const seconds = pad(d.getSeconds());
+export const formatFullDateTime = (timestamp: number): string => {
+  const date = new Date(timestamp);
+  const pad = (num: number) => String(num).padStart(2, '0');
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 };
 

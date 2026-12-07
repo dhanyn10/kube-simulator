@@ -361,7 +361,7 @@ export const getNodeConnectionGuidance = (
     case 'ReplicaSet':
       return 'Storage (PVC), Configuration (ConfigMap, Secret), or backend Service';
     case 'HPA':
-      return 'Workload with CPU/Memory Resource Limits (Deployment or StatefulSet)';
+      return 'Workload with CPU/Memory Resource Requests (Deployment or StatefulSet)';
     case 'ResourceLimit':
       return 'Workload (Deployment, StatefulSet, or Pod)';
     case 'ConfigMap':

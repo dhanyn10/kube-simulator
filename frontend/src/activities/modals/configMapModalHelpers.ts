@@ -36,8 +36,8 @@ export const findActiveKeyInfo = (keyName: string): KeySuggestion | undefined =>
  * Filters predefined keys matching a user search key string.
  */
 export const filterKeysByQuery = (keyQuery: string): KeySuggestion[] => {
-  const q = keyQuery.toLowerCase();
-  return PREDEFINED_KEYS.filter((pk) => matchesQuery(pk.key, q));
+  const normalizedQuery = keyQuery.toLowerCase();
+  return PREDEFINED_KEYS.filter((presetKey) => matchesQuery(presetKey.key, normalizedQuery));
 };
 
 /**
@@ -48,9 +48,9 @@ export const filterValuesByQuery = (
   valueQuery: string
 ): readonly ValueSuggestionItem[] => {
   if (!keyInfo) return [];
-  const q = valueQuery.toLowerCase();
+  const normalizedQuery = valueQuery.toLowerCase();
   return keyInfo.valueSuggestions.filter(
-    (opt) => matchesQuery(opt.value, q) || matchesQuery(opt.description, q)
+    (option) => matchesQuery(option.value, normalizedQuery) || matchesQuery(option.description, normalizedQuery)
   );
 };
 

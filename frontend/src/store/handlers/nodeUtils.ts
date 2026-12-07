@@ -2,6 +2,11 @@ import { Node } from '@xyflow/react';
 import { K8sResourceType, K8sNodeData } from '@/types';
 import type { FlowState } from '@/store/types';
 import { DEFAULT_LOCAL_INGRESS_HOST, formatPodName, sanitizeSlug } from '@/lib/utils';
+import {
+  HPA_DEFAULT_MAX_REPLICAS,
+  HPA_DEFAULT_MIN_REPLICAS,
+  HPA_DEFAULT_TARGET_CPU,
+} from '@/lib/hpaConfig';
 
 /**
  * Creates node-level interaction handlers (`onDelete`, `onRename`) for a specific canvas node ID.
@@ -254,10 +259,10 @@ export const getInitialData = (type: K8sResourceType, id: string, get: () => Flo
     case 'HPA':
       return {
         ...base,
-        minReplicas: 1,
-        // Initial value for a new HPA only; editing never re-applies it.
-        maxReplicas: 10,
-        targetCPU: 50,
+        minReplicas: HPA_DEFAULT_MIN_REPLICAS,
+        // Initial values for a new HPA only; editing never re-applies them.
+        maxReplicas: HPA_DEFAULT_MAX_REPLICAS,
+        targetCPU: HPA_DEFAULT_TARGET_CPU,
         displaySettings: { replicas: false, targetCPU: false, targetMemory: false },
         yamlSettings: { replicas: true, targetCPU: true, targetMemory: true }
       };

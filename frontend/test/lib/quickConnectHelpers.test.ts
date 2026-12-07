@@ -24,7 +24,7 @@ describe('getNodeConnectionGuidance', () => {
     expect(getNodeConnectionGuidance('StatefulSet')).toContain('Storage');
     expect(getNodeConnectionGuidance('Pod')).toContain('ConfigMap');
     expect(getNodeConnectionGuidance('ReplicaSet')).toContain('Secret');
-    expect(getNodeConnectionGuidance('HPA')).toContain('Resource Limits');
+    expect(getNodeConnectionGuidance('HPA')).toContain('Resource Requests');
     expect(getNodeConnectionGuidance('ResourceLimit')).toContain('Workload');
     expect(getNodeConnectionGuidance('ConfigMap')).toContain('volume mounts');
     expect(getNodeConnectionGuidance('Secret')).toContain('volume mounts');

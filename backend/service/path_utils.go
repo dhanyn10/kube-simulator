@@ -21,9 +21,9 @@ func SanitizeProfileFilename(name string) string {
 	sanitized := strings.ToLower(name)
 	sanitized = strings.ReplaceAll(sanitized, " ", "_")
 	var builder strings.Builder
-	for _, r := range sanitized {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
-			builder.WriteRune(r)
+	for _, runeChar := range sanitized {
+		if (runeChar >= 'a' && runeChar <= 'z') || (runeChar >= '0' && runeChar <= '9') || runeChar == '_' || runeChar == '-' {
+			builder.WriteRune(runeChar)
 		}
 	}
 	filename := builder.String()

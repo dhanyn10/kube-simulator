@@ -182,6 +182,10 @@ export interface K8sNodeData {
   maxReplicas?: number;
   targetCPU?: number;
   targetMemory?: number;
+
+  // Simulation runtime fields — written while running, cleared on stop.
+  /** Current CPU percentage observed by a connected HPA. */
+  currentCPU?: number;
   /** Consecutive low-CPU ticks used by scale-down stabilization. */
   lowCpuTicks?: number;
 

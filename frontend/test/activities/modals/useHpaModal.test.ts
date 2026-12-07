@@ -15,7 +15,7 @@ describe('useHpaModal', () => {
     expect(result.current.hpaName).toMatch(/^hpa-/);
     expect(result.current.minReplicas).toBe(1);
     expect(result.current.maxReplicas).toBe(10);
-    expect(result.current.targetCPU).toBe(80);
+    expect(result.current.targetCPU).toBe(50);
     expect(result.current.targetMemory).toBeUndefined();
   });
 

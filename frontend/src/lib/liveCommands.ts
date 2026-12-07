@@ -6,6 +6,8 @@
  * direction `store -> lib` and `activities -> store` instead of `store -> activities`.
  */
 
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from './hpaConfig';
+
 export interface LiveCommandOverrides {
   readonly prevReplicas?: number;
   readonly prevImage?: string;
@@ -97,9 +99,9 @@ export const buildLiveSecretCommand = (
 export const buildLiveHpaCommand = (
   hpaName: string,
   targetLabel: string,
-  minReplicas = 1,
-  maxReplicas = 10,
-  cpuPercent = 80
+  minReplicas = HPA_DEFAULT_MIN_REPLICAS,
+  maxReplicas = HPA_DEFAULT_MAX_REPLICAS,
+  cpuPercent = HPA_DEFAULT_TARGET_CPU
 ): LiveCommandRequest => ({
   cmd: `kubectl autoscale deployment/${targetLabel} --name=${hpaName} --min=${minReplicas} --max=${maxReplicas} --cpu-percent=${cpuPercent}`,
 });

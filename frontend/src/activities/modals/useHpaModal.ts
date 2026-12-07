@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { K8sHpaItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import { HPA_DEFAULT_MAX_REPLICAS } from '@/activities/config/hpaConfigHelpers';
+import {
+  HPA_DEFAULT_MAX_REPLICAS,
+  HPA_DEFAULT_MIN_REPLICAS,
+  HPA_DEFAULT_TARGET_CPU,
+} from '@/lib/hpaConfig';
 
 /**
  * Custom hook managing form state and saving logic for HPA modal.
@@ -21,9 +25,9 @@ export function useHpaModal(
   onClose: () => void
 ) {
   const [hpaName, setHpaName] = useState<string>('app-hpa');
-  const [minReplicas, setMinReplicas] = useState<number>(1);
+  const [minReplicas, setMinReplicas] = useState<number>(HPA_DEFAULT_MIN_REPLICAS);
   const [maxReplicas, setMaxReplicas] = useState<number>(HPA_DEFAULT_MAX_REPLICAS);
-  const [targetCPU, setTargetCPU] = useState<number>(80);
+  const [targetCPU, setTargetCPU] = useState<number>(HPA_DEFAULT_TARGET_CPU);
   const [targetMemory, setTargetMemory] = useState<number | undefined>(undefined);
   const [editingItemId, setEditingItemId] = useState<string | undefined>(undefined);
 
@@ -32,18 +36,18 @@ export function useHpaModal(
     if (hpa) {
       setEditingItemId(hpa.id);
       setHpaName(hpa.name || 'app-hpa');
-      setMinReplicas(hpa.minReplicas ?? 1);
+      setMinReplicas(hpa.minReplicas ?? HPA_DEFAULT_MIN_REPLICAS);
       setMaxReplicas(hpa.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS);
-      setTargetCPU(hpa.targetCPU ?? 80);
+      setTargetCPU(hpa.targetCPU ?? HPA_DEFAULT_TARGET_CPU);
       setTargetMemory(hpa.targetMemory);
       return;
     }
     setEditingItemId(undefined);
     const randomSuffix = crypto.randomUUID().split('-')[0];
     setHpaName(`hpa-${randomSuffix}`);
-    setMinReplicas(1);
+    setMinReplicas(HPA_DEFAULT_MIN_REPLICAS);
     setMaxReplicas(HPA_DEFAULT_MAX_REPLICAS);
-    setTargetCPU(80);
+    setTargetCPU(HPA_DEFAULT_TARGET_CPU);
     setTargetMemory(undefined);
   }, []);
 
@@ -55,7 +59,7 @@ export function useHpaModal(
     const minVal = Math.max(1, Number(minReplicas) || 1);
     // An empty max field must not silently restore the creation default.
     const maxVal = Math.max(minVal, Number(maxReplicas) || minVal);
-    const cpuVal = Math.min(100, Math.max(1, Number(targetCPU) || 80));
+    const cpuVal = Math.min(100, Math.max(1, Number(targetCPU) || HPA_DEFAULT_TARGET_CPU));
     const memVal =
       targetMemory !== undefined && targetMemory !== null && targetMemory > 0
         ? Math.min(100, Math.max(1, Number(targetMemory)))

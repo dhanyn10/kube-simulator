@@ -555,7 +555,7 @@ describe('useDropHandler', () => {
 
       expect(addLogSpy).toHaveBeenCalledWith(
         'error',
-        expect.stringContaining('Resource Limit is required on target workload before attaching HPA.'),
+        expect.stringContaining('A CPU request is required on the target workload before attaching HPA.'),
         'UI'
       );
 
@@ -565,6 +565,7 @@ describe('useDropHandler', () => {
         data: {
           label: 'Dep With Limit',
           resourceLimitItemId: 'rl1',
+          cpuRequest: '500m',
           cpuLimit: '500m',
           memoryLimit: '512Mi',
         }
@@ -623,7 +624,7 @@ describe('useDropHandler', () => {
         position: { x: 0, y: 0 },
         width: 300,
         height: 200,
-        data: { cpuLimit: '500m', memoryLimit: '512Mi' }
+        data: { cpuRequest: '500m', cpuLimit: '500m', memoryLimit: '512Mi' }
       };
       const podChild = {
         id: 'pod1',
@@ -632,7 +633,7 @@ describe('useDropHandler', () => {
         position: { x: 10, y: 10 },
         width: 100,
         height: 50,
-        data: { cpuLimit: '500m', memoryLimit: '512Mi' }
+        data: { cpuRequest: '500m', cpuLimit: '500m', memoryLimit: '512Mi' }
       };
 
       useFlowStore.setState({

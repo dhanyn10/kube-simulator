@@ -1,7 +1,9 @@
 import { Node, Edge } from '@xyflow/react';
 import type { FlowState, SimulationMetricPoint } from '@/store/types';
-import { K8sNodeData } from '@/types';
-import { validateResourceLimits } from '@/lib/utils';
+import { K8sNodeData, K8sResourceLimitItem } from '@/types';
+import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
+import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/lib/hpaConfig';
+import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/lib/simulationRuntimeState';
 import { getBackendGateway } from '@/gateway';
 
 // Centralize side-effect handlers
@@ -13,10 +15,25 @@ let metricsChannel: BroadcastChannel | null = new BroadcastChannel('monitoring-d
  */
 const getRuntime = () => (globalThis as any).runtime;
 
+const resetAutoscalerRuntime = (n: Node): Node => {
+  const data = n.data as K8sNodeData;
+  const isWorkload = n.type === 'Deployment' || n.type === 'StatefulSet' || n.type === 'ReplicaSet';
+  if (!isWorkload && !hasSimulationRuntimeState(data)) {
+    return n;
+  }
+  const cleared = clearSimulationRuntimeState(data);
+  if (isWorkload) {
+    // Workloads always expose the scale-down counter, even before their first tick.
+    return { ...n, data: { ...cleared, lowCpuTicks: 0 } };
+  }
+  return n.type === 'HPA' ? { ...n, data: cleared } : n;
+};
+
 /**
  * Resets dynamic simulation runtime fields on nodes back to their idle/initial state.
  * Restores Pods from 'crashing' back to 'ready' or 'pending', resets PVCs to 'Pending',
- * and resets Internet traffic profile indices.
+ * resets Internet traffic profile indices, and clears autoscaler runtime gauges
+ * (`currentCPU`, `lowCpuTicks`) so a stopped run leaves no stale values behind.
  *
  * @param nodes List of canvas nodes to reset
  * @returns Reconciled nodes with runtime fields cleared
@@ -28,9 +45,6 @@ export const resetSimulationNodes = (nodes: Node[]): Node[] => {
     }
     if (n.type === 'Internet') {
       return { ...n, data: { ...n.data, currentHourIndex: 0, currentMinuteIndex: 0, profileTicks: 0 } };
-    }
-    if (n.type === 'Deployment' || n.type === 'StatefulSet' || n.type === 'ReplicaSet') {
-      return { ...n, data: { ...n.data, lowCpuTicks: 0 } };
     }
     if (n.type === 'Pod') {
       const podData = n.data as K8sNodeData;
@@ -45,7 +59,7 @@ export const resetSimulationNodes = (nodes: Node[]): Node[] => {
         }
       };
     }
-    return n;
+    return resetAutoscalerRuntime(n);
   });
 };
 
@@ -135,12 +149,10 @@ export const broadcastMetrics = (
   const hasHpa = extraState?.hasHpa ?? hasWorkloadHpa;
   let hpaTarget = extraState?.hpaTarget;
   if (hpaTarget === undefined) {
-    for (const d of workloads) {
-      if (Array.isArray(d.data?.hpas) && d.data.hpas.length > 0 && d.data.hpas[0]?.targetCPU) {
-        hpaTarget = Number(d.data.hpas[0].targetCPU);
-        break;
-      }
-    }
+    const resolved = workloads
+      .map((workload) => resolveWorkloadHpaConfigs(workload, workloads, []))
+      .find((result) => result.configs.length > 0);
+    hpaTarget = resolved?.configs[0].targetCPU;
   }
 
   const payload = {
@@ -159,7 +171,7 @@ export const broadcastMetrics = (
     canStart,
     hasInternet: extraState?.hasInternet ?? false,
     hasHpa,
-    hpaTarget: hpaTarget ?? 80,
+    hpaTarget: hpaTarget ?? HPA_DEFAULT_TARGET_CPU,
     timestamp: Date.now()
   };
 
@@ -212,13 +224,18 @@ export const hasMonitorError = (params: {
 };
 
 /**
- * Validates HPA targets for required resource limits and ensure limit >= request.
+ * Validates HPA targets for the resource requests their metrics need.
  *
  * @param nodes List of all flow nodes.
  * @param edges List of all flow edges.
+ * @param savedResourceLimits Reusable Resource Limit library for effective resolution.
  * @returns boolean True if all HPA targets are valid.
  */
-export const validateHpaTargets = (nodes: Node[], edges: Edge[]): boolean => {
+export const validateHpaTargets = (
+  nodes: Node[],
+  edges: Edge[],
+  savedResourceLimits: K8sResourceLimitItem[] = []
+): boolean => {
     const workloads = nodes.filter(n =>
       n.type === 'Deployment' ||
       n.type === 'StatefulSet' ||
@@ -230,10 +247,10 @@ export const validateHpaTargets = (nodes: Node[], edges: Edge[]): boolean => {
       const hasAttachedHpa = Array.isArray(data.hpas) && data.hpas.length > 0;
       const hasConnectedHpa = edges.some(e => e.target === target.id && nodes.find(n => n.id === e.source)?.type === 'HPA');
 
-      if (hasAttachedHpa || hasConnectedHpa) {
-        if (!data.cpuLimit || !data.memoryLimit) return false;
-        if (validateResourceLimits(data).hasError) return false;
-      }
+      if (!hasAttachedHpa && !hasConnectedHpa) continue;
+
+      const configs = getWorkloadHpaConfigs(target.id, data, nodes, edges);
+      if (!hasUsableHpaResources(data, savedResourceLimits, configs)) return false;
     }
     return true;
 };

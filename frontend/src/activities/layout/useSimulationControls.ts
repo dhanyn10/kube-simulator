@@ -12,7 +12,7 @@ export const getSimulationButtonTitle = (
   canStart: boolean = true
 ): string => {
   if (!hasInternet || !canStart) return 'Add an Internet card to start simulation';
-  if (hasHpaValidationError) return 'HPA requires Resource Limits on target workloads';
+  if (hasHpaValidationError) return 'HPA requires matching resource requests on target workloads';
   if (isSimulating) return 'Pause Simulation';
   if (isPaused) return 'Resume Simulation';
   return 'Start Simulation';

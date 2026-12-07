@@ -10,7 +10,7 @@ import { useFlowStore } from '@/store';
 describe('useSimulationControls & helpers', () => {
   it('getSimulationButtonTitle returns appropriate title', () => {
     expect(getSimulationButtonTitle(false, false, false)).toBe('Add an Internet card to start simulation');
-    expect(getSimulationButtonTitle(true, true, false)).toBe('HPA requires Resource Limits on target workloads');
+    expect(getSimulationButtonTitle(true, true, false)).toBe('HPA requires matching resource requests on target workloads');
     expect(getSimulationButtonTitle(true, false, true)).toBe('Pause Simulation');
     expect(getSimulationButtonTitle(true, false, false, true)).toBe('Resume Simulation');
     expect(getSimulationButtonTitle(true, false, false, false)).toBe('Start Simulation');

@@ -51,10 +51,10 @@ describe('simulationManager', () => {
       expect(validateHpaTargets(nodes, edges)).toBe(false);
     });
 
-    it('returns true if HPA target has resource limits', () => {
+    it('returns true if HPA target has the CPU request its metrics need', () => {
       const nodes: Node[] = [
         { id: 'hpa1', type: 'HPA', data: {}, position: { x: 0, y: 0 } } as Node,
-        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuLimit: '500m', memoryLimit: '512Mi' }, position: { x: 0, y: 0 } } as Node,
+        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuRequest: '250m', cpuLimit: '500m', memoryLimit: '512Mi' }, position: { x: 0, y: 0 } } as Node,
       ];
       const edges: Edge[] = [
         { id: 'e1', source: 'hpa1', target: 'dep1' } as Edge,
@@ -69,7 +69,7 @@ describe('simulationManager', () => {
         {
           id: 'rs1',
           type: 'ReplicaSet',
-          data: { label: 'web', cpuLimit: '500m', memoryLimit: '512Mi' },
+          data: { label: 'web', cpuRequest: '250m', cpuLimit: '500m', memoryLimit: '512Mi' },
           position: { x: 0, y: 0 },
         } as Node,
       ];
@@ -213,6 +213,41 @@ describe('simulationManager', () => {
       expect(result[4].data.lowCpuTicks).toBe(0);
       expect(result[4].data.replicas).toBe(3);
     });
+
+    it('resetSimulationNodes clears HPA runtime gauges while keeping HPA config', () => {
+      const nodes: any[] = [
+        {
+          id: 'hpa1',
+          type: 'HPA',
+          data: { label: 'web-hpa', minReplicas: 2, maxReplicas: 8, targetCPU: 60, currentCPU: 83 },
+        },
+        { id: 'dep1', type: 'StatefulSet', data: { replicas: 4, lowCpuTicks: 7 } },
+      ];
+
+      const result = resetSimulationNodes(nodes);
+
+      expect(result[0].data).toEqual({
+        label: 'web-hpa',
+        minReplicas: 2,
+        maxReplicas: 8,
+        targetCPU: 60,
+        currentCPU: 0,
+      });
+      expect(result[1].data.lowCpuTicks).toBe(0);
+      expect(result[1].data.replicas).toBe(4);
+    });
+
+    it('resetSimulationNodes leaves nodes without runtime state untouched', () => {
+      const service: any = { id: 'svc1', type: 'Service', data: { label: 'my-svc' } };
+      const hpa: any = { id: 'hpa1', type: 'HPA', data: { label: 'idle-hpa' } };
+
+      const result = resetSimulationNodes([service, hpa]);
+
+      expect(result[0]).toBe(service);
+      expect(result[1]).toBe(hpa);
+      expect('currentCPU' in result[0].data).toBe(false);
+      expect('lowCpuTicks' in result[0].data).toBe(false);
+    });
   });
 
   describe('hasMonitorError', () => {
@@ -321,16 +356,68 @@ describe('simulationManager', () => {
       expect(setFn).toHaveBeenCalledWith(expect.objectContaining({ isSimulating: false }));
     });
 
-    it('validateHpaTargets returns false when cpuLimit is present but memoryLimit is missing', () => {
+    it('accepts a CPU-only HPA with a CPU request and no memory limit', () => {
       const nodes: Node[] = [
-        { id: 'hpa1', type: 'HPA', data: {}, position: { x: 0, y: 0 } } as Node,
-        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuLimit: '500m' }, position: { x: 0, y: 0 } } as Node, // memoryLimit missing
+        { id: 'hpa1', type: 'HPA', data: { targetCPU: 60 }, position: { x: 0, y: 0 } } as Node,
+        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuRequest: '500m' }, position: { x: 0, y: 0 } } as Node,
+      ];
+      const edges: Edge[] = [
+        { id: 'e1', source: 'hpa1', target: 'dep1' } as Edge,
+      ];
+
+      expect(validateHpaTargets(nodes, edges)).toBe(true);
+    });
+
+    it('rejects an HPA whose target has limits but no request', () => {
+      const nodes: Node[] = [
+        { id: 'hpa1', type: 'HPA', data: { targetCPU: 60 }, position: { x: 0, y: 0 } } as Node,
+        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuLimit: '500m' }, position: { x: 0, y: 0 } } as Node,
       ];
       const edges: Edge[] = [
         { id: 'e1', source: 'hpa1', target: 'dep1' } as Edge,
       ];
 
       expect(validateHpaTargets(nodes, edges)).toBe(false);
+    });
+
+    it('requires memory resources only when the HPA scales on memory', () => {
+      const hpaNode = {
+        id: 'hpa1',
+        type: 'HPA',
+        data: { targetCPU: 60, targetMemory: 70 },
+        position: { x: 0, y: 0 },
+      } as Node;
+      const workload = {
+        id: 'dep1',
+        type: 'Deployment',
+        data: { label: 'web', cpuRequest: '500m' },
+        position: { x: 0, y: 0 },
+      } as Node;
+      const edges: Edge[] = [{ id: 'e1', source: 'hpa1', target: 'dep1' } as Edge];
+
+      expect(validateHpaTargets([hpaNode, workload], edges)).toBe(false);
+
+      const withMemory = {
+        ...workload,
+        data: { ...workload.data, memoryRequest: '256Mi' },
+      } as Node;
+      expect(validateHpaTargets([hpaNode, withMemory], edges)).toBe(true);
+    });
+
+    it('resolves reusable Resource Limit items before validating', () => {
+      const nodes: Node[] = [
+        { id: 'hpa1', type: 'HPA', data: { targetCPU: 60 }, position: { x: 0, y: 0 } } as Node,
+        {
+          id: 'dep1',
+          type: 'Deployment',
+          data: { label: 'web', resourceLimitItemId: 'rl-1' },
+          position: { x: 0, y: 0 },
+        } as Node,
+      ];
+      const edges: Edge[] = [{ id: 'e1', source: 'hpa1', target: 'dep1' } as Edge];
+      const library = [{ id: 'rl-1', name: 'standard', cpuRequest: '250m', cpuLimit: '500m' }];
+
+      expect(validateHpaTargets(nodes, edges, library)).toBe(true);
     });
 
     it('covers all remaining branches in validateHpaTargets, hasMonitorError, and getMetricsChannel', () => {

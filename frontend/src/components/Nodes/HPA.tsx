@@ -6,7 +6,8 @@ import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/lib/simulationTraffic';
-import { HPA_DEFAULT_MAX_REPLICAS } from '@/activities/config/hpaConfigHelpers';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
+import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
 import { ProgressBar } from '@/components/Monitoring/ProgressBar';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
@@ -19,6 +20,7 @@ export const HPANode = memo((props: NodeProps) => {
   const edges = useFlowStore((state) => state.edges);
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
+  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
   const hasWorkload = nodes.some((n: any) => SCALE_WORKLOAD_TYPES.has(n.type));
 
   const connectedEdge = edges.find((e) => e.source === props.id);
@@ -26,8 +28,12 @@ export const HPANode = memo((props: NodeProps) => {
   const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type) ? targetNode : null;
 
   const targetData = targetWorkload?.data as K8sNodeData | undefined;
-  // Must match validateHpaTargets(): the simulation requires limits, not requests.
-  const hasLimits = Boolean(targetData?.cpuLimit && targetData?.memoryLimit);
+  // Must match validateHpaTargets(): only requests for configured metrics are required.
+  const hasLimits = getHpaResourceStatus(
+    targetData,
+    savedResourceLimits,
+    [data as { targetCPU?: number; targetMemory?: number }]
+  ).valid;
   // Only a real scaleable workload can trigger the limits warning.
   const showWarning = Boolean(targetWorkload && !hasLimits);
 
@@ -43,7 +49,7 @@ export const HPANode = memo((props: NodeProps) => {
   const isStabilizing = stabilizationTicks > 0 && stabilizationTicks < HPA_SCALE_DOWN_STABILIZATION_TICKS;
 
   const currentCPU = data.currentCPU || 0;
-  const targetCPU = data.targetCPU || 50;
+  const targetCPU = data.targetCPU || HPA_DEFAULT_TARGET_CPU;
   const isOverThreshold = currentCPU > targetCPU;
   const loadColor = isOverThreshold ? 'text-red-500' : 'text-emerald-500';
   const barColor = isOverThreshold
@@ -61,7 +67,7 @@ export const HPANode = memo((props: NodeProps) => {
       {showWarning && (
         <div className="absolute -top-10 left-0 right-0 animate-bounce flex justify-center z-[1]">
           <div className="bg-amber-500 text-white text-[8px] font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1 whitespace-nowrap">
-            <span className="text-xs">⚠️</span> Missing Resource Limits on Target
+            <span className="text-xs">⚠️</span> Missing Resource Requests on Target
           </div>
         </div>
       )}
@@ -70,7 +76,7 @@ export const HPANode = memo((props: NodeProps) => {
         <div className="space-y-1 mt-1">
           <div className="node-metric-row">
             <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>min:</span>
-            <span className="text-fuchsia-500 font-bold">{data.minReplicas || 1}</span>
+            <span className="text-fuchsia-500 font-bold">{data.minReplicas || HPA_DEFAULT_MIN_REPLICAS}</span>
           </div>
           <div className="node-metric-row">
             <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>max:</span>

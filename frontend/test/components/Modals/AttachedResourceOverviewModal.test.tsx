@@ -376,7 +376,7 @@ describe('AttachedResourceOverviewModal', () => {
     rerender(<AttachedResourceOverviewModal type="HPA" onClose={vi.fn()} />);
     expect(screen.getByText('Min: 1')).toBeInTheDocument();
     expect(screen.getByText('Max: 10')).toBeInTheDocument();
-    expect(screen.getByText('Target CPU: 80%')).toBeInTheDocument();
+    expect(screen.getByText('Target CPU: 50%')).toBeInTheDocument();
 
     // 5. ResourceLimit details: alternative names and 'none' fallbacks
     rerender(<AttachedResourceOverviewModal type="ResourceLimit" onClose={vi.fn()} />);

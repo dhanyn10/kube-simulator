@@ -30,6 +30,12 @@ import {
   buildLiveSetResourcesCommand,
 } from '@/lib/liveCommands';
 import { runLiveCommand } from '@/store/handlers/liveCommandPort';
+import {
+  buildAttachedResourceClearPatch,
+  EMPTY_ATTACHED_RESOURCE_PATCH,
+  hasAttachedResourceChange,
+  pickAttachedResourceValues,
+} from '@/lib/attachedResources';
 import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
 
 const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
@@ -60,47 +66,14 @@ const handleReplicaSetTransform = (nodeId: string, updatedNode: Node, updatedDat
     data: {
       ...updatedNode.data,
         restartPolicy: 'Always',
-      roles: undefined,
-      configMaps: undefined,
-      secrets: undefined,
-      hpas: undefined,
-      resourceLimits: undefined,
+      ...EMPTY_ATTACHED_RESOURCE_PATCH,
     }
   };
   const { updatedDeployment, laidOut } = syncDeployment(newGroup, [tempPod], 0, get, tempPod);
   return sortNodes([...nodes.filter(n => n.id !== nodeId), updatedDeployment, ...laidOut]);
 };
 
-/**
- * Synchronizes a child pod with its parent controller (Deployment or ReplicaSet).
- *
- * @param target Target node
- * @param updatedNode Updated pod node object
- * @param newData Changed node data patch
- * @param nodes Array of canvas nodes
- * @param get Store state getter
- * @returns Reconciled array of canvas nodes
- */
-const extractParentAttachedResources = (parentData: K8sNodeData): Partial<K8sNodeData> => {
-  return {
-    ...(parentData.roles ? { roles: parentData.roles } : {}),
-    ...(parentData.configMaps ? { configMaps: parentData.configMaps } : {}),
-    ...(parentData.secrets ? { secrets: parentData.secrets } : {}),
-    ...(parentData.hpas ? { hpas: parentData.hpas } : {}),
-    ...(parentData.resourceLimits ? { resourceLimits: parentData.resourceLimits } : {}),
-  };
-};
-
-const buildAttachedPatch = (newData: Partial<K8sNodeData>, value: any): Partial<K8sNodeData> => {
-  return {
-    ...(newData.roles !== undefined ? { roles: value } : {}),
-    ...(newData.configMaps !== undefined ? { configMaps: value } : {}),
-    ...(newData.secrets !== undefined ? { secrets: value } : {}),
-    ...(newData.hpas !== undefined ? { hpas: value } : {}),
-    ...(newData.resourceLimits !== undefined ? { resourceLimits: value } : {}),
-  };
-};
-
+/** Resolves the controller name behind a child pod label before renaming the parent. */
 const resolveCleanParentNameFromPod = (
   parentType: string,
   isStateful: boolean,
@@ -161,7 +134,7 @@ const handlePodParentSync = (_target: Node, updatedNode: Node, newData: Partial<
         label: cleanBase,
         replicas: 1,
         parentReplicas: 1,
-        ...extractParentAttachedResources(updatedParent.data as K8sNodeData),
+        ...pickAttachedResourceValues(updatedParent.data as K8sNodeData),
       }
     };
     return sortNodes([...others, updatedPodWithCleanLabel]);
@@ -203,14 +176,7 @@ const handleContainerSync = (updatedNode: Node, nodes: Node[], get: () => FlowSt
  * @returns Array of canvas nodes with synchronized attached items on sibling pods
  */
 const syncPodAttachedItemsGroup = (updatedNode: Node, updatedData: K8sNodeData, newData: Partial<K8sNodeData>, nodes: Node[]): Node[] => {
-  const hasAttachedChanges =
-    newData.roles !== undefined ||
-    newData.configMaps !== undefined ||
-    newData.secrets !== undefined ||
-    newData.hpas !== undefined ||
-    newData.resourceLimits !== undefined;
-
-  if (!hasAttachedChanges) return nodes;
+  if (!hasAttachedResourceChange(newData)) return nodes;
 
   const parentId = updatedNode.parentId;
   const parent = parentId ? nodes.find(n => n.id === parentId) : null;
@@ -220,10 +186,10 @@ const syncPodAttachedItemsGroup = (updatedNode: Node, updatedData: K8sNodeData, 
     return nodes.map((n) => {
       const nData = n.data as K8sNodeData;
       if (n.id === parentId) {
-        return { ...n, data: { ...nData, ...buildAttachedPatch(newData, newData.roles ?? newData.configMaps ?? newData.secrets ?? newData.hpas ?? newData.resourceLimits) } };
+        return { ...n, data: { ...nData, ...pickAttachedResourceValues(newData) } };
       }
       if (n.parentId === parentId || n.id === updatedNode.id) {
-        return { ...n, data: { ...nData, ...buildAttachedPatch(newData, undefined) } };
+        return { ...n, data: { ...nData, ...buildAttachedResourceClearPatch(newData) } };
       }
       return n;
     });
@@ -240,7 +206,7 @@ const syncPodAttachedItemsGroup = (updatedNode: Node, updatedData: K8sNodeData, 
     const isSameGroup = Boolean(targetPodHash && nData?.podHash === targetPodHash && (nData?.baseName || nData?.label) === targetBaseName);
 
     if ((n.type === 'Pod' && (isSameParent || isSameGroup)) || isTargetParent) {
-      return { ...n, data: { ...nData, ...buildAttachedPatch(newData, newData.roles ?? newData.configMaps ?? newData.secrets ?? newData.hpas ?? newData.resourceLimits) } };
+      return { ...n, data: { ...nData, ...pickAttachedResourceValues(newData) } };
     }
     return n;
   });

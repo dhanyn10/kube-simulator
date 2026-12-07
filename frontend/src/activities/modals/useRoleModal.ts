@@ -28,18 +28,18 @@ export const SINGLE_CHILD_TYPE_MAP: Record<string, string> = {
 export const deriveApiGroupsFromResources = (resources: string[]): string[] => {
   const groups = new Set<string>();
   for (const res of resources) {
-    const r = res.toLowerCase();
-    if (['deployments', 'statefulsets', 'daemonsets', 'replicasets'].includes(r)) {
+    const resourceName = res.toLowerCase();
+    if (['deployments', 'statefulsets', 'daemonsets', 'replicasets'].includes(resourceName)) {
       groups.add('apps');
-    } else if (['jobs', 'cronjobs'].includes(r)) {
+    } else if (['jobs', 'cronjobs'].includes(resourceName)) {
       groups.add('batch');
-    } else if (['ingresses', 'ingressclasses', 'networkpolicies'].includes(r)) {
+    } else if (['ingresses', 'ingressclasses', 'networkpolicies'].includes(resourceName)) {
       groups.add('networking.k8s.io');
-    } else if (['horizontalpodautoscalers', 'hpa'].includes(r)) {
+    } else if (['horizontalpodautoscalers', 'hpa'].includes(resourceName)) {
       groups.add('autoscaling');
-    } else if (['storageclasses', 'volumeattachments'].includes(r)) {
+    } else if (['storageclasses', 'volumeattachments'].includes(resourceName)) {
       groups.add('storage.k8s.io');
-    } else if (['roles', 'rolebindings', 'clusterroles', 'clusterrolebindings'].includes(r)) {
+    } else if (['roles', 'rolebindings', 'clusterroles', 'clusterrolebindings'].includes(resourceName)) {
       groups.add('rbac.authorization.k8s.io');
     } else {
       groups.add('');
@@ -259,10 +259,10 @@ export function useRoleModal({
 
   const filteredAvailableUsers = availableUsers.filter((user) => {
     if (!userSearchQuery.trim()) return true;
-    const q = userSearchQuery.toLowerCase().trim();
-    const matchUsername = user.username.toLowerCase().includes(q);
-    const matchType = user.accessType.toLowerCase().includes(q);
-    const matchPolicy = user.policies.some((p) => p.name.toLowerCase().includes(q));
+    const normalizedQuery = userSearchQuery.toLowerCase().trim();
+    const matchUsername = user.username.toLowerCase().includes(normalizedQuery);
+    const matchType = user.accessType.toLowerCase().includes(normalizedQuery);
+    const matchPolicy = user.policies.some((policy) => policy.name.toLowerCase().includes(normalizedQuery));
     return matchUsername || matchType || matchPolicy;
   });
 

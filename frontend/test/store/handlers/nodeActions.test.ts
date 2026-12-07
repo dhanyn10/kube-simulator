@@ -904,6 +904,8 @@ describe('nodeActions', () => {
         secrets: [{ name: 'app-sec' }],
         hpas: [{ name: 'app-hpa' }],
         resourceLimits: { cpu: '500m', memory: '512Mi' },
+        resourceLimitItemId: 'rl-attached',
+        resourceLimitOverrides: { cpuRequest: '300m' },
       },
     };
     const childPod = {
@@ -927,6 +929,8 @@ describe('nodeActions', () => {
     expect(singlePod.data.secrets).toEqual([{ name: 'app-sec' }]);
     expect(singlePod.data.hpas).toEqual([{ name: 'app-hpa' }]);
     expect(singlePod.data.resourceLimits).toEqual({ cpu: '500m', memory: '512Mi' });
+    expect(singlePod.data.resourceLimitItemId).toBe('rl-attached');
+    expect(singlePod.data.resourceLimitOverrides).toEqual({ cpuRequest: '300m' });
   });
 
   it('buildAttachedPatch synchronizes configMaps, secrets, hpas, resourceLimits on controller and child pods', () => {
@@ -958,6 +962,38 @@ describe('nodeActions', () => {
 
     updateNodeData(childPod.id, { resourceLimits: { cpu: '100m' } });
     expect(useFlowStore.getState().nodes.find(n => n.id === depNode.id)?.data.resourceLimits).toEqual({ cpu: '100m' });
+  });
+
+  it('keeps each attached field on its own value when one update touches several of them', () => {
+    const depNode = {
+      id: 'dep-multi-patch',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      data: { replicas: 1, type: 'Deployment' },
+    };
+    const childPod = {
+      id: 'pod-multi-patch',
+      type: 'Pod',
+      parentId: 'dep-multi-patch',
+      position: { x: 10, y: 10 },
+      data: { type: 'Pod' },
+    };
+    useFlowStore.setState({ nodes: [depNode, childPod] as any });
+
+    useFlowStore.getState().updateNodeData(childPod.id, {
+      configMaps: [{ name: 'cm-multi' }],
+      hpas: [{ name: 'hpa-multi' }],
+      resourceLimits: [{ id: 'rl-multi', name: 'standard' }],
+      resourceLimitItemId: 'rl-multi',
+      resourceLimitOverrides: { cpuRequest: '300m' },
+    });
+
+    const parentData = useFlowStore.getState().nodes.find(n => n.id === depNode.id)?.data;
+    expect(parentData?.configMaps).toEqual([{ name: 'cm-multi' }]);
+    expect(parentData?.hpas).toEqual([{ name: 'hpa-multi' }]);
+    expect(parentData?.resourceLimits).toEqual([{ id: 'rl-multi', name: 'standard' }]);
+    expect(parentData?.resourceLimitItemId).toBe('rl-multi');
+    expect(parentData?.resourceLimitOverrides).toEqual({ cpuRequest: '300m' });
   });
 
   it('syncPodAttachedItemsGroup synchronizes standalone sibling pods sharing podHash and baseName', () => {

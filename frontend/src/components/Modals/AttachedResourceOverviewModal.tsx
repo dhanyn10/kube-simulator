@@ -3,6 +3,7 @@ import { Search, Edit2, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn, getPodQoSClass } from '@/lib/utils';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { K8sConfigMapItem, K8sNodeData, K8sResourceType, K8sSecretItem } from '@/types';
 import {
   OverviewItem,
@@ -108,13 +109,13 @@ const RoleDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = 
 const HpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => (
   <div className={cn("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-purple-300" : "text-purple-700")}>
     <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
-      Min: {item.minReplicas ?? 1}
+      Min: {item.minReplicas ?? HPA_DEFAULT_MIN_REPLICAS}
     </span>
     <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
-      Max: {item.maxReplicas ?? 10}
+      Max: {item.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS}
     </span>
     <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
-      Target CPU: {item.targetCPU ?? 80}%
+      Target CPU: {item.targetCPU ?? HPA_DEFAULT_TARGET_CPU}%
     </span>
   </div>
 );

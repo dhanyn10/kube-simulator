@@ -56,9 +56,9 @@ func (s *InternetProfileService) GetProfiles() []domain.InternetProfile {
 		if errRead != nil {
 			continue
 		}
-		var p domain.InternetProfile
-		if errJson := json.Unmarshal(contentBytes, &p); errJson == nil && p.Name != "" {
-			profiles = append(profiles, p)
+		var profile domain.InternetProfile
+		if errJson := json.Unmarshal(contentBytes, &profile); errJson == nil && profile.Name != "" {
+			profiles = append(profiles, profile)
 		}
 	}
 	return profiles

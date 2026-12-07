@@ -508,7 +508,7 @@ describe('createFlowSlice', () => {
     useFlowStore.getState().onConnect({ source: 'hpa1', target: 'dep1' });
 
     expect(useFlowStore.getState().edges).toHaveLength(0);
-    expect(addLogSpy).toHaveBeenCalledWith('error', expect.stringContaining('Resource Limit is required on target workload before attaching HPA.'), 'UI');
+    expect(addLogSpy).toHaveBeenCalledWith('error', expect.stringContaining('Required resource requests are missing on the target workload.'), 'UI');
   });
 
   it('onConnect reroutes child pod in ReplicaSet and updates PVC status on connection', () => {

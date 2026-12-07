@@ -172,19 +172,19 @@ func getActiveWindowWidth(ctx context.Context) int {
 	return 1024
 }
 
-func calculateWindowPosition(screenW, currWidth int) int {
-	x := (screenW - currWidth) / 2
-	if x < 0 {
+func calculateWindowPosition(screenWidth, currWidth int) int {
+	posX := (screenWidth - currWidth) / 2
+	if posX < 0 {
 		return 0
 	}
-	return x
+	return posX
 }
 
-func applyWindowBounds(ctx context.Context, width, height, x int) {
+func applyWindowBounds(ctx context.Context, width, height, posX int) {
 	if ctx.Value(isTestKey) == nil {
 		if win := service.GetActiveWindow(); win != nil {
 			win.SetSize(width, height)
-			win.SetPosition(x, 0)
+			win.SetPosition(posX, 0)
 			win.Show()
 		}
 	}
@@ -197,12 +197,12 @@ func (a *App) configureStartupWindow(ctx context.Context) {
 		return
 	}
 
-	screenW, screenH := getScreenDimensions(targetScreen)
-	newHeight := a.CalculateAppHeight(screenH)
+	screenWidth, screenHeight := getScreenDimensions(targetScreen)
+	newHeight := a.CalculateAppHeight(screenHeight)
 	currWidth := getActiveWindowWidth(ctx)
-	x := calculateWindowPosition(screenW, currWidth)
+	posX := calculateWindowPosition(screenWidth, currWidth)
 
-	applyWindowBounds(ctx, currWidth, newHeight, x)
+	applyWindowBounds(ctx, currWidth, newHeight, posX)
 }
 
 func (a *App) handleInitialFileOpen(ctx context.Context) {

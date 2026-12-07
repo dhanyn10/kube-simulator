@@ -354,7 +354,7 @@ describe('connections constants', () => {
       expect(getNodeConnectionGuidance('StatefulSet')).toContain('Storage (PVC)');
       expect(getNodeConnectionGuidance('Pod')).toContain('Storage (PVC)');
       expect(getNodeConnectionGuidance('ReplicaSet')).toContain('Storage (PVC)');
-      expect(getNodeConnectionGuidance('HPA')).toContain('Resource Limits');
+      expect(getNodeConnectionGuidance('HPA')).toContain('Resource Requests');
       expect(getNodeConnectionGuidance('ResourceLimit')).toContain('Workload');
       expect(getNodeConnectionGuidance('ConfigMap')).toContain('volume mounts');
       expect(getNodeConnectionGuidance('Secret')).toContain('volume mounts');

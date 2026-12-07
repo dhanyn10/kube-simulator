@@ -3,7 +3,7 @@ import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { POD_MIN_DIMENSIONS } from '@/lib/podSizing';
 import { K8sResourceType } from '@/types';
-import { hasUsableLimitsForSimulation } from '@/lib/resourceLimitHelpers';
+import { hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
 
 const CENTER_OFFSETS: Record<K8sResourceType, { x: number; y: number }> = {
   Pod: { x: POD_MIN_DIMENSIONS.width / 2, y: POD_MIN_DIMENSIONS.height / 2 },
@@ -176,11 +176,11 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
         } else {
           // Check HPA prerequisite
           const state = useFlowStore.getState();
-          const hasLimit = hasUsableLimitsForSimulation(targetNode.data, state.savedResourceLimits);
-          if (!hasLimit) {
+          const hasResources = hasUsableHpaResources(targetNode.data, state.savedResourceLimits);
+          if (!hasResources) {
             useFlowStore.getState().addLog(
               'error',
-              `[HPA Prerequisite] Cannot attach HPA to ${targetNode.data?.label || targetNode.id}. Resource Limit is required on target workload before attaching HPA.`,
+              `[HPA Prerequisite] Cannot attach HPA to ${targetNode.data?.label || targetNode.id}. A CPU request is required on the target workload before attaching HPA.`,
               'UI'
             );
             setHoveredDeploymentId(null);

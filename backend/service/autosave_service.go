@@ -46,9 +46,9 @@ func (s *AutosaveService) GetAutosaveProfiles() []domain.AutosaveProfileItem {
 		key := strings.TrimSuffix(entry.Name(), InfraExtension)
 		fullPath := filepath.Join(dir, entry.Name())
 		info, errInfo := entry.Info()
-		ts := time.Now().UnixMilli()
+		timestamp := time.Now().UnixMilli()
 		if errInfo == nil {
-			ts = info.ModTime().UnixMilli()
+			timestamp = info.ModTime().UnixMilli()
 		}
 
 		// Also check inside JSON if timestamp is recorded
@@ -57,14 +57,14 @@ func (s *AutosaveService) GetAutosaveProfiles() []domain.AutosaveProfileItem {
 				Timestamp int64 `json:"timestamp"`
 			}
 			if errJson := json.Unmarshal(contentBytes, &parsed); errJson == nil && parsed.Timestamp > 0 {
-				ts = parsed.Timestamp
+				timestamp = parsed.Timestamp
 			}
 		}
 
 		locationPath := fmt.Sprintf("~/%s/autosaves/%s", KubeSimulatorDir, entry.Name())
 		items = append(items, domain.AutosaveProfileItem{
 			Key:       key,
-			Timestamp: ts,
+			Timestamp: timestamp,
 			Location:  locationPath,
 		})
 	}

@@ -7,6 +7,7 @@ import type { ConfigMap, Secret } from 'kubernetes-types/core/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
 import { sanitizeName, getNamespace, sanitizeConfigKey } from './shared';
+import { resolveHpaReplicaBounds } from '@/lib/hpaConfig';
 
 /** Builds a ConfigMap manifest for a ConfigMap attached to a workload. */
 export const buildAttachedConfigMapManifest = (
@@ -72,12 +73,6 @@ export const buildAttachedSecretManifest = (
     type: 'Opaque',
     stringData,
   };
-};
-
-const resolveHpaReplicaBounds = (hpaItem: any): { minReplicas: number; maxReplicas: number } => {
-  const minReplicas = Math.max(1, Number(hpaItem.minReplicas) || 1);
-  const maxReplicas = Math.max(minReplicas, Number(hpaItem.maxReplicas) || 10);
-  return { minReplicas, maxReplicas };
 };
 
 /** Builds autoscaling/v2 metric targets for an attached HPA. */
