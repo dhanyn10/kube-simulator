@@ -2763,4 +2763,30 @@ describe('nodeActions', () => {
     updateNodeData('child-pod-pt', { port: 8088 });
     expect(useFlowStore.getState().nodes.find(n => n.id === 'svc-for-parent-id')?.data.targetPort).toBe(8088);
   });
+
+  it('preserves edges when target node is missing or incoming source is non-workload', () => {
+    const svcNode: Node = {
+      id: 'svc-prune',
+      type: 'Service',
+      position: { x: 0, y: 0 },
+      data: { label: 'svc-prune', serviceType: 'ClusterIP', selector: 'app-x' },
+    };
+    const ingressNode: Node = {
+      id: 'ing-prune',
+      type: 'Ingress',
+      position: { x: -100, y: 0 },
+      data: { label: 'ing-prune' },
+    };
+    useFlowStore.setState({
+      nodes: [svcNode, ingressNode] as any,
+      edges: [
+        { id: 'e-dangling', source: 'svc-prune', target: 'missing-node' },
+        { id: 'e-incoming-ing', source: 'ing-prune', target: 'svc-prune' },
+      ] as any,
+    });
+    useFlowStore.getState().updateNodeData('svc-prune', { selector: 'app-y' });
+    const edgeIds = useFlowStore.getState().edges.map(e => e.id);
+    expect(edgeIds).toContain('e-dangling');
+    expect(edgeIds).toContain('e-incoming-ing');
+  });
 });

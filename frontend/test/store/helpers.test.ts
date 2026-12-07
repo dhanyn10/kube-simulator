@@ -938,6 +938,23 @@ describe('store helpers', () => {
 
     // Calling again when already fitted should be a no-op (Math.abs(fittedWidth - currentWidth) < 1)
     expect(fitWorkloadCardToPods(fitted, 'dep-grid')).toBe(fitted);
+
+    // Covers container.width falsy -> container.measured?.width -> 0 fallback
+    const noWidthDep = {
+      id: 'dep-no-w',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      data: { label: 'dep-no-w', podLayoutMode: 'grid' },
+    } as Node;
+    const childPod2 = {
+      id: 'pod-2',
+      type: 'Pod',
+      parentId: 'dep-no-w',
+      position: { x: 20, y: 40 },
+      data: { label: 'pod-2' },
+    } as Node;
+    const fittedNoWidth = fitWorkloadCardToPods([noWidthDep, childPod2], 'dep-no-w');
+    expect(fittedNoWidth.find(n => n.id === 'dep-no-w')?.width).toBeGreaterThan(0);
   });
 });
 

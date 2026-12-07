@@ -3,6 +3,7 @@ import { useFlowStore } from '@/store';
 import { useFitView } from '@/hooks/useFitView';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
+import { sanitizeNodesRuntimeState } from '@/lib/simulationRuntimeState';
 import {
   BackstageTab,
   restoreRecentFile,
@@ -173,7 +174,11 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
 
   const handleQuickSaveCurrent = async () => {
     const isAutosaveOn = useFlowStore.getState().isAutosaveEnabled;
-    const content = JSON.stringify({ nodes, edges, timestamp: Date.now() });
+    const content = JSON.stringify({
+      nodes: sanitizeNodesRuntimeState(nodes),
+      edges,
+      timestamp: Date.now(),
+    });
 
     await executeQuickSave(
       { content, onClose, loadRecentFiles },

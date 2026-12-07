@@ -33,6 +33,8 @@ export interface ResolvedWorkloadHpaConfigs {
 
 type HpaNodeView = Pick<Node, 'id' | 'type' | 'data'>;
 
+type HpaEdgeView = Pick<Edge, 'source' | 'target'>;
+
 type HpaSourceData = Partial<K8sNodeData> | Record<string, unknown>;
 
 interface HpaReplicaBounds {
@@ -86,7 +88,7 @@ const getAttachedHpaItems = (data?: HpaSourceData): any[] => {
 export const findConnectedHpaNode = (
   workloadId: string,
   nodes: readonly HpaNodeView[],
-  edges: readonly Pick<Edge, 'source' | 'target'>[]
+  edges: readonly HpaEdgeView[]
 ): Node | undefined => {
   const edge = edges.find(
     (candidate) =>
@@ -107,7 +109,7 @@ export const findConnectedHpaNode = (
 export const resolveWorkloadHpaConfigs = (
   workload: Pick<Node, 'id'> & { data?: HpaSourceData },
   nodes: readonly HpaNodeView[],
-  edges: readonly Pick<Edge, 'source' | 'target'>[]
+  edges: readonly HpaEdgeView[]
 ): ResolvedWorkloadHpaConfigs => {
   const data = workload.data;
   const attached = getAttachedHpaItems(data);
@@ -142,7 +144,7 @@ const workloadTypes = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
  */
 export const resolvePrimaryHpaTarget = (
   nodes: readonly HpaNodeView[],
-  edges: readonly Pick<Edge, 'source' | 'target'>[]
+  edges: readonly HpaEdgeView[]
 ): { hasHpa: boolean; targetCPU: number } => {
   for (const node of nodes) {
     if (!workloadTypes.has(String(node.type))) continue;

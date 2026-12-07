@@ -10,6 +10,7 @@ import { createLogSlice } from '@/store/slices/createLogSlice';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
+import { sanitizeNodesRuntimeState } from '@/lib/simulationRuntimeState';
 
 /**
  * Formats a Date object into an autosave key with format: autosave-ddmmyyyyhis
@@ -235,7 +236,7 @@ export const executeAutosave = (state: FlowState) => {
   }
 
   const content = JSON.stringify({
-    nodes: state.nodes,
+    nodes: sanitizeNodesRuntimeState(state.nodes),
     edges: state.edges,
     lastActionName: state.lastActionName,
     timestamp: Date.now(),
