@@ -1,6 +1,7 @@
 import { Node } from '@xyflow/react';
 import { getWorkerForIndex } from '@/lib/workerNodeHelpers';
 import { K8sNodeData } from '@/types';
+import { EMPTY_ATTACHED_RESOURCE_PATCH } from '@/lib/attachedResources';
 import { getReplicaThresholds } from './layoutHelpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
 import { generateRandomHash, formatPodName } from '@/lib/utils';
@@ -112,11 +113,7 @@ const getCommonPodData = (deployment: Node, currentPods: Node[], dataTemplate?: 
     cpuRequest: selectValue(t?.cpuRequest, d.cpuRequest),
     memoryRequest: selectValue(t?.memoryRequest, d.memoryRequest),
     displaySettings,
-    roles: undefined,
-    configMaps: undefined,
-    secrets: undefined,
-    hpas: undefined,
-    resourceLimits: undefined,
+    ...EMPTY_ATTACHED_RESOURCE_PATCH,
   };
 };
 
