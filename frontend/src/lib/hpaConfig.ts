@@ -31,7 +31,14 @@ export interface ResolvedWorkloadHpaConfigs {
   connectedHpa?: Node;
 }
 
-type HpaSourceData = Partial<K8sNodeData> | Record<string, unknown> | undefined;
+type HpaNodeView = Pick<Node, 'id' | 'type' | 'data'>;
+
+type HpaSourceData = Partial<K8sNodeData> | Record<string, unknown>;
+
+interface HpaReplicaBounds {
+  minReplicas: number;
+  maxReplicas: number;
+}
 
 const positiveNumber = (value: unknown, fallback: number): number => {
   const parsed = Number(value);
@@ -43,7 +50,7 @@ const positiveInteger = (value: unknown, fallback: number): number => {
   return Math.max(1, parsed);
 };
 
-export const resolveHpaReplicaBounds = (data: HpaSourceData): { minReplicas: number; maxReplicas: number } => {
+export const resolveHpaReplicaBounds = (data?: HpaSourceData): HpaReplicaBounds => {
   const minReplicas = positiveInteger(data?.minReplicas, HPA_DEFAULT_MIN_REPLICAS);
   const maxReplicas = Math.max(minReplicas, positiveInteger(data?.maxReplicas, HPA_DEFAULT_MAX_REPLICAS));
   return { minReplicas, maxReplicas };
@@ -54,7 +61,7 @@ export const resolveHpaReplicaBounds = (data: HpaSourceData): { minReplicas: num
  * default; memory stays optional so a CPU-only HPA never starts scaling on memory.
  */
 export const normalizeHpaConfig = (
-  data: HpaSourceData,
+  data: HpaSourceData | undefined,
   source: HpaConfigSource,
   identity?: { id?: string; name?: string }
 ): ResolvedHpaConfig => {
@@ -71,14 +78,14 @@ export const normalizeHpaConfig = (
   };
 };
 
-const getAttachedHpaItems = (data: HpaSourceData): any[] => {
-  const items = (data as Record<string, any> | undefined)?.hpas;
+const getAttachedHpaItems = (data?: HpaSourceData): any[] => {
+  const items = data?.hpas;
   return Array.isArray(items) ? items.filter(Boolean) : [];
 };
 
 export const findConnectedHpaNode = (
   workloadId: string,
-  nodes: readonly Pick<Node, 'id' | 'type' | 'data'>[],
+  nodes: readonly HpaNodeView[],
   edges: readonly Pick<Edge, 'source' | 'target'>[]
 ): Node | undefined => {
   const edge = edges.find(
@@ -99,7 +106,7 @@ export const findConnectedHpaNode = (
  */
 export const resolveWorkloadHpaConfigs = (
   workload: Pick<Node, 'id'> & { data?: HpaSourceData },
-  nodes: readonly Pick<Node, 'id' | 'type' | 'data'>[],
+  nodes: readonly HpaNodeView[],
   edges: readonly Pick<Edge, 'source' | 'target'>[]
 ): ResolvedWorkloadHpaConfigs => {
   const data = workload.data;
@@ -118,7 +125,7 @@ export const resolveWorkloadHpaConfigs = (
     };
   }
 
-  const raw = data as Partial<K8sNodeData> | undefined;
+  const raw = data as Partial<K8sNodeData>;
   if (raw?.minReplicas && raw?.maxReplicas) {
     return { configs: [normalizeHpaConfig(raw, 'node')] };
   }
@@ -134,7 +141,7 @@ const workloadTypes = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
  * an unrelated connected HPA node, matching the simulation's priority.
  */
 export const resolvePrimaryHpaTarget = (
-  nodes: readonly Pick<Node, 'id' | 'type' | 'data'>[],
+  nodes: readonly HpaNodeView[],
   edges: readonly Pick<Edge, 'source' | 'target'>[]
 ): { hasHpa: boolean; targetCPU: number } => {
   for (const node of nodes) {
