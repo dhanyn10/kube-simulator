@@ -117,10 +117,10 @@ const openModalRequest = (modalId: string, nodeId: string | null = null) => {
     store.setConfigMapModalTargetNode({ id: 'cluster-storage', label: 'Cluster ConfigMaps', initialViewMode: 'list' });
   } else if (modalId === 'SECRET_LIST') {
     store.setSecretModalTargetNode({ id: 'cluster-storage', label: 'Cluster Secrets', initialViewMode: 'list' });
-  } else if (modalId === 'OVERVIEW_HPA') {
-    store.setActiveOverviewModal('HPA');
-  } else if (modalId === 'OVERVIEW_RESOURCE_LIMIT') {
-    store.setActiveOverviewModal('ResourceLimit');
+  } else if (modalId === 'HPA_LIST') {
+    store.setHpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster HPAs', initialViewMode: 'list' });
+  } else if (modalId === 'RESOURCE_LIMIT_LIST') {
+    store.setResourceLimitModalTargetNode({ id: 'cluster-scaling', label: 'Cluster Resource Limits', initialViewMode: 'list' });
   }
 };
 

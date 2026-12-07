@@ -503,6 +503,7 @@ export default function App() {
             targetNodeId={resourceLimitModalTargetNode?.id || null}
             targetNodeLabel={resourceLimitModalTargetNode?.label}
             initialResourceLimit={resourceLimitModalTargetNode?.initialItem}
+            initialViewMode={resourceLimitModalTargetNode?.initialViewMode}
             onSave={handleResourceLimitSave}
           />
 

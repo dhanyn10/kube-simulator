@@ -86,6 +86,8 @@ export interface SidebarAddNodeContext {
   setActiveOverviewModal?: (type: K8sResourceType | null) => void;
   setRoleModalTargetNode?: (target: { id: string; label: string } | null) => void;
   setConfigMapModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
+  setResourceLimitModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
+  setHpaModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
   setSecretModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
   addLog?: (type: 'info' | 'warn' | 'error', msg: string, category?: string) => void;
 }
@@ -174,12 +176,20 @@ export function executeSidebarAddNode(
   }
 
   if (type === 'HPA') {
-    context.setActiveOverviewModal?.('HPA');
+    context.setHpaModalTargetNode?.({
+      id: 'cluster-scaling',
+      label: 'Cluster HPAs',
+      initialViewMode: 'list',
+    });
     return;
   }
 
   if (type === 'ResourceLimit') {
-    context.setActiveOverviewModal?.('ResourceLimit');
+    context.setResourceLimitModalTargetNode?.({
+      id: 'cluster-scaling',
+      label: 'Cluster Resource Limits',
+      initialViewMode: 'list',
+    });
     return;
   }
 
