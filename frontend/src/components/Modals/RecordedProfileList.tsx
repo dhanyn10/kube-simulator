@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Search, Link2, Pencil, Copy, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -109,6 +109,7 @@ const ProfileTableRow: React.FC<{
   readonly onDelete: () => void;
 }> = ({ row, colorMode, accent, isActive, detailColumns, onReuse, onEdit, onDuplicate, onDelete }) => {
   const colors = ACCENTS[accent];
+  const colBorderClass = colorMode === 'dark' ? 'border-r border-slate-700/70' : 'border-r border-slate-300';
 
   return (
     <tr
@@ -119,29 +120,29 @@ const ProfileTableRow: React.FC<{
         isActive && (colorMode === 'dark' ? colors.activeRowDark : colors.activeRowLight)
       )}
     >
-      <td className="py-2 px-3">
-        <div className="flex items-center gap-2">
-          <span className={cn('font-mono font-bold truncate max-w-[140px]', colors.name)}>{row.name}</span>
+      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={cn('font-mono font-bold break-words', colors.name)}>{row.name}</span>
           {isActive && (
-            <span className={cn('text-[9px] badge-chip uppercase', colors.badge)}>Active</span>
+            <span className={cn('text-[9px] badge-chip uppercase shrink-0', colors.badge)}>Active</span>
           )}
         </div>
       </td>
-      <td className={cn('py-2 px-3 max-w-[150px] truncate', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass, colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
         {row.profileName || '—'}
       </td>
-      <td className="py-2 px-3">
-        <div className="flex items-center gap-1.5">
-          <span className={cn('truncate max-w-[130px]', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={cn('break-words', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
             {row.ownerNode.label}
           </span>
-          <span className={cn('text-[9px] badge-chip font-medium', colors.badge)}>
+          <span className={cn('text-[9px] badge-chip font-medium shrink-0', colors.badge)}>
             {row.ownerNode.type}
           </span>
         </div>
       </td>
       {detailColumns.map((column) => (
-        <td key={column.key} className="py-2 px-3 whitespace-nowrap">
+        <td key={column.key} className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
           {column.render(row)}
         </td>
       ))}
@@ -189,6 +190,52 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
   );
   const colors = ACCENTS[accent];
 
+  const [colWidths, setColWidths] = useState<Record<string, number>>(() => {
+    const initial: Record<string, number> = {
+      profile: 160,
+      canvasLocation: 150,
+      targetElement: 160,
+    };
+    for (const col of detailColumns) {
+      initial[col.key] = 130;
+    }
+    return initial;
+  });
+
+  useEffect(() => {
+    setColWidths((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const col of detailColumns) {
+        if (next[col.key] === undefined) {
+          next[col.key] = 130;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [detailColumns]);
+
+  const startResize = useCallback((colKey: string, event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startWidth = colWidths[colKey] ?? 140;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const nextWidth = Math.max(60, startWidth + (moveEvent.clientX - startX));
+      setColWidths((prev) => ({ ...prev, [colKey]: nextWidth }));
+    };
+
+    const onMouseUp = () => {
+      globalThis.removeEventListener('mousemove', onMouseMove);
+      globalThis.removeEventListener('mouseup', onMouseUp);
+    };
+
+    globalThis.addEventListener('mousemove', onMouseMove);
+    globalThis.addEventListener('mouseup', onMouseUp);
+  }, [colWidths]);
+
   return (
     <div className="space-y-3">
       <div className="relative">
@@ -215,25 +262,64 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
         </div>
       ) : (
         <div className="rounded-lg border max-h-[52vh] overflow-auto custom-scrollbar">
-          <table className="w-full min-w-[820px] text-left border-collapse text-xs">
+          <table className="w-full table-fixed text-left border-separate border-spacing-0 text-xs">
+            <colgroup>
+              <col style={{ width: colWidths.profile ?? 160 }} />
+              <col style={{ width: colWidths.canvasLocation ?? 150 }} />
+              <col style={{ width: colWidths.targetElement ?? 160 }} />
+              {detailColumns.map((column) => (
+                <col key={`col-${column.key}`} style={{ width: colWidths[column.key] ?? 130 }} />
+              ))}
+              <col style={{ width: 124 }} />
+            </colgroup>
             <thead className={cn(
               'sticky top-0 z-10',
               colorMode === 'dark' ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'
             )}>
               <tr>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Profile</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Canvas Location</th>
-                <th className="py-2 px-3 font-semibold whitespace-nowrap">Target Element</th>
+                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                  Profile
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    onMouseDown={(e) => startResize('profile', e)}
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                  />
+                </th>
+                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                  Canvas Location
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    onMouseDown={(e) => startResize('canvasLocation', e)}
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                  />
+                </th>
+                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                  Target Element
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    onMouseDown={(e) => startResize('targetElement', e)}
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                  />
+                </th>
                 {detailColumns.map((column) => (
-                  <th key={column.key} className="py-2 px-3 font-semibold whitespace-nowrap">
+                  <th key={column.key} className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                     {column.label}
+                    <div
+                      role="separator"
+                      aria-orientation="vertical"
+                      onMouseDown={(e) => startResize(column.key, e)}
+                      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                    />
                   </th>
                 ))}
                 <th className={cn(
-                  'py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l',
+                  'py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l border-b',
                   colorMode === 'dark'
-                    ? 'bg-slate-900 border-slate-800'
-                    : 'bg-slate-100 border-slate-200'
+                    ? 'bg-slate-900 border-slate-700'
+                    : 'bg-slate-100 border-slate-300'
                 )}>Actions</th>
               </tr>
             </thead>
