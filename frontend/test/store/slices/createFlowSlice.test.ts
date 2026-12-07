@@ -2470,7 +2470,7 @@ describe('createFlowSlice', () => {
         sourceHandle: null,
         targetHandle: null,
       });
-      expect(useFlowStore.getState().edges.length).toBe(0);
+      expect(useFlowStore.getState().edges).toHaveLength(0);
 
       // onReconnect when oldEdge.id is not in state.edges -> merged is undefined
       useFlowStore.getState().onReconnect(
