@@ -304,19 +304,27 @@ describe('useSidebarSync', () => {
         initialViewMode: 'list',
       });
 
-      // 7. OVERVIEW_HPA
+      // 7. HPA_LIST
       await act(async () => {
-        channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'OVERVIEW_HPA' });
+        channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'HPA_LIST' });
         await new Promise((r) => setTimeout(r, 20));
       });
-      expect(useFlowStore.getState().activeOverviewModal).toBe('HPA');
+      expect(useFlowStore.getState().hpaModalTargetNode).toEqual({
+        id: 'cluster-scaling',
+        label: 'Cluster HPAs',
+        initialViewMode: 'list',
+      });
 
-      // 8. OVERVIEW_RESOURCE_LIMIT
+      // 8. RESOURCE_LIMIT_LIST
       await act(async () => {
-        channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'OVERVIEW_RESOURCE_LIMIT' });
+        channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'RESOURCE_LIMIT_LIST' });
         await new Promise((r) => setTimeout(r, 20));
       });
-      expect(useFlowStore.getState().activeOverviewModal).toBe('ResourceLimit');
+      expect(useFlowStore.getState().resourceLimitModalTargetNode).toEqual({
+        id: 'cluster-scaling',
+        label: 'Cluster Resource Limits',
+        initialViewMode: 'list',
+      });
 
       // 9. Unknown modal or empty modalId (no crash, no-op)
       await act(async () => {

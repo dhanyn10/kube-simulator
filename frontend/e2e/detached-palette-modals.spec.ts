@@ -21,8 +21,8 @@ async function detachedPalette(page: any, context: any, section: string): Promis
 const CASES = [
   { section: 'Configuration', card: 'ConfigMap', check: (state: any) => expect(state.configMapModalTargetNode?.label).toBe('Cluster ConfigMaps') },
   { section: 'Configuration', card: 'Secret', check: (state: any) => expect(state.secretModalTargetNode?.label).toBe('Cluster Secrets') },
-  { section: 'Scaling', card: 'HPA', check: (state: any) => expect(state.activeOverviewModal).toBe('HPA') },
-  { section: 'Scaling', card: 'ResourceLimit', check: (state: any) => expect(state.activeOverviewModal).toBe('ResourceLimit') },
+  { section: 'Scaling', card: 'HPA', check: (state: any) => expect(state.hpaModalTargetNode?.label).toBe('Cluster HPAs') },
+  { section: 'Scaling', card: 'ResourceLimit', check: (state: any) => expect(state.resourceLimitModalTargetNode?.label).toBe('Cluster Resource Limits') },
   { section: 'Useful Resources', card: 'Worker', check: (state: any) => expect(state.isWorkerBudgetModalOpen).toBe(true) },
 ];
 
@@ -39,41 +39,22 @@ for (const tc of CASES) {
   });
 }
 
-test('detached palette ConfigMap modal visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Configuration');
-  await detached.locator('#sidebar-item-ConfigMap').click();
-  await expect(page.locator('dialog').first()).toBeVisible();
-});
+const VISIBLE_MODAL_CASES = [
+  { section: 'Configuration', card: 'ConfigMap' },
+  { section: 'Configuration', card: 'Secret' },
+  { section: 'Scaling', card: 'HPA' },
+  { section: 'Scaling', card: 'ResourceLimit' },
+];
 
-test('detached palette Secret modal visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Configuration');
-  await detached.locator('#sidebar-item-Secret').click();
-  await expect(page.locator('dialog').first()).toBeVisible();
-});
-
-test('detached palette HPA overview visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Scaling');
-  await detached.locator('#sidebar-item-HPA').click();
-  await expect(async () => {
-    await expect(page.locator('dialog').first()).toContainText('Cluster Horizontal Pod Autoscalers Overview');
-  }).toPass({ timeout: 4000 });
-});
-
-test('detached palette ResourceLimit overview visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Scaling');
-  await detached.locator('#sidebar-item-ResourceLimit').click();
-  await expect(async () => {
-    await expect(page.locator('dialog').first()).toContainText('Cluster Resource Limits Overview');
-  }).toPass({ timeout: 4000 });
-});
+for (const tc of VISIBLE_MODAL_CASES) {
+  test(`detached palette ${tc.card} modal visible in main window`, async ({ page, context }) => {
+    await page.goto(base + '/');
+    await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
+    const detached = await detachedPalette(page, context, tc.section);
+    await detached.locator(`#sidebar-item-${tc.card}`).click();
+    await expect(page.locator('dialog').first()).toBeVisible();
+  });
+}
 
 test('detached palette Worker modal visible in main window', async ({ page, context }) => {
   await page.goto(base + '/');

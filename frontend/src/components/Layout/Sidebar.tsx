@@ -113,8 +113,8 @@ const DETACHED_MODAL_REQUESTS: Partial<Record<K8sResourceType, string>> = {
   Worker: 'WORKER_BUDGET',
   ConfigMap: 'CONFIG_MAP_LIST',
   Secret: 'SECRET_LIST',
-  HPA: 'OVERVIEW_HPA',
-  ResourceLimit: 'OVERVIEW_RESOURCE_LIMIT',
+  HPA: 'HPA_LIST',
+  ResourceLimit: 'RESOURCE_LIMIT_LIST',
 };
 
 export { DETACHED_MODAL_REQUESTS };
@@ -185,6 +185,8 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
   const setActiveOverviewModal = useFlowStore((state) => state.setActiveOverviewModal);
   const setConfigMapModalTargetNode = useFlowStore((state) => state.setConfigMapModalTargetNode);
   const setSecretModalTargetNode = useFlowStore((state) => state.setSecretModalTargetNode);
+  const setResourceLimitModalTargetNode = useFlowStore((state) => state.setResourceLimitModalTargetNode);
+  const setHpaModalTargetNode = useFlowStore((state) => state.setHpaModalTargetNode);
   const addLog = useFlowStore((state) => state.addLog);
 
   const handleAddNode = (type: K8sResourceType) => {
@@ -206,6 +208,8 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
       setConfigMapModalTargetNode,
       setSecretModalTargetNode,
       setRoleModalTargetNode,
+      setResourceLimitModalTargetNode,
+      setHpaModalTargetNode,
       addLog,
     });
   };

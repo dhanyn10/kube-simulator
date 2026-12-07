@@ -129,12 +129,22 @@ describe('sidebarHelpers', () => {
     expect(setActiveOverviewModal).toHaveBeenCalledWith('Secret');
     expect(onAddNode).not.toHaveBeenCalled();
 
-    executeSidebarAddNode('HPA', onAddNode, mockContext);
-    expect(setActiveOverviewModal).toHaveBeenCalledWith('HPA');
+    const setHpaModalTargetNode = vi.fn();
+    executeSidebarAddNode('HPA', onAddNode, { ...mockContext, setHpaModalTargetNode });
+    expect(setHpaModalTargetNode).toHaveBeenCalledWith({
+      id: 'cluster-scaling',
+      label: 'Cluster HPAs',
+      initialViewMode: 'list',
+    });
     expect(onAddNode).not.toHaveBeenCalled();
 
-    executeSidebarAddNode('ResourceLimit', onAddNode, mockContext);
-    expect(setActiveOverviewModal).toHaveBeenCalledWith('ResourceLimit');
+    const setResourceLimitModalTargetNode = vi.fn();
+    executeSidebarAddNode('ResourceLimit', onAddNode, { ...mockContext, setResourceLimitModalTargetNode });
+    expect(setResourceLimitModalTargetNode).toHaveBeenCalledWith({
+      id: 'cluster-scaling',
+      label: 'Cluster Resource Limits',
+      initialViewMode: 'list',
+    });
     expect(onAddNode).not.toHaveBeenCalled();
   });
 

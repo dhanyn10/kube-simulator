@@ -69,8 +69,8 @@ test.describe('Traffic Simulation', () => {
     await page.getByRole('button', { name: 'Scaling' }).click();
     await page.getByRole('button', { name: 'HPA Auto-scaling' }).click();
 
-    // Verify HPA overview modal opens and close it
-    await expect(page.getByText('Cluster Horizontal Pod Autoscalers Overview')).toBeVisible();
+    // Verify HPA list modal opens and close it
+    await expect(page.locator('dialog.modal-overlay')).toBeVisible();
     await page.locator('dialog.modal-overlay').getByRole('button', { name: 'Close' }).first().click();
     await expect(page.locator('dialog.modal-overlay')).not.toBeVisible();
 
