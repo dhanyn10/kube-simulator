@@ -278,7 +278,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
             )}>
               <tr>
                 <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
-                  Profile
+                  <span>Profile</span>
                   <button
                     type="button"
                     aria-label="Resize Profile column"
@@ -287,7 +287,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                   />
                 </th>
                 <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
-                  Canvas Location
+                  <span>Canvas Location</span>
                   <button
                     type="button"
                     aria-label="Resize Canvas Location column"
@@ -296,7 +296,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                   />
                 </th>
                 <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
-                  Target Element
+                  <span>Target Element</span>
                   <button
                     type="button"
                     aria-label="Resize Target Element column"
@@ -306,7 +306,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                 </th>
                 {detailColumns.map((column) => (
                   <th key={column.key} className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
-                    {column.label}
+                    <span>{column.label}</span>
                     <button
                       type="button"
                       aria-label={`Resize ${column.label} column`}
