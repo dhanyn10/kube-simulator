@@ -132,7 +132,7 @@ describe('RecordedProfileList', () => {
       />
     );
 
-    const separators = screen.getAllByRole('separator');
+    const separators = screen.getAllByRole('button', { name: /Resize .* column/i });
     expect(separators.length).toBeGreaterThanOrEqual(4);
 
     // Drag first separator (Profile) left by 200px -> clamps to 60px

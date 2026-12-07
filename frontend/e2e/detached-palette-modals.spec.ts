@@ -39,37 +39,22 @@ for (const tc of CASES) {
   });
 }
 
-test('detached palette ConfigMap modal visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Configuration');
-  await detached.locator('#sidebar-item-ConfigMap').click();
-  await expect(page.locator('dialog').first()).toBeVisible();
-});
+const VISIBLE_MODAL_CASES = [
+  { section: 'Configuration', card: 'ConfigMap' },
+  { section: 'Configuration', card: 'Secret' },
+  { section: 'Scaling', card: 'HPA' },
+  { section: 'Scaling', card: 'ResourceLimit' },
+];
 
-test('detached palette Secret modal visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Configuration');
-  await detached.locator('#sidebar-item-Secret').click();
-  await expect(page.locator('dialog').first()).toBeVisible();
-});
-
-test('detached palette HPA modal visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Scaling');
-  await detached.locator('#sidebar-item-HPA').click();
-  await expect(page.locator('dialog').first()).toBeVisible();
-});
-
-test('detached palette ResourceLimit modal visible in main window', async ({ page, context }) => {
-  await page.goto(base + '/');
-  await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
-  const detached = await detachedPalette(page, context, 'Scaling');
-  await detached.locator('#sidebar-item-ResourceLimit').click();
-  await expect(page.locator('dialog').first()).toBeVisible();
-});
+for (const tc of VISIBLE_MODAL_CASES) {
+  test(`detached palette ${tc.card} modal visible in main window`, async ({ page, context }) => {
+    await page.goto(base + '/');
+    await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
+    const detached = await detachedPalette(page, context, tc.section);
+    await detached.locator(`#sidebar-item-${tc.card}`).click();
+    await expect(page.locator('dialog').first()).toBeVisible();
+  });
+}
 
 test('detached palette Worker modal visible in main window', async ({ page, context }) => {
   await page.goto(base + '/');

@@ -279,39 +279,39 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
               <tr>
                 <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   Profile
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
+                  <button
+                    type="button"
+                    aria-label="Resize Profile column"
                     onMouseDown={(e) => startResize('profile', e)}
-                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
                 <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   Canvas Location
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
+                  <button
+                    type="button"
+                    aria-label="Resize Canvas Location column"
                     onMouseDown={(e) => startResize('canvasLocation', e)}
-                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
                 <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   Target Element
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
+                  <button
+                    type="button"
+                    aria-label="Resize Target Element column"
                     onMouseDown={(e) => startResize('targetElement', e)}
-                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
                 {detailColumns.map((column) => (
                   <th key={column.key} className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                     {column.label}
-                    <div
-                      role="separator"
-                      aria-orientation="vertical"
+                    <button
+                      type="button"
+                      aria-label={`Resize ${column.label} column`}
                       onMouseDown={(e) => startResize(column.key, e)}
-                      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50"
+                      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                     />
                   </th>
                 ))}
