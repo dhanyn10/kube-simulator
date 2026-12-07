@@ -19,8 +19,8 @@ export interface UpdateInfo {
 }
 
 const resolveRawApp = () => {
-  const g = globalThis as any;
-  return g?.go?.main?.App || g?.window?.go?.main?.App || null;
+  const globalObj = globalThis as any;
+  return globalObj?.go?.main?.App || globalObj?.window?.go?.main?.App || null;
 };
 
 const fetchSystemInfo = async (

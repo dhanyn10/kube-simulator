@@ -313,11 +313,11 @@ func (s *WindowService) GetTargetScreenHeight(screens []application.Screen) (int
 	if !ok {
 		return 0, false
 	}
-	h := screen.Size.Height
-	if h == 0 {
-		h = screen.Bounds.Height
+	screenHeight := screen.Size.Height
+	if screenHeight == 0 {
+		screenHeight = screen.Bounds.Height
 	}
-	return h, true
+	return screenHeight, true
 }
 
 // Minimize delegates window minimize to the injected controller.

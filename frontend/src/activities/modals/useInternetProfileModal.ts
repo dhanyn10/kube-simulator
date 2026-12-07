@@ -25,13 +25,13 @@ export const ECOMMERCE_PROFILE: InternetProfileItem = {
  */
 export const generateCustomProfileKey = (): string => {
   const now = new Date();
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const yyyy = now.getFullYear();
-  const h = String(now.getHours()).padStart(2, '0');
-  const i = String(now.getMinutes()).padStart(2, '0');
-  const s = String(now.getSeconds()).padStart(2, '0');
-  return `custom-${dd}${mm}${yyyy}${h}${i}${s}`;
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = now.getFullYear();
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  return `custom-${day}${month}${year}${hours}${minutes}${seconds}`;
 };
 
 /**

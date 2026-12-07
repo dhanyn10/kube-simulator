@@ -39,22 +39,22 @@ export const parseNodesFromContent = (content?: string): any[] => {
  */
 export const formatDateModified = (val?: string | number): string => {
   if (!val) return new Date().toLocaleString('en-GB');
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return String(val);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const day = pad(d.getDate());
-  const month = pad(d.getMonth() + 1);
-  const year = d.getFullYear();
-  const hours = pad(d.getHours());
-  const minutes = pad(d.getMinutes());
-  const seconds = pad(d.getSeconds());
+  const date = new Date(val);
+  if (Number.isNaN(date.getTime())) return String(val);
+  const pad = (num: number) => String(num).padStart(2, '0');
+  const day = pad(date.getDate());
+  const month = pad(date.getMonth() + 1);
+  const year = date.getFullYear();
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
   return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
 };
 
 const isBackendAvailable = (gateway: IBackendGateway): boolean => {
   if (gateway instanceof WailsBackendGateway) {
-    const g = globalThis as any;
-    return Boolean(g?.go?.main?.App || g?.window?.go?.main?.App || isWailsDesktop());
+    const globalObj = globalThis as any;
+    return Boolean(globalObj?.go?.main?.App || globalObj?.window?.go?.main?.App || isWailsDesktop());
   }
   return true;
 };
@@ -94,10 +94,10 @@ const fetchFallbackAutosaveProfile = async (gateway: IBackendGateway): Promise<R
   const latestAutosaveContent = await gateway.getSetting('auto_saved_profile_content');
   if (!latestAutosaveKey || !latestAutosaveContent) return [];
 
-  let ts = Date.now();
+  let timestamp = Date.now();
   try {
     const parsed = JSON.parse(latestAutosaveContent);
-    if (parsed.timestamp) ts = parsed.timestamp;
+    if (parsed.timestamp) timestamp = parsed.timestamp;
   } catch (err) {
     logger.error('[FileBackstage] Failed to parse latest autosave timestamp', err);
   }
@@ -110,7 +110,7 @@ const fetchFallbackAutosaveProfile = async (gateway: IBackendGateway): Promise<R
     name: latestAutosaveKey,
     location: autosaveLocation,
     fullPath: autosaveLocation,
-    updatedAt: formatDateModified(ts),
+    updatedAt: formatDateModified(timestamp),
     isAutosave: true,
     nodes: parseNodesFromContent(latestAutosaveContent),
     content: latestAutosaveContent,

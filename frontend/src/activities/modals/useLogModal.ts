@@ -46,12 +46,12 @@ export const useLogModal = () => {
     }
 
     if (activeScopeFilter !== 'all') {
-      result = result.filter((l) => (l.scope || 'System') === activeScopeFilter);
+      result = result.filter((entry) => (entry.scope || 'System') === activeScopeFilter);
     }
 
     if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter((l) => l.message.toLowerCase().includes(q));
+      const normalizedQuery = searchQuery.toLowerCase();
+      result = result.filter((entry) => entry.message.toLowerCase().includes(normalizedQuery));
     }
 
     return [...result].reverse();
