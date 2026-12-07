@@ -51,10 +51,10 @@ describe('simulationManager', () => {
       expect(validateHpaTargets(nodes, edges)).toBe(false);
     });
 
-    it('returns true if HPA target has resource limits', () => {
+    it('returns true if HPA target has the CPU request its metrics need', () => {
       const nodes: Node[] = [
         { id: 'hpa1', type: 'HPA', data: {}, position: { x: 0, y: 0 } } as Node,
-        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuLimit: '500m', memoryLimit: '512Mi' }, position: { x: 0, y: 0 } } as Node,
+        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuRequest: '250m', cpuLimit: '500m', memoryLimit: '512Mi' }, position: { x: 0, y: 0 } } as Node,
       ];
       const edges: Edge[] = [
         { id: 'e1', source: 'hpa1', target: 'dep1' } as Edge,
@@ -69,7 +69,7 @@ describe('simulationManager', () => {
         {
           id: 'rs1',
           type: 'ReplicaSet',
-          data: { label: 'web', cpuLimit: '500m', memoryLimit: '512Mi' },
+          data: { label: 'web', cpuRequest: '250m', cpuLimit: '500m', memoryLimit: '512Mi' },
           position: { x: 0, y: 0 },
         } as Node,
       ];
@@ -321,16 +321,68 @@ describe('simulationManager', () => {
       expect(setFn).toHaveBeenCalledWith(expect.objectContaining({ isSimulating: false }));
     });
 
-    it('validateHpaTargets returns false when cpuLimit is present but memoryLimit is missing', () => {
+    it('accepts a CPU-only HPA with a CPU request and no memory limit', () => {
       const nodes: Node[] = [
-        { id: 'hpa1', type: 'HPA', data: {}, position: { x: 0, y: 0 } } as Node,
-        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuLimit: '500m' }, position: { x: 0, y: 0 } } as Node, // memoryLimit missing
+        { id: 'hpa1', type: 'HPA', data: { targetCPU: 60 }, position: { x: 0, y: 0 } } as Node,
+        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuRequest: '500m' }, position: { x: 0, y: 0 } } as Node,
+      ];
+      const edges: Edge[] = [
+        { id: 'e1', source: 'hpa1', target: 'dep1' } as Edge,
+      ];
+
+      expect(validateHpaTargets(nodes, edges)).toBe(true);
+    });
+
+    it('rejects an HPA whose target has limits but no request', () => {
+      const nodes: Node[] = [
+        { id: 'hpa1', type: 'HPA', data: { targetCPU: 60 }, position: { x: 0, y: 0 } } as Node,
+        { id: 'dep1', type: 'Deployment', data: { label: 'web', cpuLimit: '500m' }, position: { x: 0, y: 0 } } as Node,
       ];
       const edges: Edge[] = [
         { id: 'e1', source: 'hpa1', target: 'dep1' } as Edge,
       ];
 
       expect(validateHpaTargets(nodes, edges)).toBe(false);
+    });
+
+    it('requires memory resources only when the HPA scales on memory', () => {
+      const hpaNode = {
+        id: 'hpa1',
+        type: 'HPA',
+        data: { targetCPU: 60, targetMemory: 70 },
+        position: { x: 0, y: 0 },
+      } as Node;
+      const workload = {
+        id: 'dep1',
+        type: 'Deployment',
+        data: { label: 'web', cpuRequest: '500m' },
+        position: { x: 0, y: 0 },
+      } as Node;
+      const edges: Edge[] = [{ id: 'e1', source: 'hpa1', target: 'dep1' } as Edge];
+
+      expect(validateHpaTargets([hpaNode, workload], edges)).toBe(false);
+
+      const withMemory = {
+        ...workload,
+        data: { ...workload.data, memoryRequest: '256Mi' },
+      } as Node;
+      expect(validateHpaTargets([hpaNode, withMemory], edges)).toBe(true);
+    });
+
+    it('resolves reusable Resource Limit items before validating', () => {
+      const nodes: Node[] = [
+        { id: 'hpa1', type: 'HPA', data: { targetCPU: 60 }, position: { x: 0, y: 0 } } as Node,
+        {
+          id: 'dep1',
+          type: 'Deployment',
+          data: { label: 'web', resourceLimitItemId: 'rl-1' },
+          position: { x: 0, y: 0 },
+        } as Node,
+      ];
+      const edges: Edge[] = [{ id: 'e1', source: 'hpa1', target: 'dep1' } as Edge];
+      const library = [{ id: 'rl-1', name: 'standard', cpuRequest: '250m', cpuLimit: '500m' }];
+
+      expect(validateHpaTargets(nodes, edges, library)).toBe(true);
     });
 
     it('covers all remaining branches in validateHpaTargets, hasMonitorError, and getMetricsChannel', () => {

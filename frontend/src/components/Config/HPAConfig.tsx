@@ -11,6 +11,7 @@ import {
   HPA_TARGET_MIN_PERCENT,
   resolveMissingLimits,
 } from '@/activities/config/hpaConfigHelpers';
+import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
 import { ConfigSection, ConfigLabel, NumberStepper, RangeInput, AdvancedSection } from '@/components/UI/ConfigUI';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
 
@@ -30,6 +31,7 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
   const colorMode = useFlowStore((state) => state.colorMode);
   const nodes = useFlowStore((state) => state.nodes);
   const edges = useFlowStore((state) => state.edges);
+  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
   const data = selectedNode.data;
 
   // Find connected scale workload (Deployment, StatefulSet, ReplicaSet)
@@ -39,8 +41,12 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
   const targetWorkload = isScaleWorkload ? targetNode : null;
 
   const workloadData = targetWorkload ? (targetWorkload.data as K8sNodeData) : undefined;
-  // Keep in sync with validateHpaTargets(): Play requires limits on the target.
-  const hasLimits = Boolean(workloadData?.cpuLimit && workloadData?.memoryLimit);
+  // Keep in sync with validateHpaTargets(): the HPA needs requests for the
+  // metrics it actually scales on, not both CPU and memory limits.
+  const resourceStatus = getHpaResourceStatus(workloadData, savedResourceLimits, [
+    data as { targetCPU?: number; targetMemory?: number },
+  ]);
+  const hasLimits = resourceStatus.valid;
 
   const getStatusInfo = () => {
     if (!connectedEdge || !targetWorkload) {
@@ -61,11 +67,14 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
     return {
       container: "bg-amber-500/10 border-amber-500/30 text-amber-500",
       dot: "bg-amber-500",
-      text: "MISSING RESOURCE LIMITS"
+      text: "MISSING RESOURCE REQUESTS"
     };
   };
 
   const status = getStatusInfo();
+  const affectedMetrics = [...new Set([...resourceStatus.missing, ...resourceStatus.invalid])]
+    .map((metric) => (metric === 'cpu' ? 'CPU' : 'Memory'))
+    .join('/');
 
   const handleFixLimits = (workload: Node) => {
     const updates = resolveMissingLimits(workloadData);
@@ -102,7 +111,7 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
 
       {!hasLimits && targetWorkload && (
         <div className="p-2.5 bg-amber-500/10 border border-amber-500/20 rounded text-[9px] text-amber-500 leading-relaxed">
-          <p>HPA requires CPU/Memory limits on the target {targetWorkload?.type || 'workload'} to function in real-world clusters.</p>
+          <p>HPA needs {affectedMetrics || 'CPU'} requests that match its configured metrics on the target {targetWorkload?.type || 'workload'}.</p>
           <button 
             type="button"
             onClick={() => handleFixLimits(targetWorkload)}

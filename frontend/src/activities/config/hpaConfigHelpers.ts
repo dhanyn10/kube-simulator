@@ -1,4 +1,5 @@
 import { K8sNodeData } from '@/types';
+import { parseCpuQuantity, parseMemoryQuantity } from '@/lib/resourceLimitItems';
 
 /** Initial value for a newly created HPA. Never re-applied while editing. */
 export const HPA_DEFAULT_MAX_REPLICAS = 10;
@@ -33,13 +34,47 @@ export const clampReplicaRange = (
   return { minReplicas: min, maxReplicas: max };
 };
 
+const VALUE_FALLBACK = {
+  cpu: '500m',
+  memory: '256Mi',
+} as const;
+
+type ResourceKind = keyof typeof VALUE_FALLBACK;
+
+const parseQuantity = (kind: ResourceKind, value: string) =>
+  kind === 'cpu' ? parseCpuQuantity(value) : parseMemoryQuantity(value);
+
 /**
- * Fills only the missing resource limits, so the fix never creates
- * limit < request (see validateResourceLimits).
+ * Fills missing requests and limits so the HPA has a usable request for every
+ * configured metric. Limits stay optional, but an existing limit below its
+ * request is raised to the request instead of leaving an invalid pair.
  */
 export const resolveMissingLimits = (data?: K8sNodeData): Record<string, string> => {
   const updates: Record<string, string> = {};
-  if (!data?.cpuLimit) updates.cpuLimit = data?.cpuRequest || '500m';
-  if (!data?.memoryLimit) updates.memoryLimit = data?.memoryRequest || '256Mi';
+  const pairs: Array<[
+    ResourceKind,
+    'cpuRequest' | 'memoryRequest',
+    'cpuLimit' | 'memoryLimit',
+  ]> = [
+    ['cpu', 'cpuRequest', 'cpuLimit'],
+    ['memory', 'memoryRequest', 'memoryLimit'],
+  ];
+
+  for (const [kind, requestKey, limitKey] of pairs) {
+    const request = data?.[requestKey] || data?.[limitKey] || VALUE_FALLBACK[kind];
+    const limit = data?.[limitKey] || request;
+
+    if (!data?.[requestKey]) updates[requestKey] = request;
+    if (!data?.[limitKey]) {
+      updates[limitKey] = limit;
+    } else {
+      const parsedRequest = parseQuantity(kind, request);
+      const parsedLimit = parseQuantity(kind, limit);
+      if (!parsedRequest.error && !parsedLimit.error && (parsedLimit.value ?? 0) < (parsedRequest.value ?? 0)) {
+        updates[limitKey] = request;
+      }
+    }
+  }
+
   return updates;
 };

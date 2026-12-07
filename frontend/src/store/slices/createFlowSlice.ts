@@ -21,7 +21,7 @@ import {
 } from '@/lib/liveCommands';
 import { runLiveCommand } from '@/store/handlers/liveCommandPort';
 import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
-import { hasUsableLimitsForSimulation } from '@/lib/resourceLimitHelpers';
+import { hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
 import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import {
@@ -433,14 +433,16 @@ const checkHpaPrerequisite = (
   if (!isHpaConnection) return true;
 
   const workloadNode = sourceNode?.type === 'HPA' ? targetNode : sourceNode;
-  const hasLimit = hasUsableLimitsForSimulation(
+  const hpaNode = sourceNode?.type === 'HPA' ? sourceNode : targetNode;
+  const hasResources = hasUsableHpaResources(
     workloadNode?.data,
-    savedResourceLimits
+    savedResourceLimits,
+    hpaNode?.data ? [hpaNode.data as { targetCPU?: number; targetMemory?: number }] : []
   );
-  if (!hasLimit) {
+  if (!hasResources) {
     addLog(
       'error',
-      `[HPA Prerequisite] Cannot connect HPA to ${workloadNode?.data?.label || workloadNode?.id}. Resource Limit is required on target workload before attaching HPA.`,
+      `[HPA Prerequisite] Cannot connect HPA to ${workloadNode?.data?.label || workloadNode?.id}. Required resource requests are missing on the target workload.`,
       'UI'
     );
     return false;

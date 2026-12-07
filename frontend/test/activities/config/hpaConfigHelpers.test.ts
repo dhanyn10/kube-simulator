@@ -40,17 +40,35 @@ describe('hpaConfigHelpers', () => {
     });
 
     it('falls back to safe defaults when requests are absent', () => {
-      expect(resolveMissingLimits()).toEqual({ cpuLimit: '500m', memoryLimit: '256Mi' });
+      expect(resolveMissingLimits()).toEqual({
+        cpuRequest: '500m',
+        cpuLimit: '500m',
+        memoryRequest: '256Mi',
+        memoryLimit: '256Mi',
+      });
     });
 
-    it('only touches the missing limit', () => {
+    it('fills the missing request as well as the missing limit', () => {
       expect(resolveMissingLimits({ cpuLimit: '500m', memoryRequest: '128Mi' } as any)).toEqual({
+        cpuRequest: '500m',
         memoryLimit: '128Mi',
       });
     });
 
-    it('returns no updates when both limits already exist', () => {
-      expect(resolveMissingLimits({ cpuLimit: '500m', memoryLimit: '256Mi' } as any)).toEqual({});
+    it('fills requests when only limits already exist', () => {
+      expect(resolveMissingLimits({ cpuLimit: '500m', memoryLimit: '256Mi' } as any)).toEqual({
+        cpuRequest: '500m',
+        memoryRequest: '256Mi',
+      });
+    });
+
+    it('raises a limit that is below its request', () => {
+      expect(resolveMissingLimits({
+        cpuRequest: '800m',
+        cpuLimit: '500m',
+        memoryRequest: '128Mi',
+        memoryLimit: '256Mi',
+      } as any)).toEqual({ cpuLimit: '800m' });
     });
   });
 

@@ -45,7 +45,7 @@ const SimulationPlaybackButtonGroup = ({
 }: SimulationPlaybackButtonGroupProps) => {
   const isDark = colorMode === 'dark';
   const pauseTitle = hasHpaValidationError
-    ? 'HPA requires Resource Limits on target workloads'
+    ? 'HPA requires matching resource requests on target workloads'
     : 'Pause Simulation';
   const resumeTitle = canStart ? 'Resume Simulation' : title;
 

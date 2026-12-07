@@ -68,9 +68,9 @@ export const startSimulationRuntime = (
   get: FlowStateGetter,
 ): void => {
   clearPendingValidationStop();
-  const { nodes, edges, colorMode, simulationMetrics, isPaused, simulationSpeed, isTerminalAutoOpenOnPlay } = get();
+  const { nodes, edges, colorMode, simulationMetrics, isPaused, simulationSpeed, isTerminalAutoOpenOnPlay, savedResourceLimits } = get();
 
-  if (!validateHpaTargets(nodes, edges)) {
+  if (!validateHpaTargets(nodes, edges, savedResourceLimits)) {
     logger.error('[Simulation] ERROR: HPA requires resource limits on target workloads.');
     set({ isSimulating: true, isPaused: false, activeSimulationEdges: [], simulationMetrics: {} });
     pendingValidationStop = setTimeout(() => {

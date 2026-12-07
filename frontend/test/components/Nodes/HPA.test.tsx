@@ -115,7 +115,7 @@ describe('HPANode', () => {
   });
 
   it('covers connected edge to deployment target with limits, missing target node in isValidConnection, and normal load color when currentCPU <= targetCPU', () => {
-    const depNode = { id: 'd1', type: 'Deployment', data: { cpuLimit: '100m', memoryLimit: '128Mi' } };
+    const depNode = { id: 'd1', type: 'Deployment', data: { cpuRequest: '100m', cpuLimit: '100m', memoryLimit: '128Mi' } };
     const edge = { id: 'e1', source: 'h1', target: 'd1' };
 
     useFlowStore.setState({
@@ -139,7 +139,7 @@ describe('HPANode', () => {
       </ReactFlowProvider>
     );
 
-    expect(screen.queryByText(/Missing Resource Limits on Target/)).toBeNull();
+    expect(screen.queryByText(/Missing Resource Requests on Target/)).toBeNull();
 
     // Test handle isValidConnection when target is missing
     const handle = screen.getByTestId('handle-bottom-s');
@@ -171,7 +171,7 @@ describe('HPANode', () => {
       </ReactFlowProvider>
     );
 
-    expect(screen.getByText(/Missing Resource Limits on Target/)).toBeDefined();
+    expect(screen.getByText(/Missing Resource Requests on Target/)).toBeDefined();
   });
 
   it('covers connected edge with missing target node and target deployment with cpuLimit but missing memoryLimit', () => {
@@ -194,7 +194,7 @@ describe('HPANode', () => {
       </ReactFlowProvider>
     );
 
-    expect(screen.queryByText(/Missing Resource Limits on Target/)).toBeNull();
+    expect(screen.queryByText(/Missing Resource Requests on Target/)).toBeNull();
 
     // 2. Edge targets Deployment with cpuLimit set but missing memoryLimit
     const depPartialLimits = {
@@ -215,7 +215,7 @@ describe('HPANode', () => {
       </ReactFlowProvider>
     );
 
-    expect(screen.getByText(/Missing Resource Limits on Target/)).toBeDefined();
+    expect(screen.getByText(/Missing Resource Requests on Target/)).toBeDefined();
   });
 
   it('shows scale-down stabilization progress from the connected workload', () => {
@@ -359,7 +359,7 @@ describe('HPANode', () => {
       </ReactFlowProvider>
     );
 
-    expect(screen.queryByText(/Missing Resource Limits on Target/)).toBeNull();
+    expect(screen.queryByText(/Missing Resource Requests on Target/)).toBeNull();
   });
 
   it('handles edge targeting a Service node', () => {
@@ -377,7 +377,7 @@ describe('HPANode', () => {
       </ReactFlowProvider>
     );
 
-    expect(screen.queryByText(/Missing Resource Limits on Target/)).toBeNull();
+    expect(screen.queryByText(/Missing Resource Requests on Target/)).toBeNull();
   });
 
   it('renders min and max replicas labels in light mode', () => {
@@ -392,8 +392,8 @@ describe('HPANode', () => {
   });
 
   it('supports StatefulSet and ReplicaSet as valid connection targets and handles connected edges', () => {
-    const ssTarget = { id: 'ss1', type: 'StatefulSet', data: { label: 'My StatefulSet', cpuLimit: '100m', memoryLimit: '128Mi' } };
-    const rsTarget = { id: 'rs1', type: 'ReplicaSet', data: { label: 'My ReplicaSet', cpuLimit: '100m', memoryLimit: '128Mi' } };
+    const ssTarget = { id: 'ss1', type: 'StatefulSet', data: { label: 'My StatefulSet', cpuRequest: '100m', cpuLimit: '100m', memoryLimit: '128Mi' } };
+    const rsTarget = { id: 'rs1', type: 'ReplicaSet', data: { label: 'My ReplicaSet', cpuRequest: '100m', cpuLimit: '100m', memoryLimit: '128Mi' } };
     const depTarget = { id: 'd1', type: 'Deployment', data: { label: 'My Deployment' } };
     const podTarget = { id: 'p1', type: 'Pod', data: { label: 'My Pod' } };
 
@@ -409,7 +409,7 @@ describe('HPANode', () => {
     );
 
     // Target StatefulSet has limits, so no warning
-    expect(screen.queryByText(/Missing Resource Limits on Target/)).toBeNull();
+    expect(screen.queryByText(/Missing Resource Requests on Target/)).toBeNull();
 
     // Test isValidConnection on handle
     const handle = screen.getByTestId('handle-bottom-s');

@@ -175,7 +175,7 @@ describe('SimulationControls', () => {
     );
 
     const playButton = screen.getByRole('button', { name: /play/i });
-    expect(playButton.title).toBe('HPA requires Resource Limits on target workloads');
+    expect(playButton.title).toBe('HPA requires matching resource requests on target workloads');
   });
 
   it('renders Cities Skylines 1 style speed controls when simulating with an active internet profile', () => {

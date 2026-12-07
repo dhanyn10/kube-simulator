@@ -64,6 +64,7 @@ export const useMenuBarState = ({
   const setKubeIamModalOpen = useFlowStore((state: FlowState) => state.setKubeIamModalOpen);
   const setTerminalCommandTreeModalOpen = useFlowStore((state: FlowState) => state.setTerminalCommandTreeModalOpen);
   const setResourceManagerOpen = useFlowStore((state: FlowState) => state.setResourceManagerOpen);
+  const savedResourceLimits = useFlowStore((state: FlowState) => state.savedResourceLimits);
 
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [updateAvailableInfo, setUpdateAvailableInfo] = useState<{ version: string; releaseUrl: string } | null>(null);
@@ -284,13 +285,16 @@ export const useMenuBarState = ({
     isSidebarVisible, isRightSidebarVisible, isHistoryViewOpen, setHistoryViewOpen,
     isAutofocusEnabled, isTerminalAutoOpenOnPlay, toggleTerminalAutoOpenOnPlay, setSidebarVisible, setRightSidebarVisible, toggleAutofocus,
     setLogModalOpen, isTerminalOpen, setTerminalOpen, setTerminalCommandTreeModalOpen,
-    isAdminAuthenticated
+    isAdminAuthenticated, savedResourceLimits
   ]);
 
   const hasInternet = useMemo(() => nodes.some((n: any) => n.type === 'Internet'), [nodes]);
   const canStart = hasInternet;
 
-  const hasHpaValidationError = useMemo(() => !validateHpaTargets(nodes, edges), [nodes, edges]);
+  const hasHpaValidationError = useMemo(
+    () => !validateHpaTargets(nodes, edges, savedResourceLimits),
+    [nodes, edges, savedResourceLimits]
+  );
 
   return {
     colorMode,

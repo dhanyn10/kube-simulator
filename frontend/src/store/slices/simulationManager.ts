@@ -1,7 +1,7 @@
 import { Node, Edge } from '@xyflow/react';
 import type { FlowState, SimulationMetricPoint } from '@/store/types';
-import { K8sNodeData } from '@/types';
-import { validateResourceLimits } from '@/lib/utils';
+import { K8sNodeData, K8sResourceLimitItem } from '@/types';
+import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
 import { getBackendGateway } from '@/gateway';
 
 // Centralize side-effect handlers
@@ -212,13 +212,18 @@ export const hasMonitorError = (params: {
 };
 
 /**
- * Validates HPA targets for required resource limits and ensure limit >= request.
+ * Validates HPA targets for the resource requests their metrics need.
  *
  * @param nodes List of all flow nodes.
  * @param edges List of all flow edges.
+ * @param savedResourceLimits Reusable Resource Limit library for effective resolution.
  * @returns boolean True if all HPA targets are valid.
  */
-export const validateHpaTargets = (nodes: Node[], edges: Edge[]): boolean => {
+export const validateHpaTargets = (
+  nodes: Node[],
+  edges: Edge[],
+  savedResourceLimits: K8sResourceLimitItem[] = []
+): boolean => {
     const workloads = nodes.filter(n =>
       n.type === 'Deployment' ||
       n.type === 'StatefulSet' ||
@@ -230,10 +235,10 @@ export const validateHpaTargets = (nodes: Node[], edges: Edge[]): boolean => {
       const hasAttachedHpa = Array.isArray(data.hpas) && data.hpas.length > 0;
       const hasConnectedHpa = edges.some(e => e.target === target.id && nodes.find(n => n.id === e.source)?.type === 'HPA');
 
-      if (hasAttachedHpa || hasConnectedHpa) {
-        if (!data.cpuLimit || !data.memoryLimit) return false;
-        if (validateResourceLimits(data).hasError) return false;
-      }
+      if (!hasAttachedHpa && !hasConnectedHpa) continue;
+
+      const configs = getWorkloadHpaConfigs(target.id, data, nodes, edges);
+      if (!hasUsableHpaResources(data, savedResourceLimits, configs)) return false;
     }
     return true;
 };

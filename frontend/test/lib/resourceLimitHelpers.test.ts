@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { hasResourceLimitAttachedOrConnected, hasUsableLimitsForSimulation } from '@/lib/resourceLimitHelpers';
+import {
+  hasResourceLimitAttachedOrConnected,
+  hasUsableHpaResources,
+  getHpaResourceStatus,
+  getActiveHpaMetrics,
+} from '@/lib/resourceLimitHelpers';
 import { Node, Edge } from '@xyflow/react';
 
 describe('resourceLimitHelpers', () => {
@@ -55,16 +60,46 @@ describe('resourceLimitHelpers', () => {
     expect(hasResourceLimitAttachedOrConnected(targetNode, nodes, edges)).toBe(false);
   });
 
-  it('only accepts valid CPU and memory limits for HPA simulation', () => {
+  it('accepts CPU-only HPA resources without requiring memory requests or limits', () => {
     const library = [{
       id: 'rl-1',
       name: 'standard',
+      cpuRequest: '250m',
       cpuLimit: '500m',
+      memoryRequest: '256Mi',
       memoryLimit: '512Mi',
     }];
 
-    expect(hasUsableLimitsForSimulation({ cpuRequest: '250m', memoryRequest: '256Mi' }, library)).toBe(false);
-    expect(hasUsableLimitsForSimulation({ resourceLimitItemId: 'rl-1' }, library)).toBe(true);
-    expect(hasUsableLimitsForSimulation({ cpuLimit: 'invalid', memoryLimit: '512Mi' }, library)).toBe(false);
+    expect(hasUsableHpaResources({ cpuRequest: '250m', memoryRequest: '256Mi' }, library)).toBe(true);
+    expect(hasUsableHpaResources({ resourceLimitItemId: 'rl-1' }, library)).toBe(true);
+    expect(hasUsableHpaResources({ cpuRequest: '250m' }, library, [{ targetCPU: 60 }])).toBe(true);
+    expect(hasUsableHpaResources({ cpuRequest: '250m' }, library, [{ targetCPU: 60, targetMemory: 70 }])).toBe(false);
+    expect(hasUsableHpaResources({ cpuLimit: 'invalid' }, library, [{ targetCPU: 60 }])).toBe(false);
+  });
+
+  it('uses the effective library item and overrides when validating requests', () => {
+    const library = [{
+      id: 'rl-1',
+      name: 'standard',
+      cpuRequest: '200m',
+      cpuLimit: '400m',
+    }];
+
+    const status = getHpaResourceStatus(
+      { resourceLimitItemId: 'rl-1', resourceLimitOverrides: { cpuRequest: '450m' } },
+      library,
+      [{ targetCPU: 60 }]
+    );
+
+    expect(status.valid).toBe(false);
+    expect(status.invalid).toContain('cpu');
+  });
+
+  it('requires a request and rejects a request above its limit for active metrics', () => {
+    expect(getHpaResourceStatus({ cpuLimit: '500m' }, [], [{ targetCPU: 60 }]).missing).toEqual(['cpu']);
+    expect(getHpaResourceStatus({ cpuRequest: '600m', cpuLimit: '500m' }, [], [{ targetCPU: 60 }]).invalid)
+      .toEqual(['cpu']);
+    expect(getActiveHpaMetrics([{ targetCPU: 60, targetMemory: 70 }])).toEqual(['cpu', 'memory']);
+    expect(getActiveHpaMetrics([{ targetCPU: 60 }])).toEqual(['cpu']);
   });
 });
