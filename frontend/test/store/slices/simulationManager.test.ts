@@ -213,6 +213,41 @@ describe('simulationManager', () => {
       expect(result[4].data.lowCpuTicks).toBe(0);
       expect(result[4].data.replicas).toBe(3);
     });
+
+    it('resetSimulationNodes clears HPA runtime gauges while keeping HPA config', () => {
+      const nodes: any[] = [
+        {
+          id: 'hpa1',
+          type: 'HPA',
+          data: { label: 'web-hpa', minReplicas: 2, maxReplicas: 8, targetCPU: 60, currentCPU: 83 },
+        },
+        { id: 'dep1', type: 'StatefulSet', data: { replicas: 4, lowCpuTicks: 7 } },
+      ];
+
+      const result = resetSimulationNodes(nodes);
+
+      expect(result[0].data).toEqual({
+        label: 'web-hpa',
+        minReplicas: 2,
+        maxReplicas: 8,
+        targetCPU: 60,
+        currentCPU: 0,
+      });
+      expect(result[1].data.lowCpuTicks).toBe(0);
+      expect(result[1].data.replicas).toBe(4);
+    });
+
+    it('resetSimulationNodes leaves nodes without runtime state untouched', () => {
+      const service: any = { id: 'svc1', type: 'Service', data: { label: 'my-svc' } };
+      const hpa: any = { id: 'hpa1', type: 'HPA', data: { label: 'idle-hpa' } };
+
+      const result = resetSimulationNodes([service, hpa]);
+
+      expect(result[0]).toBe(service);
+      expect(result[1]).toBe(hpa);
+      expect('currentCPU' in result[0].data).toBe(false);
+      expect('lowCpuTicks' in result[0].data).toBe(false);
+    });
   });
 
   describe('hasMonitorError', () => {
