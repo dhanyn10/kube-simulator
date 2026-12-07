@@ -7,6 +7,7 @@ import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import { logger } from '../logger';
 import { sanitizeName, sanitizeConfigKey } from './shared';
 import { findNodeInEdgesByType, matchesNodeReference } from './networking';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/lib/hpaConfig';
 
 /** Builds a standalone ConfigMap manifest from a canvas node. */
 export const buildConfigMapManifest = (node: any, metadata: any) => {
@@ -217,8 +218,8 @@ export const buildHpaManifest = (
   } as HorizontalPodAutoscaler['spec'];
 
   if (node.data?.yamlSettings?.replicas !== false) {
-    spec.minReplicas = node.data?.minReplicas ?? 1;
-    spec.maxReplicas = node.data?.maxReplicas ?? 10;
+    spec.minReplicas = node.data?.minReplicas ?? HPA_DEFAULT_MIN_REPLICAS;
+    spec.maxReplicas = node.data?.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS;
   }
 
   const metrics = buildHpaMetrics(node.data);

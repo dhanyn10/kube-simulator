@@ -243,15 +243,15 @@ describe('chartHelpers', () => {
       percentFromTop: 16.4,
     });
 
-    // 1b. CPU with HPA present: 80% HPA and 90% Throttle lines
+    // 1b. CPU with HPA present: 50% HPA and 90% Throttle lines
     const cpuLines100 = getThresholdReferenceLines('cpuPercent', 100, [], {}, 100, true);
     expect(cpuLines100).toHaveLength(2);
     expect(cpuLines100[0]).toEqual({
-      value: 80,
-      label: '80% HPA',
-      badge: '80% HPA Target',
+      value: 50,
+      label: '50% HPA',
+      badge: '50% HPA Target',
       color: 'amber',
-      percentFromTop: 25.7,
+      percentFromTop: 53.6,
     });
     expect(cpuLines100[1]).toEqual({
       value: 90,
@@ -594,7 +594,7 @@ describe('chartHelpers', () => {
     const memLinesExceed = getThresholdReferenceLines('memoryValue', 100, depMem, metricsMem, 256);
     expect(memLinesExceed).toEqual([]);
 
-    // CPU threshold with custom hpaTarget !== 80
+    // CPU threshold with custom hpaTarget !== default
     const cpuCustomTarget = getThresholdReferenceLines('cpuPercent', 100, [], {}, 100, true, 60);
     expect(cpuCustomTarget.some((l) => l.label.includes('60%'))).toBe(true);
 
@@ -607,10 +607,10 @@ describe('chartHelpers', () => {
         hpas: [{ targetCPU: 70 }],
       },
     ];
-    const cpuLinesHpa = getThresholdReferenceLines('cpuPercent', 100, depWithHpa, {}, 100, false, 80);
+    const cpuLinesHpa = getThresholdReferenceLines('cpuPercent', 100, depWithHpa, {}, 100, false, 50);
     expect(cpuLinesHpa.some((l) => l.label.includes('70%'))).toBe(true);
 
-    // CPU threshold with empty hpas array and '0' string targetCPU fallback to 80
+    // CPU threshold with empty hpas array and '0' string targetCPU falls back to the default
     const depEmptyHpa = [
       {
         id: 'dep-empty-hpa',
@@ -625,7 +625,7 @@ describe('chartHelpers', () => {
         hpas: [{ targetCPU: '0' as any }],
       },
     ];
-    const cpuLinesFallback = getThresholdReferenceLines('cpuPercent', 100, depEmptyHpa, {}, 100, false, 80);
-    expect(cpuLinesFallback.some((l) => l.label.includes('80%'))).toBe(true);
+    const cpuLinesFallback = getThresholdReferenceLines('cpuPercent', 100, depEmptyHpa, {}, 100, false);
+    expect(cpuLinesFallback.some((l) => l.label.includes('50%'))).toBe(true);
   });
 });

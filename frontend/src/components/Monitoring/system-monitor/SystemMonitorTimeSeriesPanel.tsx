@@ -1,5 +1,6 @@
 import { useMemo, useCallback, memo } from 'react';
 import { cn } from '@/lib/utils';
+import { HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { BaseSystemMonitorPanelProps } from './types';
 import {
   CHART_PALETTE,
@@ -120,7 +121,7 @@ export const SystemMonitorTimeSeriesPanel = memo(({
   colorMode = 'dark',
   interval = '1h',
   hasHpa = false,
-  hpaTarget = 80,
+  hpaTarget = HPA_DEFAULT_TARGET_CPU,
 }: SystemMonitorTimeSeriesPanelProps) => {
   const isDark = colorMode === 'dark';
 

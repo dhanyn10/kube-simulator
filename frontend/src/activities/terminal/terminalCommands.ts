@@ -4,6 +4,7 @@ import { extractAttachedResources, findNodeByTargetName, getPodDisplayStatus, pr
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 import { K8sNodeData } from '@/types';
 import { DEFAULT_LOCAL_INGRESS_HOST } from '@/lib/utils';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 
 const getNodeData = (node: Node): K8sNodeData => (node.data ?? {}) as K8sNodeData;
 
@@ -699,8 +700,8 @@ export const handleGetAllCommand = (
         attachedHpas.push({
           name: h.name,
           owner: getNodeData(n).label || n.id,
-          min: h.minReplicas || 1,
-          max: h.maxReplicas || 10,
+          min: h.minReplicas || HPA_DEFAULT_MIN_REPLICAS,
+          max: h.maxReplicas || HPA_DEFAULT_MAX_REPLICAS,
         });
       });
     }
@@ -710,10 +711,10 @@ export const handleGetAllCommand = (
     ctx.addActivityLog(`\n${"NAME".padEnd(38)} REFERENCE               TARGETS         MINPODS   MAXPODS   REPLICAS   AGE`);
     hpas.forEach(h => {
       const name = h.data.label || h.id;
-      ctx.addActivityLog(`horizontalpodautoscaler.autoscaling/${String(name).padEnd(2)} Deployment/api-dep     12%/50%         ${h.data.minReplicas || 1}         ${h.data.maxReplicas || 10}        3          5m`);
+      ctx.addActivityLog(`horizontalpodautoscaler.autoscaling/${String(name).padEnd(2)} Deployment/api-dep     12%/${HPA_DEFAULT_TARGET_CPU}%         ${h.data.minReplicas || HPA_DEFAULT_MIN_REPLICAS}         ${h.data.maxReplicas || HPA_DEFAULT_MAX_REPLICAS}        3          5m`);
     });
     attachedHpas.forEach(ah => {
-      ctx.addActivityLog(`horizontalpodautoscaler.autoscaling/${String(ah.name).padEnd(2)} Deployment/${ah.owner.padEnd(10)} 12%/50%         ${ah.min}         ${ah.max}        3          5m`);
+      ctx.addActivityLog(`horizontalpodautoscaler.autoscaling/${String(ah.name).padEnd(2)} Deployment/${ah.owner.padEnd(10)} 12%/${HPA_DEFAULT_TARGET_CPU}%         ${ah.min}         ${ah.max}        3          5m`);
     });
   }
 

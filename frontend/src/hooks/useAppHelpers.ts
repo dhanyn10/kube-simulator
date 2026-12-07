@@ -7,6 +7,7 @@ import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/activities/config/resourceLimitItemActions';
 import { saveHpaItem } from '@/activities/config/hpaItemActions';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
 import {
@@ -392,9 +393,9 @@ export function useAttachmentHandlers() {
     emitLiveHpaCommand(
       hpaItem.name,
       hpaModalTargetNode.label,
-      hpaItem.minReplicas || 1,
-      hpaItem.maxReplicas || 10,
-      hpaItem.targetCPU || 80
+      hpaItem.minReplicas || HPA_DEFAULT_MIN_REPLICAS,
+      hpaItem.maxReplicas || HPA_DEFAULT_MAX_REPLICAS,
+      hpaItem.targetCPU || HPA_DEFAULT_TARGET_CPU
     );
   };
 

@@ -6,6 +6,7 @@ import { K8sHpaItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { cn } from '@/lib/utils';
+import { HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { useHpaModal } from '@/activities/modals';
 import { extractAllOverviewItems } from '@/activities/modals/attachedResourceOverviewHelpers';
 import {
@@ -160,7 +161,7 @@ const HpaFormView: React.FC<HpaFormViewProps> = ({
             min={1}
             max={100}
             value={targetCPU}
-            onChange={(e) => setTargetCPU(Number.parseInt(e.target.value, 10) || 80)}
+            onChange={(e) => setTargetCPU(Number.parseInt(e.target.value, 10) || HPA_DEFAULT_TARGET_CPU)}
             className={inputClass}
           />
         </div>

@@ -2,6 +2,7 @@ import { Node, Edge } from '@xyflow/react';
 import type { FlowState, SimulationMetricPoint } from '@/store/types';
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
 import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
+import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/lib/hpaConfig';
 import { getBackendGateway } from '@/gateway';
 
 // Centralize side-effect handlers
@@ -135,12 +136,10 @@ export const broadcastMetrics = (
   const hasHpa = extraState?.hasHpa ?? hasWorkloadHpa;
   let hpaTarget = extraState?.hpaTarget;
   if (hpaTarget === undefined) {
-    for (const d of workloads) {
-      if (Array.isArray(d.data?.hpas) && d.data.hpas.length > 0 && d.data.hpas[0]?.targetCPU) {
-        hpaTarget = Number(d.data.hpas[0].targetCPU);
-        break;
-      }
-    }
+    const resolved = workloads
+      .map((workload) => resolveWorkloadHpaConfigs(workload, workloads, []))
+      .find((result) => result.configs.length > 0);
+    hpaTarget = resolved?.configs[0].targetCPU;
   }
 
   const payload = {
@@ -159,7 +158,7 @@ export const broadcastMetrics = (
     canStart,
     hasInternet: extraState?.hasInternet ?? false,
     hasHpa,
-    hpaTarget: hpaTarget ?? 80,
+    hpaTarget: hpaTarget ?? HPA_DEFAULT_TARGET_CPU,
     timestamp: Date.now()
   };
 

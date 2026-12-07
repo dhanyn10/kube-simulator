@@ -6,6 +6,7 @@
 import type { Node } from '@xyflow/react';
 import type { LogLevel } from '@/store/types';
 import { logger } from '@/lib/logger';
+import { resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
 import { syncDeployment } from '@/store/nodeHelpers';
 import {
   calculateReachability,
@@ -257,12 +258,14 @@ export const runSimulationTick = ({
   const hasHpa = updatedNodes.some(
     (node) => node.type === 'HPA' || (Array.isArray(node.data?.hpas) && node.data.hpas.length > 0),
   );
+  const { targetCPU: hpaTarget } = resolvePrimaryHpaTarget(updatedNodes, currentEdges);
   const latestState = get();
   broadcastMetrics(newMetrics, updatedNodes.filter(isBroadcastWorkloadNode), {
     isSimulating: latestState.isSimulating,
     isPaused: latestState.isPaused,
     speed: state.simulationSpeed,
     hasHpa,
+    hpaTarget,
     force: monitorError,
   });
 };

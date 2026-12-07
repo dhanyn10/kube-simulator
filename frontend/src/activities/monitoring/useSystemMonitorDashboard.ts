@@ -3,6 +3,7 @@ import { getBackendGateway } from '@/gateway';
 import { isWailsDesktop } from '@/lib/mocks';
 import { useFlowStore } from '@/store';
 import { SimulationMetricPoint } from '@/store/types';
+import { HPA_DEFAULT_TARGET_CPU, resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
 import {
   TimeRangeFilter,
   DeploymentSummary,
@@ -18,13 +19,13 @@ export interface ParsedHpaToken {
 
 /**
  * Parses the primitive HPA store token (`"hasHpa:target"`) used to avoid
- * re-renders, falling back to 80 for missing or invalid target values.
+ * re-renders, falling back to the shared CPU target for missing or invalid values.
  */
 export const parseHpaToken = (token: string): ParsedHpaToken => {
   const [hasHpaStr, targetStr] = token.split(':');
   return {
     hasHpa: hasHpaStr === 'true',
-    target: Number(targetStr) || 80,
+    target: Number(targetStr) || HPA_DEFAULT_TARGET_CPU,
   };
 };
 
@@ -39,7 +40,7 @@ export const useSystemMonitorDashboard = () => {
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>('1h');
   const [canStart, setCanStart] = useState<boolean>(false);
   const [hasHpa, setHasHpa] = useState<boolean>(false);
-  const [hpaTarget, setHpaTarget] = useState<number>(80);
+  const [hpaTarget, setHpaTarget] = useState<number>(HPA_DEFAULT_TARGET_CPU);
 
   useEffect(() => {
     if (storeColorMode) {
@@ -50,16 +51,8 @@ export const useSystemMonitorDashboard = () => {
   // Select a primitive string token ("hasHpa:targetCPU") from store so Zustand's === equality prevents
   // re-rendering the entire dashboard during high-speed simulation ticks when node positions or ticks change.
   const storeHpaToken = useFlowStore((state) => {
-    const hpaNode = state.nodes.find((n) => n.type === 'HPA');
-    const attached = state.nodes.find((n) => Array.isArray(n.data?.hpas) && n.data.hpas.length > 0);
-    const exists = Boolean(hpaNode || attached);
-    let target = 80;
-    if (hpaNode?.data?.targetCPU) {
-      target = Number(hpaNode.data.targetCPU) || 80;
-    } else if (attached?.data?.hpas?.[0]?.targetCPU) {
-      target = Number(attached.data.hpas[0].targetCPU) || 80;
-    }
-    return `${exists}:${target}`;
+    const { hasHpa, targetCPU } = resolvePrimaryHpaTarget(state.nodes, state.edges);
+    return `${hasHpa}:${targetCPU}`;
   });
 
   const { hasHpa: storeHasHpa, target: storeHpaTarget } = parseHpaToken(storeHpaToken);

@@ -4,6 +4,11 @@ import { useFlowStore } from '@/store';
 import { CommandContext } from './terminalCommands';
 import { CommandHistoryEntry, findNodeByTargetName, getPodDisplayStatus, printNodeEnvironment } from './terminalLogUtils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
+import {
+  HPA_DEFAULT_MAX_REPLICAS,
+  HPA_DEFAULT_MIN_REPLICAS,
+  HPA_DEFAULT_TARGET_CPU,
+} from '@/lib/hpaConfig';
 
 /**
  * Handles the 'kubectl get pods' command by printing all workload pods present on the canvas.
@@ -397,9 +402,9 @@ const printPvcDescription = (pvcNode: Node, addActivityLog: (line: string) => vo
 const printHpaDescription = (hpaNode: Node, addActivityLog: (line: string) => void) => {
   const name = (hpaNode.data?.label as string) || hpaNode.id;
   addActivityLog(`Name:               ${name}`);
-  addActivityLog(`MinReplicas:        ${String((hpaNode.data as any)?.minReplicas || 1)}`);
-  addActivityLog(`MaxReplicas:        ${String((hpaNode.data as any)?.maxReplicas || 10)}`);
-  addActivityLog(`TargetCPU:          ${String((hpaNode.data as any)?.targetCPU || 50)}%`);
+  addActivityLog(`MinReplicas:        ${String((hpaNode.data as any)?.minReplicas || HPA_DEFAULT_MIN_REPLICAS)}`);
+  addActivityLog(`MaxReplicas:        ${String((hpaNode.data as any)?.maxReplicas || HPA_DEFAULT_MAX_REPLICAS)}`);
+  addActivityLog(`TargetCPU:          ${String((hpaNode.data as any)?.targetCPU || HPA_DEFAULT_TARGET_CPU)}%`);
   addActivityLog(`TargetMemory:       ${String((hpaNode.data as any)?.targetMemory || '<none>')}`);
 };
 

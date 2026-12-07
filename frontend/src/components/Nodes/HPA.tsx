@@ -6,7 +6,7 @@ import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/lib/simulationTraffic';
-import { HPA_DEFAULT_MAX_REPLICAS } from '@/activities/config/hpaConfigHelpers';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
 import { ProgressBar } from '@/components/Monitoring/ProgressBar';
 
@@ -49,7 +49,7 @@ export const HPANode = memo((props: NodeProps) => {
   const isStabilizing = stabilizationTicks > 0 && stabilizationTicks < HPA_SCALE_DOWN_STABILIZATION_TICKS;
 
   const currentCPU = data.currentCPU || 0;
-  const targetCPU = data.targetCPU || 50;
+  const targetCPU = data.targetCPU || HPA_DEFAULT_TARGET_CPU;
   const isOverThreshold = currentCPU > targetCPU;
   const loadColor = isOverThreshold ? 'text-red-500' : 'text-emerald-500';
   const barColor = isOverThreshold
@@ -76,7 +76,7 @@ export const HPANode = memo((props: NodeProps) => {
         <div className="space-y-1 mt-1">
           <div className="node-metric-row">
             <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>min:</span>
-            <span className="text-fuchsia-500 font-bold">{data.minReplicas || 1}</span>
+            <span className="text-fuchsia-500 font-bold">{data.minReplicas || HPA_DEFAULT_MIN_REPLICAS}</span>
           </div>
           <div className="node-metric-row">
             <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>max:</span>

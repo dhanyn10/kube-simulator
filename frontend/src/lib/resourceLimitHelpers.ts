@@ -6,14 +6,9 @@ import {
   parseCpuQuantity,
   parseMemoryQuantity,
 } from './resourceLimitItems';
+import { HpaMetric, HpaMetricConfig, resolveWorkloadHpaConfigs } from './hpaConfig';
 
-export type HpaMetric = 'cpu' | 'memory';
-
-/** Minimal HPA shape needed to decide which workload metrics are active. */
-export interface HpaMetricConfig {
-  targetCPU?: number;
-  targetMemory?: number;
-}
+export type { HpaMetric, HpaMetricConfig } from './hpaConfig';
 
 export interface HpaResourceStatus {
   valid: boolean;
@@ -61,9 +56,8 @@ export function hasResourceLimitAttachedOrConnected(
 }
 
 /**
- * Resolves which HPA metric sources apply to a workload, mirroring the
- * simulation priority: attached HPA items, then a connected HPA node, then
- * legacy replica fields stored on the workload itself.
+ * Resolves which HPA metric sources apply to a workload using the shared
+ * autoscaler resolver, so validation and simulation agree on active metrics.
  */
 export function getWorkloadHpaConfigs(
   workloadId: string,
@@ -71,21 +65,7 @@ export function getWorkloadHpaConfigs(
   nodes: Node[],
   edges: Edge[]
 ): HpaMetricConfig[] {
-  const raw = data as Record<string, any> | undefined;
-  if (Array.isArray(raw?.hpas) && raw.hpas.length > 0) {
-    return raw.hpas.filter(Boolean) as HpaMetricConfig[];
-  }
-
-  const connectedEdge = edges.find(
-    (edge) => edge.target === workloadId && nodes.find((node) => node.id === edge.source)?.type === 'HPA'
-  );
-  if (connectedEdge) {
-    const hpaNode = nodes.find((node) => node.id === connectedEdge.source);
-    if (hpaNode) return [hpaNode.data as HpaMetricConfig];
-  }
-
-  if (raw?.minReplicas && raw?.maxReplicas) return [raw as HpaMetricConfig];
-  return [];
+  return resolveWorkloadHpaConfigs({ id: workloadId, data }, nodes, edges).configs;
 }
 
 /**

@@ -6,11 +6,11 @@ import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import {
   clampReplicaRange,
-  HPA_DEFAULT_MAX_REPLICAS,
   HPA_TARGET_MAX_PERCENT,
   HPA_TARGET_MIN_PERCENT,
   resolveMissingLimits,
 } from '@/activities/config/hpaConfigHelpers';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/lib/hpaConfig';
 import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
 import { ConfigSection, ConfigLabel, NumberStepper, RangeInput, AdvancedSection } from '@/components/UI/ConfigUI';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
@@ -85,7 +85,7 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
 
   // The default belongs to node creation (nodeUtils). Here it only covers
   // legacy nodes that never stored a value; 0/empty input is never one of them.
-  const minReplicas = data.minReplicas ?? 1;
+  const minReplicas = data.minReplicas ?? HPA_DEFAULT_MIN_REPLICAS;
   const maxReplicas = data.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS;
 
   const handleMinChange = (val: number) => {

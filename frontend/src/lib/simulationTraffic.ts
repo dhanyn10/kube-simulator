@@ -5,6 +5,12 @@ import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from 
 import { evaluateImageResourceConsumption } from './imageCharacteristics';
 import { SimulationContext, updateNodeData } from './simulationTypes';
 import { isInternetConnectionRed } from './simulationReachability';
+import {
+  HPA_DEFAULT_TARGET_CPU,
+  resolveHpaReplicaBounds,
+  resolveWorkloadHpaConfigs,
+  type ResolvedHpaConfig,
+} from './hpaConfig';
 
 const canReachWorkload = (reachableNodes: Set<string>, depId: string, childPods?: Node[]): boolean => {
   if (reachableNodes.has(depId)) return true;
@@ -327,19 +333,6 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
   return { cpuPercent, memoryPercent, isOOM };
 };
 
-const findConnectedHPA = (depId: string, ctx: SimulationContext): Node | undefined => {
-  const incoming = ctx.targetEdgeMap?.get(depId);
-  if (!incoming) return undefined;
-
-  for (const edge of incoming) {
-    const sourceNode = ctx.nodeMap?.get(String(edge.source));
-    if (sourceNode?.type === 'HPA') {
-      return sourceNode;
-    }
-  }
-  return undefined;
-};
-
 /** Consecutive low-CPU ticks required before HPA removes a replica (~5 simulated minutes). */
 export const HPA_SCALE_DOWN_STABILIZATION_TICKS = 5;
 
@@ -372,10 +365,15 @@ export const calculateDesiredReplicas = (
   hpaData: Partial<K8sNodeData>,
   memoryPercent?: number | null
 ): number => {
-  const minReplicas = hpaData.minReplicas || 1;
-  const maxReplicas = hpaData.maxReplicas || 10;
+  const { minReplicas, maxReplicas } = resolveHpaReplicaBounds(hpaData);
 
-  const desiredCPU = desiredForMetric(replicas, cpuPercent, hpaData.targetCPU || 50, minReplicas, maxReplicas);
+  const desiredCPU = desiredForMetric(
+    replicas,
+    cpuPercent,
+    Number(hpaData.targetCPU) || HPA_DEFAULT_TARGET_CPU,
+    minReplicas,
+    maxReplicas
+  );
   // An unconfigured/absent metric contributes 0 so it does not block a scale-down
   // chosen by the other metric.
   const desiredMemory = memoryPercent == null || !hpaData.targetMemory
@@ -385,59 +383,27 @@ export const calculateDesiredReplicas = (
   return Math.max(desiredCPU, desiredMemory);
 };
 
-interface HpaConfig {
-  minReplicas: number;
-  maxReplicas: number;
-  targetCPU: number;
-  targetMemory?: number;
-}
-
-const toHpaConfig = (data: Partial<K8sNodeData>): HpaConfig => ({
-  minReplicas: data.minReplicas || 1,
-  maxReplicas: data.maxReplicas || 10,
-  targetCPU: data.targetCPU || 50,
-  targetMemory: data.targetMemory,
-});
-
 // Multiple HPAs may target the same workload. Kubernetes lets each autoscaler
-// compute independently, so the simulation evaluates every attached HPA and uses
-// the largest desired replica count instead of silently ignoring all but the first.
-const resolveDirectHpaConfigs = (depData: K8sNodeData): HpaConfig[] => {
-  if (!Array.isArray(depData.hpas)) return [];
-  return depData.hpas.filter(Boolean).map((item) => toHpaConfig(item));
-};
-
-const resolveConnectedHpaConfig = (depId: string, ctx: SimulationContext) => {
-  const connectedHPA = findConnectedHPA(depId, ctx);
-  if (!connectedHPA) return null;
-  return {
-    configs: [toHpaConfig(connectedHPA.data as K8sNodeData)],
-    connectedHPA,
-  };
-};
-
-const resolveNodeBoundHpaConfigs = (depData: K8sNodeData): HpaConfig[] => {
-  if (depData.minReplicas && depData.maxReplicas) {
-    return [toHpaConfig(depData)];
-  }
-  return [];
-};
-
+// compute independently, so the simulation evaluates every resolved HPA and
+// uses the largest desired replica count instead of silently ignoring all but
+// the first. Resolution itself lives in the shared autoscaler module.
 const resolveHpaConfigs = (dep: Node, ctx: SimulationContext): {
-  configs: HpaConfig[];
+  configs: ResolvedHpaConfig[];
   connectedHPA: Node | undefined;
 } => {
-  const depData = dep.data as K8sNodeData;
-  const directConfigs = resolveDirectHpaConfigs(depData);
-  if (directConfigs.length > 0) return { configs: directConfigs, connectedHPA: undefined };
+  const nodes = ctx.nodes ?? ctx.updatedNodes ?? [];
+  let edges = ctx.edges ?? [];
+  // Keep legacy callers that only populate targetEdgeMap working: merge any
+  // incoming edge that is not yet present in the full edge list.
+  const incoming = ctx.targetEdgeMap?.get(dep.id) ?? [];
+  if (incoming.length > 0) {
+    const known = new Set(edges.map((edge) => `${edge.source}->${edge.target}`));
+    const missing = incoming.filter((edge) => !known.has(`${edge.source}->${edge.target}`));
+    if (missing.length > 0) edges = [...edges, ...missing];
+  }
 
-  const connectedResult = resolveConnectedHpaConfig(dep.id, ctx);
-  if (connectedResult) return connectedResult;
-
-  const nodeBoundConfigs = resolveNodeBoundHpaConfigs(depData);
-  if (nodeBoundConfigs.length > 0) return { configs: nodeBoundConfigs, connectedHPA: undefined };
-
-  return { configs: [], connectedHPA: undefined };
+  const resolved = resolveWorkloadHpaConfigs(dep, nodes, edges);
+  return { configs: resolved.configs, connectedHPA: resolved.connectedHpa };
 };
 
 interface StabilizedReplicaDecision {

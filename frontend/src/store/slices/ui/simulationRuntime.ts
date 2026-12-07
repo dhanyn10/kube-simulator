@@ -6,6 +6,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import { logger } from '@/lib/logger';
 import { calculateReachability } from '@/lib/simulation';
+import { resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
 import { dispatchLiveCommand } from '@/store/handlers/liveCommandPort';
 import {
   broadcastMetrics,
@@ -71,7 +72,7 @@ export const startSimulationRuntime = (
   const { nodes, edges, colorMode, simulationMetrics, isPaused, simulationSpeed, isTerminalAutoOpenOnPlay, savedResourceLimits } = get();
 
   if (!validateHpaTargets(nodes, edges, savedResourceLimits)) {
-    logger.error('[Simulation] ERROR: HPA requires resource limits on target workloads.');
+    logger.error('[Simulation] ERROR: HPA requires matching resource requests on target workloads.');
     set({ isSimulating: true, isPaused: false, activeSimulationEdges: [], simulationMetrics: {} });
     pendingValidationStop = setTimeout(() => {
       pendingValidationStop = null;
@@ -89,6 +90,7 @@ export const startSimulationRuntime = (
   const hasHpa = nodes.some(
     (node) => node.type === 'HPA' || (Array.isArray(node.data?.hpas) && node.data.hpas.length > 0),
   );
+  const { targetCPU: hpaTarget } = resolvePrimaryHpaTarget(nodes, edges);
 
   broadcastMetrics(simulationMetrics, workloads, {
     isSimulating: true,
@@ -97,6 +99,7 @@ export const startSimulationRuntime = (
     canStart: true,
     hasInternet: true,
     hasHpa,
+    hpaTarget,
   });
 
   getMetricsChannel()?.postMessage({ type: 'THEME_SYNC', colorMode });

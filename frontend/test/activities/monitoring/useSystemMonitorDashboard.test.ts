@@ -16,7 +16,7 @@ describe('useSystemMonitorDashboard hook', () => {
     expect(result.current.simulationSpeed).toBe(1);
     expect(result.current.clusterTotals.cpuPercent).toBe(0);
     expect(result.current.hasHpa).toBe(false);
-    expect(result.current.hpaTarget).toBe(80);
+    expect(result.current.hpaTarget).toBe(50);
   });
 
   it('handles simulation controls: start, pause, resume, stop, speed', async () => {
@@ -282,7 +282,7 @@ describe('useSystemMonitorDashboard hook', () => {
     act(() => {
       metricsCallback?.(JSON.stringify({ hpaTarget: 'abc' as any }));
     });
-    expect(result.current.hpaTarget).toBe(80);
+    expect(result.current.hpaTarget).toBe(50);
   });
 
   it('handleUpdate returns early for falsy data', () => {
@@ -508,7 +508,7 @@ describe('useSystemMonitorDashboard branch coverage', () => {
     };
   };
 
-  it('falls back to 80 when the HPA target is invalid and ignores empty hpas arrays', async () => {
+  it('falls back to the default target when the HPA target is invalid and ignores empty hpas arrays', async () => {
     const { useFlowStore } = await import('@/store');
     useFlowStore.setState({
       nodes: [
@@ -520,7 +520,7 @@ describe('useSystemMonitorDashboard branch coverage', () => {
     const { result } = renderHook(() => useSystemMonitorDashboard());
 
     expect(result.current.hasHpa).toBe(true);
-    expect(result.current.hpaTarget).toBe(80);
+    expect(result.current.hpaTarget).toBe(50);
   });
 
   it('reads targetCPU from an attached hpas array', async () => {
@@ -542,7 +542,7 @@ describe('useSystemMonitorDashboard branch coverage', () => {
     expect(result.current.hpaTarget).toBe(65);
   });
 
-  it('falls back to 80 when the attached HPA target is invalid', async () => {
+  it('falls back to the default target when the attached HPA target is invalid', async () => {
     const { useFlowStore } = await import('@/store');
     useFlowStore.setState({
       nodes: [
@@ -558,7 +558,7 @@ describe('useSystemMonitorDashboard branch coverage', () => {
     const { result } = renderHook(() => useSystemMonitorDashboard());
 
     expect(result.current.hasHpa).toBe(true);
-    expect(result.current.hpaTarget).toBe(80);
+    expect(result.current.hpaTarget).toBe(50);
   });
 
   it('honors explicit canStart and detects hasHpa from deployment hpas', () => {
@@ -676,7 +676,7 @@ describe('useSystemMonitorDashboard branch coverage', () => {
       onMessage?.({ data: { type: 'METRICS_UPDATE', hpaTarget: NaN } });
     });
 
-    expect(result.current.hpaTarget).toBe(80);
+    expect(result.current.hpaTarget).toBe(50);
   });
 
   it('defers updates through requestAnimationFrame and cancels pending frames on unmount', () => {
@@ -730,7 +730,7 @@ describe('useSystemMonitorDashboard branch coverage', () => {
 
   it('parses HPA store tokens with numeric and invalid targets', () => {
     expect(parseHpaToken('true:75')).toEqual({ hasHpa: true, target: 75 });
-    expect(parseHpaToken('false:not-a-number')).toEqual({ hasHpa: false, target: 80 });
+    expect(parseHpaToken('false:not-a-number')).toEqual({ hasHpa: false, target: 50 });
   });
 
   it('updates colorMode from the gateway theme-sync event', () => {

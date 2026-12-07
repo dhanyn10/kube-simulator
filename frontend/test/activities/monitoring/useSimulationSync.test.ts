@@ -168,7 +168,7 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     expect(broadcastMetrics).toHaveBeenCalled();
   };
 
-  it('hpaTarget stays 80 when no HPA node or hpas on nodes', () => {
+  it('hpaTarget uses the shared default when no HPA node or hpas on nodes', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'dep-1', type: 'Deployment', data: { label: 'Dep' } },
@@ -177,7 +177,7 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     });
     renderHook(() => useSimulationSync());
     triggerSnapshot();
-    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 80, hasHpa: false, hasInternet: true }));
+    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 50, hasHpa: false, hasInternet: true }));
   });
 
   it('hpaTarget uses HPA node targetCPU when present', () => {
@@ -192,7 +192,7 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 65 }));
   });
 
-  it('hpaTarget falls back to 80 when HPA node targetCPU is invalid', () => {
+  it('hpaTarget falls back to the shared default when HPA node targetCPU is invalid', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'hpa-1', type: 'HPA', data: { label: 'HPA', targetCPU: 'abc' } },
@@ -201,7 +201,7 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     });
     renderHook(() => useSimulationSync());
     triggerSnapshot();
-    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 80 }));
+    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 50 }));
   });
 
   it('hpaTarget uses hpas[0].targetCPU on attached workloads when no HPA node', () => {
@@ -215,7 +215,7 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 70, hasHpa: true }));
   });
 
-  it('hpaTarget stays 80 when attached workload hpas is empty or hpas[0] has no targetCPU', () => {
+  it('hpaTarget uses the shared default when attached workload hpas is empty or hpas[0] has no targetCPU', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'dep-1', type: 'Deployment', data: { label: 'Dep', hpas: [] } },
@@ -224,10 +224,10 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     });
     renderHook(() => useSimulationSync());
     triggerSnapshot();
-    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 80 }));
+    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 50 }));
   });
 
-  it('hpaTarget stays 80 when the attached workload hpas[0].targetCPU is invalid', () => {
+  it('hpaTarget uses the shared default when the attached workload hpas[0].targetCPU is invalid', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'dep-1', type: 'Deployment', data: { label: 'Dep', hpas: [{ id: 'hpa-1', targetCPU: 'not-a-number' }] } },
@@ -235,7 +235,7 @@ describe('useSimulationSync snapshot HPA branch coverage', () => {
     });
     renderHook(() => useSimulationSync());
     triggerSnapshot();
-    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 80 }));
+    expect(broadcastMetrics).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ hpaTarget: 50 }));
   });
 });
 
