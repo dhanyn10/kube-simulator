@@ -1,7 +1,7 @@
 import packageJson from '../../package.json';
 
 /** Current application version string. */
-export const APP_VERSION: string = packageJson.version || '0.17.0';
+export const APP_VERSION: string = packageJson.version || '0.18.0';
 
 /** Returns the next minor version string. */
 export const getNextMinorVersion = (version: string = APP_VERSION): string => {
