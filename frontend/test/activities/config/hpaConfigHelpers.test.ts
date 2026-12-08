@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as resourceLimitItems from '@/lib/resourceLimitItems';
 import {
   clampReplicaRange,
   HPA_DEFAULT_MAX_REPLICAS,
@@ -69,6 +70,25 @@ describe('hpaConfigHelpers', () => {
         memoryRequest: '128Mi',
         memoryLimit: '256Mi',
       } as any)).toEqual({ cpuLimit: '800m' });
+    });
+
+    it('treats parser results without a value as zero when comparing requests and limits', () => {
+      const cpuSpy = vi.spyOn(resourceLimitItems, 'parseCpuQuantity').mockReturnValue({});
+      const memorySpy = vi.spyOn(resourceLimitItems, 'parseMemoryQuantity').mockReturnValue({});
+
+      try {
+        // Both parsers report no error and no value, so the comparison must
+        // fall back to 0 and therefore not raise either limit.
+        expect(resolveMissingLimits({
+          cpuRequest: '800m',
+          cpuLimit: '500m',
+          memoryRequest: '128Mi',
+          memoryLimit: '256Mi',
+        } as any)).toEqual({});
+      } finally {
+        cpuSpy.mockRestore();
+        memorySpy.mockRestore();
+      }
     });
   });
 

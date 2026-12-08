@@ -9,7 +9,7 @@ describe('useResourceLimitModal', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useFlowStore.setState({ logs: [] });
+    useFlowStore.setState({ logs: [], savedResourceLimits: [] });
   });
 
   it('initializes default values when isOpen is true and initialResourceLimit is null', () => {
@@ -220,5 +220,76 @@ describe('useResourceLimitModal', () => {
 
     const logs = useFlowStore.getState().logs;
     expect(logs.some(l => l.message.includes('Resource requests must be less than or equal to limits.'))).toBe(true);
+  });
+
+  it('blocks saving and reports when the name duplicates another saved profile', () => {
+    useFlowStore.setState({
+      savedResourceLimits: [
+        {
+          id: 'rl-taken',
+          name: 'Taken Name',
+          cpuRequest: '500m',
+          cpuLimit: '1000m',
+          memoryRequest: '256Mi',
+          memoryLimit: '512Mi',
+        },
+      ],
+    });
+
+    const editedLimit = {
+      id: 'rl-editing',
+      name: 'editing-limit',
+      cpuRequest: '500m',
+      cpuLimit: '1000m',
+      memoryRequest: '256Mi',
+      memoryLimit: '512Mi',
+    };
+
+    const { result } = renderHook(() =>
+      useResourceLimitModal(true, 'dep-1', editedLimit, mockOnSave, mockOnClose)
+    );
+
+    act(() => {
+      result.current.setName('  taken name  ');
+    });
+
+    expect(result.current.isFormInvalid).toBe(true);
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockOnSave).not.toHaveBeenCalled();
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(
+      useFlowStore.getState().logs.some(l => l.message.includes('already exists'))
+    ).toBe(true);
+  });
+
+  it('reports the first invalid quantity and blocks saving', () => {
+    const invalidQuantityLimit = {
+      id: 'rl-bad-quantity',
+      name: 'bad-quantity',
+      cpuRequest: 'not-a-cpu',
+      cpuLimit: '1000m',
+      memoryRequest: '256Mi',
+      memoryLimit: '512Mi',
+    };
+
+    const { result } = renderHook(() =>
+      useResourceLimitModal(true, 'dep-1', invalidQuantityLimit, mockOnSave, mockOnClose)
+    );
+
+    expect(result.current.isFormInvalid).toBe(true);
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockOnSave).not.toHaveBeenCalled();
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(
+      useFlowStore.getState().logs.some(l => l.message.includes('CPU request:'))
+    ).toBe(true);
   });
 });

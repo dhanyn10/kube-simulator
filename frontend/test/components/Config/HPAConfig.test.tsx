@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { HPAConfig } from '@/components/Config/HPAConfig';
 import * as hpaConfigHelpers from '@/activities/config/hpaConfigHelpers';
+import * as resourceLimitHelpers from '@/lib/resourceLimitHelpers';
 import { useFlowStore } from '@/store';
 
 describe('HPAConfig', () => {
@@ -469,5 +470,38 @@ describe('HPAConfig', () => {
     );
 
     expect(screen.getByText(/match its configured metrics on the target workload/i)).toBeDefined();
+  });
+
+  it('falls back to the CPU label when the status reports no affected metrics', () => {
+    const statusSpy = vi
+      .spyOn(resourceLimitHelpers, 'getHpaResourceStatus')
+      .mockReturnValue({ valid: false, missing: [], invalid: [] });
+
+    try {
+      const depNode = {
+        id: 'dep-no-metrics',
+        type: 'Deployment',
+        data: { label: 'No Metrics Dep' }
+      };
+      useFlowStore.setState({
+        nodes: [selectedNode, depNode],
+        edges: [{ id: 'e-no-metrics', source: 'hpa1', target: 'dep-no-metrics' }]
+      });
+
+      render(
+        <HPAConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+          toggleYaml={toggleYaml}
+        />
+      );
+
+      // missing/invalid are both empty, so affectedMetrics is '' and the UI
+      // must fall back to the CPU label.
+      expect(screen.getByText(/HPA needs CPU requests/i)).toBeDefined();
+    } finally {
+      statusSpy.mockRestore();
+    }
   });
 });
