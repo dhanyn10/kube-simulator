@@ -2789,4 +2789,34 @@ describe('nodeActions', () => {
     expect(edgeIds).toContain('e-dangling');
     expect(edgeIds).toContain('e-incoming-ing');
   });
+
+  it('preserves incoming Service edges whose source node has no type', () => {
+    const svcNode: Node = {
+      id: 'svc-untyped-in',
+      type: 'Service',
+      position: { x: 0, y: 0 },
+      data: { label: 'untyped-svc', serviceType: 'ClusterIP', selector: '' },
+    };
+    const untypedSource = {
+      id: 'untyped-source',
+      position: { x: 100, y: 0 },
+      data: { label: 'external-traffic' },
+    } as unknown as Node;
+    const incomingEdge: Edge = {
+      id: 'e-untyped-in',
+      source: 'untyped-source',
+      target: 'svc-untyped-in',
+    };
+
+    useFlowStore.setState({
+      nodes: [svcNode, untypedSource] as any,
+      edges: [incomingEdge],
+    });
+
+    useFlowStore.getState().updateNodeData('svc-untyped-in', { selector: 'web' });
+
+    // A source without a workload type is not a selector target, so its edge is kept.
+    const edges = useFlowStore.getState().edges;
+    expect(edges.some((edge) => edge.id === 'e-untyped-in')).toBe(true);
+  });
 });
