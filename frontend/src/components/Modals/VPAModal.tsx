@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { TrendingUp } from 'lucide-react';
+import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { Modal } from './Modal';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
 import { K8sVpaItem, VpaUpdateMode } from '@/types';
@@ -88,7 +88,7 @@ export const VPAModal: React.FC<VPAModalProps> = ({
       onClose={onClose}
       title={title}
       subtitle={subtitle}
-      icon={TrendingUp}
+      icon={ArrowsFromAxisVerticalIcon}
       iconColorClass="text-emerald-400"
       widthClass="w-full max-w-xl"
       maxHeightClass="h-[70vh]"

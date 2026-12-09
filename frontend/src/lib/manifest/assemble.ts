@@ -8,7 +8,7 @@ import type { K8sManifest } from './types';
 import { sanitizeName, buildEdgeMaps, getNamespace } from './shared';
 import { buildPodOrDeploymentManifest } from './workloads';
 import { buildServiceManifest, buildIngressManifest } from './networking';
-import { buildConfigMapManifest, buildSecretManifest, buildPvcManifest, isStatefulSetVolumeClaimTemplate, buildHpaManifest } from './resources';
+import { buildConfigMapManifest, buildSecretManifest, buildPvcManifest, isStatefulSetVolumeClaimTemplate, buildHpaManifest, buildVpaManifest } from './resources';
 import { buildAttachedConfigMapManifest, buildAttachedSecretManifest, buildAttachedHpaManifest, buildAttachedVpaManifest, buildAttachedRoleManifest, buildAttachedRoleBindingManifest, buildRoleBindingManifestForNode, buildRoleManifest, KIND_ORDER } from './attached';
 
 /** Builds the primary Kubernetes manifest for one canvas node, or null when skipped. */
@@ -60,6 +60,8 @@ export const buildNodeManifest = (
       return buildPvcManifest(node, metadata) as K8sManifest;
     case 'HPA':
       return buildHpaManifest(node, metadata, nodeMap, sourceEdgeMap, targetEdgeMap);
+    case 'VPA':
+      return buildVpaManifest(node, metadata, nodeMap, sourceEdgeMap, targetEdgeMap);
     case 'Role':
       return buildRoleManifest(node, metadata) as K8sManifest;
     default:

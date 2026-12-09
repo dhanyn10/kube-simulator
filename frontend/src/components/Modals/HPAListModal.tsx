@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity } from 'lucide-react';
+import { ArrowsFromAxisHorizontalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { AttachedResourceListModal } from './AttachedResourceListModal';
 import { K8sHpaItem } from '@/types';
 
@@ -31,7 +31,7 @@ export const HPAListModal: React.FC<HPAListModalProps> = ({
       onClose={onClose}
       title="Attached HPA Autoscalers"
       subtitle={targetNodeLabel ? `Node: ${targetNodeLabel}` : 'Manage attached HPA Autoscalers'}
-      icon={Activity}
+      icon={ArrowsFromAxisHorizontalIcon}
       iconColorClass="text-fuchsia-400"
       buttonBgColorClass="bg-fuchsia-600 hover:bg-fuchsia-500"
       hoverIconColorClass="hover:text-fuchsia-300 hover:bg-fuchsia-500/10"

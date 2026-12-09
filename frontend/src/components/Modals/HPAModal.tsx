@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { ArrowsFromAxisHorizontalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { Modal } from './Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { K8sHpaItem } from '@/types';
@@ -314,7 +315,7 @@ export const HPAModal: React.FC<HPAModalProps> = ({
       onClose={onClose}
       title={modalTitle}
       subtitle={modalSubtitle}
-      icon={Activity}
+      icon={ArrowsFromAxisHorizontalIcon}
       iconColorClass="text-fuchsia-400"
       widthClass="w-full max-w-3xl"
       maxHeightClass="h-[72vh]"
@@ -337,7 +338,7 @@ export const HPAModal: React.FC<HPAModalProps> = ({
           onSearchChange={setSearch}
           activeProfileId={editingItemId}
           accent="fuchsia"
-          icon={Activity}
+          icon={ArrowsFromAxisHorizontalIcon}
           emptyText='No recorded HPA profiles yet. Click "+ New HPA" to create one.'
           detailColumns={HPA_DETAIL_COLUMNS}
           onReuse={(row) => handleReuseProfile(row.rawItem as K8sHpaItem)}

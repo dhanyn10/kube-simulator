@@ -6,6 +6,7 @@ export type AttachedResourceKey =
   | 'configMaps'
   | 'secrets'
   | 'hpas'
+  | 'vpas'
   | 'resourceLimits'
   | 'resourceLimitItemId'
   | 'resourceLimitOverrides';
@@ -25,6 +26,7 @@ export const ATTACHED_RESOURCE_DESCRIPTORS: readonly AttachedResourceDescriptor[
   { key: 'configMaps' },
   { key: 'secrets' },
   { key: 'hpas' },
+  { key: 'vpas' },
   { key: 'resourceLimits', companionKeys: ['resourceLimitItemId', 'resourceLimitOverrides'] },
 ];
 

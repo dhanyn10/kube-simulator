@@ -34,7 +34,7 @@ export const getNodeData = (node: Node): K8sNodeData => {
 export const isAllowed = (parentType: string, childType: string, _childData?: Record<string, any>): boolean => {
   if (parentType === 'Deployment' || parentType === 'StatefulSet') return childType === 'Pod';
   if (parentType === 'Namespace') {
-    return ['Pod', 'Deployment', 'StatefulSet', 'Service', 'Internet', 'Ingress', 'HPA', 'Role'].includes(childType);
+    return ['Pod', 'Deployment', 'StatefulSet', 'Service', 'Internet', 'Ingress', 'HPA', 'VPA', 'Role'].includes(childType);
   }
   return false;
 };
@@ -73,6 +73,7 @@ export const sortNodes = (nodes: Node[]): Node[] => {
     Internet: 3,
     Ingress: 3,
     HPA: 3,
+    VPA: 3,
   };
 
   return [...nodes].sort((a, b) => {
@@ -447,6 +448,7 @@ export const getEffectiveSize = (node: Node) => {
     if (type === 'Service') return getServiceDefaultSize(node);
     if (type === 'ResourceLimit') return { w: 168, h: 176 };
     if (type === 'HPA') return { w: 168, h: 236 };
+    if (type === 'VPA') return { w: 168, h: 130 };
     if (type === 'Role') return { w: 168, h: 180 };
     if (type === 'PVC') return { w: 168, h: 146 };
     return { w: 160, h: 80 };

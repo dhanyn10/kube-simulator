@@ -150,13 +150,32 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
 
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
 
+      // VPA attaches when dropped on a workload, otherwise it becomes a standalone node.
+      if (type === 'VPA') {
+        const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        const targetNode = findRoleTargetNode(itemCenter, nodes, 'VPA');
+        if (targetNode) {
+          useFlowStore.setState({
+            vpaModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
+          });
+        } else {
+          const offset = CENTER_OFFSETS.VPA;
+          addNode('VPA', { x: position.x - offset.x, y: position.y - offset.y });
+        }
+        setHoveredDeploymentId(null);
+        useFlowStore.setState((state) => ({
+          nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: false } })),
+        }));
+        return;
+      }
+
       // Handle Role, ConfigMap, Secret, HPA, or ResourceLimit drop onto existing canvas card
-      if (type === 'Role' || type === 'ConfigMap' || type === 'Secret' || type === 'HPA' || type === 'VPA' || type === 'ResourceLimit') {
+      if (type === 'Role' || type === 'ConfigMap' || type === 'Secret' || type === 'HPA' || type === 'ResourceLimit') {
         const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         const targetNode = findRoleTargetNode(itemCenter, nodes, type);
 
         if (!targetNode) {
-          const targetCardText = (type === 'HPA' || type === 'VPA' || type === 'ResourceLimit') ? 'Deployment, StatefulSet, or ReplicaSet' : 'Deployment, Pod, Service';
+          const targetCardText = (type === 'HPA' || type === 'ResourceLimit') ? 'Deployment, StatefulSet, or ReplicaSet' : 'Deployment, Pod, Service';
           useFlowStore.getState().addLog('warn', `[Canvas Action] ${type} must be dropped onto an existing card (e.g. ${targetCardText}) to attach ${type.toLowerCase()}s!`, 'UI');
         } else if (type === 'Role') {
           useFlowStore.setState({
@@ -173,10 +192,6 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
         } else if (type === 'ResourceLimit') {
           useFlowStore.setState({
             resourceLimitModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        } else if (type === 'VPA') {
-          useFlowStore.setState({
-            vpaModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
           });
         } else {
           // Check HPA prerequisite

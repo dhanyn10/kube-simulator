@@ -9,6 +9,7 @@ import {
   ServiceConfig,
   IngressConfig,
   HPAConfig,
+  VPAConfig,
   InternetConfig,
   PVCConfig,
   DataResourceConfig,
@@ -196,6 +197,8 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
         return <IngressConfig {...props} />;
       case 'HPA':
         return <HPAConfig {...props} />;
+      case 'VPA':
+        return <VPAConfig selectedNode={selectedNode} performUpdate={performUpdate} />;
       case 'Internet':
         return <InternetConfig {...props} />;
       case 'PVC':
@@ -217,7 +220,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
 
   const isReady = isConfiguredWorkload && (
     data.status === 'ready' ||
-    ['Deployment', 'StatefulSet', 'Service', 'Ingress', 'HPA', 'Internet', 'Namespace', 'PVC', 'ConfigMap', 'Secret', 'Role'].includes(selectedNode.type)
+    ['Deployment', 'StatefulSet', 'Service', 'Ingress', 'HPA', 'VPA', 'Internet', 'Namespace', 'PVC', 'ConfigMap', 'Secret', 'Role'].includes(selectedNode.type)
   );
 
   return (

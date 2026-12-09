@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp } from 'lucide-react';
+import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { AttachedResourceListModal } from './AttachedResourceListModal';
 import { K8sVpaItem } from '@/types';
 
@@ -32,7 +32,7 @@ export const VPAListModal: React.FC<VPAListModalProps> = ({
       onClose={onClose}
       title="Attached Vertical Pod Autoscalers"
       subtitle={targetNodeLabel ? `Node: ${targetNodeLabel}` : 'Manage attached VPAs'}
-      icon={TrendingUp}
+      icon={ArrowsFromAxisVerticalIcon}
       iconColorClass="text-emerald-400"
       buttonBgColorClass="bg-emerald-600 hover:bg-emerald-500"
       hoverIconColorClass="hover:text-emerald-300 hover:bg-emerald-500/10"

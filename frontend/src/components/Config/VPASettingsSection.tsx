@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { TrendingUp } from 'lucide-react';
+import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { K8sNodeData, K8sVpaItem } from '@/types';
 import { VPAModal } from '@/components/Modals/VPAModal';
 import { VPAListModal } from '@/components/Modals/VPAListModal';
@@ -34,7 +34,7 @@ export const VPASettingsSection: React.FC<VPASettingsSectionProps> = ({ data, no
       logResourceName="VPA"
       onSaveItem={handleSave}
       onDeleteItem={handleDelete}
-      icon={TrendingUp}
+      icon={ArrowsFromAxisVerticalIcon}
       badgeBgColorClass="bg-emerald-600"
       darkBorderColorClass="border-emerald-500/50"
       darkTextColorClass="text-emerald-400"

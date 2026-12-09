@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { NodeProps, Handle, Position } from '@xyflow/react';
-import { Activity } from 'lucide-react';
+import { ArrowsFromAxisHorizontalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
@@ -60,7 +60,7 @@ export const HPANode = memo((props: NodeProps) => {
     <SimpleResourceNode
       {...props}
       title="HPA"
-      icon={Activity}
+      icon={ArrowsFromAxisHorizontalIcon}
       color="fuchsia"
       hideDefaultHandles
     >

@@ -4,6 +4,7 @@
  */
 
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
+import type { VerticalPodAutoscaler } from './types';
 import { logger } from '../logger';
 import { sanitizeName, sanitizeConfigKey } from './shared';
 import { findNodeInEdgesByType, matchesNodeReference } from './networking';
@@ -232,6 +233,43 @@ export const buildHpaManifest = (
     kind: 'HorizontalPodAutoscaler' as const,
     metadata,
     spec,
+  };
+};
+
+/** Builds a standalone autoscaling.k8s.io/v1 VerticalPodAutoscaler node manifest. */
+export const buildVpaManifest = (
+  node: any,
+  metadata: any,
+  nodeMap: Map<string, any>,
+  sourceEdgeMap: Map<string, any[]>,
+  targetEdgeMap?: Map<string, any[]>
+): VerticalPodAutoscaler | null => {
+  const targetWorkload = findHpaScaleTarget(node.id, nodeMap, sourceEdgeMap, targetEdgeMap);
+  if (!targetWorkload) {
+    logger.warn(
+      `[YAML Export] Skipped VPA "${node.data?.label || node.id}": no Deployment, StatefulSet, or ReplicaSet target is connected.`
+    );
+    return null;
+  }
+
+  const workloadKind = targetWorkload.type;
+  const workloadName = sanitizeName(targetWorkload.data?.label) || targetWorkload.id;
+  const rawMode = node.data?.updateMode;
+  const updateMode =
+    rawMode === 'Initial' || rawMode === 'Recreate' || rawMode === 'Auto' ? rawMode : 'Off';
+
+  return {
+    apiVersion: 'autoscaling.k8s.io/v1' as const,
+    kind: 'VerticalPodAutoscaler' as const,
+    metadata,
+    spec: {
+      targetRef: {
+        apiVersion: 'apps/v1',
+        kind: workloadKind,
+        name: workloadName,
+      },
+      updatePolicy: { updateMode },
+    },
   };
 };
 

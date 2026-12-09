@@ -1,6 +1,7 @@
 export * from './DataResourceConfig';
 export * from './EdgeConfig';
 export * from './HPAConfig';
+export * from './VPAConfig';
 export * from './IngressConfig';
 export * from './InternetConfig';
 export * from './KeyValueConfig';

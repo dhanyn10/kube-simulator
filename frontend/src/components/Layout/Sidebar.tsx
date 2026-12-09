@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Box, Layers, Network, Folder, Search, Globe, ChevronDown, ChevronRight, Activity, Database, HardDrive, Settings, Lock, ShieldCheck, UserCheck, Cpu, Route, Gauge, TrendingUp, ExternalLink } from 'lucide-react';
+import { Box, Layers, Network, Folder, Search, Globe, ChevronDown, ChevronRight, Database, HardDrive, Settings, Lock, ShieldCheck, UserCheck, Cpu, Route, Gauge, ExternalLink } from 'lucide-react';
+import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { K8sResourceType } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
@@ -168,8 +169,8 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
     { type: 'Namespace', icon: Folder, label: 'Namespace', desc: 'Virtual cluster' },
     { type: 'Internet', icon: Globe, label: 'Internet', desc: 'External Component' },
     { type: 'Ingress', icon: Route, label: 'Ingress', desc: 'External Access' },
-    { type: 'HPA', icon: Activity, label: 'HPA', desc: 'Auto-scaling' },
-    { type: 'VPA', icon: TrendingUp, label: 'VPA', desc: 'Vertical auto-scaling' },
+    { type: 'HPA', icon: ArrowsFromAxisHorizontalIcon, label: 'HPA', desc: 'Auto-scaling' },
+    { type: 'VPA', icon: ArrowsFromAxisVerticalIcon, label: 'VPA', desc: 'Vertical auto-scaling' },
     { type: 'ResourceLimit', icon: Gauge, label: 'Resource Limit', desc: 'Limits & Requests' },
     { type: 'PVC', icon: HardDrive, label: 'PVC', desc: 'Storage Claim' },
     { type: 'Role', icon: ShieldCheck, label: 'Role', desc: 'RBAC Access Role' },
