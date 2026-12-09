@@ -109,4 +109,28 @@ describe('resourceBudgetHelpers', () => {
     expect(metrics.totalCpuLimMilli).toBe(1000);
     expect(metrics.totalMemLimMiB).toBe(512);
   });
+
+  it('falls back to zero when request and limit quantities are invalid', () => {
+    const nodes = [
+      {
+        id: 'pod-invalid',
+        type: 'Pod',
+        data: {
+          cpuRequest: 'bad-cpu',
+          cpuLimit: 'bad-cpu',
+          memoryRequest: 'bad-memory',
+          memoryLimit: 'bad-memory',
+        },
+      },
+    ];
+
+    const totals = calculateResourceTotals(nodes);
+    expect(totals).toEqual({ cpuReq: 0, memReq: 0, cpuLim: 0, memLim: 0, hasMissingLimits: false });
+
+    const metrics = calculateWorkloadLimitMetrics(nodes);
+    expect(metrics.totalPodCount).toBe(1);
+    expect(metrics.constrainedPodCount).toBe(1);
+    expect(metrics.totalCpuLimMilli).toBe(0);
+    expect(metrics.totalMemLimMiB).toBe(0);
+  });
 });
