@@ -179,4 +179,28 @@ describe('RecordedProfileList', () => {
     );
     expect(screen.getByText('extra-val')).toBeInTheDocument();
   });
+
+  it('seeds the shared column widths before any resize happens', () => {
+    const { container } = render(
+      <RecordedProfileList
+        colorMode="dark"
+        rows={[makeRow()]}
+        search=""
+        onSearchChange={vi.fn()}
+        accent="purple"
+        icon={Gauge}
+        emptyText="No profiles"
+        detailColumns={[]}
+        onReuse={vi.fn()}
+        onEdit={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const cols = container.querySelectorAll('colgroup col');
+    expect((cols[0] as HTMLElement).style.width).toBe('160px');
+    expect((cols[1] as HTMLElement).style.width).toBe('150px');
+    expect((cols[2] as HTMLElement).style.width).toBe('160px');
+  });
 });

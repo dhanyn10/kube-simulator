@@ -496,6 +496,37 @@ describe('simulationTraffic', () => {
       expect(ctx.newMetrics['dep-invalid-limits'][0].cpuLimit).toBe(0);
       expect(ctx.newMetrics['dep-invalid-limits'][0].memoryLimit).toBe(0);
     });
+
+    it('falls back to the limit when a present request string cannot be parsed', () => {
+      const dep: Node = {
+        id: 'dep-invalid-request',
+        position: { x: 0, y: 0 },
+        data: {
+          image: 'nginx:latest',
+          resourceLimitItemId: 'rl-invalid-request',
+        },
+      };
+      const ctx: SimulationContext = {
+        ticks: 10,
+        newMetrics: {},
+        childPodMap: new Map(),
+        resourceLimitItems: [{
+          id: 'rl-invalid-request',
+          name: 'invalid-request',
+          cpuRequest: 'not-a-cpu',
+          cpuLimit: '900m',
+          memoryRequest: 'not-a-memory',
+          memoryLimit: '1024Mi',
+        }],
+      } as any;
+
+      calculateResourceMetrics(dep, 1000, ctx);
+
+      const point = ctx.newMetrics['dep-invalid-request'][0];
+      // present-but-invalid requests fall back to the parsed limit value
+      expect(point.cpuRequest).toBe(900);
+      expect(point.memoryRequest).toBe(1024);
+    });
   });
 
   describe('calculateResponseLatencyMs', () => {
@@ -702,6 +733,46 @@ describe('simulationTraffic', () => {
 
       const resPresent = handleHpaScaling(dep, 90, ctxPresent);
       expect(resPresent).toBe(true);
+    });
+
+    it('resolves HPA configs when nodes and updatedNodes are both missing', () => {
+      const dep: Node = {
+        id: 'dep-no-nodes',
+        position: { x: 0, y: 0 },
+        data: { replicas: 1 },
+      };
+
+      // Neither ctx.nodes nor ctx.updatedNodes are provided, so resolution must
+      // fall back to an empty node list and report no HPA configs.
+      const ctx = { get: () => ({}) } as any;
+
+      expect(handleHpaScaling(dep, 90, ctx)).toBe(false);
+    });
+
+    it('keeps the first driving HPA when a later HPA requests the same replica count', () => {
+      const dep: Node = {
+        id: 'dep-hpa-tie',
+        position: { x: 0, y: 0 },
+        data: {
+          replicas: 2,
+          hpas: [
+            { id: 'hpa-tie-a', name: 'tie-a', minReplicas: 1, maxReplicas: 10, targetCPU: 50 },
+            { id: 'hpa-tie-b', name: 'tie-b', minReplicas: 1, maxReplicas: 10, targetCPU: 50 },
+          ],
+        },
+      };
+      const addActivityLog = vi.fn();
+      const ctx: SimulationContext = {
+        updatedNodes: [dep],
+        nodeIndexMap: new Map([['dep-hpa-tie', 0]]),
+        get: () => ({ addActivityLog }) as any,
+      } as any;
+
+      // Both HPAs compute the same desired count, so the second one must not
+      // replace the first as the driving config and no scaling happens.
+      expect(handleHpaScaling(dep, 50, ctx)).toBe(false);
+      expect(ctx.updatedNodes[0].data.replicas).toBe(2);
+      expect(addActivityLog).not.toHaveBeenCalled();
     });
 
     it('returns false when no HPA is configured and handles non-HPA incoming edges, syncDeployment, and child pod scaling', () => {

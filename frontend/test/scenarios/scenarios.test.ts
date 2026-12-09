@@ -168,4 +168,39 @@ describe('Scenarios', () => {
     stopSimulation();
     expect(useFlowStore.getState().isSimulating).toBe(false);
   });
+
+  it('falls back to Basic and inline node/edge arrays when metadata is missing', async () => {
+    vi.resetModules();
+    vi.doMock('@/scenarios/config-scenarios.json', () => ({
+      default: [
+        {
+          id: 'config-no-meta',
+          name: 'No Meta',
+          description: 'Missing difficulty, level, and data wrapper',
+          nodes: [{ id: 'n1' }],
+          edges: [{ id: 'e1' }],
+        },
+        {
+          id: 'config-empty',
+          name: 'Empty',
+          description: 'Missing difficulty, level, data, nodes, and edges',
+        },
+      ],
+    }));
+
+    try {
+      const { scenarios: reloaded } = await import('@/scenarios');
+
+      const noMeta = reloaded.find((scenario) => scenario.id === 'config-no-meta');
+      expect(noMeta?.difficulty).toBe('Basic');
+      expect(noMeta?.level).toBe('Basic');
+      expect(noMeta?.data).toEqual({ nodes: [{ id: 'n1' }], edges: [{ id: 'e1' }] });
+
+      const empty = reloaded.find((scenario) => scenario.id === 'config-empty');
+      expect(empty?.data).toEqual({ nodes: [], edges: [] });
+    } finally {
+      vi.doUnmock('@/scenarios/config-scenarios.json');
+      vi.resetModules();
+    }
+  });
 });

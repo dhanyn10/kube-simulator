@@ -97,6 +97,21 @@ describe('LineChart', () => {
     expect(screen.getByText('0 B / 0 B')).toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
+
+  it('falls back to 0 for the current value when the latest data point is undefined', () => {
+    const formatter = (v: number) => `${v} u`;
+    render(
+      <LineChart
+        data={[25, undefined] as unknown as number[]}
+        color="blue"
+        label="Sparse"
+        valueFormatter={formatter}
+      />
+    );
+
+    // Neither currentValue nor data.at(-1) is defined, so both readouts use 0.
+    expect(screen.getByText('0 u / 0 u')).toBeInTheDocument();
+  });
 });
 
 describe('LineChart simulationSpeed transition classes', () => {

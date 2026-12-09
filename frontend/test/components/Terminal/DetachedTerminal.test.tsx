@@ -54,4 +54,14 @@ describe('DetachedTerminal', () => {
 
     expect(syncActions.broadcastAttachTerminal).toHaveBeenCalledTimes(1);
   });
+
+  it('renders the light-mode shell, header, and buttons', () => {
+    useFlowStore.setState({ colorMode: 'light' });
+    const { container } = render(<DetachedTerminal syncActions={syncActions} />);
+
+    expect(container.firstChild).toHaveClass('bg-slate-50');
+    expect(container.querySelector('header')).toHaveClass('bg-white');
+    expect(screen.getByTestId('attach-terminal-btn')).toHaveClass('hover:bg-slate-100');
+    expect(screen.getByTestId('close-terminal-window-btn')).toHaveClass('hover:bg-slate-100');
+  });
 });

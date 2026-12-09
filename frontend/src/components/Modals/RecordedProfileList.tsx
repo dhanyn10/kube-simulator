@@ -220,7 +220,9 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
     event.preventDefault();
     event.stopPropagation();
     const startX = event.clientX;
-    const startWidth = colWidths[colKey] ?? 140;
+    // Every rendered separator's key is seeded in state (base columns) or added
+    // by the effect when detailColumns change, so the width is always present.
+    const startWidth = colWidths[colKey];
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const nextWidth = Math.max(60, startWidth + (moveEvent.clientX - startX));
@@ -264,9 +266,9 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
         <div className="rounded-lg border max-h-[52vh] overflow-auto custom-scrollbar">
           <table className="w-full table-fixed text-left border-separate border-spacing-0 text-xs">
             <colgroup>
-              <col style={{ width: colWidths.profile ?? 160 }} />
-              <col style={{ width: colWidths.canvasLocation ?? 150 }} />
-              <col style={{ width: colWidths.targetElement ?? 160 }} />
+              <col style={{ width: colWidths.profile }} />
+              <col style={{ width: colWidths.canvasLocation }} />
+              <col style={{ width: colWidths.targetElement }} />
               {detailColumns.map((column) => (
                 <col key={`col-${column.key}`} style={{ width: colWidths[column.key] ?? 130 }} />
               ))}

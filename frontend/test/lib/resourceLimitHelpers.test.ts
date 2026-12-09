@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as resourceLimitItems from '@/lib/resourceLimitItems';
 import {
   hasResourceLimitAttachedOrConnected,
   hasUsableHpaResources,
@@ -101,5 +102,35 @@ describe('resourceLimitHelpers', () => {
       .toEqual(['cpu']);
     expect(getActiveHpaMetrics([{ targetCPU: 60, targetMemory: 70 }])).toEqual(['cpu', 'memory']);
     expect(getActiveHpaMetrics([{ targetCPU: 60 }])).toEqual(['cpu']);
+  });
+
+  it('flags a present-but-invalid request as invalid', () => {
+    const status = getHpaResourceStatus({ cpuRequest: 'not-a-cpu' }, [], [{ targetCPU: 60 }]);
+    expect(status.valid).toBe(false);
+    expect(status.invalid).toEqual(['cpu']);
+  });
+
+  it('flags a present-but-invalid limit as invalid', () => {
+    const status = getHpaResourceStatus(
+      { cpuRequest: '500m', cpuLimit: 'not-a-cpu' },
+      [],
+      [{ targetCPU: 60 }]
+    );
+    expect(status.valid).toBe(false);
+    expect(status.invalid).toEqual(['cpu']);
+  });
+
+  it('treats parser results without a value as zero when comparing request and limit', () => {
+    const spy = vi.spyOn(resourceLimitItems, 'parseCpuQuantity').mockReturnValue({});
+
+    try {
+      // Neither parser result carries a value, so the comparison falls back to
+      // 0 < 0 (false) and the resource pair stays valid.
+      expect(
+        getHpaResourceStatus({ cpuRequest: '500m', cpuLimit: '500m' }, [], [{ targetCPU: 60 }]).valid
+      ).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

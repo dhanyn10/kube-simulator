@@ -738,4 +738,71 @@ describe('simulationReachability', () => {
     const dummyGraph = { edgeMap: new Map(), nodeMap: new Map(), childPodsMap: new Map(), nodes: [] };
     expect(isInternetConnectionUnhealthy(undefined, dummyGraph)).toBe(true);
   });
+
+  it('returns false when a Service selector resolves to an empty string', () => {
+    const svcNode: Node = {
+      id: 'svc-empty-selector',
+      type: 'Service',
+      // A label that sanitizes to an empty slug leaves the Service without a selector.
+      data: { label: '---' },
+      position: { x: 0, y: 0 },
+    };
+    const podNode: Node = {
+      id: 'pod-empty-selector',
+      type: 'Pod',
+      data: { label: 'web' },
+      position: { x: 100, y: 0 },
+    };
+
+    expect(isServiceSelectorMatching(svcNode, podNode, [svcNode, podNode])).toBe(false);
+  });
+
+  it('handles nodes without a type when validating selectors and traversing Service edges', () => {
+    const untypedCandidate = { id: 'untyped-candidate', data: {} } as unknown as Node;
+    const svcNode: Node = {
+      id: 'svc-type-guard',
+      type: 'Service',
+      data: { label: 'svc-guard', selector: 'web' },
+      position: { x: 0, y: 0 },
+    };
+
+    // The untyped candidate must short-circuit before selector matching.
+    expect(hasValidServiceSelectorTarget(svcNode, [untypedCandidate])).toBe(false);
+
+    const podWeb: Node = {
+      id: 'pod-web',
+      type: 'Pod',
+      data: { label: 'web', status: 'ready' },
+      position: { x: 100, y: 0 },
+    };
+    const podApi: Node = {
+      id: 'pod-api',
+      type: 'Pod',
+      data: { label: 'api', status: 'ready' },
+      position: { x: 150, y: 0 },
+    };
+    const untypedTarget = { id: 'untyped-target', data: {} } as unknown as Node;
+
+    const edgeMap = new Map<string, Edge[]>([
+      ['svc-type-guard', [
+        { id: 'e-web', source: 'svc-type-guard', target: 'pod-web' },
+        { id: 'e-api', source: 'svc-type-guard', target: 'pod-api' },
+        { id: 'e-untyped', source: 'svc-type-guard', target: 'untyped-target' },
+      ]],
+    ]);
+    const allNodes = [svcNode, podWeb, podApi, untypedTarget];
+
+    // e-web matches the selector, e-api does not, and e-untyped cannot be
+    // classified because its target has no type.
+    const reachable = calculateReachability(
+      [svcNode],
+      edgeMap,
+      ['e-web', 'e-api', 'e-untyped'],
+      allNodes
+    );
+
+    expect(reachable.has('pod-web')).toBe(true);
+    expect(reachable.has('untyped-target')).toBe(true);
+    expect(reachable.has('pod-api')).toBe(false);
+  });
 });

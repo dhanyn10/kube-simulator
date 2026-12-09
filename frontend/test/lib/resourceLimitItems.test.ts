@@ -6,6 +6,7 @@ import {
   getConnectedResourceLimitItem,
   getNodeResourceLimitItem,
   getResourceLimitPatch,
+  mergeEmbeddedResourceLimitItems,
   migrateNodeResourceLimitData,
   normalizeResourceLimitItem,
   parseCpuQuantity,
@@ -156,5 +157,24 @@ describe('resourceLimitItems', () => {
 
   it('parses unitless memory quantities as bytes', () => {
     expect(parseMemoryQuantity('1048576').value).toBe(1);
+  });
+
+  it('skips embedded items that are missing an id or a name when merging', () => {
+    const nodes = [
+      {
+        id: 'node-with-incomplete-limits',
+        data: {
+          resourceLimits: [
+            { name: 'missing-id', cpuLimit: '100m' },
+            { id: 'missing-name', cpuLimit: '200m' },
+          ],
+        },
+      },
+    ] as unknown as Node[];
+
+    const result = mergeEmbeddedResourceLimitItems(nodes, []);
+
+    expect(result.added).toEqual([]);
+    expect(result.items).toEqual([]);
   });
 });
