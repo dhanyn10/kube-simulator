@@ -275,7 +275,6 @@ export const IngressPathsForm = ({ selectedNode, performUpdate, onSaved }: Ingre
   };
 
   const handleSave = () => {
-    if (isBlocked) return;
     const normalized = rows.map((row, index) => ({
       ...row,
       path: normalizeIngressPath(row.path),

@@ -17,6 +17,7 @@ import { useFlowStore } from '@/store';
 import { K8sHpaItem, K8sNodeData } from '@/types';
 import {
   attachHpaLibraryItem,
+  createHpaItemId,
   deleteHpaLibraryItem,
   detachHpaItem,
   duplicateHpaLibraryItem,
@@ -37,6 +38,13 @@ const makeNode = (id: string, hpa?: K8sHpaItem) => ({
   type: 'Deployment',
   position: { x: 0, y: 0 },
   data: { label: id, hpas: hpa ? [hpa] : [] } as K8sNodeData,
+});
+
+const makeBareNode = (id: string) => ({
+  id,
+  type: 'Deployment',
+  position: { x: 0, y: 0 },
+  data: {} as K8sNodeData,
 });
 
 const setupStore = () => {
@@ -125,5 +133,84 @@ describe('hpaItemActions', () => {
     const copy = duplicateHpaLibraryItem('hpa-1');
     expect(copy?.name).toBe('standard-hpa copy');
     expect(useFlowStore.getState().savedHpas).toHaveLength(2);
+  });
+
+  it('generates IDs from randomUUID, getRandomValues, and Date.now fallbacks', () => {
+    expect(createHpaItemId()).toMatch(/^[0-9a-f-]{20,}$/i);
+
+    try {
+      vi.stubGlobal('crypto', { getRandomValues: () => new Uint32Array([54321]) });
+      expect(createHpaItemId()).toBe('hpa-54321');
+
+      vi.stubGlobal('crypto', {});
+      expect(createHpaItemId()).toMatch(/^hpa-\d+$/);
+
+      vi.stubGlobal('crypto', { randomUUID: () => 'uuid-2' });
+      expect(createHpaItemId()).toBe('uuid-2');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('appends new profiles and updates an existing profile in a multi-HPA node', () => {
+    useFlowStore.setState({ nodes: [makeNode('dep-a', standard)], savedHpas: [standard] });
+
+    // New profile id -> appended instead of mapped.
+    saveHpaItem({ id: 'hpa-2', name: 'second', minReplicas: 1, maxReplicas: 3, targetCPU: 50 }, 'dep-a');
+    expect((useFlowStore.getState().nodes[0].data as K8sNodeData).hpas).toHaveLength(2);
+
+    // Existing profile -> replaced in place while the other profile is preserved.
+    saveHpaItem({ ...standard, maxReplicas: 42 }, 'dep-a');
+    const hpas = (useFlowStore.getState().nodes[0].data as K8sNodeData).hpas ?? [];
+    expect(hpas).toHaveLength(2);
+    expect(hpas[0]).toEqual(expect.objectContaining({ id: 'hpa-1', maxReplicas: 42 }));
+    expect(hpas[1].id).toBe('hpa-2');
+  });
+
+  it('handles nodes without labels, existing hpas, or generated ids while saving', () => {
+    useFlowStore.setState({ nodes: [makeBareNode('dep-bare')], savedHpas: [standard] });
+
+    // Bare node -> node id used for metadata/log, missing hpas treated as [].
+    saveHpaItem({ id: 'hpa-bare', name: 'bare', minReplicas: 1, maxReplicas: 2, targetCPU: 60 }, 'dep-bare');
+    const data = useFlowStore.getState().nodes[0].data as K8sNodeData;
+    expect(data.hpas).toHaveLength(1);
+    expect(data.hpas?.[0]?.resourceName).toBe('dep-bare');
+
+    // Missing node while nodeId provided -> no attach, no throw.
+    saveHpaItem({ id: 'hpa-ghost', name: 'ghost', minReplicas: 1, maxReplicas: 2, targetCPU: 60 }, 'ghost');
+
+    // Item without an id -> generated id.
+    saveHpaItem({ name: 'no-id', minReplicas: 1, maxReplicas: 2, targetCPU: 60 } as any);
+    expect(useFlowStore.getState().savedHpas.some((item) => item.name === 'no-id' && Boolean(item.id))).toBe(true);
+  });
+
+  it('detaches from missing nodes, missing hpas, and unchanged lists', () => {
+    detachHpaItem('ghost', 'hpa-1', 'standard-hpa');
+
+    // Node without hpas -> treated as empty and left untouched.
+    useFlowStore.setState({ nodes: [makeBareNode('dep-bare')] });
+    detachHpaItem('dep-bare', 'hpa-1', 'standard-hpa');
+    expect(useFlowStore.getState().nodes[0].data).toEqual({});
+
+    // Node with hpas but not the requested one -> no update.
+    useFlowStore.setState({ nodes: [makeNode('dep-b', standard)] });
+    detachHpaItem('dep-b', 'hpa-other', 'other');
+    expect((useFlowStore.getState().nodes[0].data as K8sNodeData).hpas).toHaveLength(1);
+  });
+
+  it('registers no items when the library is undefined and nothing is embedded', () => {
+    useFlowStore.setState({ savedHpas: undefined as any });
+    expect(registerEmbeddedHpaItems([])).toBe(0);
+  });
+
+  it('returns false/null for missing items and nodes', () => {
+    useFlowStore.setState({ nodes: [makeBareNode('dep-bare')], savedHpas: [standard] });
+
+    expect(attachHpaLibraryItem('dep-bare', 'missing')).toBe(false);
+    expect(duplicateHpaLibraryItem('missing')).toBeNull();
+
+    // Attach to a node without a label or existing hpas.
+    expect(attachHpaLibraryItem('dep-bare', 'hpa-1')).toBe(true);
+    expect((useFlowStore.getState().nodes[0].data as K8sNodeData).hpas?.[0]?.id).toBe('hpa-1');
   });
 });

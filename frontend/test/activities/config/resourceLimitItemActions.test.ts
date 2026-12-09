@@ -17,6 +17,7 @@ import { useFlowStore } from '@/store';
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
 import {
   attachResourceLimitLibraryItem,
+  createResourceLimitItemId,
   deleteResourceLimitLibraryItem,
   detachResourceLimitItem,
   duplicateResourceLimitLibraryItem,
@@ -40,6 +41,13 @@ const makeNode = (id: string, itemId?: string) => ({
   type: 'Deployment',
   position: { x: 0, y: 0 },
   data: { label: id, resourceLimitItemId: itemId } as K8sNodeData,
+});
+
+const makeBareNode = (id: string) => ({
+  id,
+  type: 'Deployment',
+  position: { x: 0, y: 0 },
+  data: {} as K8sNodeData,
 });
 
 const setupStore = () => {
@@ -141,5 +149,66 @@ describe('resourceLimitItemActions', () => {
     expect(copy?.name).toBe('standard copy');
     expect(useFlowStore.getState().savedResourceLimits).toHaveLength(2);
     expect(persistResourceLimitItem).toHaveBeenCalledWith(expect.objectContaining({ id: copy?.id }));
+  });
+
+  it('generates IDs from randomUUID, getRandomValues, and Date.now fallbacks', () => {
+    expect(createResourceLimitItemId()).toMatch(/^[0-9a-f-]{20,}$/i);
+
+    try {
+      vi.stubGlobal('crypto', { getRandomValues: () => new Uint32Array([12345]) });
+      expect(createResourceLimitItemId()).toBe('res-limit-12345');
+
+      vi.stubGlobal('crypto', {});
+      expect(createResourceLimitItemId()).toMatch(/^res-limit-\d+$/);
+
+      vi.stubGlobal('crypto', { randomUUID: () => 'uuid-1' });
+      expect(createResourceLimitItemId()).toBe('uuid-1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('handles missing nodes, missing labels, and generated ids while saving', () => {
+    // nodeId provided but the node does not exist -> node metadata is skipped.
+    saveResourceLimitItem({ ...standard, id: 'rl-missing', name: 'missing-profile', resourceName: 'kept' }, 'ghost');
+    expect(useFlowStore.getState().savedResourceLimits.find((item) => item.id === 'rl-missing')?.resourceName).toBe('kept');
+
+    // Item without an id -> a generated id is used.
+    saveResourceLimitItem({ name: 'no-id', cpuLimit: '1' } as any);
+    expect(useFlowStore.getState().savedResourceLimits.some((item) => item.name === 'no-id' && Boolean(item.id))).toBe(true);
+
+    // Existing node without a label -> the node id is used as the resource name.
+    useFlowStore.setState({ nodes: [makeBareNode('dep-bare')], savedResourceLimits: [standard] });
+    saveResourceLimitItem({ ...standard, id: 'rl-bare', name: 'bare-profile' }, 'dep-bare');
+    expect(useFlowStore.getState().savedResourceLimits.find((item) => item.id === 'rl-bare')?.resourceName).toBe('dep-bare');
+  });
+
+  it('handles detach without a node or without an attached item', () => {
+    detachResourceLimitItem('ghost', 'rl-1', 'standard');
+
+    useFlowStore.setState({ nodes: [makeBareNode('dep-bare')] });
+    detachResourceLimitItem('dep-bare', 'rl-1', 'standard');
+    expect(useFlowStore.getState().nodes[0].data).toEqual({});
+  });
+
+  it('registers embedded items when the library is undefined', () => {
+    const embedded = { ...standard, id: 'rl-undef', name: 'undef' };
+    const nodes = [{ ...makeBareNode('dep-u'), data: { resourceLimits: [embedded] } }];
+    useFlowStore.setState({ savedResourceLimits: undefined as any, nodes: nodes as any });
+
+    expect(registerEmbeddedResourceLimitItems(nodes as any)).toBe(1);
+  });
+
+  it('returns false/null for missing items and nodes', () => {
+    useFlowStore.setState({ nodes: [makeBareNode('dep-bare')], savedResourceLimits: [standard] });
+
+    expect(attachResourceLimitLibraryItem('dep-bare', 'missing')).toBe(false);
+    expect(duplicateResourceLimitLibraryItem('missing')).toBeNull();
+    expect(saveResourceLimitOverride('dep-bare', 'missing', {} as any)).toBe(false);
+    expect(saveResourceLimitOverride('ghost', 'rl-1', {} as any)).toBe(false);
+    expect(saveResourceLimitOverride('dep-bare', 'rl-1', undefined as any)).toBe(false);
+
+    // Attach to a node without a label and without existing resources.
+    expect(attachResourceLimitLibraryItem('dep-bare', 'rl-1')).toBe(true);
   });
 });
