@@ -3,6 +3,17 @@ import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
 
+/**
+ * Computes the z-index a node effectively renders at by honoring its ancestors.
+ *
+ * Walks up to five parent levels looking for a higher z-index so nested children
+ * stay above their container.
+ *
+ * @param node - Node whose z-index is evaluated.
+ * @param allNodesOrMap - All canvas nodes, or a prebuilt ID-to-node map.
+ * @returns The highest z-index found on the node or its ancestors, or `undefined`
+ * when none of them define one.
+ */
 export const resolveEffectiveZIndex = (
   node: Node,
   allNodesOrMap: Node[] | Map<string, Node>

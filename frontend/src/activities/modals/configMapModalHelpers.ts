@@ -134,6 +134,17 @@ export function getPodReplicaGroupInfo(node: any): PodReplicaGroupInfo {
   };
 }
 
+/**
+ * Resolves the display label for the currently targeted canvas node, taking pod
+ * replica groups into account before falling back to the node data label, the
+ * supplied label, or the node id.
+ *
+ * @param groupInfo - Pod replica group info for the target, or `null` when unknown.
+ * @param targetNode - Resolved target canvas node, if it exists.
+ * @param targetNodeLabel - Optional pre-known label to use when no node object exists.
+ * @param targetNodeId - Optional node id used as the last-resort label.
+ * @returns The best available label for the target option (empty string if none).
+ */
 export function resolveTargetOptionLabel(
   groupInfo: PodReplicaGroupInfo | null,
   targetNode: any,
@@ -151,6 +162,14 @@ export function resolveTargetOptionLabel(
 
 const ALLOWED_WORKLOADS = new Set(['Deployment', 'StatefulSet', 'Pod', 'ReplicaSet', 'Service', 'Ingress']);
 
+/**
+ * Builds the list of selectable workload component options from the canvas nodes,
+ * keeping only supported workload types and collapsing pod replicas into a single
+ * option per replica group.
+ *
+ * @param nodes - All canvas nodes to scan for attachable workloads.
+ * @returns Deduplicated component options with group-aware ids and labels.
+ */
 export function getAvailableWorkloadComponents(nodes: any[]): ComponentOption[] {
   const list: ComponentOption[] = [];
   const seenKeys = new Set<string>();
@@ -172,6 +191,17 @@ export function getAvailableWorkloadComponents(nodes: any[]): ComponentOption[] 
   return list;
 }
 
+/**
+ * Ensures the target node appears in the component option list even when it would
+ * not normally be offered (for example a node outside the allowed workload types).
+ * Pod replica groups are matched by their group key so the target is not added twice.
+ *
+ * @param components - Existing component options to extend.
+ * @param targetNodeId - Id of the target node, or `null` when there is no target.
+ * @param targetNodeLabel - Optional label to use when the target node cannot be found.
+ * @param nodes - All canvas nodes used to resolve the target node and its replica group.
+ * @returns The original list, or a new list with the target option appended.
+ */
 export function appendTargetComponentOption(
   components: ComponentOption[],
   targetNodeId: string | null,
@@ -209,6 +239,14 @@ export function appendTargetComponentOption(
   return components;
 }
 
+/**
+ * Collects the raw underlying resource items from an overview list, removing the
+ * currently edited item and de-duplicating entries that share the same name.
+ *
+ * @param items - Overview rows whose `rawItem` payloads should be extracted.
+ * @param currentId - Id of the item being edited which must be excluded, if any.
+ * @returns Unique raw items, in first-seen order, excluding the current one.
+ */
 export function extractUniqueRawItems<T extends { id: string; name: string }>(
   items: readonly OverviewItem[],
   currentId?: string | null

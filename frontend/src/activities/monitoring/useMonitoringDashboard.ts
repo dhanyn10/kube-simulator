@@ -7,6 +7,18 @@ import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { useSimulationSync } from './useSimulationSync';
 
+/**
+ * State and handlers for the floating monitoring dashboard window.
+ *
+ * Tracks the draggable window position and derives cluster-wide CPU/memory
+ * averages from the latest simulation metric point of each workload.
+ *
+ * @returns Monitoring open/detached flags, drag position and dashboard ref, the
+ * workload list, simulation speed, cluster CPU/memory averages, an overload
+ * flag, and the detach and mouse-down handlers.
+ * @remarks Attaches global mouse listeners while dragging and closes the in-app
+ * dashboard once the detached monitoring window takes over.
+ */
 export const useMonitoringDashboardHandler = () => {
   const isMonitoringOpen = useFlowStore((state) => state.isMonitoringOpen);
   const setMonitoringOpen = useFlowStore((state) => state.setMonitoringOpen);

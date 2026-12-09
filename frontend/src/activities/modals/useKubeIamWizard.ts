@@ -8,6 +8,17 @@ export type IAMAccessType = 'Full Access' | 'Managed Access';
 
 export const DEFAULT_POLICIES: KubeIAMPolicy[] = rawDefaultPolicies as KubeIAMPolicy[];
 
+/**
+ * Hook that manages the Kube IAM create-user wizard: modal open state, user list,
+ * search filters, and the multi-step username/policy flow.
+ *
+ * @returns An object exposing modal and wizard state (current step, username,
+ * selected and filtered policies, validation error, computed access type), the user
+ * list and filters, and handlers for opening/closing, creating, navigating steps,
+ * toggling policies, and resetting the wizard.
+ * @remarks Closing the wizard resets all form state; creating a user adds it to the
+ * flow store via `addIamUser`, and "AdministratorAccess" is exclusive with other policies.
+ */
 export const useKubeIamWizard = () => {
   const isOpen = useFlowStore((state) => state.isKubeIamModalOpen);
   const colorMode = useFlowStore((state) => state.colorMode);

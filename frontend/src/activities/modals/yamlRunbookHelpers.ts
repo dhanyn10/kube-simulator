@@ -492,6 +492,18 @@ const addCapacityWarnings = (documents: ManifestDocument[], warnings: string[]) 
   });
 };
 
+/**
+ * Analyzes parsed Kubernetes manifest documents to determine whether a design can
+ * be tested locally, collecting browser-test warnings, exposed ports, and ingress routes.
+ *
+ * @param documents - Parsed multi-document manifest objects to inspect.
+ * @returns An object containing `warnings` (human-readable issues such as missing
+ * images, selectors, or RBAC links), `ports` (Service ports usable for port-forward),
+ * `ingressServiceNames` (Services backing an Ingress controller), `ingressRoutes`
+ * (host/path routes), and `nonHttpImages` (images unlikely to serve HTTP).
+ * @remarks Read-only: it inspects the documents and builds diagnostics without
+ * mutating them or interacting with the cluster.
+ */
 export const analyzeLocalTestReadiness = (documents: ManifestDocument[]): LocalTestReadiness => {
   const warnings: string[] = [];
   const ports: LocalTestPort[] = [];

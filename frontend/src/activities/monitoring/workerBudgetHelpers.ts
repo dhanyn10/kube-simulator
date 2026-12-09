@@ -174,6 +174,12 @@ export const calculateClusterBudget = ({
   };
 };
 
+/**
+ * Maps a cluster budget status level to its badge color classes.
+ *
+ * @param status - Budget status (`'safe'`, `'warning'`, or `'danger'`).
+ * @returns Tailwind classes covering the badge background, text, and border.
+ */
 export const getBudgetStatusBadgeClass = (status: BudgetStatusLevel): string => {
   if (status === 'danger') {
     return 'bg-rose-500/10 text-rose-400 border-rose-500/30';

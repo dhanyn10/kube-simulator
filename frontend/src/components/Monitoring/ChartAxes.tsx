@@ -291,6 +291,15 @@ export const SystemMonitorPanelCard = memo(({
 
 SystemMonitorPanelCard.displayName = 'SystemMonitorPanelCard';
 
+/**
+ * Derives chart axis scales from the current value range and time interval.
+ *
+ * @param dynamicMax - Upper bound of the data, used for the Y scale.
+ * @param unit - Y axis unit suffix (e.g. `'%'` or `'MB'`).
+ * @param interval - Selected time-range filter that drives the X axis.
+ * @param tickCount - Number of Y axis ticks to generate.
+ * @returns Memoized `yScale`, `xTicks`, and `xAxisUnit`.
+ */
 export const useChartScales = (
   dynamicMax: number,
   unit: string = '',
@@ -308,6 +317,17 @@ export interface ChartHoverState {
   timeLabel: string;
 }
 
+/**
+ * Chart model with hover/scrubber interaction layered on top of `useChartScales`.
+ *
+ * @param dynamicMax - Upper bound of the data, used for the Y scale.
+ * @param unit - Y axis unit suffix.
+ * @param interval - Selected time-range filter driving the X axis and time labels.
+ * @param tickCount - Number of Y axis ticks to generate.
+ * @returns Axis scales, the interval capacity (point count), the current hover
+ * state (`percent` and `timeLabel`, or `null`), and the mouse move/leave handlers
+ * to attach to the chart container.
+ */
 export const useInteractiveChartModel = (
   dynamicMax: number,
   unit: string = '',

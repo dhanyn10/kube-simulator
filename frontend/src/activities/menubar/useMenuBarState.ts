@@ -22,6 +22,19 @@ export interface MenuBarStateOptions {
   readonly onNewArchitecture?: () => void;
 }
 
+/**
+ * Builds the application menu bar: menu definitions, store-backed view toggles,
+ * simulation controls, update banner state, and outside-click handling.
+ *
+ * @param options - Callbacks for file actions (export, import, save, save as,
+ * open projects/scenarios, about, settings) and the optional new-architecture
+ * handler.
+ * @returns Theme and simulation flags with start/stop controls, menu visibility
+ * state (`activeMenu`, `menuRef`, `menuItems`), validation flags (`canStart`,
+ * `hasHpaValidationError`), and update/identity information.
+ * @remarks Runs a background update check on mount and closes the open menu when
+ * a click lands outside `menuRef`.
+ */
 export const useMenuBarState = ({
   onExportYaml,
   onImportFile,

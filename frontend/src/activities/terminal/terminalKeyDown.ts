@@ -208,6 +208,20 @@ const handleHistoryKeys = (opts: HandleTerminalKeyDownOptions) => {
   }
 };
 
+/**
+ * Central keyboard handler for the terminal command input.
+ *
+ * Resolves keys in priority order: Enter may accept the highlighted suggestion
+ * (when enabled), Tab applies the selected suggestion, arrow/Escape keys drive
+ * the autocomplete dropdown, and unhandled Up/Down arrows navigate command history.
+ * No key is processed while the terminal is awaiting an admin password, and
+ * history navigation is skipped while the dropdown is open or the terminal is
+ * awaiting an admin password.
+ *
+ * @param opts - Keyboard event plus the input value, suggestion state, and
+ *   state setters needed to apply suggestions or navigate history.
+ * @returns Nothing; all effects are applied through the provided setters.
+ */
 export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
   if (opts.isAwaitingAdminPassword) {
     return;

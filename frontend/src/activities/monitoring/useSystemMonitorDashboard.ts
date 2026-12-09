@@ -29,6 +29,19 @@ export const parseHpaToken = (token: string): ParsedHpaToken => {
   };
 };
 
+/**
+ * Data source and controls for the detached system-monitor dashboard.
+ *
+ * Subscribes to simulation metrics over `BroadcastChannel` and backend events,
+ * throttles payloads through `requestAnimationFrame`, and derives cluster totals,
+ * effective HPA state, and the simulated clock.
+ *
+ * @returns Metrics per workload, deployment summaries, simulation/pause state
+ * and speed, theme state with `toggleTheme`, the selected time range, aggregated
+ * cluster totals, effective HPA state/target, and the close/maximize handlers.
+ * @remarks Requests an immediate snapshot on mount, ignores payloads older than
+ * the last processed timestamp, and cleans up subscriptions on unmount.
+ */
 export const useSystemMonitorDashboard = () => {
   const [metrics, setMetrics] = useState<Record<string, SimulationMetricPoint[]>>({});
   const [deployments, setDeployments] = useState<DeploymentSummary[]>([]);

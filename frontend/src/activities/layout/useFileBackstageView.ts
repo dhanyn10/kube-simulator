@@ -104,6 +104,17 @@ const executeQuickSave = async (
   await trySaveProjectRecord(ctx, saveName);
 };
 
+/**
+ * View-model for the File backstage screen: project settings, canvas background
+ * settings, the recent-file list, and quick-save/restore actions.
+ *
+ * @param params - View state: `isOpen` and the `onClose` callback.
+ * @returns Theme/toggle/sidebar/canvas state and setters, the active tab and
+ * settings-expanded state, the recent-file list with context-menu state, and
+ * the save/restore/delete/open handlers for the table actions.
+ * @remarks Registers a window `Escape` listener while open and seeds the project
+ * name from the current project or the current autosave session key.
+ */
 export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewParams) {
   const fitView = useFitView();
   const colorMode = useFlowStore((state) => state.colorMode);

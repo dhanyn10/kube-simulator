@@ -41,6 +41,15 @@ export const getUpdateReplicasTargetId = (selectedNode: any, nodes: any[]): stri
   return isController ? selectedNode.parentId! : selectedNode.id;
 };
 
+/**
+ * Aggregated state and handlers for the workload configuration panel.
+ *
+ * @param selectedNode - Workload or Pod node currently being configured.
+ * @returns The effective replica count, connected PVC/HPA status details, and an
+ * `updateReplicas` handler that writes the new count to the owning controller.
+ * @remarks `updateReplicas` is a no-op while an HPA controls the workload, and
+ * targets the parent controller instead of the selected Pod when applicable.
+ */
 export const useWorkloadConfigHandler = (selectedNode: any) => {
   const nodes = useFlowStore((state) => state.nodes);
   const edges = useFlowStore((state) => state.edges);

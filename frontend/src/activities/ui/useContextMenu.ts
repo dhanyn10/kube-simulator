@@ -5,6 +5,17 @@
 import { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 
+/**
+ * State and keyboard handling for the canvas context menu.
+ *
+ * @param props - Object carrying the `onClose` callback invoked when the menu
+ * should be dismissed.
+ * @returns Theme data, the menu ref, selection-derived flags (`hasSelection`,
+ * `canGroup`, `isGrouped`, `canPaste`, `canViewLogs`), the selected node IDs, the
+ * group/ungroup/copy/paste actions, terminal actions, and `handleMenuKeyDown`.
+ * @remarks Focuses the first enabled item on mount. Arrow keys cycle through
+ * items and Escape/Tab close the menu.
+ */
 export const useContextMenuHandler = ({
   onClose,
 }: {

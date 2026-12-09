@@ -227,6 +227,26 @@ export const executeTerminalCommandFromStore = (cmd: string): void => {
   finishSharedCommandRecord(record);
 };
 
+/**
+ * React hook that owns terminal command input, history navigation and submission.
+ *
+ * Holds the current input value and history cursor, exposes the shared terminal
+ * command history from the store, and returns a `processCommandSubmit` callback
+ * that echoes the command, records it in shared history/JSONL, and dispatches it
+ * through `executeKubectlCommand`. When `executeCommand` is provided (detached
+ * window mode) the callback only forwards the command to the main window instead
+ * of executing and logging it locally. Admin password input is masked with `*`.
+ *
+ * @param nodes - Active canvas nodes passed to the command context.
+ * @param isSimulating - Whether the simulation is currently running.
+ * @param clearTerminalLogs - Callback used by the `clear` command.
+ * @param setTerminalSelectedResourceId - Selects a node in the canvas from a command.
+ * @param setTerminalActiveTab - Switches the terminal stream tab from a command.
+ * @param executeCommand - Optional forwarder used by detached windows.
+ * @returns An object with `commandInput`, `setCommandInput`, `commandHistory`,
+ *   `commandHistoryEntries`, `historyIndex`, `setHistoryIndex` and
+ *   `processCommandSubmit`.
+ */
 export const useTerminalCommandSubmit = (
   nodes: Node[],
   isSimulating: boolean,

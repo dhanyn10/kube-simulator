@@ -7,6 +7,26 @@ export interface BaseResourceItem {
   name: string;
 }
 
+/**
+ * Shared state and handlers for the attached-resource editors of a workload
+ * card (ConfigMaps, Secrets, HPAs, Roles, resource limits, and similar).
+ *
+ * Reads the current items from `data[resourceKey]`, owns the edit/list modal
+ * visibility, and persists add/update/delete operations either through the
+ * optional callbacks or by writing the updated array back to the node.
+ *
+ * @param data - Node data that owns the attached resource array.
+ * @param nodeId - ID of the node being configured.
+ * @param resourceKey - `K8sNodeData` key holding the array of attached items.
+ * @param resourceName - Display name used in log messages (e.g. `'Secret'`).
+ * @param logResourceName - Optional lower-case log label; defaults to `resourceName.toLowerCase()`.
+ * @param onSaveItem - Optional custom save handler; when omitted, items are upserted in the store.
+ * @param onDeleteItem - Optional custom delete handler; when omitted, the item is filtered out in the store.
+ * @returns Object with the item list, modal state, target node label, and the
+ * add/edit/delete/save handlers.
+ * @remarks Without a custom save handler, saving a ConfigMap whose
+ * `resourceName` no longer references this node removes it instead.
+ */
 export function useAttachedResourceSettings<T extends BaseResourceItem>(
   data: K8sNodeData,
   nodeId: string,

@@ -103,6 +103,14 @@ export const UTILITY_COMMANDS: SuggestionItem[] = createSuggestionMap([
   ['clear', 'clear', 'Utility', 'Clear terminal output'],
 ]);
 
+/**
+ * Collects the workload names that autocomplete treats as deployment targets.
+ * Both `Deployment` and `StatefulSet` nodes are included, so scaling, image
+ * updates and rollout suggestions work for either workload kind.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns Display names (node `data.label`, falling back to the node id).
+ */
 export const getDeploymentNames = (nodes: Node[]): string[] => {
   return nodes.filter(n => n.type === 'Deployment' || n.type === 'StatefulSet').map(d => String(d.data?.label ?? d.id));
 };
@@ -146,9 +154,37 @@ const extractCanvasFieldNames = (nodes: Node[], fieldKey: string, suffix = ''): 
   return Array.from(new Set(names));
 };
 
+/**
+ * Collects RoleBinding names for autocomplete. Every Role found on any node's
+ * `data.roles` array is exposed under the simulated binding name `<role>-binding`.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns De-duplicated RoleBinding names.
+ */
 export const getRoleBindingNames = (nodes: Node[]): string[] => extractCanvasFieldNames(nodes, 'roles', '-binding');
+
+/**
+ * Collects plain Role names for autocomplete from every node's `data.roles` array.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns De-duplicated role names.
+ */
 export const getRoleNames = (nodes: Node[]): string[] => extractCanvasFieldNames(nodes, 'roles');
+
+/**
+ * Collects ConfigMap names for autocomplete from every node's `data.configMaps` array.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns De-duplicated ConfigMap names.
+ */
 export const getConfigMapNames = (nodes: Node[]): string[] => extractCanvasFieldNames(nodes, 'configMaps');
+
+/**
+ * Collects Secret names for autocomplete from every node's `data.secrets` array.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns De-duplicated Secret names.
+ */
 export const getSecretNames = (nodes: Node[]): string[] => extractCanvasFieldNames(nodes, 'secrets');
 
 export const COMMAND_SPEC_TREE: CommandSpecNode[] = [
@@ -462,6 +498,18 @@ const getDeleteCandidates = (sub: string, hasPods: boolean): SuggestionItem[] =>
   return [createItem('kubectl delete pod ', 'kubectl delete pod', 'Subcommand', 'Delete pod', !hasPods, !hasPods ? NO_POD_REASON : undefined)];
 };
 
+/**
+ * Builds subcommand suggestions for the second token of a `kubectl` command.
+ * Each candidate group is gated on the partially typed token, so only matching
+ * families (get, config, rollout, logs, describe, scale, set, delete) contribute.
+ * Resource-dependent groups (rollout, logs, describe, scale, set, delete) are
+ * marked disabled with an explanatory reason when the canvas has no matching
+ * resource (deployment, pod, role, configmap or secret).
+ *
+ * @param sub - Partially typed subcommand token (e.g. `"ro"` for rollout).
+ * @param nodes - Active canvas nodes used to resolve dynamic resource names.
+ * @returns Flat list of suggestion items for the current subcommand token.
+ */
 export const getKubectlSubcommandCandidates = (sub: string, nodes: Node[] = []): SuggestionItem[] => {
   const list: SuggestionItem[] = [];
   const deployNames = getDeploymentNames(nodes);

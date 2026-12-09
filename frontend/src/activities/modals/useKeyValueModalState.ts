@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import type { KeyValueItem } from '@/lib/formTypes';
 
+/**
+ * Hook that tracks an editable list of key/value rows for key-value modals
+ * (for example ConfigMaps and Secrets).
+ *
+ * @param prefix - String prefix used to build stable, unique row ids.
+ * @param initialDefaults - Initial key/value pairs used to seed the rows.
+ * @returns An object with the current `dataItems`, a setter, and handlers to add,
+ * remove, or update rows plus `getValidData`, which returns only rows with a non-blank key.
+ * @remarks Row ids are derived from the prefix plus an index or random suffix so
+ * React keys stay unique across add/remove operations.
+ */
 export function useKeyValueModalState(prefix: string, initialDefaults: Array<{ key: string; value: string }>) {
   const [dataItems, setDataItems] = useState<KeyValueItem[]>(() =>
     initialDefaults.map((item, idx) => ({

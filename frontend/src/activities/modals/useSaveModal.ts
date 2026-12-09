@@ -11,6 +11,19 @@ export interface UseSaveModalParams {
   readonly onClose: () => void;
 }
 
+/**
+ * Hook that powers the save/backstage modal: quick-save of the current project,
+ * recent-file restore/delete/open-folder actions, and autosave cleanup.
+ *
+ * @param params - Hook configuration.
+ * @param params.isOpen - Whether the modal is open; drives project name and location defaults.
+ * @param params.onClose - Callback invoked after a successful save or restore.
+ * @returns An object with theme and project state, recent files, loading/context-menu
+ * state, the current save location, and handlers for saving, restoring, deleting,
+ * opening a file's folder, and clearing autosaves.
+ * @remarks Saving updates or creates a project through the backend gateway and records
+ * the saved snapshot; clearing autosaves asks for confirmation before running.
+ */
 export function useSaveModal({ isOpen, onClose }: UseSaveModalParams) {
   const fitView = useFitView();
   const colorMode = useFlowStore((state) => state.colorMode);

@@ -193,6 +193,21 @@ export interface DetachSecretParams {
   addLog?: (level: SecretLogLevel, message: string, category?: string) => void;
 }
 
+/**
+ * Detaches a Secret from the selected component by removing it from every canvas
+ * node that matches the component id or its pod replica group key.
+ *
+ * @param params - Detach operation parameters.
+ * @param params.nodes - All canvas nodes to scan for the component.
+ * @param params.componentId - Node id or pod replica group key of the component to detach from.
+ * @param params.targetSecId - Id of the Secret being detached, if known.
+ * @param params.secretName - Name of the Secret being detached, if known.
+ * @param params.oldSecName - Previous Secret name to also match during removal.
+ * @param params.updateNodeData - Callback that persists updated node data.
+ * @param params.addLog - Optional logger that receives an informational entry per node.
+ * @remarks Mutates node data through `updateNodeData` and emits a log line for each
+ * affected node; it does not return a value.
+ */
 export function detachSecretComponent(params: DetachSecretParams): void {
   const { nodes, componentId, targetSecId, secretName, oldSecName, updateNodeData, addLog } = params;
   const targetNodes = nodes.filter((n) => {
@@ -229,6 +244,22 @@ export interface AttachSecretParams {
   addLog?: (level: SecretLogLevel, message: string, category?: string) => void;
 }
 
+/**
+ * Attaches (or updates) a Secret on every canvas node belonging to the selected
+ * component or pod replica group, stamping the Secret with the target's name and type.
+ *
+ * @param params - Attach operation parameters.
+ * @param params.nodes - All canvas nodes to scan for the component.
+ * @param params.comp - Component option identifying the target node or replica group.
+ * @param params.targetId - Id of the Secret being attached or edited.
+ * @param params.secretName - Name to assign to the Secret.
+ * @param params.secretType - Secret type (for example `Opaque`).
+ * @param params.validData - Non-empty key/value pairs to store in the Secret.
+ * @param params.updateNodeData - Callback that persists updated node data.
+ * @param params.addLog - Optional logger that receives an informational entry.
+ * @remarks Leaves state untouched when no node matches the component, and replaces
+ * an existing Secret record with the same id or name instead of duplicating it.
+ */
 export function attachSecretComponent(params: AttachSecretParams): void {
   const { nodes, comp, targetId, secretName, secretType, validData, updateNodeData, addLog } = params;
   const targetNodes = nodes.filter((n) => {
@@ -266,6 +297,14 @@ export function attachSecretComponent(params: AttachSecretParams): void {
   );
 }
 
+/**
+ * Chooses the modal title for the current Secret view mode.
+ *
+ * @param mode - Active view mode (`form`, `list`, or `profile`).
+ * @param hasExistingItem - Whether a Secret is being edited rather than newly attached.
+ * @param selectedProfile - Optional canvas profile name shown in profile mode.
+ * @returns A localized title appropriate for the mode and edit state.
+ */
 export function getSecretModalTitle(
   mode: SecretModalViewMode,
   hasExistingItem: boolean,
@@ -280,6 +319,16 @@ export function getSecretModalTitle(
   return hasExistingItem ? 'Edit Secret' : 'Attach Secret';
 }
 
+/**
+ * Builds the modal subtitle that summarizes list counts, profile context, or the
+ * form target card based on the current view mode.
+ *
+ * @param mode - Active view mode (`form`, `list`, or `profile`).
+ * @param filteredCount - Number of Secrets visible after filtering (list mode).
+ * @param targetNodeLabel - Optional label of the target card shown in form mode.
+ * @param selectedProfile - Optional canvas profile name shown in profile mode.
+ * @returns A subtitle string tailored to the active mode.
+ */
 export function getSecretModalSubtitle(
   mode: SecretModalViewMode,
   filteredCount: number,
