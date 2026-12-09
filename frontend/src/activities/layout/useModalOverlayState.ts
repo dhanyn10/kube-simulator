@@ -16,6 +16,7 @@ export function isAnyModalOverlayOpen(modalStates: {
   configMapModalTargetNode: unknown;
   secretModalTargetNode: unknown;
   hpaModalTargetNode: unknown;
+  vpaModalTargetNode: unknown;
   resourceLimitModalTargetNode: unknown;
   isTerminalOpen: boolean;
   isMonitoringDashboardOpen: boolean;
@@ -36,6 +37,7 @@ export function isAnyModalOverlayOpen(modalStates: {
     Boolean(modalStates.configMapModalTargetNode) ||
     Boolean(modalStates.secretModalTargetNode) ||
     Boolean(modalStates.hpaModalTargetNode) ||
+    Boolean(modalStates.vpaModalTargetNode) ||
     Boolean(modalStates.resourceLimitModalTargetNode) ||
     modalStates.isTerminalOpen ||
     modalStates.isMonitoringDashboardOpen ||

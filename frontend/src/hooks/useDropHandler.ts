@@ -14,6 +14,7 @@ const CENTER_OFFSETS: Record<K8sResourceType, { x: number; y: number }> = {
   Internet: { x: 90, y: 60 },
   Ingress: { x: 100, y: 60 },
   HPA: { x: 90, y: 70 },
+  VPA: { x: 90, y: 70 },
   ResourceLimit: { x: 90, y: 70 },
   PVC: { x: 90, y: 60 },
   ConfigMap: { x: 80, y: 50 },
@@ -25,7 +26,7 @@ const CENTER_OFFSETS: Record<K8sResourceType, { x: number; y: number }> = {
 
 const isChildTypeAllowed = (nodeType: string | undefined, childType: K8sResourceType): boolean => {
   if (childType === 'Pod') return nodeType === 'Deployment' || nodeType === 'StatefulSet' || nodeType === 'Namespace';
-  if (['Deployment', 'StatefulSet', 'Service', 'Internet', 'Ingress', 'HPA', 'ResourceLimit', 'Role', 'ConfigMap', 'Secret'].includes(childType)) return nodeType === 'Namespace';
+  if (['Deployment', 'StatefulSet', 'Service', 'Internet', 'Ingress', 'HPA', 'VPA', 'ResourceLimit', 'Role', 'ConfigMap', 'Secret'].includes(childType)) return nodeType === 'Namespace';
   return false;
 };
 
@@ -54,7 +55,7 @@ const findRoleTargetNode = (
 ): Node | undefined => {
   const candidates = nodes.filter((n) => {
     if (!isPositionInsideNode(roleCenter, n, nodes)) return false;
-    if (itemType === 'HPA') {
+    if (itemType === 'HPA' || itemType === 'VPA') {
       return WORKLOAD_ATTACHMENT_TARGETS.has(n.type || '');
     }
     return true;
@@ -114,7 +115,7 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
 
       if (!draggingSidebarItem) return;
 
-      if (draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'Secret' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'ResourceLimit') {
+      if (draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'Secret' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'VPA' || draggingSidebarItem === 'ResourceLimit') {
         const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         const targetNode = findRoleTargetNode(itemCenter, nodes, draggingSidebarItem);
 
@@ -150,12 +151,12 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
 
       // Handle Role, ConfigMap, Secret, HPA, or ResourceLimit drop onto existing canvas card
-      if (type === 'Role' || type === 'ConfigMap' || type === 'Secret' || type === 'HPA' || type === 'ResourceLimit') {
+      if (type === 'Role' || type === 'ConfigMap' || type === 'Secret' || type === 'HPA' || type === 'VPA' || type === 'ResourceLimit') {
         const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         const targetNode = findRoleTargetNode(itemCenter, nodes, type);
 
         if (!targetNode) {
-          const targetCardText = (type === 'HPA' || type === 'ResourceLimit') ? 'Deployment, StatefulSet, or ReplicaSet' : 'Deployment, Pod, Service';
+          const targetCardText = (type === 'HPA' || type === 'VPA' || type === 'ResourceLimit') ? 'Deployment, StatefulSet, or ReplicaSet' : 'Deployment, Pod, Service';
           useFlowStore.getState().addLog('warn', `[Canvas Action] ${type} must be dropped onto an existing card (e.g. ${targetCardText}) to attach ${type.toLowerCase()}s!`, 'UI');
         } else if (type === 'Role') {
           useFlowStore.setState({
@@ -172,6 +173,10 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
         } else if (type === 'ResourceLimit') {
           useFlowStore.setState({
             resourceLimitModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
+          });
+        } else if (type === 'VPA') {
+          useFlowStore.setState({
+            vpaModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
           });
         } else {
           // Check HPA prerequisite

@@ -21,6 +21,8 @@ export * from './ResourceModalFooter';
 export * from './ResourcePrecedenceView';
 export * from './HPAModal';
 export * from './HPAListModal';
+export * from './VPAModal';
+export * from './VPAListModal';
 export * from './ResourceLimitModal';
 export * from './ResourceLimitListModal';
 export * from './ResourceManager';

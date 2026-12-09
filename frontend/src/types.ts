@@ -1,4 +1,4 @@
-export type K8sResourceType = 'Pod' | 'Service' | 'Deployment' | 'StatefulSet' | 'Namespace' | 'Internet' | 'Ingress' | 'HPA' | 'ResourceLimit' | 'PVC' | 'ConfigMap' | 'Secret' | 'Role' | 'IAM' | 'Worker';
+export type K8sResourceType = 'Pod' | 'Service' | 'Deployment' | 'StatefulSet' | 'Namespace' | 'Internet' | 'Ingress' | 'HPA' | 'VPA' | 'ResourceLimit' | 'PVC' | 'ConfigMap' | 'Secret' | 'Role' | 'IAM' | 'Worker';
 
 export interface IngressPathRule {
   id: string;
@@ -93,6 +93,24 @@ export interface K8sHpaItem {
   targetCPU: number;
   targetMemory?: number;
   /** Canvas/profile where the reusable HPA profile was created, for overview tables. */
+  profileName?: string;
+  /** Target element label recorded when the profile was saved from a node. */
+  resourceName?: string;
+  /** Target element type recorded when the profile was saved from a node. */
+  resourceType?: string;
+  /** Last modification time for reusable library items. */
+  updatedAt?: number;
+}
+
+/** Vertical Pod Autoscaler update behaviour (autoscaling.k8s.io/v1). */
+export type VpaUpdateMode = 'Off' | 'Initial' | 'Recreate' | 'Auto';
+
+export interface K8sVpaItem {
+  id: string;
+  name: string;
+  /** How the VPA applies its recommendations. Defaults to `Off` (recommendation only). */
+  updateMode: VpaUpdateMode;
+  /** Canvas/profile where the reusable VPA profile was created, for overview tables. */
   profileName?: string;
   /** Target element label recorded when the profile was saved from a node. */
   resourceName?: string;
@@ -222,6 +240,7 @@ export interface K8sNodeData {
   configMaps?: K8sConfigMapItem[];
   secrets?: K8sSecretItem[];
   hpas?: K8sHpaItem[];
+  vpas?: K8sVpaItem[];
   resourceLimits?: K8sResourceLimitItem[];
 }
 

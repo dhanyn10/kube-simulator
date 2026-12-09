@@ -5,6 +5,7 @@
 
 import type { ConfigMap, Secret } from 'kubernetes-types/core/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
+import type { VerticalPodAutoscaler } from './types';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
 import { sanitizeName, getNamespace, sanitizeConfigKey } from './shared';
 import { resolveHpaReplicaBounds } from '@/lib/hpaConfig';
@@ -152,6 +153,51 @@ export const buildAttachedHpaManifest = (
     kind: 'HorizontalPodAutoscaler' as const,
     metadata,
     spec,
+  };
+};
+
+/** Workload kinds a VPA can target (a bare Pod cannot be updated by a VPA). */
+const VPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+
+/** Builds an autoscaling.k8s.io/v1 VerticalPodAutoscaler for a workload-attached VPA. */
+export const buildAttachedVpaManifest = (
+  vpaItem: any,
+  node: any,
+  nodeMap: Map<string, any>
+): VerticalPodAutoscaler | null => {
+  if (!vpaItem) return null;
+
+  // VPA targets a workload's pod template, not a bare Pod.
+  if (!VPA_SCALE_TARGET_TYPES.has(node.type)) return null;
+
+  const vpaName = sanitizeName(vpaItem.name) || `${sanitizeName(node.data?.label || node.id)}-vpa`;
+  const namespace = getNamespace(node, nodeMap);
+  const metadata: { name: string; namespace?: string } = { name: vpaName };
+  if (namespace) {
+    metadata.namespace = namespace;
+  }
+
+  const workloadKind = node.type;
+  const workloadName = sanitizeName(node.data?.label) || node.id;
+  const updateMode =
+    vpaItem.updateMode === 'Initial' ||
+    vpaItem.updateMode === 'Recreate' ||
+    vpaItem.updateMode === 'Auto'
+      ? vpaItem.updateMode
+      : 'Off';
+
+  return {
+    apiVersion: 'autoscaling.k8s.io/v1' as const,
+    kind: 'VerticalPodAutoscaler' as const,
+    metadata,
+    spec: {
+      targetRef: {
+        apiVersion: 'apps/v1',
+        kind: workloadKind,
+        name: workloadName,
+      },
+      updatePolicy: { updateMode },
+    },
   };
 };
 
@@ -349,5 +395,6 @@ export const KIND_ORDER: Record<string, number> = {
   Service: 40,
   Ingress: 50,
   HorizontalPodAutoscaler: 60,
+  VerticalPodAutoscaler: 61,
 };
 

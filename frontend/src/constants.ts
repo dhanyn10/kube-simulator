@@ -11,6 +11,7 @@ export const NODE_TYPES: Record<K8sResourceType, { color: string; icon: string }
   Internet: { color: 'blue', icon: 'Globe' },
   Ingress: { color: 'rose', icon: 'Route' },
   HPA: { color: 'fuchsia', icon: 'Activity' },
+  VPA: { color: 'emerald', icon: 'TrendingUp' },
   ResourceLimit: { color: 'purple', icon: 'Gauge' },
   PVC: { color: 'orange', icon: 'HardDrive' },
   ConfigMap: { color: 'amber', icon: 'FileText' },

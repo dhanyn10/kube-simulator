@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
-import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sResourceLimitItem, K8sNodeData } from '@/types';
+import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem, K8sNodeData } from '@/types';
 import { logger } from '@/lib/logger';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/activities/config/resourceLimitItemActions';
 import { saveHpaItem } from '@/activities/config/hpaItemActions';
+import { saveVpaItem } from '@/activities/config/vpaItemActions';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
@@ -277,6 +278,8 @@ export function useAttachmentHandlers() {
   const setSecretModalTargetNode = useFlowStore((state) => state.setSecretModalTargetNode);
   const hpaModalTargetNode = useFlowStore((state) => state.hpaModalTargetNode);
   const setHpaModalTargetNode = useFlowStore((state) => state.setHpaModalTargetNode);
+  const vpaModalTargetNode = useFlowStore((state) => state.vpaModalTargetNode);
+  const setVpaModalTargetNode = useFlowStore((state) => state.setVpaModalTargetNode);
   const resourceLimitModalTargetNode = useFlowStore((state) => state.resourceLimitModalTargetNode);
   const setResourceLimitModalTargetNode = useFlowStore((state) => state.setResourceLimitModalTargetNode);
 
@@ -399,6 +402,28 @@ export function useAttachmentHandlers() {
     );
   };
 
+  const handleVpaSave = (vpaItem: K8sVpaItem) => {
+    if (!vpaModalTargetNode) return;
+    // Cluster-scoped targets only save the reusable profile, no node to attach to.
+    if (vpaModalTargetNode.id.startsWith('cluster-')) {
+      saveVpaItem(vpaItem);
+      setVpaModalTargetNode(null);
+      return;
+    }
+    const target = nodes.find((n) => n.id === vpaModalTargetNode.id);
+    if (!target) return;
+
+    saveVpaItem(vpaItem, target.id);
+    setVpaModalTargetNode(null);
+
+    useFlowStore.setState({
+      configuringNodeId: target.id,
+      configuringEdgeId: null,
+      isRightSidebarVisible: true,
+      isHistoryViewOpen: false,
+    });
+  };
+
   const handleResourceLimitSave = (resItem: K8sResourceLimitItem) => {
     if (!resourceLimitModalTargetNode) return;
     const isClusterTarget = resourceLimitModalTargetNode.id === 'cluster-storage';
@@ -431,12 +456,15 @@ export function useAttachmentHandlers() {
     setSecretModalTargetNode,
     hpaModalTargetNode,
     setHpaModalTargetNode,
+    vpaModalTargetNode,
+    setVpaModalTargetNode,
     resourceLimitModalTargetNode,
     setResourceLimitModalTargetNode,
     handleRoleSave,
     handleConfigMapSave,
     handleSecretSave,
     handleHpaSave,
+    handleVpaSave,
     handleResourceLimitSave,
   };
 }

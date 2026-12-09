@@ -9,7 +9,7 @@ import { sanitizeName, buildEdgeMaps, getNamespace } from './shared';
 import { buildPodOrDeploymentManifest } from './workloads';
 import { buildServiceManifest, buildIngressManifest } from './networking';
 import { buildConfigMapManifest, buildSecretManifest, buildPvcManifest, isStatefulSetVolumeClaimTemplate, buildHpaManifest } from './resources';
-import { buildAttachedConfigMapManifest, buildAttachedSecretManifest, buildAttachedHpaManifest, buildAttachedRoleManifest, buildAttachedRoleBindingManifest, buildRoleBindingManifestForNode, buildRoleManifest, KIND_ORDER } from './attached';
+import { buildAttachedConfigMapManifest, buildAttachedSecretManifest, buildAttachedHpaManifest, buildAttachedVpaManifest, buildAttachedRoleManifest, buildAttachedRoleBindingManifest, buildRoleBindingManifestForNode, buildRoleManifest, KIND_ORDER } from './attached';
 
 /** Builds the primary Kubernetes manifest for one canvas node, or null when skipped. */
 export const buildNodeManifest = (
@@ -164,6 +164,14 @@ export const generateYamlClientSide = (nodes: any[], edges: any[]): string => {
         const attachedHpaManifest = buildAttachedHpaManifest(hpaItem, node, nodeMap);
         if (attachedHpaManifest) {
           manifests.push(attachedHpaManifest);
+        }
+      });
+    }
+    if (Array.isArray(node.data?.vpas)) {
+      node.data.vpas.forEach((vpaItem: any) => {
+        const attachedVpaManifest = buildAttachedVpaManifest(vpaItem, node, nodeMap);
+        if (attachedVpaManifest) {
+          manifests.push(attachedVpaManifest);
         }
       });
     }

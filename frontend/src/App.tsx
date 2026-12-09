@@ -25,6 +25,7 @@ import {
   ConfigMapModal,
   SecretModal,
   HPAModal,
+  VPAModal,
   ResourceLimitModal,
   KubeIAMModal,
   WorkerBudgetModal,
@@ -207,12 +208,15 @@ export default function App() {
     setSecretModalTargetNode,
     hpaModalTargetNode,
     setHpaModalTargetNode,
+    vpaModalTargetNode,
+    setVpaModalTargetNode,
     resourceLimitModalTargetNode,
     setResourceLimitModalTargetNode,
     handleRoleSave,
     handleConfigMapSave,
     handleSecretSave,
     handleHpaSave,
+    handleVpaSave,
     handleResourceLimitSave,
   } = useAttachmentHandlers();
 
@@ -228,6 +232,7 @@ export default function App() {
     configMapModalTargetNode,
     secretModalTargetNode,
     hpaModalTargetNode,
+    vpaModalTargetNode,
     resourceLimitModalTargetNode,
     isTerminalOpen: isTerminalOpen && !isTerminalDetached,
     isMonitoringDashboardOpen,
@@ -249,6 +254,7 @@ export default function App() {
     configMapModalTargetNode,
     secretModalTargetNode,
     hpaModalTargetNode,
+    vpaModalTargetNode,
     resourceLimitModalTargetNode,
     isTerminalOpen: false,
     isMonitoringDashboardOpen: false,
@@ -496,6 +502,15 @@ export default function App() {
             initialHpa={hpaModalTargetNode?.initialItem}
             initialViewMode={hpaModalTargetNode?.initialViewMode}
             onSave={handleHpaSave}
+          />
+
+          <VPAModal
+            isOpen={vpaModalTargetNode !== null}
+            onClose={() => setVpaModalTargetNode(null)}
+            targetNodeId={vpaModalTargetNode?.id || null}
+            targetNodeLabel={vpaModalTargetNode?.label}
+            initialVpa={vpaModalTargetNode?.initialItem}
+            onSave={handleVpaSave}
           />
 
           <ResourceLimitModal

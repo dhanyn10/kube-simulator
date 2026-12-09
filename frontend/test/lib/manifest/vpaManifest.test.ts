@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest';
+import yaml from 'js-yaml';
+import { generateYamlClientSide } from '@/lib/manifestGenerator';
+import { buildAttachedVpaManifest } from '@/lib/manifest/attached';
+
+const deploymentWithVpa = (updateMode: string, name = 'web-vpa') => ({
+  id: 'dep-1',
+  type: 'Deployment',
+  data: {
+    label: 'web',
+    image: 'nginx:1.27',
+    replicas: 1,
+    vpas: [{ id: 'vpa-1', name, updateMode }],
+  },
+});
+
+const parse = (yamlText: string) => (yaml.loadAll(yamlText) as any[]).filter(Boolean);
+const findVpa = (docs: any[]) => docs.find((doc) => doc?.kind === 'VerticalPodAutoscaler');
+
+describe('attached VerticalPodAutoscaler manifest', () => {
+  it('emits autoscaling.k8s.io/v1 targeting the workload with updateMode Off', () => {
+    const docs = parse(generateYamlClientSide([deploymentWithVpa('Off')], []));
+    const vpa = findVpa(docs);
+
+    expect(vpa).toBeDefined();
+    expect(vpa.apiVersion).toBe('autoscaling.k8s.io/v1');
+    expect(vpa.metadata.name).toBe('web-vpa');
+    expect(vpa.spec.targetRef).toEqual({ apiVersion: 'apps/v1', kind: 'Deployment', name: 'web' });
+    expect(vpa.spec.updatePolicy.updateMode).toBe('Off');
+  });
+
+  it('preserves a supported updateMode and defaults unknown values to Off', () => {
+    const autoDocs = parse(generateYamlClientSide([deploymentWithVpa('Auto')], []));
+    expect(findVpa(autoDocs).spec.updatePolicy.updateMode).toBe('Auto');
+
+    const invalidItem = { id: 'vpa-2', name: 'web-vpa', updateMode: 'Bogus' };
+    const manifest = buildAttachedVpaManifest(
+      invalidItem,
+      { id: 'dep-1', type: 'Deployment', data: { label: 'web' } },
+      new Map()
+    );
+    expect(manifest?.spec.updatePolicy?.updateMode).toBe('Off');
+  });
+
+  it('skips a bare Pod target because a VPA cannot update a Pod directly', () => {
+    const pod = {
+      id: 'pod-1',
+      type: 'Pod',
+      data: { label: 'web', image: 'nginx', vpas: [{ id: 'vpa-1', name: 'web-vpa', updateMode: 'Off' }] },
+    };
+    const docs = parse(generateYamlClientSide([pod], []));
+
+    expect(findVpa(docs)).toBeUndefined();
+  });
+
+  it('emits no VPA when no profile is attached', () => {
+    const deployment = { id: 'dep-1', type: 'Deployment', data: { label: 'web', image: 'nginx', replicas: 1 } };
+    const docs = parse(generateYamlClientSide([deployment], []));
+
+    expect(findVpa(docs)).toBeUndefined();
+  });
+});

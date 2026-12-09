@@ -14,6 +14,7 @@ export const VALID_CONNECTIONS: Record<K8sResourceType | 'ReplicaSet', (K8sResou
   Pod: ['Service', 'PVC', 'ConfigMap', 'Secret'],
   ReplicaSet: ['Service', 'PVC', 'ConfigMap', 'Secret'],
   HPA: ['Deployment', 'StatefulSet', 'ReplicaSet'],
+  VPA: ['Deployment', 'StatefulSet', 'ReplicaSet'],
   PVC: [],
   ConfigMap: [],
   Secret: [],
@@ -362,6 +363,8 @@ export const getNodeConnectionGuidance = (
       return 'Storage (PVC), Configuration (ConfigMap, Secret), or backend Service';
     case 'HPA':
       return 'Workload with CPU/Memory Resource Requests (Deployment or StatefulSet)';
+    case 'VPA':
+      return 'Workload for vertical scaling (Deployment or StatefulSet)';
     case 'ResourceLimit':
       return 'Workload (Deployment, StatefulSet, or Pod)';
     case 'ConfigMap':
