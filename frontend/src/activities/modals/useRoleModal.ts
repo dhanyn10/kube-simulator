@@ -48,6 +48,14 @@ export const deriveApiGroupsFromResources = (resources: string[]): string[] => {
   return Array.from(groups);
 };
 
+/**
+ * Derives the RBAC resources to grant for a Deployment target, adding `pods` when
+ * the Deployment has child pods or a non-zero replica count.
+ *
+ * @param targetNode - The Deployment node being targeted.
+ * @param allNodes - All canvas nodes, used to find child pods.
+ * @returns Resource names such as `['deployments', 'pods']` or `['deployments']`.
+ */
 export const deriveDeploymentResources = (targetNode: Node, allNodes: Node[]): string[] => {
   const childPods = allNodes.filter((n) => n.parentId === targetNode.id && n.type === 'Pod');
   const replicas = (targetNode.data?.replicas as number) ?? 0;
@@ -57,6 +65,15 @@ export const deriveDeploymentResources = (targetNode: Node, allNodes: Node[]): s
   return ['deployments'];
 };
 
+/**
+ * Adds the RBAC resource name(s) represented by a single namespace child node into
+ * a shared set, expanding Deployments to include `pods` when replicas or child pods exist.
+ *
+ * @param child - A direct child node of the target Namespace.
+ * @param allNodes - All canvas nodes, used to find a Deployment's child pods.
+ * @param resSet - Accumulator set that receives the derived resource names.
+ * @remarks Mutates `resSet` in place and does not return a value.
+ */
 export const collectNamespaceChildResources = (child: Node, allNodes: Node[], resSet: Set<string>): void => {
   if (child.type === 'Deployment') {
     resSet.add('deployments');
@@ -74,6 +91,15 @@ export const collectNamespaceChildResources = (child: Node, allNodes: Node[], re
   }
 };
 
+/**
+ * Derives the RBAC resources to grant for a Namespace target by collecting the
+ * resource types used by its direct child nodes.
+ *
+ * @param targetNode - The Namespace node being targeted.
+ * @param allNodes - All canvas nodes used to resolve the namespace children.
+ * @returns The collected resource names, or `['namespaces']` when the namespace is empty
+ * or none of its children map to a known resource type.
+ */
 export const deriveNamespaceResources = (targetNode: Node, allNodes: Node[]): string[] => {
   const children = allNodes.filter((n) => n.parentId === targetNode.id);
   if (children.length === 0) {
@@ -86,6 +112,15 @@ export const deriveNamespaceResources = (targetNode: Node, allNodes: Node[]): st
   return resSet.size > 0 ? Array.from(resSet) : ['namespaces'];
 };
 
+/**
+ * Derives the RBAC resource names for an arbitrary target node, re-targeting a Pod to
+ * its owning Deployment and delegating to the type-specific derivation helpers.
+ *
+ * @param targetNode - The node being targeted, or `undefined` when nothing is selected.
+ * @param allNodes - All canvas nodes used to resolve parents and children.
+ * @returns Resource names for the target, falling back to `['pods', 'deployments']`
+ * when there is no target and to a pluralized type name for unmapped types.
+ */
 export const deriveResourcesFromTargetNode = (targetNode: Node | undefined, allNodes: Node[]): string[] => {
   if (!targetNode) return ['pods', 'deployments'];
 
@@ -182,6 +217,22 @@ export interface UseRoleModalParams {
   readonly onSave: (roleItem: K8sRoleItem) => void;
 }
 
+/**
+ * Hook that manages the role editor modal: role name, permission rules, and IAM user
+ * assignments, including user search, dropdown behavior, and save handling.
+ *
+ * @param params - Hook configuration.
+ * @param params.isOpen - Whether the modal is open; used to reinitialize the form.
+ * @param params.targetNodeId - Id of the targeted canvas node, used to derive default rules.
+ * @param params.initialRole - Existing role to edit; when omitted a new role is generated.
+ * @param params.onClose - Callback invoked to close the modal.
+ * @param params.onSave - Callback invoked with the assembled role item on save.
+ * @returns An object with the draft role state (name, rules, assigned users), derived
+ * available/filtered users, and handlers for adding/removing rules, updating rule tags,
+ * toggling user assignment, opening the IAM modal, and saving.
+ * @remarks When opening, full-access users are always assigned and cannot be unassigned;
+ * editing rules for `resources` automatically recomputes the `apiGroups`.
+ */
 export function useRoleModal({
   isOpen,
   targetNodeId,

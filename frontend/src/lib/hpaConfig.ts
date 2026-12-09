@@ -52,6 +52,16 @@ const positiveInteger = (value: unknown, fallback: number): number => {
   return Math.max(1, parsed);
 };
 
+/**
+ * Resolves safe replica bounds for an HPA definition.
+ *
+ * Missing, non-numeric, or non-positive values fall back to the shared creation
+ * defaults, and `maxReplicas` is clamped so it is never lower than
+ * `minReplicas`.
+ *
+ * @param data - Raw HPA-like source data (attached item, node data, or workload data).
+ * @returns Normalized `minReplicas`/`maxReplicas` pair, both integers of at least 1.
+ */
 export const resolveHpaReplicaBounds = (data?: HpaSourceData): HpaReplicaBounds => {
   const minReplicas = positiveInteger(data?.minReplicas, HPA_DEFAULT_MIN_REPLICAS);
   const maxReplicas = Math.max(minReplicas, positiveInteger(data?.maxReplicas, HPA_DEFAULT_MAX_REPLICAS));
@@ -85,6 +95,15 @@ const getAttachedHpaItems = (data?: HpaSourceData): any[] => {
   return Array.isArray(items) ? items.filter(Boolean) : [];
 };
 
+/**
+ * Finds the HPA node that is connected to a workload on the canvas.
+ *
+ * @param workloadId - ID of the workload (scale target) node.
+ * @param nodes - Canvas nodes to search for a candidate HPA.
+ * @param edges - Canvas edges used to detect the incoming HPA connection.
+ * @returns The connected `HPA` node, or `undefined` when no HPA targets the workload.
+ * @remarks Only edges pointing at the workload are considered; the first match wins.
+ */
 export const findConnectedHpaNode = (
   workloadId: string,
   nodes: readonly HpaNodeView[],

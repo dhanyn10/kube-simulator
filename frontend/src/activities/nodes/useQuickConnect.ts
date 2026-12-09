@@ -4,6 +4,17 @@ import { cn } from '@/lib/utils';
 import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
 import { QuickConnectDirection } from '@/lib/quickConnectHelpers';
 
+/**
+ * Quick-connect affordance for a canvas node.
+ *
+ * @param nodeId - ID of the node rendering the connect arrows.
+ * @param color - Tailwind color token used for the arrow styling (defaults to `'blue'`).
+ * @returns `arrowStyle`, the arrow classes or `'hidden'` when unavailable, and
+ * `handleConnect`, which builds a click/keyboard handler for a given direction.
+ * @remarks Arrows are hidden and connections ignored for child Pods and for nodes
+ * the active identity may not access. Keyboard activation only responds to
+ * `Enter` and `Space`.
+ */
 export function useQuickConnect(nodeId: string, color: string = 'blue') {
   const onQuickConnect = useFlowStore((state) => state.onQuickConnect);
   const colorMode = useFlowStore((state) => state.colorMode);

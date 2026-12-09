@@ -1,4 +1,4 @@
-import { SystemMonitorDashboard } from './system-monitor';
+import { SystemMonitorDashboard } from './Dashboard';
 
 /**
  * Standalone detached simulation monitoring dashboard acting as a dedicated cluster system monitor.

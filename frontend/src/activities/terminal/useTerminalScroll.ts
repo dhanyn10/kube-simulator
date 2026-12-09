@@ -1,5 +1,24 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 
+/**
+ * React hook that manages autoscroll behaviour for the terminal output area.
+ *
+ * Exposes refs for the scrollable content and end sentinel, tracks whether
+ * autoscroll is enabled, and provides handlers for the autoscroll toggle and the
+ * scroll event. New output scrolls smoothly to the bottom while the terminal is
+ * open, autoscroll is enabled, and either the activity tab is active or the last
+ * logs page is shown. Manual scrolling away from the bottom disables autoscroll;
+ * programmatic scrolls are flagged so they don't trigger that. A pending scroll
+ * debounce timer is cleared on unmount.
+ *
+ * @param isTerminalOpen - Whether the terminal panel is visible.
+ * @param terminalActiveTab - Active stream tab (`activity` or `logs`).
+ * @param currentPage - Current logs page (used to detect the last page).
+ * @param totalPages - Total logs pages.
+ * @param filteredLogs - Current filtered log lines; changes trigger autoscroll.
+ * @returns An object with `contentAreaRef`, `terminalEndRef`, `isAutoscroll`,
+ *   `handleToggleAutoscroll` and `handleScroll`.
+ */
 export const useTerminalScroll = (
   isTerminalOpen: boolean,
   terminalActiveTab: 'activity' | 'logs',

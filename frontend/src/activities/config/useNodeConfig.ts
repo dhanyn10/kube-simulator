@@ -11,6 +11,20 @@ import { syncIngressBackendEdges } from '@/store/handlers/ingressEdgeYaml';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
 import { generateRandomHash, sanitizeSlug } from '@/lib/utils';
 
+/**
+ * Applies a display or YAML settings change to every peer Pod of the selected
+ * node and to its parent workload card.
+ *
+ * @param selectedNode - Node the user edited.
+ * @param additionalUpdates - Extra data merged into each synced node (for
+ * example visibility side effects derived from the toggled field).
+ * @param nextSettings - New `displaySettings` or `yamlSettings` object to apply.
+ * @param settingKey - Which settings bag is being synchronized.
+ * @param data - Current node data; forwarded wholesale when syncing YAML settings.
+ * @returns Nothing; matching nodes are updated directly in the flow store.
+ * @remarks Peers are matched with `isPeerPod`; the parent is only touched when
+ * the node has a `parentId` that still exists.
+ */
 export const syncPeersAndParent = (
   selectedNode: any,
   additionalUpdates: any,
@@ -43,6 +57,16 @@ export const syncPeersAndParent = (
   }
 };
 
+/**
+ * Propagates Pod-level edits up to the parent controller card.
+ *
+ * @param selectedNode - Pod node that was edited.
+ * @param updates - Data patch already applied to the Pod.
+ * @returns Nothing; the parent is updated in the flow store.
+ * @remarks No-op unless the node is a Pod with an existing parent. Only
+ * resource, image, status, runtime, webserver, and workload-type keys are
+ * copied; a `baseName` change also renames the parent label.
+ */
 export const syncParentPodUpdates = (selectedNode: any, updates: any) => {
   if (selectedNode.type !== 'Pod' || !selectedNode.parentId) return;
   const state = useFlowStore.getState();
@@ -63,6 +87,18 @@ export const syncParentPodUpdates = (selectedNode: any, updates: any) => {
   }
 };
 
+/**
+ * State and handlers for the node configuration panel: visibility toggles, YAML
+ * toggles, workload/Pod data updates, and Pod naming.
+ *
+ * @param selectedNode - Node currently being configured.
+ * @returns Current node data, the effective Pod hash and base name, plus
+ * handlers to rename the Pod base name, randomize its hash, toggle badge/YAML
+ * sections, and apply data updates.
+ * @remarks Side effects include syncing peers and the parent card, refreshing
+ * ingress backend edges, and re-laying out the controller's Pods when the hash
+ * is randomized.
+ */
 export const useNodeConfigHandler = (selectedNode: any) => {
   const updateNodeData = useFlowStore((state) => state.updateNodeData);
   const data = selectedNode.data;

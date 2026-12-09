@@ -8,7 +8,7 @@ import {
   RoleModalHeaderHint,
   RoleSubjectsSection,
   RoleRulesSection,
-} from './role/index';
+} from '@/components/Role';
 
 export interface RoleModalProps {
   readonly isOpen: boolean;

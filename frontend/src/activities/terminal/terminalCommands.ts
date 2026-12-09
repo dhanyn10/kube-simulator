@@ -82,6 +82,16 @@ export const handleApplyCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl get secrets' (also matches the singular `secret`).
+ *
+ * Prints a NAME/TYPE/DATA/ATTACHED TO/CREATED AT table for every secret attached
+ * to a canvas node, and logs a hint when none exist.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleGetSecretsCommand = (
   cmd: string,
   ctx: CommandContext
@@ -104,6 +114,18 @@ export const handleGetSecretsCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl describe secret [<name>]' (singular or plural form).
+ *
+ * Without a name, prints a short summary block per attached secret. With a name,
+ * matches it case-insensitively against each secret's `name` or `id` and prints
+ * its metadata plus the size in bytes of each data key; logs a NotFound error
+ * when no secret matches.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleDescribeSecretCommand = (
   cmd: string,
   ctx: CommandContext
@@ -163,6 +185,16 @@ export const handleDescribeSecretCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl get configmaps' (also matches `configmap` and `cm`).
+ *
+ * Prints a NAME/DATA/ATTACHED TO/CREATED AT table for every configmap attached
+ * to a canvas node, and logs a hint when none exist.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleGetConfigMapsCommand = (
   cmd: string,
   ctx: CommandContext
@@ -184,6 +216,18 @@ export const handleGetConfigMapsCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl describe configmap [<name>]' (also `configmaps` and `cm`).
+ *
+ * Without a name, prints a short summary block per attached configmap. With a
+ * name, matches it case-insensitively against each configmap's `name` or `id`
+ * and prints each key/value pair under a `Data` section; logs a NotFound error
+ * when no configmap matches.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleDescribeConfigMapCommand = (
   cmd: string,
   ctx: CommandContext
@@ -331,6 +375,19 @@ const processAdminCommands = (cmd: string, cmdLower: string, ctx: CommandContext
   return true;
 };
 
+/**
+ * Handles the admin / "secret mode" command family.
+ *
+ * Covers password entry while a password is pending, `kubesim admin` to start
+ * authentication, `exit`/`logout` to end an authenticated session, and the
+ * `try ...` simulation commands (dispatched to `processAdminCommands`). While
+ * authenticated, all standard kubectl commands are blocked except `help`.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (store accessors + logging).
+ * @returns True if the command was consumed by admin handling; false when the
+ *   command should fall through to regular command handling.
+ */
 export const handleAdminCommands = (
   cmd: string,
   ctx: CommandContext
@@ -417,6 +474,18 @@ export const handleScaleCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl set image deployment/<name> [<container>=]<image>' commands.
+ *
+ * Starts a simulated rolling update by writing `rolloutTargetImage`,
+ * `originalImage`, `isRollingUpdate`, `rolloutStatus` and the appended
+ * `rolloutRevisions` list onto the target Deployment node. Logs a NotFound error
+ * when the deployment isn't on the canvas.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes, updateNodeData, logging).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleSetImageCommand = (
   cmd: string,
   ctx: CommandContext
@@ -450,6 +519,17 @@ export const handleSetImageCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl rollout status deployment/<name>' commands.
+ *
+ * Reports the in-progress rollout status for a deployment that is currently
+ * rolling out, or that the rollout completed successfully. Logs a NotFound
+ * error when the deployment isn't on the canvas.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleRolloutStatusCommand = (
   cmd: string,
   ctx: CommandContext
@@ -472,6 +552,17 @@ export const handleRolloutStatusCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl rollout history deployment/<name>' commands.
+ *
+ * Prints a REVISION / CHANGE-CAUSE table derived from the node's
+ * `rolloutRevisions`, falling back to the current image as revision 1. Logs a
+ * NotFound error when the deployment isn't on the canvas.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleRolloutHistoryCommand = (
   cmd: string,
   ctx: CommandContext
@@ -494,6 +585,18 @@ export const handleRolloutHistoryCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl rollout undo deployment/<name>' commands.
+ *
+ * Rolls the deployment back to its previous revision by re-applying the
+ * second-to-last entry of `rolloutRevisions` as a new rolling update. When fewer
+ * than two revisions exist, logs that there is nothing to roll back to. Logs a
+ * NotFound error when the deployment isn't on the canvas.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes, updateNodeData, logging).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleRolloutUndoCommand = (
   cmd: string,
   ctx: CommandContext
@@ -528,6 +631,16 @@ export const handleRolloutUndoCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl delete deployment|statefulset|sts <name>' commands.
+ *
+ * Removes the matching Deployment or StatefulSet node from the canvas and logs
+ * the deletion. Logs a NotFound error when no such workload exists.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes, deleteNodes, logging).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleDeleteDeploymentCommand = (
   cmd: string,
   ctx: CommandContext
@@ -548,6 +661,16 @@ export const handleDeleteDeploymentCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl delete service <name>' commands.
+ *
+ * Removes the matching Service node from the canvas and logs the deletion.
+ * Logs a NotFound error when no such service exists.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes, deleteNodes, logging).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleDeleteServiceCommand = (
   cmd: string,
   ctx: CommandContext
@@ -752,6 +875,18 @@ export const handleGetAllCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl get roles', 'kubectl get rolebindings' and 'kubectl get rb'.
+ *
+ * Reads every role attached to a canvas node via `data.roles`. For role bindings
+ * it prints the simulated `<role>-binding` name, referenced role and subject
+ * users; otherwise it prints the role, its owner and assigned IAM users. Logs a
+ * hint when no roles exist.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleGetRolesCommand = (
   cmd: string,
   ctx: CommandContext
@@ -829,6 +964,19 @@ const handleDescribeRoleDetails = (roleObj: any, targetKind: string, targetName:
   });
 };
 
+/**
+ * Handles 'kubectl describe role|rolebinding|rb [<name>]' commands.
+ *
+ * Without a name, prints summary blocks for every role (or its generated
+ * `<role>-binding` when a binding kind was requested). With a name, matches it
+ * case-insensitively against each role's `name`, `id` or `<name>-binding` and
+ * prints either the binding's RoleRef/Subjects or the role's policy rules.
+ * Logs a NotFound error when nothing matches.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes + logging callback).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleDescribeRoleCommand = (
   cmd: string,
   ctx: CommandContext
@@ -903,6 +1051,19 @@ export const handleDescribeRoleCommand = (
   return true;
 };
 
+/**
+ * Handles 'kubectl describe deployment [<name>]' commands.
+ *
+ * Without a name, prints a compact summary per Deployment on the canvas. With a
+ * name, prints full details for the matching deployment including labels,
+ * selector, replica counts, rolling-update strategy, container image/limits,
+ * environment variables (`printNodeEnvironment`) and a sample event line. Logs a
+ * NotFound error when the deployment isn't on the canvas.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes, isSimulating, logging).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
 export const handleDescribeDeploymentCommand = (
   cmd: string,
   ctx: CommandContext

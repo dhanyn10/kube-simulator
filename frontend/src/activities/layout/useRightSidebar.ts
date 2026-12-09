@@ -5,6 +5,16 @@ import { getBackendGateway } from '@/gateway';
 import { useSidebarContextMenu } from '@/activities/ui';
 import { TabType } from './rightSidebarHelpers';
 
+/**
+ * State and handlers for the right sidebar shell: tabs, canvas widget dropdown,
+ * detach/close actions, and its context menu.
+ *
+ * @returns Theme and terminal flags, the selected node/edge, active tab state
+ * with `handleTabChange`, dropdown state and ref, widget visibility toggles, the
+ * context-menu state, and the close/detach handlers.
+ * @remarks Switches to the Settings tab when an element is selected (and in the
+ * detached right window), and to History whenever the history view opens.
+ */
 export const useRightSidebar = () => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const toggleColorMode = useFlowStore((state) => state.toggleColorMode);

@@ -33,6 +33,18 @@ export interface WorkloadLimitMetrics {
   totalMemLimMiB: number;
 }
 
+/**
+ * Aggregates replica-weighted CPU and memory limit totals for workload nodes.
+ *
+ * Only top-level `Deployment`/`ReplicaSet`/`StatefulSet`/`Pod` nodes are counted;
+ * Pods nested in a controller are skipped so their replicas are not counted
+ * twice. Limits are resolved from the node's resource-limit item.
+ *
+ * @param nodes - Canvas nodes to scan.
+ * @returns Total Pod count, how many of them carry a CPU or memory limit, and the
+ * summed CPU (millicores) and memory (MiB) limits.
+ * @remarks Replicas default to 1 when a node does not specify a count.
+ */
 export const calculateWorkloadLimitMetrics = (nodes: any[]): WorkloadLimitMetrics => {
   return nodes.reduce(
     (acc, nodeItem) => {
@@ -68,6 +80,17 @@ export const calculateWorkloadLimitMetrics = (nodes: any[]): WorkloadLimitMetric
   );
 };
 
+/**
+ * Sums replica-weighted CPU and memory requests and limits across workload nodes.
+ *
+ * Only top-level `Deployment`/`ReplicaSet`/`StatefulSet`/`Pod` nodes are counted,
+ * so Pods nested in a controller are not double-counted. A missing request falls
+ * back to the limit, and a missing limit falls back to the request.
+ *
+ * @param nodes - Canvas nodes to scan.
+ * @returns CPU/memory request and limit totals (millicores and MiB) plus a flag
+ * telling whether any counted workload lacks a CPU or memory limit.
+ */
 export const calculateResourceTotals = (nodes: any[]) => {
   return nodes.reduce(
     (totalsAccumulator, nodeItem) => {

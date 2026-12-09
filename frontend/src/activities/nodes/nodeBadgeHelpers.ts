@@ -1,5 +1,15 @@
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
 
+/**
+ * Decides which informational badges a Pod card renders.
+ *
+ * @param data - Pod node data (type, runtime/webserver values, display settings).
+ * @returns Flags for the runtime, webserver, image, and assigned-node badges plus
+ * `hasAnyBadge`; every flag is `false` for non-Pod nodes.
+ * @remarks Image badges are always disabled here because the image tag is shown
+ * as a key-value row in the Pod card. The node badge is hidden for stacked Pods
+ * and when the user turned it off.
+ */
 export const getPodBadgeVisibility = (data: any) => {
   if (data?.type !== 'Pod') {
     return {

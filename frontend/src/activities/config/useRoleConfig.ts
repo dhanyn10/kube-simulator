@@ -17,6 +17,13 @@ export const RESOURCE_TYPE_MAP: Record<string, K8sResourceType> = {
   persistentvolumeclaims: 'PVC',
 };
 
+/**
+ * Resolves Tailwind classes for a Role verb toggle button.
+ *
+ * @param isSelected - Whether the verb is currently granted by the rule.
+ * @param colorMode - Active UI theme used to pick the unselected palette.
+ * @returns Class string covering background, border, and text color.
+ */
 export const getVerbButtonStyles = (isSelected: boolean | undefined, colorMode: 'dark' | 'light'): string => {
   if (isSelected) {
     return "bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-bold";
@@ -27,6 +34,16 @@ export const getVerbButtonStyles = (isSelected: boolean | undefined, colorMode: 
   return "bg-white border-slate-300 text-slate-600 hover:border-slate-400";
 };
 
+/**
+ * Mutation handlers for the RBAC Role configuration panel.
+ *
+ * @param nodeId - ID of the Role node being edited.
+ * @param rules - Current policy rules of that Role.
+ * @returns Handlers to disconnect a granted resource (also removing its canvas
+ * edges), add a rule, remove a rule by index, and toggle a verb on a rule.
+ * @remarks Every mutation writes the updated `rules` array back to the store;
+ * disconnecting only logs when matching edges were actually removed.
+ */
 export const useRoleConfigHandler = (nodeId: string, rules: K8sRoleRule[]) => {
   const updateNodeData = useFlowStore((state) => state.updateNodeData);
   const nodes = useFlowStore((state) => state.nodes);

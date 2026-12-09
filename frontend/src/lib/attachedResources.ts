@@ -33,6 +33,13 @@ const getDescriptorKeys = (descriptor: AttachedResourceDescriptor): readonly Att
   ...(descriptor.companionKeys ?? []),
 ];
 
+/**
+ * Flat list of every data key that represents an attached resource, including
+ * companion fields (`resourceLimitItemId`, `resourceLimitOverrides`).
+ *
+ * Derived from `ATTACHED_RESOURCE_DESCRIPTORS`, so a new attachment profile is
+ * picked up automatically by pod/parent synchronization and clearing.
+ */
 export const ATTACHED_RESOURCE_KEYS: readonly AttachedResourceKey[] =
   ATTACHED_RESOURCE_DESCRIPTORS.flatMap(getDescriptorKeys);
 

@@ -8,6 +8,19 @@ export interface UseIAMUserEditParams {
   readonly onFinish: (username: string, policies: KubeIAMPolicy[]) => void;
 }
 
+/**
+ * Hook that manages the multi-step IAM user edit flow, including username
+ * validation, policy selection, and the final save callback.
+ *
+ * @param params - Hook configuration.
+ * @param params.user - The IAM user being edited; its current name and policies seed the form.
+ * @param params.onFinish - Callback invoked with the trimmed username and resolved policies on save.
+ * @returns An object with the current step, editable username/error, selected and filtered
+ * policies, derived access flags, and handlers for step navigation, toggling policies,
+ * updating the username, and finishing the edit.
+ * @remarks Rejects empty or duplicate usernames before advancing to the policy step, and
+ * "AdministratorAccess" is mutually exclusive with the other managed policies.
+ */
 export function useIAMUserEdit({ user, onFinish }: UseIAMUserEditParams) {
   const iamUsers = useFlowStore((state) => state.iamUsers);
 

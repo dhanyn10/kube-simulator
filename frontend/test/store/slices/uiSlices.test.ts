@@ -4,7 +4,7 @@ import { useFlowStore } from '@/store';
 import {
   buildInitialTerminalLogs,
   handleTicksActivityLogs,
-} from '@/store/slices/ui/simulationLogs';
+} from '@/store/ui/simulationLogs';
 
 describe('simulationLogs', () => {
   it('falls back to the node id when a Service has no label', () => {

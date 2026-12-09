@@ -290,6 +290,17 @@ const restoreProjectItem = async (
   }
 };
 
+/**
+ * Restores a recent file entry into the canvas.
+ *
+ * @param item - Recent file or autosave entry selected by the user.
+ * @param onClose - Callback closing the backstage view after a successful restore.
+ * @param fitView - React Flow `fitView` helper invoked after the nodes are applied.
+ * @returns Promise that resolves once the restore attempt has finished.
+ * @remarks Does nothing when the backend is unavailable. Autosave entries and
+ * numeric project IDs are handled separately; failures are logged and shown in
+ * the log modal instead of being thrown.
+ */
 export const restoreRecentFile = async (
   item: RecentFileItem,
   onClose: () => void,

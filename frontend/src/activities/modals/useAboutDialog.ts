@@ -7,6 +7,18 @@ export interface UseAboutDialogProps {
   isOpen: boolean;
 }
 
+/**
+ * Hook that loads and manages the data shown in the About dialog: app version,
+ * system information, update availability, and clipboard copy state.
+ *
+ * @param props - Hook configuration.
+ * @param props.isOpen - Whether the dialog is open; when true the data is (re)fetched.
+ * @returns An object exposing the resolved version, system/update info, loading and
+ * copy flags, `handleCopy` for copying the about text, `handleRetry` to refetch, plus
+ * the active color mode, app name, and copyright text.
+ * @remarks Triggers a fetch each time the dialog opens, supports simulated update
+ * overrides from the flow store, and clears the "copied" flag 2 seconds after a copy.
+ */
 export const useAboutDialog = ({ isOpen }: UseAboutDialogProps) => {
   const colorMode = useFlowStore((state: any) => state.colorMode);
   const simulatedUpdateInfo = useFlowStore((state: any) => state.simulatedUpdateInfo);

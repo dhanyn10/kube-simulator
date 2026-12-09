@@ -3,6 +3,17 @@ import { useFlowStore } from '@/store';
 import { FilterLevel } from '@/lib/formTypes';
 import { exportLogsToFile } from './logExport';
 
+/**
+ * Hook that provides the state and handlers for the log modal: level/scope/text
+ * filters, pagination, row selection and expansion, bulk actions, and export.
+ *
+ * @returns An object with modal open state and controls, filter values and setters,
+ * derived `availableScopes`, `filteredLogs` and `paginatedLogs`, pagination data,
+ * selection/expansion sets, and handlers for toggling, selecting by type, bulk
+ * delete, and exporting logs.
+ * @remarks Filters reset the page to the first page, logs are shown newest-first,
+ * and filtering by the `error` level also includes `fatal` entries.
+ */
 export const useLogModal = () => {
   const logs = useFlowStore((state) => state.logs);
   const isOpen = useFlowStore((state) => state.isLogModalOpen);

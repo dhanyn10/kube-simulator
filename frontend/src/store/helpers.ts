@@ -340,7 +340,13 @@ export const syncPodsInDeployment = (
   });
 };
 
-// Helper function to layout pods within a deployment using Yoga Flexbox Layout Engine
+/**
+ * Positions the child Pods of a workload card with the Yoga flexbox engine.
+ *
+ * @param deployment - Parent workload node whose width/config drives the layout.
+ * @param pods - Child Pod nodes belonging to that workload.
+ * @returns New Pod node objects carrying the computed positions and sizes.
+ */
 export const layoutPodsInDeployment = (deployment: Node, pods: Node[]): Node[] => {
   const { laidOutPods } = calculateDeploymentLayoutWithYoga(deployment, pods);
   return laidOutPods;

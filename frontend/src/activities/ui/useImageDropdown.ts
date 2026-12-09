@@ -7,6 +7,16 @@ export interface UseImageDropdownProps {
   onChange: (value: string) => void;
 }
 
+/**
+ * State and handlers for the container-image autocomplete dropdown.
+ *
+ * @param props - `value` (the current field value) and `onChange`, called with
+ * the chosen image name. The hook currently only consumes `onChange`.
+ * @returns Open state and setter, search text and setter, dropdown/input refs,
+ * the filtered image options, and the selection/custom-image handlers.
+ * @remarks Closes on outside click, focuses the search input shortly after
+ * opening, and registers free-typed values as custom images before selecting.
+ */
 export const useImageDropdown = ({ onChange }: UseImageDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');

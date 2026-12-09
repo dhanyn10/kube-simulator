@@ -1,6 +1,6 @@
 import { FlowSlice } from '@/store/slices/createFlowSlice';
 import { DeploymentSlice } from '@/store/slices/createDeploymentSlice';
-import type { UiSlice } from '@/store/slices/ui/uiSliceTypes';
+import type { UiSlice } from '@/store/ui/uiSliceTypes';
 import { LogSlice } from '@/store/slices/createLogSlice';
 import { NodeSlice } from '@/store/slices/createNodeSlice';
 

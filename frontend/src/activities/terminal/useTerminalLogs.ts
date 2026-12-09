@@ -12,6 +12,18 @@ export interface UseTerminalLogsOptions {
   pageSize: number;
 }
 
+/**
+ * Resolves the Tailwind classes for a terminal stream tab button.
+ *
+ * The active tab gets a blue border and bold text (white on dark mode,
+ * near-black on light mode); inactive tabs use a transparent border with a muted
+ * text colour and a hover highlight appropriate to the colour mode.
+ *
+ * @param tabName - The tab this class set is for.
+ * @param activeTab - The currently active tab.
+ * @param colorMode - Current theme mode used to pick text colours.
+ * @returns Space-separated Tailwind class names.
+ */
 export const getTabClass = (
   tabName: 'activity' | 'logs',
   activeTab: 'activity' | 'logs',
@@ -23,6 +35,18 @@ export const getTabClass = (
   return colorMode === 'dark' ? 'border-transparent text-slate-500 hover:text-slate-300' : 'border-transparent text-slate-400 hover:text-slate-600';
 };
 
+/**
+ * React hook that derives the terminal's visible log lines and pagination state.
+ *
+ * Selects the activity stream or the selected resource's logs, applies the
+ * search filter, and paginates only in the `logs` tab. Side effects: auto-selects
+ * the first loggable resource when none is selected, and resets the page to 1
+ * whenever the tab, selected resource or search query changes.
+ *
+ * @param options - Stream data and controls (see `UseTerminalLogsOptions`).
+ * @returns An object with `currentPage`, `setCurrentPage`, `loggableResources`,
+ *   `activeLogs`, `filteredLogs`, `totalPages` and `paginatedLogs`.
+ */
 export const useTerminalLogs = ({
   terminalActiveTab,
   terminalSelectedResourceId,

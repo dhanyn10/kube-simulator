@@ -11,6 +11,14 @@ export interface ResourceSettingItem {
   hasError?: boolean;
 }
 
+/**
+ * Describes the CPU and memory request/limit rows rendered by the resource
+ * settings panel.
+ *
+ * @returns Ordered setting descriptors: CPU limit, CPU request, a separator, then
+ * memory limit and memory request, each with label, preset options, and accent
+ * colors.
+ */
 export const getResourceSettingItems = (): ResourceSettingItem[] => [
   {
     field: 'cpuLimit',

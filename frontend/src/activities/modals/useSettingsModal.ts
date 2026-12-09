@@ -3,6 +3,16 @@ import { useFlowStore } from '@/store';
 
 export type SettingsTab = 'view' | 'canvas';
 
+/**
+ * Hook that manages the settings modal tabs and the sidebar, monitoring, autofocus,
+ * and canvas background settings stored in the flow store.
+ *
+ * @returns An object with the active tab and `getTabClass`, the current settings values
+ * and their setters/togglers, `resetCanvasBgColor`, `handleOpacityChange`, and the
+ * active/inactive button class strings.
+ * @remarks Reads and writes settings through the flow store so changes apply immediately;
+ * `handleOpacityChange` parses the slider value to a float.
+ */
 export const useSettingsModal = () => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const [activeTab, setActiveTab] = useState<SettingsTab>('view');

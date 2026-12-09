@@ -8,6 +8,7 @@ import {
   calculateProfileHoverData,
   formatMinuteToHHMM,
   calculateMinutePoint,
+  PROFILE_INTERVAL_OPTIONS,
   calculateDynamicLabelStep,
   hasSubHourlyKeys,
   detectProfileInterval,
@@ -338,6 +339,10 @@ describe('kubechart library', () => {
   });
 
   it('generateProfileIntervalPoints computes interval points correctly and handles ChartPadding object', () => {
+    expect(PROFILE_INTERVAL_OPTIONS).toHaveLength(3);
+    expect(PROFILE_INTERVAL_OPTIONS[0].label).toBe('1 Hour');
+    expect(PROFILE_INTERVAL_OPTIONS[2].label).toBe('10 Minutes');
+
     const res = generateProfileIntervalPoints(dummyProfile, 30, 200, 100, 10, 10, 10, 10);
     expect(res.intervalPoints).toHaveLength(49);
     expect(res.minVal).toBe(0);

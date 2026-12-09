@@ -8,7 +8,7 @@ export * from './configMapModalHelpers';
 export * from './useAutocompletePortal';
 export * from './useConfigMapModal';
 export * from './useInternetProfileModal';
-export * from './internetProfileChartHelpers';
+export * from '@/lib/kubechart';
 export * from './useSecretModal';
 export * from './secretModalHelpers';
 export * from './useHpaModal';
