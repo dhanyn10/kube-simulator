@@ -10,7 +10,7 @@ import '@xyflow/react/dist/style.css';
 
 import { logger } from './lib/logger';
 import { Sidebar, RightSidebar, MenuBar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, DetachedTerminal } from './components/Layout';
-import { ContextMenu, ResourceManager, SidebarContextMenu } from './components/UI';
+import { ContextMenu, SidebarContextMenu } from './components/UI';
 import { DetachedMonitoring, LogToast } from './components/Monitoring';
 import { useSimulationSync } from './activities/monitoring';
 import { useTerminalSync } from './activities/terminal';
@@ -32,6 +32,7 @@ import {
   TerminalCommandTreeModal,
   AttachedResourceOverviewModal,
   InternetProfileModal,
+  ResourceManager,
 } from './components/Modals';
 import {
   PodNode,

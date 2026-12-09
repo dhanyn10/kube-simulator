@@ -3,7 +3,7 @@ import type { Edge, Node } from '@xyflow/react';
 import {
   startSimulationRuntime,
   simulationInterval,
-} from '@/store/slices/ui/simulationRuntime';
+} from '@/store/ui/simulationRuntime';
 import { MockBackendGateway, resetBackendGateway, setBackendGateway } from '@/gateway';
 
 const buildState = () => ({

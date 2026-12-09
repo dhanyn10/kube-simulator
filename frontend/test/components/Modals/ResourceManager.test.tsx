@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ResourceManager, applyImageToSelectedNode } from '@/components/Modals/resource-manager/ResourceManager';
+import { ResourceManager, applyImageToSelectedNode } from '@/components/Modals/ResourceManager';
 import { useFlowStore } from '@/store';
 
 describe('ResourceManager', () => {

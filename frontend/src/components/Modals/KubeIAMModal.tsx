@@ -12,7 +12,7 @@ import {
   IAMStep2Permissions,
   IAMStep3Review,
   IAMWizardFooter,
-} from './iam';
+} from '@/components/IAM';
 
 /**
  * Kube IAM Management modal: user list/detail views, wizard (steps 1–3), create/edit/delete users.

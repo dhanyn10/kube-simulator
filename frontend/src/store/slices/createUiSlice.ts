@@ -1,14 +1,14 @@
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
-import type { UiSlice as UiSliceType } from './ui/uiSliceTypes';
-import { createUiIamSlice } from './ui/uiIamSlice';
-import { createUiModalsSlice } from './ui/uiModalsSlice';
-import { createUiSettingsSlice } from './ui/uiSettingsSlice';
-import { createUiSimulationSlice } from './ui/uiSimulationSlice';
-import { createUiTerminalSlice } from './ui/uiTerminalSlice';
+import type { UiSlice as UiSliceType } from '../ui/uiSliceTypes';
+import { createUiIamSlice } from '../ui/uiIamSlice';
+import { createUiModalsSlice } from '../ui/uiModalsSlice';
+import { createUiSettingsSlice } from '../ui/uiSettingsSlice';
+import { createUiSimulationSlice } from '../ui/uiSimulationSlice';
+import { createUiTerminalSlice } from '../ui/uiTerminalSlice';
 
-export type { MiniMapPosition, UiSlice } from './ui/uiSliceTypes';
-export { getSimulationIntervalDuration } from './ui/simulationTiming';
+export type { MiniMapPosition, UiSlice } from '../ui/uiSliceTypes';
+export { getSimulationIntervalDuration } from '../ui/simulationTiming';
 
 /**
  * Composes the UI state domains while preserving the original `UiSlice` shape.
