@@ -1,21 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React from 'react';
 import { Modal } from './Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
 import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
+import {
+  ProfileFormBackButton,
+  ProfileModalFooter,
+  profileFormInputClass,
+  useRecordedProfileModal,
+  type ProfileColorMode,
+} from './ProfileModalParts';
 import { K8sVpaItem, VpaUpdateMode } from '@/types';
 import { useFlowStore } from '@/store';
-import { getActiveProfileName } from '@/store/useFlowStore';
-import { cn } from '@/lib/utils';
 import { useVpaModal } from '@/activities/modals/useVpaModal';
-import { extractAllOverviewItems } from '@/activities/modals/attachedResourceOverviewHelpers';
 import {
   deleteVpaLibraryItem,
   duplicateVpaLibraryItem,
 } from '@/activities/config/vpaItemActions';
 
-type ColorMode = 'dark' | 'light';
 type ModalMode = 'form' | 'list';
 
 interface VPAModalProps {
@@ -53,7 +55,7 @@ const VPA_DETAIL_COLUMNS: ProfileDetailColumn[] = [
 ];
 
 interface VpaFormViewProps {
-  readonly colorMode: ColorMode;
+  readonly colorMode: ProfileColorMode;
   readonly vpaName: string;
   readonly setVpaName: (value: string) => void;
   readonly updateMode: VpaUpdateMode;
@@ -69,26 +71,16 @@ const VpaFormView: React.FC<VpaFormViewProps> = ({
   setUpdateMode,
   onBack,
 }) => {
-  const inputClass = cn(
-    'w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all',
-    colorMode === 'dark'
-      ? 'bg-slate-950 border-slate-800 text-slate-100'
-      : 'bg-slate-50 border-slate-300 text-slate-900'
-  );
+  const inputClass = profileFormInputClass(colorMode, 'focus:ring-2 focus:ring-emerald-500/50');
 
   return (
     <div className="space-y-4">
-      <div className="section-header-bordered">
-        <button
-          type="button"
-          data-testid="vpa-header-back-button"
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-xs text-emerald-400 hover:text-emerald-300 font-medium transition-colors cursor-pointer"
-        >
-          <ArrowLeft size={13} />
-          <span>Back to VPA list</span>
-        </button>
-      </div>
+      <ProfileFormBackButton
+        noun="VPA"
+        accentTextClass="text-emerald-400 hover:text-emerald-300"
+        testId="vpa-header-back-button"
+        onBack={onBack}
+      />
 
       <div>
         <label htmlFor="vpa-name-input" className="form-label">
@@ -124,54 +116,6 @@ const VpaFormView: React.FC<VpaFormViewProps> = ({
   );
 };
 
-const VpaFooter: React.FC<{
-  readonly mode: ModalMode;
-  readonly colorMode: ColorMode;
-  readonly hasExistingProfile: boolean;
-  readonly onNew: () => void;
-  readonly onClose: () => void;
-  readonly onSave: () => void;
-}> = ({ mode, colorMode, hasExistingProfile, onNew, onClose, onSave }) => {
-  const cancelClass = cn(
-    'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border',
-    colorMode === 'dark'
-      ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
-      : 'border-slate-300 hover:bg-slate-100 text-slate-700'
-  );
-
-  if (mode === 'list') {
-    return (
-      <div className="flex items-center justify-between w-full">
-        <button
-          type="button"
-          onClick={onNew}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all cursor-pointer"
-        >
-          + New VPA
-        </button>
-        <button type="button" onClick={onClose} className={cancelClass}>
-          Close
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <button type="button" onClick={onClose} className={cancelClass}>
-        Cancel
-      </button>
-      <button
-        type="button"
-        onClick={onSave}
-        className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all cursor-pointer"
-      >
-        {hasExistingProfile ? 'Update VPA' : 'Attach VPA'}
-      </button>
-    </div>
-  );
-};
-
 /**
  * Modal for creating/editing a VerticalPodAutoscaler attached to a workload, with
  * a recorded-profile list (reuse / duplicate / delete) mirroring the HPA modal.
@@ -187,10 +131,6 @@ export const VPAModal: React.FC<VPAModalProps> = ({
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const savedVpas = useFlowStore((state) => state.savedVpas);
-  const nodes = useFlowStore((state) => state.nodes);
-  const currentProject = useFlowStore((state) => state.currentProject);
-  const [mode, setMode] = useState<ModalMode>('form');
-  const [search, setSearch] = useState('');
 
   const {
     vpaName,
@@ -202,30 +142,22 @@ export const VPAModal: React.FC<VPAModalProps> = ({
     editingItemId,
   } = useVpaModal(isOpen, targetNodeId, initialVpa, onSave, onClose);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setSearch('');
-    setMode(initialVpa ? 'form' : initialViewMode);
-  }, [isOpen, initialVpa, initialViewMode]);
-
-  const currentProfileName = getActiveProfileName(currentProject);
-  const overviewItems = useMemo(
-    () => extractAllOverviewItems(nodes, 'VPA', savedVpas, currentProfileName),
-    [nodes, savedVpas, currentProfileName]
-  );
-
-  const handleNewProfile = () => {
-    loadVpa(null);
-    setMode('form');
-  };
-  const handleSelectProfile = (item: K8sVpaItem) => {
-    loadVpa(item);
-    setMode('form');
-  };
-  const handleReuseProfile = (item: K8sVpaItem) => {
-    onSave(item);
-    onClose();
-  };
+  const {
+    mode,
+    setMode,
+    search,
+    setSearch,
+    overviewItems,
+    handleNew,
+    handleSelect,
+  } = useRecordedProfileModal<K8sVpaItem>({
+    isOpen,
+    initialItem: initialVpa,
+    initialViewMode,
+    resourceType: 'VPA',
+    savedResources: savedVpas,
+    loadItem: loadVpa,
+  });
 
   if (!isOpen) return null;
 
@@ -248,11 +180,13 @@ export const VPAModal: React.FC<VPAModalProps> = ({
       widthClass="w-full max-w-3xl"
       maxHeightClass="h-[72vh]"
       footer={(
-        <VpaFooter
+        <ProfileModalFooter
           mode={mode}
           colorMode={colorMode}
           hasExistingProfile={Boolean(editingItemId)}
-          onNew={handleNewProfile}
+          noun="VPA"
+          accent="emerald"
+          onNew={handleNew}
           onClose={onClose}
           onSave={handleSave}
         />
@@ -269,8 +203,11 @@ export const VPAModal: React.FC<VPAModalProps> = ({
           icon={ArrowsFromAxisVerticalIcon}
           emptyText='No recorded VPA profiles yet. Click "+ New VPA" to create one.'
           detailColumns={VPA_DETAIL_COLUMNS}
-          onReuse={(row) => handleReuseProfile(row.rawItem as K8sVpaItem)}
-          onEdit={(row) => handleSelectProfile(row.rawItem as K8sVpaItem)}
+          onReuse={(row) => {
+            onSave(row.rawItem as K8sVpaItem);
+            onClose();
+          }}
+          onEdit={(row) => handleSelect(row.rawItem as K8sVpaItem)}
           onDuplicate={(row) => duplicateVpaLibraryItem(row.id)}
           onDelete={(row) => deleteVpaLibraryItem(row.id, row.name)}
         />
