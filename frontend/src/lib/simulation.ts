@@ -5,6 +5,7 @@ import { SimulationContext, updateNodeData, emitSimulationLog } from './simulati
 import { checkPvcReadiness } from './simulationPvc';
 import { calculateIncomingTraffic, calculateResourceMetrics, handleHpaScaling } from './simulationTraffic';
 import { handleOomCrashes } from './simulationRecovery';
+import { handleVpaRecommendation } from './vpaSimulation';
 
 export * from './simulationTypes';
 export * from './simulationReachability';
@@ -441,6 +442,7 @@ export const processWorkloadSimulation = (dep: Node, ctx: SimulationContext): { 
 
   const oomChanged = handleOomCrashes(dep, metricsResult.isOOM, ctx);
   const hpaChanged = handleHpaScaling(dep, metricsResult.cpuPercent, ctx, metricsResult.memoryPercent);
+  const vpaChanged = handleVpaRecommendation(dep, ctx, metricsResult.cpuValue, metricsResult.memValue);
 
-  return { hasChanges: cmResult.hasChanges || secretResult.hasChanges || pvcResult.hasChanges || oomChanged || hpaChanged };
+  return { hasChanges: cmResult.hasChanges || secretResult.hasChanges || pvcResult.hasChanges || oomChanged || hpaChanged || vpaChanged };
 };

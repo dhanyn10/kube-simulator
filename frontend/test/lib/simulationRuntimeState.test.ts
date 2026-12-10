@@ -9,10 +9,14 @@ import {
 } from '@/lib/simulationRuntimeState';
 
 describe('simulationRuntimeState', () => {
-  it('exposes a default for every runtime field', () => {
+  it('exposes a defined default for every runtime field', () => {
     for (const field of SIMULATION_RUNTIME_FIELDS) {
-      expect(SIMULATION_RUNTIME_DEFAULTS[field]).toBe(0);
+      expect(SIMULATION_RUNTIME_DEFAULTS[field]).not.toBeUndefined();
     }
+    // Numeric gauges reset to zero.
+    expect(SIMULATION_RUNTIME_DEFAULTS.currentCPU).toBe(0);
+    expect(SIMULATION_RUNTIME_DEFAULTS.lowCpuTicks).toBe(0);
+    expect(SIMULATION_RUNTIME_DEFAULTS.vpaSampleCount).toBe(0);
   });
 
   it('detects runtime state only when a runtime field is present', () => {

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
 
 export type ProfileColorMode = 'dark' | 'light';
-export type ProfileAccent = 'purple' | 'fuchsia';
+export type ProfileAccent = 'purple' | 'fuchsia' | 'emerald';
 
 /** One resource-specific table column rendered after the shared location columns. */
 export interface ProfileDetailColumn {
@@ -53,6 +53,14 @@ const ACCENTS: Record<ProfileAccent, {
     activeRowDark: 'bg-fuchsia-500/5',
     activeRowLight: 'bg-fuchsia-50/60',
     focusBorder: 'focus:border-fuchsia-500',
+  },
+  emerald: {
+    name: 'text-emerald-400',
+    badge: 'border-emerald-500/30 text-emerald-300',
+    actionHover: 'hover:text-emerald-300 hover:bg-emerald-500/10',
+    activeRowDark: 'bg-emerald-500/5',
+    activeRowLight: 'bg-emerald-50/60',
+    focusBorder: 'focus:border-emerald-500',
   },
 };
 

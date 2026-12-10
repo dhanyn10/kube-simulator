@@ -34,6 +34,7 @@ export const VPANode = memo((props: NodeProps) => {
   );
 
   const updateMode = data.updateMode || 'Off';
+  const targetData = targetWorkload?.data as K8sNodeData | undefined;
   const targetLabel = targetWorkload
     ? String(targetWorkload.data?.label || targetWorkload.id)
     : null;
@@ -66,6 +67,23 @@ export const VPANode = memo((props: NodeProps) => {
           </span>
         </div>
       </div>
+
+      {targetWorkload && (
+        <div className="mt-1 pt-1 border-t border-slate-700/30 space-y-1">
+          <div className="node-metric-row">
+            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>rec CPU:</span>
+            <span className="text-emerald-500 font-bold">{targetData?.vpaRecommendedCpu || '—'}</span>
+          </div>
+          <div className="node-metric-row">
+            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>rec Mem:</span>
+            <span className="text-emerald-500 font-bold">{targetData?.vpaRecommendedMemory || '—'}</span>
+          </div>
+          <div className="node-metric-row">
+            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>samples:</span>
+            <span className="text-slate-400 font-bold">{targetData?.vpaSampleCount ?? 0}</span>
+          </div>
+        </div>
+      )}
 
       <Handle
         type="source"

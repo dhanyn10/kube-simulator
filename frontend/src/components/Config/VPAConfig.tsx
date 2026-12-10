@@ -37,6 +37,7 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
     : null;
   const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
   const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
+  const targetData = targetWorkload?.data as K8sNodeData | undefined;
 
   const status = targetWorkload
     ? {
@@ -71,6 +72,21 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
           activeColorClass="bg-emerald-600 border-emerald-600 text-white"
         />
       </div>
+
+      {targetWorkload && (
+        <div className="space-y-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+            Recommendation (simulation)
+          </span>
+          <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-emerald-300">
+            <span>CPU: {targetData?.vpaRecommendedCpu || '—'}</span>
+            <span>Mem: {targetData?.vpaRecommendedMemory || '—'}</span>
+          </div>
+          <p className="text-[9px] leading-relaxed text-slate-500">
+            Samples: {targetData?.vpaSampleCount ?? 0}. Recommendation only — pod requests are not changed.
+          </p>
+        </div>
+      )}
 
       <div className="p-2.5 bg-sky-500/10 border border-sky-500/20 rounded text-[9px] text-sky-500 leading-relaxed">
         <p className="flex items-center gap-1.5 font-bold mb-1">

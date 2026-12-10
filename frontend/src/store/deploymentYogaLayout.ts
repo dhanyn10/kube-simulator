@@ -228,7 +228,7 @@ export const calculateCardContentExtraHeight = (nodeType: string, data: K8sNodeD
     case 'HPA':
       return calculateHpaContentHeight(data);
     case 'VPA':
-      return 44;
+      return 96;
     case 'Role':
       return calculateRoleContentHeight(data);
     case 'ConfigMap':

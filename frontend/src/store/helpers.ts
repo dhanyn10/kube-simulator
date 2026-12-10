@@ -448,7 +448,7 @@ export const getEffectiveSize = (node: Node) => {
     if (type === 'Service') return getServiceDefaultSize(node);
     if (type === 'ResourceLimit') return { w: 168, h: 176 };
     if (type === 'HPA') return { w: 168, h: 236 };
-    if (type === 'VPA') return { w: 168, h: 130 };
+    if (type === 'VPA') return { w: 168, h: 180 };
     if (type === 'Role') return { w: 168, h: 180 };
     if (type === 'PVC') return { w: 168, h: 146 };
     return { w: 160, h: 80 };

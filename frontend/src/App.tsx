@@ -512,6 +512,7 @@ export default function App() {
             targetNodeId={vpaModalTargetNode?.id || null}
             targetNodeLabel={vpaModalTargetNode?.label}
             initialVpa={vpaModalTargetNode?.initialItem}
+            initialViewMode={vpaModalTargetNode?.initialViewMode}
             onSave={handleVpaSave}
           />
 
