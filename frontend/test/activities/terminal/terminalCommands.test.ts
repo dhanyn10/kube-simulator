@@ -9,6 +9,8 @@ import {
   handleRolloutHistoryCommand,
   handleRolloutUndoCommand,
   handleDeletePodCommand,
+  handleDeleteDeploymentCommand,
+  handleDeleteServiceCommand,
   handleGetAllCommand,
   handleGetRolesCommand,
   handleDescribeRoleCommand,
@@ -936,4 +938,57 @@ describe('terminalCommands', () => {
       expect(activityLogs.some(l => l.includes('Name:         test-secret'))).toBe(true);
       expect(activityLogs.some(l => l.includes('Attached To:  secret-owner'))).toBe(true);
     });
+
+  describe('delete and get all coverage', () => {
+    it('deletes deployments/statefulsets with label fallback and not-found errors', () => {
+      mockCtx.nodes = [
+        { id: 'dep-1', type: 'Deployment', data: { label: 'my-dep' } },
+        { id: 'sts-1', type: 'StatefulSet', data: {} },
+      ] as any;
+
+      expect(handleDeleteDeploymentCommand('kubectl delete deployment my-dep', mockCtx)).toBe(true);
+      expect(mockCtx.deleteNodes).toHaveBeenCalled();
+      expect(handleDeleteDeploymentCommand('kubectl delete sts sts-1', mockCtx)).toBe(true);
+      expect(handleDeleteDeploymentCommand('kubectl delete deployment ghost', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('deployment "ghost" not found'))).toBe(true);
+      expect(handleDeleteDeploymentCommand('kubectl get pods', mockCtx)).toBe(false);
+    });
+
+    it('deletes services with label fallback and not-found errors', () => {
+      mockCtx.nodes = [
+        { id: 'svc-1', type: 'Service', data: { label: 'my-svc' } },
+        { id: 'svc-2', type: 'Service', data: {} },
+      ] as any;
+
+      expect(handleDeleteServiceCommand('kubectl delete service my-svc', mockCtx)).toBe(true);
+      expect(handleDeleteServiceCommand('kubectl delete service svc-2', mockCtx)).toBe(true);
+      expect(handleDeleteServiceCommand('kubectl delete service ghost', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('service "ghost" not found'))).toBe(true);
+      expect(handleDeleteServiceCommand('kubectl get svc', mockCtx)).toBe(false);
+    });
+
+    it('prints statefulsets, namespaces, and PVCs with value fallbacks', () => {
+      mockCtx.nodes = [
+        { id: 'sts-1', type: 'StatefulSet', data: { label: 'db', replicas: 2 } },
+        { id: 'sts-2', type: 'StatefulSet', data: {} },
+        { id: 'ns-1', type: 'Namespace', data: { label: 'prod', status: 'Active' } },
+        { id: 'ns-2', type: 'Namespace', data: {} },
+        { id: 'pvc-1', type: 'PVC', data: { label: 'data', storageCapacity: '5Gi', pvcStatus: 'Bound', accessMode: 'ReadWriteOnce' } },
+        { id: 'pvc-2', type: 'PVC', data: { size: '10Gi', accessMode: ['ReadWriteMany'] } },
+        { id: 'pvc-3', type: 'PVC', data: {} },
+      ] as any;
+
+      expect(handleGetAllCommand('kubectl get all', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('db'))).toBe(true);
+      expect(activityLogs.some(l => l.includes('prod'))).toBe(true);
+      expect(activityLogs.some(l => l.includes('5Gi'))).toBe(true);
+      expect(activityLogs.some(l => l.includes('10Gi'))).toBe(true);
+      expect(activityLogs.some(l => l.includes('ReadWriteMany'))).toBe(true);
+
+      // Not simulating path uses 0 ready replicas.
+      mockCtx.isSimulating = false;
+      expect(handleGetAllCommand('kubectl get all', mockCtx)).toBe(true);
+    });
+  });
 });
+

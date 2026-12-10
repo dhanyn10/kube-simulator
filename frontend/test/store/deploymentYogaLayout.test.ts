@@ -7,6 +7,7 @@ import {
   getYogaInstanceSync,
   calculateCardContentExtraHeight,
   getContainerBounds,
+  getContainerChildren,
   getContainerFloorSize,
   getContainerMinSize,
   getPodLayoutMode,
@@ -1105,5 +1106,74 @@ describe('deploymentYogaLayout', () => {
     expect(freshMod.getYogaInstanceSync()).toBeNull();
     vi.doUnmock('yoga-layout/load');
     vi.resetModules();
+  });
+
+  it('returns the fixed extra height for VPA cards', () => {
+    expect(calculateCardContentExtraHeight('VPA', {} as any)).toBe(96);
+  });
+
+  it('resolves container children from either the top-level or data parentId', () => {
+    const pods = [
+      { id: 'a', type: 'Pod', parentId: 'dep-1', data: {} },
+      { id: 'b', type: 'Pod', data: { parentId: 'dep-1' } },
+      { id: 'c', type: 'Pod', parentId: 'other', data: {} },
+    ] as any;
+
+    expect(getContainerChildren(pods, 'dep-1').map((pod) => pod.id)).toEqual(['a', 'b']);
+  });
+
+  it('computes container bounds for non-Pod children and Pods without styling', () => {
+    const service = [
+      { id: 'svc', type: 'Service', position: { x: 10, y: 20 }, width: 150, measured: { width: 160, height: 80 }, data: {} },
+    ] as any;
+    const serviceBounds = getContainerBounds(service, {} as any);
+    expect(serviceBounds.width).toBe(10 + 160 + 24);
+    expect(serviceBounds.height).toBeGreaterThan(0);
+
+    const barePod = [{ id: 'p', type: 'Pod', position: { x: 0, y: 0 }, data: {} }] as any;
+    const podBounds = getContainerBounds(barePod, {} as any);
+    expect(podBounds.width).toBeGreaterThan(0);
+    expect(podBounds.height).toBeGreaterThan(0);
+
+    // Grid floor with no pods short-circuits to the plain bounds.
+    expect(getContainerFloorSize([], {} as any, 'grid')).toEqual(getContainerBounds([], {} as any));
+  });
+
+  it('falls back to a grid layout for empty and bare pod lists', () => {
+    const emptyDeployment = { id: 'dep', type: 'Deployment', position: { x: 0, y: 0 }, data: { podLayoutMode: 'grid' } } as any;
+    expect(calculateDeploymentLayoutWithYoga(emptyDeployment, [], null).laidOutPods).toEqual([]);
+
+    // Narrow card -> single column, multiple rows (exercises the row gap branch).
+    const narrowDeployment = {
+      id: 'dep-narrow',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 400,
+      data: { podLayoutMode: 'grid', isManuallyResized: true },
+    } as any;
+    const narrowPods = [0, 1, 2].map((index) => ({
+      id: `p-${index}`,
+      type: 'Pod',
+      position: { x: 0, y: 0 },
+      data: {},
+    })) as any;
+    expect(calculateDeploymentLayoutWithYoga(narrowDeployment, narrowPods, null).laidOutPods).toHaveLength(3);
+
+    // Wide card -> multiple columns, second pod shifts horizontally.
+    const wideDeployment = {
+      id: 'dep-wide',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      width: 1200,
+      data: { podLayoutMode: 'grid', isManuallyResized: true },
+    } as any;
+    const widePods = [0, 1].map((index) => ({
+      id: `w-${index}`,
+      type: 'Pod',
+      position: { x: 0, y: 0 },
+      data: {},
+    })) as any;
+    const wideLayout = calculateDeploymentLayoutWithYoga(wideDeployment, widePods, null);
+    expect(wideLayout.laidOutPods[1].position.x).toBeGreaterThan(wideLayout.laidOutPods[0].position.x);
   });
 });
