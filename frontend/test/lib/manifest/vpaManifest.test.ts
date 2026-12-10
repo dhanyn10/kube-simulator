@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import yaml from 'js-yaml';
 import { generateYamlClientSide } from '@/lib/manifestGenerator';
 import { buildAttachedVpaManifest } from '@/lib/manifest/attached';
+import { buildVpaManifest } from '@/lib/manifest/resources';
 
 const deploymentWithVpa = (updateMode: string, name = 'web-vpa') => ({
   id: 'dep-1',
@@ -79,5 +80,53 @@ describe('attached VerticalPodAutoscaler manifest', () => {
     const docs = parse(generateYamlClientSide([vpaNode], []));
 
     expect(findVpa(docs)).toBeUndefined();
+  });
+});
+
+describe('standalone VPA manifest update modes', () => {
+  const metadata = { name: 'web-vpa' };
+  const deployment = { id: 'dep-1', type: 'Deployment', data: { label: 'web' } };
+
+  const buildFor = (updateMode: string) => {
+    const vpaNode = { id: 'vpa-1', type: 'VPA', data: { label: 'web-vpa', updateMode } };
+    const nodeMap = new Map<string, any>([
+      [vpaNode.id, vpaNode],
+      [deployment.id, deployment],
+    ]);
+    const sourceEdgeMap = new Map([['vpa-1', [{ source: 'vpa-1', target: 'dep-1' }]]]);
+    return buildVpaManifest(vpaNode, metadata, nodeMap, sourceEdgeMap);
+  };
+
+  it('maps Initial and Recreate update modes', () => {
+    expect(buildFor('Initial')?.spec.updatePolicy?.updateMode).toBe('Initial');
+    expect(buildFor('Recreate')?.spec.updatePolicy?.updateMode).toBe('Recreate');
+  });
+
+  it('falls back to Off for an unsupported update mode', () => {
+    expect(buildFor('Bogus')?.spec.updatePolicy?.updateMode).toBe('Off');
+  });
+
+  it('returns null and falls back to the node id when there is no target or label', () => {
+    const vpaNode = { id: 'vpa-no-label', type: 'VPA', data: {} };
+    const manifest = buildVpaManifest(
+      vpaNode,
+      metadata,
+      new Map([[vpaNode.id, vpaNode]]),
+      new Map()
+    );
+    expect(manifest).toBeNull();
+  });
+
+  it('falls back to the target workload id when it has no label', () => {
+    const vpaNode = { id: 'vpa-1', type: 'VPA', data: { label: 'web-vpa', updateMode: 'Off' } };
+    const depNoLabel = { id: 'dep-1', type: 'Deployment', data: {} };
+    const nodeMap = new Map<string, any>([
+      [vpaNode.id, vpaNode],
+      [depNoLabel.id, depNoLabel],
+    ]);
+    const sourceEdgeMap = new Map([['vpa-1', [{ source: 'vpa-1', target: 'dep-1' }]]]);
+
+    const manifest = buildVpaManifest(vpaNode, metadata, nodeMap, sourceEdgeMap);
+    expect(manifest?.spec.targetRef.name).toBe('dep-1');
   });
 });

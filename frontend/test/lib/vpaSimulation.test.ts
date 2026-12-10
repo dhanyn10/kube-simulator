@@ -98,4 +98,41 @@ describe('handleVpaRecommendation', () => {
     expect(handleVpaRecommendation(pod as any, ctx, 250, 300)).toBe(false);
     expect(getVpaSamples(pod.id)).toHaveLength(0);
   });
+
+  it('covers the fallback branches of VPA target detection', () => {
+    // Missing type falls back to the empty-string check.
+    const noType = { id: 'dep-no-type', type: '', data: { vpas: [{ id: 'v1' }] } };
+    expect(hasVpaTarget(noType as any, { nodes: [noType], edges: [] } as any)).toBe(false);
+
+    // ctx.nodes is undefined -> fall back to ctx.updatedNodes.
+    const dep = makeDeployment();
+    const vpaNode = { id: 'vpa-1', type: 'VPA', data: {} };
+    const ctxWithoutNodes = {
+      updatedNodes: [dep, vpaNode],
+      edges: [{ source: 'vpa-1', target: 'dep-1' }],
+    } as any;
+    expect(hasVpaTarget(dep as any, ctxWithoutNodes)).toBe(true);
+
+    // ctx.edges is undefined -> treated as no connections.
+    expect(hasVpaTarget(dep as any, { nodes: [dep] } as any)).toBe(false);
+
+    // Both ctx.nodes and ctx.updatedNodes are missing -> empty node list fallback.
+    expect(hasVpaTarget(dep as any, { edges: [] } as any)).toBe(false);
+
+    // Edge points at a node that is not on the canvas -> optional-chain undefined.
+    expect(
+      hasVpaTarget(dep as any, {
+        nodes: [dep],
+        edges: [{ source: 'dep-1', target: 'ghost' }],
+      } as any)
+    ).toBe(false);
+
+    // Edge unrelated to the workload -> resolveOtherNodeId returns null.
+    expect(
+      hasVpaTarget(dep as any, {
+        nodes: [dep, { id: 'svc-1', type: 'Service', data: {} }],
+        edges: [{ source: 'svc-1', target: 'other' }],
+      } as any)
+    ).toBe(false);
+  });
 });

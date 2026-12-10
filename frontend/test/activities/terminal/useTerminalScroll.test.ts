@@ -220,4 +220,33 @@ describe('useTerminalScroll', () => {
     });
     expect(result.current.isAutoscroll).toBe(true);
   });
+
+  it('covers smooth scrolling, clearing an existing timer, and unmount cleanup', () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ logs }: { logs: string[] }) => useTerminalScroll(true, 'activity', 1, 1, logs),
+      { initialProps: { logs: ['a'] } }
+    );
+
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'scrollHeight', { value: 500, configurable: true });
+    const scrollTo = vi.fn();
+    el.scrollTo = scrollTo;
+    (result.current.contentAreaRef as any).current = el;
+
+    // New logs while the terminal is open on the activity tab trigger a smooth scroll.
+    rerender({ logs: ['a', 'b'] });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 500, behavior: 'smooth' });
+
+    // A second scroll while a timer is pending clears the previous timer.
+    rerender({ logs: ['a', 'b', 'c'] });
+
+    // Run the 600ms programmatic-scroll reset callback.
+    act(() => {
+      vi.advanceTimersByTime(650);
+    });
+
+    // Leave a pending timer, then unmount so the cleanup effect clears it.
+    rerender({ logs: ['a', 'b', 'c', 'd'] });
+    unmount();
+  });
 });

@@ -1,21 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React from 'react';
 import { ArrowsFromAxisHorizontalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { Modal } from './Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
+import {
+  ProfileFormBackButton,
+  ProfileModalFooter,
+  profileFormInputClass,
+  useRecordedProfileModal,
+  type ProfileColorMode,
+} from './ProfileModalParts';
 import { K8sHpaItem } from '@/types';
 import { useFlowStore } from '@/store';
-import { getActiveProfileName } from '@/store/useFlowStore';
-import { cn } from '@/lib/utils';
 import { HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { useHpaModal } from '@/activities/modals';
-import { extractAllOverviewItems } from '@/activities/modals/attachedResourceOverviewHelpers';
 import {
   deleteHpaLibraryItem,
   duplicateHpaLibraryItem,
 } from '@/activities/config/hpaItemActions';
 
-type ColorMode = 'dark' | 'light';
 type ModalMode = 'form' | 'list';
 
 interface HPAModalProps {
@@ -55,7 +57,7 @@ const HPA_DETAIL_COLUMNS: ProfileDetailColumn[] = [
 ];
 
 interface HpaFormViewProps {
-  readonly colorMode: ColorMode;
+  readonly colorMode: ProfileColorMode;
   readonly hpaName: string;
   readonly setHpaName: (value: string) => void;
   readonly minReplicas: number;
@@ -83,26 +85,16 @@ const HpaFormView: React.FC<HpaFormViewProps> = ({
   setTargetMemory,
   onBack,
 }) => {
-  const inputClass = cn(
-    'w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 focus:ring-fuchsia-500/50 transition-all',
-    colorMode === 'dark'
-      ? 'bg-slate-950 border-slate-800 text-slate-100'
-      : 'bg-slate-50 border-slate-300 text-slate-900'
-  );
+  const inputClass = profileFormInputClass(colorMode, 'focus:ring-2 focus:ring-fuchsia-500/50');
 
   return (
     <div className="space-y-4">
-      <div className="section-header-bordered">
-        <button
-          type="button"
-          data-testid="hpa-header-back-button"
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-xs text-fuchsia-400 hover:text-fuchsia-300 font-medium transition-colors cursor-pointer"
-        >
-          <ArrowLeft size={13} />
-          <span>Back to HPA list</span>
-        </button>
-      </div>
+      <ProfileFormBackButton
+        noun="HPA"
+        accentTextClass="text-fuchsia-400 hover:text-fuchsia-300"
+        testId="hpa-header-back-button"
+        onBack={onBack}
+      />
 
       {/* HPA Name */}
       <div>
@@ -189,54 +181,6 @@ const HpaFormView: React.FC<HpaFormViewProps> = ({
   );
 };
 
-const HpaFooter: React.FC<{
-  readonly mode: ModalMode;
-  readonly colorMode: ColorMode;
-  readonly hasExistingProfile: boolean;
-  readonly onNew: () => void;
-  readonly onClose: () => void;
-  readonly onSave: () => void;
-}> = ({ mode, colorMode, hasExistingProfile, onNew, onClose, onSave }) => {
-  const cancelClass = cn(
-    'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border',
-    colorMode === 'dark'
-      ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
-      : 'border-slate-300 hover:bg-slate-100 text-slate-700'
-  );
-
-  if (mode === 'list') {
-    return (
-      <div className="flex items-center justify-between w-full">
-        <button
-          type="button"
-          onClick={onNew}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-fuchsia-600 hover:bg-fuchsia-500 text-white shadow-md transition-all cursor-pointer"
-        >
-          + New HPA
-        </button>
-        <button type="button" onClick={onClose} className={cancelClass}>
-          Close
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <button type="button" onClick={onClose} className={cancelClass}>
-        Cancel
-      </button>
-      <button
-        type="button"
-        onClick={onSave}
-        className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-fuchsia-600 hover:bg-fuchsia-500 text-white shadow-md transition-all"
-      >
-        {hasExistingProfile ? 'Update HPA' : 'Attach HPA'}
-      </button>
-    </div>
-  );
-};
-
 /**
  * Modal for creating/editing an HPA (min/max replicas, CPU target) attached to a target node
  * (uses `useHpaModal` for state and saves via `onSave`). The list mode mirrors the reusable
@@ -253,10 +197,6 @@ export const HPAModal: React.FC<HPAModalProps> = ({
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const savedHpas = useFlowStore((state) => state.savedHpas);
-  const nodes = useFlowStore((state) => state.nodes);
-  const currentProject = useFlowStore((state) => state.currentProject);
-  const [mode, setMode] = useState<ModalMode>('form');
-  const [search, setSearch] = useState('');
 
   const {
     hpaName,
@@ -274,30 +214,22 @@ export const HPAModal: React.FC<HPAModalProps> = ({
     editingItemId,
   } = useHpaModal(isOpen, targetNodeId, initialHpa, onSave, onClose);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setSearch('');
-    setMode(initialHpa ? 'form' : initialViewMode);
-  }, [isOpen, initialHpa, initialViewMode]);
-
-  const currentProfileName = getActiveProfileName(currentProject);
-  const overviewItems = useMemo(
-    () => extractAllOverviewItems(nodes, 'HPA', savedHpas, currentProfileName),
-    [nodes, savedHpas, currentProfileName]
-  );
-
-  const handleNewProfile = () => {
-    loadHpa(null);
-    setMode('form');
-  };
-  const handleSelectProfile = (item: K8sHpaItem) => {
-    loadHpa(item);
-    setMode('form');
-  };
-  const handleReuseProfile = (item: K8sHpaItem) => {
-    onSave(item);
-    onClose();
-  };
+  const {
+    mode,
+    setMode,
+    search,
+    setSearch,
+    overviewItems,
+    handleNew,
+    handleSelect,
+  } = useRecordedProfileModal<K8sHpaItem>({
+    isOpen,
+    initialItem: initialHpa,
+    initialViewMode,
+    resourceType: 'HPA',
+    savedResources: savedHpas,
+    loadItem: loadHpa,
+  });
 
   if (!isOpen) return null;
 
@@ -320,11 +252,13 @@ export const HPAModal: React.FC<HPAModalProps> = ({
       widthClass="w-full max-w-3xl"
       maxHeightClass="h-[72vh]"
       footer={(
-        <HpaFooter
+        <ProfileModalFooter
           mode={mode}
           colorMode={colorMode}
           hasExistingProfile={Boolean(editingItemId)}
-          onNew={handleNewProfile}
+          noun="HPA"
+          accent="fuchsia"
+          onNew={handleNew}
           onClose={onClose}
           onSave={handleSave}
         />
@@ -341,8 +275,11 @@ export const HPAModal: React.FC<HPAModalProps> = ({
           icon={ArrowsFromAxisHorizontalIcon}
           emptyText='No recorded HPA profiles yet. Click "+ New HPA" to create one.'
           detailColumns={HPA_DETAIL_COLUMNS}
-          onReuse={(row) => handleReuseProfile(row.rawItem as K8sHpaItem)}
-          onEdit={(row) => handleSelectProfile(row.rawItem as K8sHpaItem)}
+          onReuse={(row) => {
+            onSave(row.rawItem as K8sHpaItem);
+            onClose();
+          }}
+          onEdit={(row) => handleSelect(row.rawItem as K8sHpaItem)}
           onDuplicate={(row) => duplicateHpaLibraryItem(row.id)}
           onDelete={(row) => deleteHpaLibraryItem(row.id, row.name)}
         />

@@ -100,4 +100,48 @@ describe('useVpaModal', () => {
 
     expect(onSave.mock.calls[0][0].name).toBe('unnamed-vpa');
   });
+
+  it('does not load a profile while the modal is closed', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+
+    const { result } = renderHook(() =>
+      useVpaModal(false, 'node-1', { id: 'vpa-1', name: 'prod-vpa', updateMode: 'Auto' }, onSave, onClose)
+    );
+
+    expect(result.current.vpaName).toBe('app-vpa');
+    expect(result.current.updateMode).toBe('Off');
+  });
+
+  it('falls back for missing name/update mode and when crypto is unavailable', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+    const { result } = renderHook(() => useVpaModal(true, 'node-1', null, onSave, onClose));
+
+    act(() => {
+      result.current.loadVpa({ id: 'vpa-x', name: '', updateMode: undefined as any });
+    });
+    expect(result.current.vpaName).toBe('app-vpa');
+    expect(result.current.updateMode).toBe('Off');
+
+    vi.stubGlobal('crypto', {});
+    try {
+      act(() => {
+        result.current.loadVpa(null);
+      });
+      expect(result.current.vpaName).toMatch(/^vpa-\d+$/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    vi.stubGlobal('crypto', undefined);
+    try {
+      act(() => {
+        result.current.loadVpa(null);
+      });
+      expect(result.current.vpaName).toMatch(/^vpa-\d+$/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
