@@ -1037,9 +1037,11 @@ const buildTeardownPrerequisitesStep = (
   });
 
   if (hasVpa) {
-    commands.push({ command: './hack/vpa-down.sh' });
-    commands.push({ command: `kubectl delete -f ${VPA_RBAC_MANIFEST_URL}` });
-    commands.push({ command: `kubectl delete -f ${VPA_CRD_MANIFEST_URL}` });
+    commands.push(
+      { command: './hack/vpa-down.sh' },
+      { command: `kubectl delete -f ${VPA_RBAC_MANIFEST_URL}` },
+      { command: `kubectl delete -f ${VPA_CRD_MANIFEST_URL}` }
+    );
   }
 
   if (hasHpa || hasVpa) {

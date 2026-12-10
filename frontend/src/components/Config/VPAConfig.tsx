@@ -13,6 +13,14 @@ interface VPAConfigProps {
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
+const resolveConnectedNodeId = (
+  edge: { source: string; target: string } | undefined,
+  nodeId: string
+): string | null => {
+  if (!edge) return null;
+  return edge.source === nodeId ? edge.target : edge.source;
+};
+
 const UPDATE_MODE_OPTIONS: Array<{ label: string; value: VpaUpdateMode }> = [
   { label: 'Off', value: 'Off' },
   { label: 'Initial', value: 'Initial' },
@@ -32,9 +40,7 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
   const data = selectedNode.data as K8sNodeData;
 
   const connectedEdge = edges.find((e) => e.source === selectedNode.id || e.target === selectedNode.id);
-  const connectedId = connectedEdge
-    ? (connectedEdge.source === selectedNode.id ? connectedEdge.target : connectedEdge.source)
-    : null;
+  const connectedId = resolveConnectedNodeId(connectedEdge, selectedNode.id);
   const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
   const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
   const targetData = targetWorkload?.data as K8sNodeData | undefined;

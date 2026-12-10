@@ -23,11 +23,17 @@ export const VPA_RECOMMENDATION_UPDATE_INTERVAL = 5;
 
 const VPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
+const resolveOtherNodeId = (edge: { source: string; target: string }, nodeId: string): string | null => {
+  if (edge.source === nodeId) return edge.target;
+  if (edge.target === nodeId) return edge.source;
+  return null;
+};
+
 const hasConnectedVpaNode = (depId: string, ctx: SimulationContext): boolean => {
   const nodes = ctx.nodes ?? ctx.updatedNodes ?? [];
   const edges = ctx.edges ?? [];
   return edges.some((edge) => {
-    const otherId = edge.source === depId ? edge.target : edge.target === depId ? edge.source : null;
+    const otherId = resolveOtherNodeId(edge, depId);
     if (!otherId) return false;
     return nodes.find((node) => node.id === otherId)?.type === 'VPA';
   });

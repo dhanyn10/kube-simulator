@@ -177,23 +177,26 @@ export const AttachedResourcesFooter: React.FC<AttachedResourcesFooterProps> = (
           </button>
         );
       })}
-      {data.vpas?.map((vpa: any) => (
-        <button
-          type="button"
-          key={vpa.id || vpa.name}
-          className="node-attached-badge-surface node-attached-badge-vpa border-0 outline-none flex items-center justify-center cursor-pointer"
-          title={`VPA: ${vpa.name}${vpa.updateMode ? ` (Mode: ${vpa.updateMode})` : ''}`}
-          aria-label={`Inspect VPA ${vpa.name}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (nodeId) {
-              setVpaModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: vpa });
-            }
-          }}
-        >
-          <ArrowsFromAxisVerticalIcon size={11} />
-        </button>
-      ))}
+      {data.vpas?.map((vpa: any) => {
+        const modeSuffix = vpa.updateMode ? ` (Mode: ${vpa.updateMode})` : '';
+        return (
+          <button
+            type="button"
+            key={vpa.id || vpa.name}
+            className="node-attached-badge-surface node-attached-badge-vpa border-0 outline-none flex items-center justify-center cursor-pointer"
+            title={`VPA: ${vpa.name}${modeSuffix}`}
+            aria-label={`Inspect VPA ${vpa.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (nodeId) {
+                setVpaModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: vpa });
+              }
+            }}
+          >
+            <ArrowsFromAxisVerticalIcon size={11} />
+          </button>
+        );
+      })}
     </div>
   );
 };

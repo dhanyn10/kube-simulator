@@ -87,6 +87,106 @@ const computeFinalDropPosition = (
   return { x: centeredPosition.x - absX, y: centeredPosition.y - absY };
 };
 
+const ATTACH_TYPES = new Set<K8sResourceType>(['Role', 'ConfigMap', 'Secret', 'HPA', 'ResourceLimit']);
+
+const ACCESSORY_TARGET_HINT: Partial<Record<K8sResourceType, string>> = {
+  HPA: 'Deployment, StatefulSet, or ReplicaSet',
+  ResourceLimit: 'Deployment, StatefulSet, or ReplicaSet',
+};
+
+const setHoveredNodes = (targetId: string | null): void => {
+  useFlowStore.setState((state) => ({
+    nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: n.id === targetId } })),
+  }));
+};
+
+const clearHover = (setHoveredDeploymentId: (id: string | null) => void): void => {
+  setHoveredDeploymentId(null);
+  useFlowStore.setState((state) => ({
+    nodes: state.nodes.map((n) => (n.data?.isHovered ? { ...n, data: { ...n.data, isHovered: false } } : n)),
+  }));
+};
+
+const toTargetPayload = (target: Node) => ({
+  id: target.id,
+  label: String(target.data?.label || target.id),
+});
+
+const openAttachModal = (type: K8sResourceType, target: Node): void => {
+  const payload = toTargetPayload(target);
+  switch (type) {
+    case 'Role':
+      useFlowStore.setState({ roleModalTargetNode: payload });
+      break;
+    case 'ConfigMap':
+      useFlowStore.setState({ configMapModalTargetNode: payload });
+      break;
+    case 'Secret':
+      useFlowStore.setState({ secretModalTargetNode: payload });
+      break;
+    case 'ResourceLimit':
+      useFlowStore.setState({ resourceLimitModalTargetNode: payload });
+      break;
+    case 'HPA':
+      useFlowStore.setState({ hpaModalTargetNode: payload });
+      break;
+    default:
+      break;
+  }
+};
+
+const hasHpaResources = (target: Node): boolean =>
+  hasUsableHpaResources(target.data, useFlowStore.getState().savedResourceLimits);
+
+const warnMissingAttachTarget = (type: K8sResourceType): void => {
+  const targetCardText = ACCESSORY_TARGET_HINT[type] ?? 'Deployment, Pod, Service';
+  useFlowStore.getState().addLog(
+    'warn',
+    `[Canvas Action] ${type} must be dropped onto an existing card (e.g. ${targetCardText}) to attach ${type.toLowerCase()}s!`,
+    'UI'
+  );
+};
+
+const warnHpaPrerequisite = (target: Node): void => {
+  const label = target.data?.label || target.id;
+  useFlowStore.getState().addLog(
+    'error',
+    `[HPA Prerequisite] Cannot attach HPA to ${label}. A CPU request is required on the target workload before attaching HPA.`,
+    'UI'
+  );
+};
+
+const handleAttachDrop = (
+  type: K8sResourceType,
+  target: Node | undefined,
+  setHoveredDeploymentId: (id: string | null) => void
+): void => {
+  if (!target) {
+    warnMissingAttachTarget(type);
+  } else if (type === 'HPA' && !hasHpaResources(target)) {
+    warnHpaPrerequisite(target);
+  } else {
+    openAttachModal(type, target);
+  }
+  clearHover(setHoveredDeploymentId);
+};
+
+const handleVpaDrop = (
+  position: { x: number; y: number },
+  nodes: Node[],
+  setHoveredDeploymentId: (id: string | null) => void,
+  addNode: (type: K8sResourceType, position?: { x: number; y: number }) => void
+): void => {
+  const target = findRoleTargetNode(position, nodes, 'VPA');
+  if (target) {
+    useFlowStore.setState({ vpaModalTargetNode: toTargetPayload(target) });
+  } else {
+    const offset = CENTER_OFFSETS.VPA;
+    addNode('VPA', { x: position.x - offset.x, y: position.y - offset.y });
+  }
+  clearHover(setHoveredDeploymentId);
+};
+
 /** Hook handling drag-and-drop creation of nodes on the canvas. */
 export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: number }) => { x: number; y: number }) {
   const nodes = useFlowStore((state) => state.nodes);
@@ -115,29 +215,19 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
 
       if (!draggingSidebarItem) return;
 
-      if (draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'Secret' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'VPA' || draggingSidebarItem === 'ResourceLimit') {
+      const isAccessoryDrag = draggingSidebarItem === 'VPA' || ATTACH_TYPES.has(draggingSidebarItem);
+
+      if (isAccessoryDrag) {
         const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         const targetNode = findRoleTargetNode(itemCenter, nodes, draggingSidebarItem);
-
         setHoveredDeploymentId(targetNode?.id || null);
-        useFlowStore.setState((state) => ({
-          nodes: state.nodes.map((n) => ({
-            ...n,
-            data: { ...n.data, isHovered: n.id === targetNode?.id },
-          })),
-        }));
+        setHoveredNodes(targetNode?.id || null);
         return;
       }
 
       const target = getTargetContainer(event.clientX, event.clientY, draggingSidebarItem);
       setHoveredDeploymentId(target?.id || null);
-
-      useFlowStore.setState((state) => ({
-        nodes: state.nodes.map((n) => ({
-          ...n,
-          data: { ...n.data, isHovered: n.id === target?.id },
-        })),
-      }));
+      setHoveredNodes(target?.id || null);
     },
     [getTargetContainer, setHoveredDeploymentId, draggingSidebarItem, screenToFlowPosition, nodes]
   );
@@ -152,86 +242,23 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
 
       // VPA attaches when dropped on a workload, otherwise it becomes a standalone node.
       if (type === 'VPA') {
-        const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        const targetNode = findRoleTargetNode(itemCenter, nodes, 'VPA');
-        if (targetNode) {
-          useFlowStore.setState({
-            vpaModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        } else {
-          const offset = CENTER_OFFSETS.VPA;
-          addNode('VPA', { x: position.x - offset.x, y: position.y - offset.y });
-        }
-        setHoveredDeploymentId(null);
-        useFlowStore.setState((state) => ({
-          nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: false } })),
-        }));
+        handleVpaDrop(position, nodes, setHoveredDeploymentId, addNode);
         return;
       }
 
-      // Handle Role, ConfigMap, Secret, HPA, or ResourceLimit drop onto existing canvas card
-      if (type === 'Role' || type === 'ConfigMap' || type === 'Secret' || type === 'HPA' || type === 'ResourceLimit') {
-        const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        const targetNode = findRoleTargetNode(itemCenter, nodes, type);
-
-        if (!targetNode) {
-          const targetCardText = (type === 'HPA' || type === 'ResourceLimit') ? 'Deployment, StatefulSet, or ReplicaSet' : 'Deployment, Pod, Service';
-          useFlowStore.getState().addLog('warn', `[Canvas Action] ${type} must be dropped onto an existing card (e.g. ${targetCardText}) to attach ${type.toLowerCase()}s!`, 'UI');
-        } else if (type === 'Role') {
-          useFlowStore.setState({
-            roleModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        } else if (type === 'ConfigMap') {
-          useFlowStore.setState({
-            configMapModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        } else if (type === 'Secret') {
-          useFlowStore.setState({
-            secretModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        } else if (type === 'ResourceLimit') {
-          useFlowStore.setState({
-            resourceLimitModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        } else {
-          // Check HPA prerequisite
-          const state = useFlowStore.getState();
-          const hasResources = hasUsableHpaResources(targetNode.data, state.savedResourceLimits);
-          if (!hasResources) {
-            useFlowStore.getState().addLog(
-              'error',
-              `[HPA Prerequisite] Cannot attach HPA to ${targetNode.data?.label || targetNode.id}. A CPU request is required on the target workload before attaching HPA.`,
-              'UI'
-            );
-            setHoveredDeploymentId(null);
-            useFlowStore.setState((state) => ({
-              nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: false } })),
-            }));
-            return;
-          }
-
-          useFlowStore.setState({
-            hpaModalTargetNode: { id: targetNode.id, label: String(targetNode.data?.label || targetNode.id) }
-          });
-        }
-        setHoveredDeploymentId(null);
-        useFlowStore.setState((state) => ({
-          nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: false } })),
-        }));
+      // Role, ConfigMap, Secret, HPA, or ResourceLimit drop onto an existing card.
+      if (ATTACH_TYPES.has(type)) {
+        const targetNode = findRoleTargetNode(position, nodes, type);
+        handleAttachDrop(type, targetNode, setHoveredDeploymentId);
         return;
       }
 
       const offset = CENTER_OFFSETS[type] || { x: 0, y: 0 };
       const centeredPosition = { x: position.x - offset.x, y: position.y - offset.y };
       const targetContainer = getTargetContainer(event.clientX, event.clientY, type);
-
       const finalPosition = computeFinalDropPosition(centeredPosition, targetContainer, nodes);
 
-      setHoveredDeploymentId(null);
-      useFlowStore.setState((state) => ({
-        nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: false } })),
-      }));
-
+      clearHover(setHoveredDeploymentId);
       addNode(type, finalPosition, targetContainer?.id);
     },
     [screenToFlowPosition, addNode, getTargetContainer, setHoveredDeploymentId, nodes]

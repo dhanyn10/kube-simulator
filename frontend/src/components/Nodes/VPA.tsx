@@ -8,6 +8,14 @@ import { cn } from '@/lib/utils';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
+const resolveConnectedNodeId = (
+  edge: { source: string; target: string } | undefined,
+  nodeId: string
+): string | null => {
+  if (!edge) return null;
+  return edge.source === nodeId ? edge.target : edge.source;
+};
+
 /**
  * VPA node card: shows the configured update mode and whether it is connected
  * to a workload it can vertically scale.
@@ -19,9 +27,7 @@ export const VPANode = memo((props: NodeProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
 
   const connectedEdge = edges.find((e) => e.source === props.id || e.target === props.id);
-  const connectedId = connectedEdge
-    ? (connectedEdge.source === props.id ? connectedEdge.target : connectedEdge.source)
-    : null;
+  const connectedId = resolveConnectedNodeId(connectedEdge, props.id);
   const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
   const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
 

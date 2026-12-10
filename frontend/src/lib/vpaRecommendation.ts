@@ -61,7 +61,7 @@ const weightedQuantile = (values: WeightedValue[], quantile: number): number => 
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a.value - b.value);
   const totalWeight = sorted.reduce((sum, entry) => sum + entry.weight, 0);
-  if (totalWeight <= 0) return sorted[sorted.length - 1].value;
+  if (totalWeight <= 0) return sorted.at(-1)?.value ?? 0;
 
   let accumulated = 0;
   for (const entry of sorted) {
@@ -70,7 +70,7 @@ const weightedQuantile = (values: WeightedValue[], quantile: number): number => 
       return entry.value;
     }
   }
-  return sorted[sorted.length - 1].value;
+  return sorted.at(-1)?.value ?? 0;
 };
 
 /**
