@@ -32,7 +32,14 @@ export interface YamlRunbookStep {
   readonly requiresSetup?: boolean;
   /** Warnings are highlighted so the user cannot miss an incomplete canvas. */
   readonly tone?: 'warning';
-  /** Extra bullets, used to explain warnings in plain language. */
+  /**
+   * Preconditions shown as a highlighted "Before you start" alert (e.g. tools
+   * that must already be installed). Distinct from `notes`, which is plain info.
+   */
+  readonly requirements?: string[];
+  /** Marks a step as an alternative path (e.g. Helm instead of vpa-up.sh). */
+  readonly alternative?: boolean;
+  /** Plain explanatory text. Never put runnable commands here. */
   readonly notes?: string[];
   /** Local URLs the user can open after starting a port-forward. */
   readonly urls?: string[];
@@ -85,6 +92,11 @@ interface ManifestDocument {
     readonly replicas?: number;
     readonly maxReplicas?: number;
     readonly scaleTargetRef?: {
+      readonly apiVersion?: string;
+      readonly kind?: string;
+      readonly name?: string;
+    };
+    readonly targetRef?: {
       readonly apiVersion?: string;
       readonly kind?: string;
       readonly name?: string;
@@ -420,6 +432,60 @@ const buildHpaWarnings = (
   }
 };
 
+const VPA_TARGET_KINDS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+
+const buildVpaWarnings = (
+  documents: ManifestDocument[],
+  workloads: ManifestDocument[],
+  warnings: string[]
+) => {
+  const vpas = documents.filter((doc) => doc.kind === 'VerticalPodAutoscaler');
+  if (vpas.length === 0) return;
+
+  const workloadNames = new Set(
+    workloads
+      .map((w) => w.metadata?.name)
+      .filter((name): name is string => typeof name === 'string' && Boolean(name.trim()))
+  );
+
+  // Workloads already horizontally autoscaled; VPA must not contend for the same metric.
+  const hpaTargets = new Set(
+    documents
+      .filter((doc) => doc.kind === 'HorizontalPodAutoscaler')
+      .map((doc) => doc.spec?.scaleTargetRef?.name)
+      .filter((name): name is string => typeof name === 'string' && Boolean(name.trim()))
+  );
+
+  for (const vpa of vpas) {
+    const name = vpa.metadata?.name || 'unnamed-vpa';
+    const targetName = vpa.spec?.targetRef?.name;
+    const targetKind = vpa.spec?.targetRef?.kind;
+
+    if (!targetName) {
+      warnings.push(
+        `VPA ${name} has no target workload configured. Connect the VPA card to a Deployment or StatefulSet card.`
+      );
+      continue;
+    }
+    if (!workloadNames.has(targetName)) {
+      warnings.push(
+        `VPA ${name} targets workload "${targetName}", but no workload with that name exists in this YAML. Connect the VPA card to a Deployment, StatefulSet, or ReplicaSet card.`
+      );
+      continue;
+    }
+    if (targetKind && !VPA_TARGET_KINDS.has(targetKind)) {
+      warnings.push(
+        `VPA ${name} targets a ${targetKind}, which it cannot update. Target a Deployment, StatefulSet, or ReplicaSet instead.`
+      );
+    }
+    if (hpaTargets.has(targetName)) {
+      warnings.push(
+        `VPA ${name} and an HPA both target workload "${targetName}". Do not let an HPA and a VPA manage the same CPU/memory metric; remove one autoscaler or disable that metric.`
+      );
+    }
+  }
+};
+
 const buildRoleWarnings = (documents: ManifestDocument[], warnings: string[]) => {
   const roles = documents.filter((doc) => doc.kind === 'Role' || doc.kind === 'ClusterRole');
   for (const role of roles) {
@@ -528,6 +594,7 @@ export const analyzeLocalTestReadiness = (documents: ManifestDocument[]): LocalT
   buildWorkloadWarnings(workloads, warnings);
   buildIngressWarnings(documents, services, warnings);
   buildHpaWarnings(documents, workloads, warnings);
+  buildVpaWarnings(documents, workloads, warnings);
   buildRbacWarnings(documents, warnings);
   addCapacityWarnings(documents, warnings);
 
@@ -557,12 +624,24 @@ const buildNamespaceStep = (namespaces: string[]): YamlRunbookStep | null => {
 };
 
 const buildHpaStep = (documents: ManifestDocument[]): YamlRunbookStep | null => {
-  if (!documents.some((doc) => doc.kind === 'HorizontalPodAutoscaler')) return null;
+  const hasHpa = documents.some((doc) => doc.kind === 'HorizontalPodAutoscaler');
+  const hasVpa = documents.some((doc) => doc.kind === 'VerticalPodAutoscaler');
+  if (!hasHpa && !hasVpa) return null;
+
+  const notes = [
+    'Docker Desktop uses self-signed Kubelet certificates. The patch adds --kubelet-insecure-tls so Metrics Server can scrape CPU and memory without TLS SAN validation errors.',
+  ];
+  if (hasHpa && hasVpa) {
+    notes.push(
+      'This design uses both HPA and VPA. Install the Metrics Server first, then the VPA controller, and never let both manage the same CPU/memory metric.'
+    );
+  }
+
   return {
     id: 'metrics-server',
     title: 'Install the Kubernetes Metrics Server',
     description:
-      'HorizontalPodAutoscaler needs the Metrics Server to read CPU and memory usage. In Docker Desktop, the deployment is patched with --kubelet-insecure-tls to bypass local self-signed certificate checks. Skip this step if metrics-server is already running.',
+      'Docker Desktop does not include the Metrics Server by default, and both HPA and VPA need it to read CPU/memory utilization. Without it an HPA stays at its default replica count and a VPA cannot produce recommendations. Run these commands once per cluster (the deployment is patched with --kubelet-insecure-tls to bypass Docker Desktop self-signed Kubelet certificates). Skip this step if metrics-server is already running.',
     commands: [
       {
         command:
@@ -576,10 +655,79 @@ const buildHpaStep = (documents: ManifestDocument[]): YamlRunbookStep | null => 
         command:
           'kubectl rollout status deployment/metrics-server -n kube-system --timeout=120s',
       },
+      { command: 'kubectl get apiservice v1beta1.metrics.k8s.io' },
       { command: 'kubectl top pods' },
     ],
+    notes,
+    requiresSetup: true,
+    stage: 'prerequisites',
+  };
+};
+
+const VPA_REPO_URL = 'https://github.com/kubernetes/autoscaler.git';
+const VPA_INSTALL_DIR = 'autoscaler/vertical-pod-autoscaler';
+// Kept for the cross-platform teardown fallback below.
+const VPA_CRD_MANIFEST_URL =
+  'https://raw.githubusercontent.com/kubernetes/autoscaler/master/vertical-pod-autoscaler/deploy/vpa-v1-crd-gen.yaml';
+const VPA_RBAC_MANIFEST_URL =
+  'https://raw.githubusercontent.com/kubernetes/autoscaler/master/vertical-pod-autoscaler/deploy/vpa-rbac.yaml';
+
+const buildVpaStep = (documents: ManifestDocument[]): YamlRunbookStep | null => {
+  if (!documents.some((doc) => doc.kind === 'VerticalPodAutoscaler')) return null;
+  return {
+    id: 'vpa-controller',
+    title: 'Install the Vertical Pod Autoscaler (VPA)',
+    description:
+      'VerticalPodAutoscaler is a CRD add-on, not part of a vanilla Kubernetes install. Run the official installer once per cluster BEFORE applying the manifest, otherwise kubectl fails with "no matches for kind VerticalPodAutoscaler".',
+    requirements: [
+      'A bash shell: Git Bash or WSL on Windows (vpa-up.sh is a bash script).',
+      'The Metrics Server from the previous step must already be running.',
+    ],
+    commands: [
+      { command: `git clone ${VPA_REPO_URL}` },
+      { command: `cd ${VPA_INSTALL_DIR}` },
+      { command: './hack/vpa-up.sh' },
+      { command: 'kubectl get crd verticalpodautoscalers.autoscaling.k8s.io' },
+      {
+        command:
+          'kubectl get deployment -n kube-system vpa-recommender vpa-updater vpa-admission-controller',
+      },
+    ],
     notes: [
-      'Docker Desktop uses self-signed Kubelet certificates. The patch adds --kubelet-insecure-tls so Metrics Server can scrape CPU and memory without TLS SAN validation errors.',
+      'vpa-up.sh installs the CRDs, RBAC, and all three controllers (recommender, updater, admission-controller) plus their webhook certificates in one go.',
+      'Update mode Off only produces recommendations (inspect with kubectl describe vpa <name>); Initial/Recreate/Auto actually change pod requests once the controllers run.',
+      'No bash shell? Use the Helm alternative step instead of this one.',
+    ],
+    requiresSetup: true,
+    stage: 'prerequisites',
+  };
+};
+
+const buildVpaHelmStep = (documents: ManifestDocument[]): YamlRunbookStep | null => {
+  if (!documents.some((doc) => doc.kind === 'VerticalPodAutoscaler')) return null;
+  return {
+    id: 'vpa-controller-helm',
+    alternative: true,
+    title: 'Alternative: install VPA with Helm (no bash)',
+    description:
+      'Use this INSTEAD of the vpa-up.sh step when you do not have a bash shell. The Helm chart also installs the CRDs, controllers, and webhook certificates.',
+    requirements: [
+      'Helm must be installed (check with: helm version).',
+      'The Metrics Server from the previous step must already be running.',
+    ],
+    commands: [
+      { command: 'helm repo add fairwinds-stable https://charts.fairwinds.com/stable' },
+      { command: 'helm repo update' },
+      { command: 'helm install vpa fairwinds-stable/vpa -n kube-system' },
+      { command: 'kubectl get crd verticalpodautoscalers.autoscaling.k8s.io' },
+      {
+        command:
+          'kubectl get deployment -n kube-system vpa-recommender vpa-updater vpa-admission-controller',
+      },
+    ],
+    notes: [
+      'Do not run both this Helm step and the vpa-up.sh step; pick one installer.',
+      'Update mode Off only produces recommendations; Initial/Recreate/Auto apply changes once the controllers run.',
     ],
     requiresSetup: true,
     stage: 'prerequisites',
@@ -649,9 +797,10 @@ const buildVerifyStep = (
   namespaces: string[]
 ): YamlRunbookStep => {
   const kinds = new Set(documents.map((doc) => doc.kind).filter(Boolean));
-  const extraTypes = ['ingress', 'hpa', 'pvc'].filter((type) => {
+  const extraTypes = ['ingress', 'hpa', 'vpa', 'pvc'].filter((type) => {
     if (type === 'ingress') return kinds.has('Ingress');
     if (type === 'hpa') return kinds.has('HorizontalPodAutoscaler');
+    if (type === 'vpa') return kinds.has('VerticalPodAutoscaler');
     if (type === 'pvc') return kinds.has('PVC') || kinds.has('PersistentVolumeClaim');
     return false;
   });
@@ -867,10 +1016,11 @@ const buildTeardownPrerequisitesStep = (
   namespaces: string[],
   ingressClasses: string[],
   hasHpa: boolean,
+  hasVpa: boolean,
   ingressRoutes: IngressRoute[]
 ): YamlRunbookStep | null => {
   const hasPrerequisites =
-    namespaces.length > 0 || ingressClasses.length > 0 || hasHpa || ingressRoutes.length > 0;
+    namespaces.length > 0 || ingressClasses.length > 0 || hasHpa || hasVpa || ingressRoutes.length > 0;
   if (!hasPrerequisites) return null;
 
   const commands: YamlRunbookCommand[] = [];
@@ -886,7 +1036,13 @@ const buildTeardownPrerequisitesStep = (
     }
   });
 
-  if (hasHpa) {
+  if (hasVpa) {
+    commands.push({ command: './hack/vpa-down.sh' });
+    commands.push({ command: `kubectl delete -f ${VPA_RBAC_MANIFEST_URL}` });
+    commands.push({ command: `kubectl delete -f ${VPA_CRD_MANIFEST_URL}` });
+  }
+
+  if (hasHpa || hasVpa) {
     commands.push({
       command:
         'kubectl delete -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml',
@@ -903,6 +1059,12 @@ const buildTeardownPrerequisitesStep = (
     const hosts = Array.from(new Set(ingressRoutes.map((r) => r.host))).join(', ');
     notes.push(
       `Hosts file cleanup: Remove entries for "${hosts}" from your hosts file (Windows: ${WINDOWS_HOSTS_PATH}, macOS/Linux: /etc/hosts).`
+    );
+  }
+
+  if (hasVpa) {
+    notes.push(
+      'VPA teardown: run ./hack/vpa-down.sh from the cloned autoscaler/vertical-pod-autoscaler folder; the kubectl delete commands are a cross-platform fallback that removes the CRD/RBAC.'
     );
   }
 
@@ -969,11 +1131,14 @@ export const buildYamlRunbook = (yamlContent: string): YamlRunbookStep[] => {
   const storageClasses = collectStorageClasses(documents);
   const readiness = analyzeLocalTestReadiness(documents);
   const hasHpa = documents.some((doc) => doc.kind === 'HorizontalPodAutoscaler');
+  const hasVpa = documents.some((doc) => doc.kind === 'VerticalPodAutoscaler');
 
   const candidates: Array<YamlRunbookStep | null> = [
     buildDockerDesktopContextStep(),
     buildNamespaceStep(namespaces),
     buildHpaStep(documents),
+    buildVpaStep(documents),
+    buildVpaHelmStep(documents),
     ...ingressClasses.map((ingressClass) => buildIngressStep(ingressClass)),
     buildStorageStep(storageClasses),
     buildSaveManifestStep(),
@@ -991,6 +1156,7 @@ export const buildYamlRunbook = (yamlContent: string): YamlRunbookStep[] => {
       namespaces,
       ingressClasses,
       hasHpa,
+      hasVpa,
       readiness.ingressRoutes
     ),
   ];

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Copy, Globe, Terminal } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Globe, Info, Terminal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { YamlRunbookStep } from '@/activities/modals/yamlRunbookHelpers';
 
@@ -11,15 +11,25 @@ interface YamlRunbookProps {
   readonly description?: string;
 }
 
-const getStepContainerClass = (tone: YamlRunbookStep['tone'], isDark: boolean): string => {
+const getStepContainerClass = (
+  tone: YamlRunbookStep['tone'],
+  alternative: boolean,
+  isDark: boolean
+): string => {
   if (tone === 'warning') {
     return isDark ? 'bg-amber-500/10 border-amber-500/40' : 'bg-amber-50 border-amber-300';
+  }
+  if (alternative) {
+    return isDark ? 'bg-violet-500/5 border-violet-500/30' : 'bg-violet-50 border-violet-200';
   }
   return isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200';
 };
 
-const getStepBadgeClass = (tone: YamlRunbookStep['tone']): string =>
-  tone === 'warning' ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white';
+const getStepBadgeClass = (tone: YamlRunbookStep['tone'], alternative: boolean): string => {
+  if (tone === 'warning') return 'bg-amber-500 text-white';
+  if (alternative) return 'bg-violet-600 text-white';
+  return 'bg-blue-600 text-white';
+};
 
 /**
  * Renders the ordered kubectl instructions shown before the generated YAML.
@@ -58,23 +68,31 @@ export function YamlRunbook({
               data-testid={`yaml-runbook-step-${step.id}`}
               className={cn(
                 'rounded-xl border p-4 flex flex-col gap-3',
-                getStepContainerClass(step.tone, isDark)
+                getStepContainerClass(step.tone, Boolean(step.alternative), isDark)
               )}
             >
               <div className="flex items-start gap-3">
                 <span
                   className={cn(
                     'w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold',
-                    getStepBadgeClass(step.tone)
+                    getStepBadgeClass(step.tone, Boolean(step.alternative))
                   )}
                 >
                   {step.tone === 'warning' ? <AlertTriangle size={12} /> : stepIndex + 1}
                 </span>
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={cn('text-[9px] font-bold uppercase tracking-wider', isDark ? 'text-slate-500' : 'text-slate-400')}>
+                      Step {stepIndex + 1}
+                    </span>
                     <span className={cn('text-xs font-bold', isDark ? 'text-slate-200' : 'text-slate-800')}>
                       {step.title}
                     </span>
+                    {step.alternative && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-violet-500/10 text-violet-400 border border-violet-500/30">
+                        Alternative
+                      </span>
+                    )}
                     {(step.id === 'docker-desktop-context' || step.requiresSetup) && (
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-500 border border-blue-500/30">
                         Before Apply
@@ -87,8 +105,31 @@ export function YamlRunbook({
                 </div>
               </div>
 
+              {step.requirements && step.requirements.length > 0 && (
+                <div
+                  className={cn(
+                    'ml-9 flex flex-col gap-1.5 rounded-lg border p-2.5',
+                    isDark ? 'bg-amber-500/10 border-amber-500/40 text-amber-200' : 'bg-amber-50 border-amber-300 text-amber-900'
+                  )}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <AlertTriangle size={11} /> Before you start
+                  </span>
+                  <ul className="list-disc pl-4 flex flex-col gap-1">
+                    {step.requirements.map((requirement) => (
+                      <li key={requirement} className="text-[11px] leading-relaxed">
+                        {requirement}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {step.commands.length > 0 && (
                 <div className="flex flex-col gap-2 pl-9">
+                  <span className={cn('text-[10px] font-bold uppercase tracking-wider', isDark ? 'text-slate-500' : 'text-slate-400')}>
+                    Commands
+                  </span>
                   {step.commands.map((item, commandIndex) => {
                     const commandId = `${step.id}-${commandIndex}`;
                     const isCopied = copiedCommandId === commandId;
@@ -133,13 +174,23 @@ export function YamlRunbook({
               )}
 
               {step.notes && step.notes.length > 0 && (
-                <ul className={cn('flex flex-col gap-1.5 pl-9 list-disc', isDark ? 'text-amber-200' : 'text-amber-900')}>
-                  {step.notes.map((note) => (
-                    <li key={note} className="text-[11px] leading-relaxed marker:text-amber-500">
-                      {note}
-                    </li>
-                  ))}
-                </ul>
+                <div
+                  className={cn(
+                    'ml-9 flex flex-col gap-1.5 rounded-lg border p-2.5',
+                    isDark ? 'bg-slate-800/40 border-slate-700/60 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'
+                  )}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 opacity-80">
+                    <Info size={11} /> Note
+                  </span>
+                  <ul className="list-disc pl-4 flex flex-col gap-1">
+                    {step.notes.map((note) => (
+                      <li key={note} className="text-[11px] leading-relaxed">
+                        {note}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
 
               {step.urls && step.urls.length > 0 && (

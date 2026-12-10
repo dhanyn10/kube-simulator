@@ -11,7 +11,7 @@ Kube Simulator is a powerful, interactive visual designer for Kubernetes infrast
   - **Workloads**: Deployments, StatefulSets, and DaemonSets.
   - **Networking**: Services, Ingress, and Internet connectivity.
   - **Storage**: Persistent Volume Claims (PVCs) and Data Resources (ConfigMaps/Secrets).
-  - **Scaling**: Horizontal Pod Autoscalers (HPA).
+  - **Scaling**: Horizontal Pod Autoscalers (HPA) and Vertical Pod Autoscalers (VPA).
 - **Auto-Validation**: Real-time validation of names and configurations following Kubernetes DNS-1123 standards.
 - **YAML Generation**: One-click generation of production-ready Kubernetes YAML manifests.
 - **Simulation Engine**: Preview how traffic flows through your services and workloads.
