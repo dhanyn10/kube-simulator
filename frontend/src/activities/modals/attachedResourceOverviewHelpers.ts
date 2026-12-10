@@ -1,6 +1,7 @@
 import { LucideIcon, Settings, Lock, ShieldCheck, Activity, Gauge } from 'lucide-react';
 import { Node } from '@xyflow/react';
-import { K8sResourceType, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sResourceLimitItem } from '@/types';
+import { K8sResourceType, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem } from '@/types';
+import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getPodReplicaGroupInfo } from './configMapModalHelpers';
 
@@ -23,6 +24,7 @@ export const RESOURCE_TYPE_KEY_MAP: Record<string, string> = {
   Secret: 'secrets',
   Role: 'roles',
   HPA: 'hpas',
+  VPA: 'vpas',
   ResourceLimit: 'resourceLimits',
 };
 
@@ -38,7 +40,7 @@ export const RESOURCE_TYPE_KEY_MAP: Record<string, string> = {
 export const extractAllOverviewItems = (
   nodes: Node[],
   resourceType: K8sResourceType,
-  savedResources?: (K8sConfigMapItem | K8sSecretItem | K8sHpaItem | K8sResourceLimitItem)[],
+  savedResources?: (K8sConfigMapItem | K8sSecretItem | K8sHpaItem | K8sVpaItem | K8sResourceLimitItem)[],
   currentProfileName?: string
 ): OverviewItem[] => {
   const key = RESOURCE_TYPE_KEY_MAP[resourceType];
@@ -242,6 +244,19 @@ export const getResourceOverviewMeta = (type: K8sResourceType, count: number): R
       emptyMessage: 'No HPAs currently configured in the cluster. Drag & drop HPA from the left sidebar onto a Deployment to attach auto-scaling.',
       resourceKey: 'hpas',
       logResourceName: 'HPA',
+    };
+  }
+
+  if (type === 'VPA') {
+    return {
+      title: 'Cluster Vertical Pod Autoscalers Overview',
+      subtitle: `${count} VPA${pluralSuffix} configured across cluster nodes`,
+      icon: ArrowsFromAxisVerticalIcon,
+      iconColorClass: 'text-emerald-400',
+      badgeBgColorClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+      emptyMessage: 'No VPAs currently configured in the cluster. Drag & drop VPA from the left sidebar onto a Deployment to attach vertical scaling.',
+      resourceKey: 'vpas',
+      logResourceName: 'VPA',
     };
   }
 

@@ -226,6 +226,23 @@ type MetricTarget struct {
 	AverageUtilization int    `yaml:"averageUtilization" json:"averageUtilization"`
 }
 
+// VerticalPodAutoscaler mirrors the autoscaling.k8s.io/v1 CRD shape.
+type VerticalPodAutoscaler struct {
+	ApiVersion string     `yaml:"apiVersion" json:"apiVersion"`
+	Kind       string     `yaml:"kind" json:"kind"`
+	Metadata   ObjectMeta `yaml:"metadata" json:"metadata"`
+	Spec       VPASpec    `yaml:"spec" json:"spec"`
+}
+
+type VPASpec struct {
+	TargetRef    CrossVersionObjectReference `yaml:"targetRef" json:"targetRef"`
+	UpdatePolicy *VPAUpdatePolicy            `yaml:"updatePolicy,omitempty" json:"updatePolicy,omitempty"`
+}
+
+type VPAUpdatePolicy struct {
+	UpdateMode string `yaml:"updateMode,omitempty" json:"updateMode,omitempty"`
+}
+
 type PVC struct {
 	ApiVersion string     `yaml:"apiVersion" json:"apiVersion"`
 	Kind       string     `yaml:"kind" json:"kind"`

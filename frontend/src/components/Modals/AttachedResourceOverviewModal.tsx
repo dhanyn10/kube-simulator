@@ -4,7 +4,7 @@ import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn, getPodQoSClass } from '@/lib/utils';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
-import { K8sConfigMapItem, K8sNodeData, K8sResourceType, K8sSecretItem } from '@/types';
+import { K8sConfigMapItem, K8sHpaItem, K8sNodeData, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, K8sVpaItem } from '@/types';
 import {
   OverviewItem,
   extractAllOverviewItems,
@@ -120,6 +120,14 @@ const HpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = (
   </div>
 );
 
+const VpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => (
+  <div className={cn("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-emerald-300" : "text-emerald-700")}>
+    <span className={cn("badge-chip", isDark ? "bg-emerald-500/10 border-emerald-500/20" : "bg-emerald-50 border-emerald-200")}>
+      Update mode: {item.updateMode || 'Off'}
+    </span>
+  </div>
+);
+
 const ResourceLimitDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => {
   const reqCpu = item.cpuRequest || item.requestCpu || 'none';
   const limCpu = item.cpuLimit || item.limitCpu || 'none';
@@ -152,6 +160,7 @@ const ItemDetailSection: React.FC<{ readonly type: K8sResourceType; readonly ite
   if (type === 'Secret') return <SecretDetails item={item} isDark={isDark} />;
   if (type === 'Role') return <RoleDetails item={item} isDark={isDark} />;
   if (type === 'HPA') return <HpaDetails item={item} isDark={isDark} />;
+  if (type === 'VPA') return <VpaDetails item={item} isDark={isDark} />;
   return <ResourceLimitDetails item={item} isDark={isDark} />;
 };
 
@@ -178,23 +187,33 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
   const deleteSavedSecret = useFlowStore((state) => state.deleteSavedSecret);
   const savedHpas = useFlowStore((state) => state.savedHpas);
   const deleteSavedHpa = useFlowStore((state) => state.deleteSavedHpa);
+  const savedVpas = useFlowStore((state) => state.savedVpas);
+  const deleteSavedVpa = useFlowStore((state) => state.deleteSavedVpa);
   const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
 
   const setConfigMapModalTargetNode = useFlowStore((state) => state.setConfigMapModalTargetNode);
   const setSecretModalTargetNode = useFlowStore((state) => state.setSecretModalTargetNode);
   const setRoleModalTargetNode = useFlowStore((state) => state.setRoleModalTargetNode);
   const setHpaModalTargetNode = useFlowStore((state) => state.setHpaModalTargetNode);
+  const setVpaModalTargetNode = useFlowStore((state) => state.setVpaModalTargetNode);
   const setResourceLimitModalTargetNode = useFlowStore((state) => state.setResourceLimitModalTargetNode);
 
   const savedResources = useMemo(() => {
     if (type === 'Secret') return savedSecrets;
     if (type === 'ConfigMap') return savedConfigMaps;
     if (type === 'HPA') return savedHpas;
+    if (type === 'VPA') return savedVpas;
     if (type === 'ResourceLimit') return savedResourceLimits;
     return [];
-  }, [type, savedSecrets, savedConfigMaps, savedHpas, savedResourceLimits]);
+  }, [type, savedSecrets, savedConfigMaps, savedHpas, savedVpas, savedResourceLimits]);
   const allItems = useMemo(
-    () => (type ? extractAllOverviewItems(nodes, type, savedResources as (K8sConfigMapItem | K8sSecretItem)[]) : []),
+    () => (type
+      ? extractAllOverviewItems(
+          nodes,
+          type,
+          savedResources as (K8sConfigMapItem | K8sSecretItem | K8sHpaItem | K8sVpaItem | K8sResourceLimitItem)[]
+        )
+      : []),
     [nodes, type, savedResources]
   );
   const filteredItems = useMemo(
@@ -218,6 +237,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
     else if (type === 'Secret') setSecretModalTargetNode(targetPayload);
     else if (type === 'Role') setRoleModalTargetNode(targetPayload);
     else if (type === 'HPA') setHpaModalTargetNode(targetPayload);
+    else if (type === 'VPA') setVpaModalTargetNode(targetPayload);
     else if (type === 'ResourceLimit') setResourceLimitModalTargetNode(targetPayload);
   };
 
@@ -251,6 +271,8 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
       deleteSavedSecret(item.rawItem.id);
     } else if (type === 'HPA') {
       deleteSavedHpa(item.rawItem.id);
+    } else if (type === 'VPA') {
+      deleteSavedVpa(item.rawItem.id);
     }
   };
 
@@ -304,6 +326,22 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
             className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-purple-600 hover:bg-purple-500 text-white cursor-pointer"
           >
             + Add HPA
+          </button>
+        )}
+        {type === 'VPA' && (
+          <button
+            type="button"
+            data-testid="overview-add-vpa-btn"
+            onClick={() => {
+              onClose();
+              setVpaModalTargetNode({
+                id: 'cluster-storage',
+                label: 'Cluster VPA Profile',
+              });
+            }}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+          >
+            + Add VPA
           </button>
         )}
         {type === 'ResourceLimit' && (
