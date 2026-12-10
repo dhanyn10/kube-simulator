@@ -53,6 +53,12 @@ describe('vpaRecommendation', () => {
     expect(rec.memMiB).toBeLessThan(2048);
   });
 
+  it('falls back to the largest sample when every decay weight underflows to zero', () => {
+    const rec = recommendFromSamples([sample(-2_000_000, 700, 900)], 2_000_000);
+    expect(rec.cpuMilli).toBe(700);
+    expect(rec.memMiB).toBe(900);
+  });
+
   it('formats Kubernetes quantity strings', () => {
     expect(formatRecommendedCpu(250)).toBe('250m');
     expect(formatRecommendedMemory(256)).toBe('256Mi');
