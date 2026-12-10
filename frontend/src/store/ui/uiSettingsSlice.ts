@@ -7,8 +7,10 @@ import { loadConfigMapsFromLocal } from '@/storage/configMapStorage';
 import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { loadResourceLimitsFromLocal, saveResourceLimitsToLocal } from '@/storage/resourceLimitStorage';
 import { loadHpasFromLocal, saveHpasToLocal } from '@/storage/hpaStorage';
+import { loadVpasFromLocal, saveVpasToLocal } from '@/storage/vpaStorage';
 import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
 import { mergeEmbeddedHpaItems } from '@/lib/hpaItems';
+import { mergeEmbeddedVpaItems } from '@/lib/vpaItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -83,12 +85,15 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
     void Promise.all([
       loadResourceLimitsFromLocal(),
       loadHpasFromLocal(),
+      loadVpasFromLocal(),
       gw.getSetting('auto_saved_profile_content'),
-    ]).then(([savedLimits, savedHpas, content]) => {
+    ]).then(([savedLimits, savedHpas, savedVpas, content]) => {
       let library = normalizeResourceLimitItems(savedLimits ?? []);
       let hpaLibrary = savedHpas ?? [];
+      let vpaLibrary = savedVpas ?? [];
       if (library.length) set({ savedResourceLimits: library });
       if (hpaLibrary.length) set({ savedHpas: hpaLibrary });
+      if (vpaLibrary.length) set({ savedVpas: vpaLibrary });
       if (!content) return;
       try {
         const parsed = JSON.parse(content);
@@ -106,6 +111,12 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
             hpaLibrary = mergedHpas.items;
             set({ savedHpas: hpaLibrary });
             void saveHpasToLocal(hpaLibrary);
+          }
+          const mergedVpas = mergeEmbeddedVpaItems(hydrated, vpaLibrary);
+          if (mergedVpas.added.length > 0) {
+            vpaLibrary = mergedVpas.items;
+            set({ savedVpas: vpaLibrary });
+            void saveVpasToLocal(vpaLibrary);
           }
           set({ nodes: hydrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');

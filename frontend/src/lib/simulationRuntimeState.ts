@@ -8,7 +8,13 @@ import { K8sNodeData } from '@/types';
  * New autoscaler runtime fields (for example VPA `currentMemory` or scaling
  * recommendations) belong in this list so reset stays automatic.
  */
-export const SIMULATION_RUNTIME_FIELDS = ['currentCPU', 'lowCpuTicks'] as const;
+export const SIMULATION_RUNTIME_FIELDS = [
+  'currentCPU',
+  'lowCpuTicks',
+  'vpaRecommendedCpu',
+  'vpaRecommendedMemory',
+  'vpaSampleCount',
+] as const;
 
 export type SimulationRuntimeField = (typeof SIMULATION_RUNTIME_FIELDS)[number];
 
@@ -16,6 +22,9 @@ export type SimulationRuntimeField = (typeof SIMULATION_RUNTIME_FIELDS)[number];
 export const SIMULATION_RUNTIME_DEFAULTS: Record<SimulationRuntimeField, unknown> = {
   currentCPU: 0,
   lowCpuTicks: 0,
+  vpaRecommendedCpu: '',
+  vpaRecommendedMemory: '',
+  vpaSampleCount: 0,
 };
 
 /** True when node data still carries a runtime field from an earlier run. */

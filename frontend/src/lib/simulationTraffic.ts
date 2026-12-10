@@ -330,7 +330,7 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
     ctx.newMetrics[dep.id] = [...existing, nextPoint].slice(-2880);
   }
 
-  return { cpuPercent, memoryPercent, isOOM };
+  return { cpuPercent, memoryPercent, isOOM, cpuValue, memValue };
 };
 
 /** Consecutive low-CPU ticks required before HPA removes a replica (~5 simulated minutes). */

@@ -266,6 +266,13 @@ export const getInitialData = (type: K8sResourceType, id: string, get: () => Flo
         displaySettings: { replicas: false, targetCPU: false, targetMemory: false },
         yamlSettings: { replicas: true, targetCPU: true, targetMemory: true }
       };
+    case 'VPA':
+      return {
+        ...base,
+        updateMode: 'Off',
+        displaySettings: { updateMode: true },
+        yamlSettings: { updateMode: true }
+      };
     case 'Internet':
       return {
         ...base,

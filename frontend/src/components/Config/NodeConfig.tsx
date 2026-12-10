@@ -9,6 +9,7 @@ import {
   ServiceConfig,
   IngressConfig,
   HPAConfig,
+  VPAConfig,
   InternetConfig,
   PVCConfig,
   DataResourceConfig,
@@ -18,6 +19,7 @@ import { RoleSettingsSection } from './RoleSettingsSection';
 import { ConfigMapSettingsSection } from './ConfigMapSettingsSection';
 import { SecretSettingsSection } from './SecretSettingsSection';
 import { HPASettingsSection } from './HPASettingsSection';
+import { VPASettingsSection } from './VPASettingsSection';
 import { ResourceLimitSettingsSection } from './ResourceLimitSettingsSection';
 import { useNodeConfigHandler } from '@/activities/config';
 
@@ -195,6 +197,8 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
         return <IngressConfig {...props} />;
       case 'HPA':
         return <HPAConfig {...props} />;
+      case 'VPA':
+        return <VPAConfig selectedNode={selectedNode} performUpdate={performUpdate} />;
       case 'Internet':
         return <InternetConfig {...props} />;
       case 'PVC':
@@ -216,7 +220,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
 
   const isReady = isConfiguredWorkload && (
     data.status === 'ready' ||
-    ['Deployment', 'StatefulSet', 'Service', 'Ingress', 'HPA', 'Internet', 'Namespace', 'PVC', 'ConfigMap', 'Secret', 'Role'].includes(selectedNode.type)
+    ['Deployment', 'StatefulSet', 'Service', 'Ingress', 'HPA', 'VPA', 'Internet', 'Namespace', 'PVC', 'ConfigMap', 'Secret', 'Role'].includes(selectedNode.type)
   );
 
   return (
@@ -288,7 +292,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
 
       {renderConfig()}
 
-      {((data.roles && data.roles.length > 0) || (data.configMaps && data.configMaps.length > 0) || (data.secrets && data.secrets.length > 0) || (data.hpas && data.hpas.length > 0) || (data.resourceLimits && data.resourceLimits.length > 0)) && (
+      {((data.roles && data.roles.length > 0) || (data.configMaps && data.configMaps.length > 0) || (data.secrets && data.secrets.length > 0) || (data.hpas && data.hpas.length > 0) || (data.vpas && data.vpas.length > 0) || (data.resourceLimits && data.resourceLimits.length > 0)) && (
         <div className="pt-2 border-t border-slate-700/30 flex flex-wrap items-center gap-2">
           {selectedNode.type !== 'Role' && (
             <RoleSettingsSection data={data} nodeId={selectedNode.id} />
@@ -305,6 +309,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
           <ResourceLimitSettingsSection data={data} nodeId={selectedNode.id} />
 
           <HPASettingsSection data={data} nodeId={selectedNode.id} />
+          <VPASettingsSection data={data} nodeId={selectedNode.id} />
         </div>
       )}
 

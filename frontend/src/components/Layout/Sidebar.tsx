@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Box, Layers, Network, Folder, Search, Globe, ChevronDown, ChevronRight, Activity, Database, HardDrive, Settings, Lock, ShieldCheck, UserCheck, Cpu, Route, Gauge, ExternalLink } from 'lucide-react';
+import { Box, Layers, Network, Folder, Search, Globe, ChevronDown, ChevronRight, Database, HardDrive, Settings, Lock, ShieldCheck, UserCheck, Cpu, Route, Gauge, ExternalLink } from 'lucide-react';
+import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { K8sResourceType } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
@@ -114,6 +115,7 @@ const DETACHED_MODAL_REQUESTS: Partial<Record<K8sResourceType, string>> = {
   ConfigMap: 'CONFIG_MAP_LIST',
   Secret: 'SECRET_LIST',
   HPA: 'HPA_LIST',
+  VPA: 'VPA_LIST',
   ResourceLimit: 'RESOURCE_LIMIT_LIST',
 };
 
@@ -167,7 +169,8 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
     { type: 'Namespace', icon: Folder, label: 'Namespace', desc: 'Virtual cluster' },
     { type: 'Internet', icon: Globe, label: 'Internet', desc: 'External Component' },
     { type: 'Ingress', icon: Route, label: 'Ingress', desc: 'External Access' },
-    { type: 'HPA', icon: Activity, label: 'HPA', desc: 'Auto-scaling' },
+    { type: 'HPA', icon: ArrowsFromAxisHorizontalIcon, label: 'HPA', desc: 'Auto-scaling' },
+    { type: 'VPA', icon: ArrowsFromAxisVerticalIcon, label: 'VPA', desc: 'Vertical auto-scaling' },
     { type: 'ResourceLimit', icon: Gauge, label: 'Resource Limit', desc: 'Limits & Requests' },
     { type: 'PVC', icon: HardDrive, label: 'PVC', desc: 'Storage Claim' },
     { type: 'Role', icon: ShieldCheck, label: 'Role', desc: 'RBAC Access Role' },
@@ -187,6 +190,7 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
   const setSecretModalTargetNode = useFlowStore((state) => state.setSecretModalTargetNode);
   const setResourceLimitModalTargetNode = useFlowStore((state) => state.setResourceLimitModalTargetNode);
   const setHpaModalTargetNode = useFlowStore((state) => state.setHpaModalTargetNode);
+  const setVpaModalTargetNode = useFlowStore((state) => state.setVpaModalTargetNode);
   const addLog = useFlowStore((state) => state.addLog);
 
   const handleAddNode = (type: K8sResourceType) => {
@@ -210,6 +214,7 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
       setRoleModalTargetNode,
       setResourceLimitModalTargetNode,
       setHpaModalTargetNode,
+      setVpaModalTargetNode,
       addLog,
     });
   };

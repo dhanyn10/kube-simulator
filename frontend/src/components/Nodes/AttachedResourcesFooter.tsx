@@ -1,5 +1,6 @@
 import React from 'react';
-import { Shield, Settings, Lock, Activity, Gauge } from 'lucide-react';
+import { Shield, Settings, Lock, Gauge } from 'lucide-react';
+import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { getPodQoSClass } from '@/lib/utils';
@@ -71,6 +72,7 @@ export const AttachedResourcesFooter: React.FC<AttachedResourcesFooterProps> = (
   const setRoleModalTargetNode = useFlowStore((state) => state.setRoleModalTargetNode);
   const setSecretModalTargetNode = useFlowStore((state) => state.setSecretModalTargetNode);
   const setHpaModalTargetNode = useFlowStore((state) => state.setHpaModalTargetNode);
+  const setVpaModalTargetNode = useFlowStore((state) => state.setVpaModalTargetNode);
   const setResourceLimitModalTargetNode = useFlowStore((state) => state.setResourceLimitModalTargetNode);
 
   const hasAttached = Boolean(
@@ -78,6 +80,7 @@ export const AttachedResourcesFooter: React.FC<AttachedResourcesFooterProps> = (
     (data.configMaps && data.configMaps.length > 0) ||
     (data.secrets && data.secrets.length > 0) ||
     (data.hpas && data.hpas.length > 0) ||
+    (data.vpas && data.vpas.length > 0) ||
     (data.resourceLimits && data.resourceLimits.length > 0)
   );
 
@@ -170,7 +173,27 @@ export const AttachedResourcesFooter: React.FC<AttachedResourcesFooterProps> = (
               }
             }}
           >
-            <Activity size={11} />
+            <ArrowsFromAxisHorizontalIcon size={11} />
+          </button>
+        );
+      })}
+      {data.vpas?.map((vpa: any) => {
+        const modeSuffix = vpa.updateMode ? ` (Mode: ${vpa.updateMode})` : '';
+        return (
+          <button
+            type="button"
+            key={vpa.id || vpa.name}
+            className="node-attached-badge-surface node-attached-badge-vpa border-0 outline-none flex items-center justify-center cursor-pointer"
+            title={`VPA: ${vpa.name}${modeSuffix}`}
+            aria-label={`Inspect VPA ${vpa.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (nodeId) {
+                setVpaModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: vpa });
+              }
+            }}
+          >
+            <ArrowsFromAxisVerticalIcon size={11} />
           </button>
         );
       })}

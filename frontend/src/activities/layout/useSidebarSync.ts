@@ -119,6 +119,8 @@ const openModalRequest = (modalId: string, nodeId: string | null = null) => {
     store.setSecretModalTargetNode({ id: 'cluster-storage', label: 'Cluster Secrets', initialViewMode: 'list' });
   } else if (modalId === 'HPA_LIST') {
     store.setHpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster HPAs', initialViewMode: 'list' });
+  } else if (modalId === 'VPA_LIST') {
+    store.setVpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster VPAs', initialViewMode: 'list' });
   } else if (modalId === 'RESOURCE_LIMIT_LIST') {
     store.setResourceLimitModalTargetNode({ id: 'cluster-scaling', label: 'Cluster Resource Limits', initialViewMode: 'list' });
   }

@@ -32,7 +32,8 @@ describe('constants', () => {
     expect(NODE_TYPES.Namespace).toEqual({ color: 'orange', icon: 'Folder' });
     expect(NODE_TYPES.Internet).toEqual({ color: 'blue', icon: 'Globe' });
     expect(NODE_TYPES.Ingress).toEqual({ color: 'rose', icon: 'Route' });
-    expect(NODE_TYPES.HPA).toEqual({ color: 'fuchsia', icon: 'Activity' });
+    expect(NODE_TYPES.HPA).toEqual({ color: 'fuchsia', icon: 'ArrowsFromAxisHorizontal' });
+    expect(NODE_TYPES.VPA).toEqual({ color: 'emerald', icon: 'ArrowsFromAxisVertical' });
     expect(NODE_TYPES.PVC).toEqual({ color: 'orange', icon: 'HardDrive' });
     expect(NODE_TYPES.ConfigMap).toEqual({ color: 'amber', icon: 'FileText' });
     expect(NODE_TYPES.Secret).toEqual({ color: 'red', icon: 'Lock' });

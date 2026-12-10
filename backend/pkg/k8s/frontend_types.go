@@ -12,6 +12,7 @@ const (
 	TypeInternet    K8sResourceType = "Internet"
 	TypeIngress     K8sResourceType = "Ingress"
 	TypeHPA         K8sResourceType = "HPA"
+	TypeVPA         K8sResourceType = "VPA"
 	TypePVC         K8sResourceType = "PVC"
 	TypeConfigMap   K8sResourceType = "ConfigMap"
 	TypeSecret      K8sResourceType = "Secret"
@@ -43,6 +44,17 @@ type HpaItem struct {
 	TargetMemory *int   `json:"targetMemory,omitempty"`
 }
 
+// VpaItem represents a VerticalPodAutoscaler profile attached to a workload node.
+type VpaItem struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	UpdateMode   string `json:"updateMode"`
+	ProfileName  string `json:"profileName,omitempty"`
+	ResourceName string `json:"resourceName,omitempty"`
+	ResourceType string `json:"resourceType,omitempty"`
+	UpdatedAt    int64  `json:"updatedAt,omitempty"`
+}
+
 // K8sNodeData encapsulates configuration attributes for a canvas node.
 type K8sNodeData struct {
 	ID              string                 `json:"id"`
@@ -70,6 +82,7 @@ type K8sNodeData struct {
 	MaxReplicas     *int                   `json:"maxReplicas,omitempty"`
 	TargetCPU       *int                   `json:"targetCPU,omitempty"`
 	TargetMemory    *int                   `json:"targetMemory,omitempty"`
+	UpdateMode      string                 `json:"updateMode,omitempty"`
 	IngressHost        string                 `json:"ingressHost,omitempty"`
 	IngressPath        string                 `json:"ingressPath,omitempty"`
 	BackendServiceName string                 `json:"backendServiceName,omitempty"`
@@ -82,6 +95,7 @@ type K8sNodeData struct {
 	ConfigData      []ConfigDataItem       `json:"configData,omitempty"`
 	ResourceLimits  []ResourceLimitItem    `json:"resourceLimits,omitempty"`
 	Hpas            []HpaItem              `json:"hpas,omitempty"`
+	Vpas            []VpaItem              `json:"vpas,omitempty"`
 }
 
 // FrontendNode represents a node object received from the frontend canvas payload.

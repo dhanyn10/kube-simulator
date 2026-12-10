@@ -128,7 +128,7 @@ export const useBaseNodeHandler = ({
 
   const { transitionClasses } = useNodeStyles(id);
 
-  const isRoleDragging = draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA';
+  const isRoleDragging = draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'VPA';
   const currentNode = nodes.find((n) => n.id === id);
   const parentNode = currentNode?.parentId ? nodes.find((n) => n.id === currentNode.parentId) : null;
   const isInsideNamespace = currentNode?.parentId

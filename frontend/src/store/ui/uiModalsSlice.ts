@@ -17,11 +17,13 @@ type ModalPick = Pick<UiSlice,
   'configMapModalTargetNode'|'setConfigMapModalTargetNode'|
   'secretModalTargetNode'|'setSecretModalTargetNode'|
   'hpaModalTargetNode'|'setHpaModalTargetNode'|
+  'vpaModalTargetNode'|'setVpaModalTargetNode'|
   'resourceLimitModalTargetNode'|'setResourceLimitModalTargetNode'|
   'activeOverviewModal'|'setActiveOverviewModal'|
   'savedConfigMaps'|'setSavedConfigMaps'|'addOrUpdateSavedConfigMap'|'deleteSavedConfigMap'|
   'savedSecrets'|'setSavedSecrets'|'addOrUpdateSavedSecret'|'deleteSavedSecret'|
   'savedHpas'|'setSavedHpas'|'addOrUpdateSavedHpa'|'deleteSavedHpa'|
+  'savedVpas'|'setSavedVpas'|'addOrUpdateSavedVpa'|'deleteSavedVpa'|
   'savedResourceLimits'|'setSavedResourceLimits'|'addOrUpdateSavedResourceLimit'|'deleteSavedResourceLimit'|
   'isInternetProfileModalOpen'|'setInternetProfileModalOpen'|
   'internetProfileTargetId'|'setInternetProfileTargetId'|
@@ -38,6 +40,7 @@ export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (
   configMapModalTargetNode: null, setConfigMapModalTargetNode: (target) => set({ configMapModalTargetNode: target }),
   secretModalTargetNode: null, setSecretModalTargetNode: (target) => set({ secretModalTargetNode: target }),
   hpaModalTargetNode: null, setHpaModalTargetNode: (target) => set({ hpaModalTargetNode: target }),
+  vpaModalTargetNode: null, setVpaModalTargetNode: (target) => set({ vpaModalTargetNode: target }),
   resourceLimitModalTargetNode: null, setResourceLimitModalTargetNode: (target) => set({ resourceLimitModalTargetNode: target }),
   activeOverviewModal: null, setActiveOverviewModal: (type) => set({ activeOverviewModal: type }),
   savedConfigMaps: [], setSavedConfigMaps: (configMaps) => set({ savedConfigMaps: configMaps }),
@@ -87,6 +90,41 @@ export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (
       const hpas = data?.hpas;
       if (!Array.isArray(hpas) || !hpas.some((h) => h?.id === hpaId)) return node;
       return { ...node, data: { ...data, hpas: hpas.filter((h) => h?.id !== hpaId) } };
+    }),
+  })),
+  savedVpas: [], setSavedVpas: (vpas) => set({ savedVpas: vpas }),
+  addOrUpdateSavedVpa: (vpa) => set((state) => {
+    const updated = { ...vpa, updatedAt: Date.now() };
+    const existing = state.savedVpas || [];
+    const idx = existing.findIndex((v) => v.id === vpa.id || v.name === vpa.name);
+    const targetId = idx >= 0 ? existing[idx].id : updated.id;
+    const normalized = { ...updated, id: targetId };
+    const savedVpas = idx >= 0
+      ? existing.map((v, i) => (i === idx ? normalized : v))
+      : [...existing, normalized];
+    return {
+      savedVpas,
+      nodes: state.nodes.map((node) => {
+        const data = node.data as K8sNodeData;
+        const vpas = data?.vpas;
+        if (!Array.isArray(vpas) || !vpas.some((v) => v?.id === targetId)) return node;
+        return {
+          ...node,
+          data: {
+            ...data,
+            vpas: vpas.map((v) => (v?.id === targetId ? normalized : v)),
+          },
+        };
+      }),
+    };
+  }),
+  deleteSavedVpa: (vpaId) => set((state) => ({
+    savedVpas: (state.savedVpas || []).filter((v) => v.id !== vpaId && v.name !== vpaId),
+    nodes: state.nodes.map((node) => {
+      const data = node.data as K8sNodeData;
+      const vpas = data?.vpas;
+      if (!Array.isArray(vpas) || !vpas.some((v) => v?.id === vpaId)) return node;
+      return { ...node, data: { ...data, vpas: vpas.filter((v) => v?.id !== vpaId) } };
     }),
   })),
   savedResourceLimits: [], setSavedResourceLimits: (limits) => set({

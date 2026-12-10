@@ -174,6 +174,119 @@ describe('buildYamlRunbook', () => {
     expect(stepById(pod, 'metrics-server')).toBeUndefined();
   });
 
+  it('adds the VPA controller step and metrics-server for a VPA, and verifies/tears it down', () => {
+    const content = [
+      'apiVersion: autoscaling.k8s.io/v1',
+      'kind: VerticalPodAutoscaler',
+      'metadata:',
+      '  name: web-vpa',
+      'spec:',
+      '  targetRef:',
+      '    apiVersion: apps/v1',
+      '    kind: Deployment',
+      '    name: web',
+    ].join('\n');
+    const steps = buildYamlRunbook(content);
+
+    const vpaStep = stepById(steps, 'vpa-controller');
+    expect(vpaStep).toBeDefined();
+    expect(vpaStep?.stage).toBe('prerequisites');
+    const vpaCommands = (vpaStep?.commands || []).map((c) => c.command).join('\n');
+    expect(vpaCommands).toContain('git clone');
+    expect(vpaCommands).toContain('./hack/vpa-up.sh');
+    expect(vpaCommands).toContain('kubectl get crd verticalpodautoscalers.autoscaling.k8s.io');
+    expect(vpaCommands).toContain('vpa-recommender');
+    expect(vpaStep?.requirements?.join(' ')).toContain('bash');
+    expect(vpaStep?.requirements?.join(' ')).toContain('Metrics Server');
+
+    const helmStep = stepById(steps, 'vpa-controller-helm');
+    expect(helmStep).toBeDefined();
+    expect(helmStep?.alternative).toBe(true);
+    expect((helmStep?.commands || []).map((c) => c.command).join('\n')).toContain('fairwinds-stable');
+
+    // Metrics Server is required by VPA too.
+    const metrics = stepById(steps, 'metrics-server');
+    expect(metrics).toBeDefined();
+    expect((metrics?.commands || []).map((c) => c.command).join('\n')).toContain(
+      'kubectl get apiservice v1beta1.metrics.k8s.io'
+    );
+
+    // Verification mentions the VPA resource type.
+    expect(stepById(steps, 'verify-resources')?.commands[0].command).toContain('vpa');
+
+    // Teardown deletes the VPA CRD/RBAC and metrics-server.
+    const teardownCommands = (stepById(steps, 'teardown-prerequisites')?.commands || [])
+      .map((c) => c.command)
+      .join('\n');
+    expect(teardownCommands).toContain('vpa-down.sh');
+    expect(teardownCommands).toContain('vpa-v1-crd-gen.yaml');
+    expect(teardownCommands).toContain('vpa-rbac.yaml');
+    expect(teardownCommands).toContain('metrics-server');
+  });
+
+  it('warns when a VPA has no target or targets a missing workload', () => {
+    const noTarget = stepById(
+      buildYamlRunbook(
+        'apiVersion: autoscaling.k8s.io/v1\nkind: VerticalPodAutoscaler\nmetadata:\n  name: vpa-no-target'
+      ),
+      'browser-test-warnings'
+    )?.notes?.join(' ') || '';
+    expect(noTarget).toContain('VPA vpa-no-target has no target workload configured');
+
+    const missing = stepById(
+      buildYamlRunbook(
+        [
+          'apiVersion: autoscaling.k8s.io/v1',
+          'kind: VerticalPodAutoscaler',
+          'metadata:',
+          '  name: vpa-missing',
+          'spec:',
+          '  targetRef:',
+          '    apiVersion: apps/v1',
+          '    kind: Deployment',
+          '    name: ghost',
+        ].join('\n')
+      ),
+      'browser-test-warnings'
+    )?.notes?.join(' ') || '';
+    expect(missing).toContain('VPA vpa-missing targets workload "ghost", but no workload with that name exists');
+  });
+
+  it('warns when an HPA and a VPA target the same workload', () => {
+    const docs = [
+      {
+        apiVersion: 'apps/v1',
+        kind: 'Deployment',
+        metadata: { name: 'web' },
+        spec: {
+          replicas: 1,
+          selector: { matchLabels: { app: 'web' } },
+          template: {
+            metadata: { labels: { app: 'web' } },
+            spec: { containers: [{ name: 'web', image: 'nginx:latest', resources: { requests: { cpu: '100m' } } }] },
+          },
+        },
+      },
+      {
+        apiVersion: 'autoscaling/v2',
+        kind: 'HorizontalPodAutoscaler',
+        metadata: { name: 'web-hpa' },
+        spec: { scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name: 'web' }, minReplicas: 1, maxReplicas: 3 },
+      },
+      {
+        apiVersion: 'autoscaling.k8s.io/v1',
+        kind: 'VerticalPodAutoscaler',
+        metadata: { name: 'web-vpa' },
+        spec: { targetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name: 'web' }, updatePolicy: { updateMode: 'Off' } },
+      },
+    ];
+    const content = docs.map((doc) => yaml.dump(doc)).join('\n---\n');
+    const steps = buildYamlRunbook(content);
+    const notes = stepById(steps, 'browser-test-warnings')?.notes?.join(' ') || '';
+    expect(notes).toContain('VPA web-vpa and an HPA both target workload "web"');
+    expect(stepById(steps, 'metrics-server')?.notes?.join(' ')).toContain('both HPA and VPA');
+  });
+
   it('adds ingress controller steps for each class, defaulting to nginx', () => {
     const content = [
       'apiVersion: networking.k8s.io/v1',

@@ -3,6 +3,7 @@
 import {
   K8sConfigMapItem,
   K8sHpaItem,
+  K8sVpaItem,
   K8sResourceLimitItem,
   K8sResourceType,
   K8sSecretItem,
@@ -28,6 +29,8 @@ export interface UiSlice extends UiSimulationSlice {
   setSecretModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   hpaModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
   setHpaModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
+  vpaModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
+  setVpaModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   resourceLimitModalTargetNode: { id: string; label: string; initialItem?: any } | null;
   setResourceLimitModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   activeOverviewModal: K8sResourceType | null;
@@ -44,6 +47,10 @@ export interface UiSlice extends UiSimulationSlice {
   setSavedHpas: (hpas: K8sHpaItem[]) => void;
   addOrUpdateSavedHpa: (hpa: K8sHpaItem) => void;
   deleteSavedHpa: (hpaId: string) => void;
+  savedVpas: K8sVpaItem[];
+  setSavedVpas: (vpas: K8sVpaItem[]) => void;
+  addOrUpdateSavedVpa: (vpa: K8sVpaItem) => void;
+  deleteSavedVpa: (vpaId: string) => void;
   savedResourceLimits: K8sResourceLimitItem[];
   setSavedResourceLimits: (limits: K8sResourceLimitItem[]) => void;
   addOrUpdateSavedResourceLimit: (limit: K8sResourceLimitItem) => void;

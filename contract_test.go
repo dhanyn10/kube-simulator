@@ -37,6 +37,9 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 				"configData": [
 					{ "key": "APP_ENV", "value": "prod" },
 					{ "key": "PORT", "value": "8080" }
+				],
+				"vpas": [
+					{ "id": "vpa-attached", "name": "web-vpa-attached", "updateMode": "Off" }
 				]
 			}
 		},
@@ -82,12 +85,24 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 				"targetCPU": 80,
 				"targetMemory": 75
 			}
+		},
+		{
+			"id": "node-vpa-1",
+			"type": "VPA",
+			"parentId": "node-ns-1",
+			"data": {
+				"id": "node-vpa-1",
+				"label": "web-vpa",
+				"type": "VPA",
+				"updateMode": "Auto"
+			}
 		}
 	]`
 
 	sampleEdgesJSON := `[
 		{ "id": "e-svc-dep", "source": "node-svc-1", "target": "node-dep-1" },
-		{ "id": "e-hpa-dep", "source": "node-hpa-1", "target": "node-dep-1" }
+		{ "id": "e-hpa-dep", "source": "node-hpa-1", "target": "node-dep-1" },
+		{ "id": "e-vpa-dep", "source": "node-vpa-1", "target": "node-dep-1" }
 	]`
 
 	t.Run("Unmarshal into FrontendNode and FrontendEdge", func(t *testing.T) {
@@ -96,8 +111,8 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 			t.Fatalf("Failed to unmarshal sample nodes JSON: %v", err)
 		}
 
-		if len(nodes) != 5 {
-			t.Fatalf("Expected 5 nodes, got %d", len(nodes))
+		if len(nodes) != 6 {
+			t.Fatalf("Expected 6 nodes, got %d", len(nodes))
 		}
 
 		var edges []k8s.FrontendEdge
@@ -105,8 +120,8 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 			t.Fatalf("Failed to unmarshal sample edges JSON: %v", err)
 		}
 
-		if len(edges) != 2 {
-			t.Fatalf("Expected 2 edges, got %d", len(edges))
+		if len(edges) != 3 {
+			t.Fatalf("Expected 3 edges, got %d", len(edges))
 		}
 
 		// Verify specific field mapping parity
@@ -140,6 +155,15 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 		hpa := nodes[4]
 		if hpa.Data.MinReplicas == nil || *hpa.Data.MinReplicas != 2 || hpa.Data.TargetCPU == nil || *hpa.Data.TargetCPU != 80 {
 			t.Errorf("HPA mapping mismatch: min=%v cpu=%v", hpa.Data.MinReplicas, hpa.Data.TargetCPU)
+		}
+
+		if len(dep.Data.Vpas) != 1 || dep.Data.Vpas[0].UpdateMode != "Off" {
+			t.Errorf("Attached VPA mapping mismatch: %+v", dep.Data.Vpas)
+		}
+
+		vpa := nodes[5]
+		if vpa.Type != "VPA" || vpa.Data.Type != k8s.TypeVPA || vpa.Data.UpdateMode != "Auto" {
+			t.Errorf("VPA node mapping mismatch: type=%s dataType=%s updateMode=%s", vpa.Type, vpa.Data.Type, vpa.Data.UpdateMode)
 		}
 	})
 }

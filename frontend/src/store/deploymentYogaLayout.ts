@@ -59,6 +59,7 @@ const CARD_BASE_DIMENSIONS: Record<string, { minWidth: number; minHeight: number
   Ingress: { minWidth: 160, minHeight: 96 },
   PVC: { minWidth: 150, minHeight: 88 },
   HPA: { minWidth: 160, minHeight: 84 },
+  VPA: { minWidth: 160, minHeight: 84 },
   ResourceLimit: { minWidth: 160, minHeight: 84 },
   ConfigMap: { minWidth: 150, minHeight: 80 },
   Secret: { minWidth: 150, minHeight: 80 },
@@ -226,6 +227,8 @@ export const calculateCardContentExtraHeight = (nodeType: string, data: K8sNodeD
       return calculateResourceLimitContentHeight(data);
     case 'HPA':
       return calculateHpaContentHeight(data);
+    case 'VPA':
+      return 96;
     case 'Role':
       return calculateRoleContentHeight(data);
     case 'ConfigMap':
@@ -290,8 +293,9 @@ const calculateBottomPadding = (data: K8sNodeData): number => {
   const configMapsCount = data.configMaps?.length ?? 0;
   const secretsCount = data.secrets?.length ?? 0;
   const hpasCount = data.hpas?.length ?? 0;
+  const vpasCount = data.vpas?.length ?? 0;
   const resourceLimitsCount = data.resourceLimits?.length ?? 0;
-  const totalCount = rolesCount + configMapsCount + secretsCount + hpasCount + resourceLimitsCount;
+  const totalCount = rolesCount + configMapsCount + secretsCount + hpasCount + vpasCount + resourceLimitsCount;
 
   if (totalCount === 0) return 40;
   const rows = Math.max(1, Math.ceil(totalCount / 3));
@@ -311,7 +315,8 @@ const buildAttachedContainerYogaNode = (
   const secrets = podData.secrets || [];
   const resourceLimits = podData.resourceLimits || [];
   const hpas = podData.hpas || [];
-  const allAttachedItems = [...roles, ...configMaps, ...secrets, ...resourceLimits, ...hpas];
+  const vpas = podData.vpas || [];
+  const allAttachedItems = [...roles, ...configMaps, ...secrets, ...resourceLimits, ...hpas, ...vpas];
 
   if (allAttachedItems.length === 0) return null;
 
