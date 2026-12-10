@@ -101,4 +101,34 @@ describe('VPAConfig', () => {
     renderConfig();
     expect(screen.getByText('NOT CONNECTED')).toBeDefined();
   });
+
+  it('resolves the workload when the VPA is the edge target', () => {
+    const dep = { id: 'dep1', type: 'Deployment', data: { label: 'My Dep' } };
+    useFlowStore.setState({
+      nodes: [vpaNode, dep],
+      edges: [{ id: 'e1', source: 'dep1', target: 'vpa1' }],
+    });
+
+    renderConfig();
+    expect(screen.getByText('TARGETS MY DEP')).toBeDefined();
+  });
+
+  it('ignores a connected node without a type', () => {
+    const untyped = { id: 'untyped', type: undefined, data: { label: 'No Type' } };
+    useFlowStore.setState({
+      nodes: [vpaNode, untyped],
+      edges: [{ id: 'e1', source: 'vpa1', target: 'untyped' }],
+    });
+
+    renderConfig();
+    expect(screen.getByText('NOT CONNECTED')).toBeDefined();
+  });
+
+  it('defaults to Off when the node has no update mode', () => {
+    const noModeNode = { id: 'vpa1', type: 'VPA', data: { label: 'My VPA' } };
+    useFlowStore.setState({ nodes: [noModeNode], edges: [], colorMode: 'dark' });
+
+    render(<VPAConfig selectedNode={noModeNode} performUpdate={performUpdate} />);
+    expect(screen.getByText('Off')).toBeDefined();
+  });
 });
