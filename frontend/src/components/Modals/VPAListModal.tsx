@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { AttachedResourceListModal } from './AttachedResourceListModal';
 import { K8sVpaItem } from '@/types';
 

@@ -5,6 +5,9 @@ import type { LucideIcon, LucideProps } from 'lucide-react';
  * Custom "arrows from axis" icons (not yet in the installed lucide-react
  * version). Rendered with the same conventions as lucide icons so they can be
  * used anywhere a `LucideIcon` is expected.
+ *
+ * Lives under `lib` (not `components`) so both presentation components and
+ * feature hooks in `activities` may import it without crossing layer boundaries.
  */
 const createAxisArrowsIcon = (paths: React.ReactNode, displayName: string): LucideIcon => {
   const Icon = React.forwardRef<SVGSVGElement, LucideProps>(

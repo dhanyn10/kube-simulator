@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Layers, Network, Folder, Search, Globe, ChevronDown, ChevronRight, Database, HardDrive, Settings, Lock, ShieldCheck, UserCheck, Cpu, Route, Gauge, ExternalLink } from 'lucide-react';
-import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { K8sResourceType } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';

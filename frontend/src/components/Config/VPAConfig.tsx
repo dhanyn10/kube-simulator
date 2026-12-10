@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { K8sNodeData, VpaUpdateMode } from '@/types';

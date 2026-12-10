@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { ArrowsFromAxisHorizontalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisHorizontalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { Modal } from './Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { K8sHpaItem } from '@/types';

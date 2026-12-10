@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { NodeProps, Handle, Position } from '@xyflow/react';
-import { ArrowsFromAxisHorizontalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisHorizontalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';

@@ -1,7 +1,7 @@
 import { LucideIcon, Settings, Lock, ShieldCheck, Activity, Gauge } from 'lucide-react';
 import { Node } from '@xyflow/react';
 import { K8sResourceType, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem } from '@/types';
-import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getPodReplicaGroupInfo } from './configMapModalHelpers';
 

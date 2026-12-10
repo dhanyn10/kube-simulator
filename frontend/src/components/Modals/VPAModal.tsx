@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Modal } from './Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
-import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { K8sVpaItem, VpaUpdateMode } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';

@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { ArrowsFromAxisVerticalIcon } from '@/components/UI/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { K8sNodeData, K8sVpaItem } from '@/types';
 import { VPAModal } from '@/components/Modals/VPAModal';
 import { VPAListModal } from '@/components/Modals/VPAListModal';
