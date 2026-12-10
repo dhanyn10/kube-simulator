@@ -956,6 +956,14 @@ describe('store helpers', () => {
     const fittedNoWidth = fitWorkloadCardToPods([noWidthDep, childPod2], 'dep-no-w');
     expect(fittedNoWidth.find(n => n.id === 'dep-no-w')?.width).toBeGreaterThan(0);
   });
+
+  it('getEffectiveSize covers the VPA default and the NodePort service height', () => {
+    const vpaNode = { id: 'vpa-default', type: 'VPA', data: {} } as any;
+    expect(getEffectiveSize(vpaNode)).toEqual({ width: 168, height: 180 });
+
+    const nodePortService = { id: 'svc-np', type: 'Service', data: { serviceType: 'NodePort' } } as any;
+    expect(getEffectiveSize(nodePortService)).toEqual({ width: 150, height: 200 });
+  });
 });
 
 

@@ -189,4 +189,36 @@ describe('vpaItemActions', () => {
     expect(attachVpaLibraryItem('dep-bare', 'vpa-1')).toBe(true);
     expect((useFlowStore.getState().nodes[0].data as K8sNodeData).vpas?.[0]?.id).toBe('vpa-1');
   });
+
+  it('updates an existing attached profile in place', () => {
+    saveVpaItem({ ...standard, updateMode: 'Auto' }, 'dep-a');
+    saveVpaItem({ ...standard, updateMode: 'Recreate' }, 'dep-a');
+
+    const vpas = (useFlowStore.getState().nodes[0].data as K8sNodeData).vpas ?? [];
+    expect(vpas).toHaveLength(1);
+    expect(vpas[0].updateMode).toBe('Recreate');
+  });
+
+  it('updates one of several attached profiles without touching the others', () => {
+    const second: K8sVpaItem = { id: 'vpa-2', name: 'second-vpa', updateMode: 'Auto' };
+    const multiNode = {
+      id: 'dep-multi',
+      type: 'Deployment',
+      position: { x: 0, y: 0 },
+      data: { label: 'dep-multi', vpas: [standard, second] } as K8sNodeData,
+    };
+    useFlowStore.setState({ nodes: [multiNode], savedVpas: [standard, second] });
+
+    saveVpaItem({ ...standard, updateMode: 'Recreate' }, 'dep-multi');
+
+    const vpas = (useFlowStore.getState().nodes[0].data as K8sNodeData).vpas ?? [];
+    expect(vpas).toHaveLength(2);
+    expect(vpas[0].updateMode).toBe('Recreate');
+    expect(vpas[1].id).toBe('vpa-2');
+  });
+
+  it('registers nothing when the library is undefined and nothing is embedded', () => {
+    useFlowStore.setState({ savedVpas: undefined as any });
+    expect(registerEmbeddedVpaItems([])).toBe(0);
+  });
 });
