@@ -1130,6 +1130,12 @@ describe('deploymentYogaLayout', () => {
     expect(serviceBounds.width).toBe(10 + 160 + 24);
     expect(serviceBounds.height).toBeGreaterThan(0);
 
+    const bareService = [
+      { id: 'svc-bare', type: 'Service', position: { x: 0, y: 0 } },
+    ] as any;
+    const bareServiceBounds = getContainerBounds(bareService, {} as any);
+    expect(bareServiceBounds.width).toBe(24 + 160);
+
     const barePod = [{ id: 'p', type: 'Pod', position: { x: 0, y: 0 }, data: {} }] as any;
     const podBounds = getContainerBounds(barePod, {} as any);
     expect(podBounds.width).toBeGreaterThan(0);
@@ -1151,13 +1157,16 @@ describe('deploymentYogaLayout', () => {
       width: 400,
       data: { podLayoutMode: 'grid', isManuallyResized: true },
     } as any;
-    const narrowPods = [0, 1, 2].map((index) => ({
-      id: `p-${index}`,
-      type: 'Pod',
-      position: { x: 0, y: 0 },
-      data: {},
-    })) as any;
-    expect(calculateDeploymentLayoutWithYoga(narrowDeployment, narrowPods, null).laidOutPods).toHaveLength(3);
+    const narrowPods = [
+      ...[0, 1, 2].map((index) => ({
+        id: `p-${index}`,
+        type: 'Pod',
+        position: { x: 0, y: 0 },
+        data: {},
+      })),
+      { id: 'p-bare', type: 'Pod', position: { x: 0, y: 0 } },
+    ] as any;
+    expect(calculateDeploymentLayoutWithYoga(narrowDeployment, narrowPods, null).laidOutPods).toHaveLength(4);
 
     // Wide card -> multiple columns, second pod shifts horizontally.
     const wideDeployment = {

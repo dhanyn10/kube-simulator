@@ -1289,7 +1289,7 @@ describe('ConfigMapModal', () => {
 
   it('attaches and removes related workload components', () => {
     const updateNodeData = vi.fn();
-    const workload = { id: 'dep-comp', type: 'Deployment', data: { label: 'web', configMaps: [] } };
+    const workload = { id: 'dep-comp', type: 'Deployment', data: { label: 'web' } };
     useFlowStore.setState({
       colorMode: 'dark',
       nodes: [workload],
@@ -1309,5 +1309,25 @@ describe('ConfigMapModal', () => {
     expect(removeBtn).not.toBeNull();
     fireEvent.click(removeBtn!);
     expect(updateNodeData).toHaveBeenCalled();
+  });
+
+  it('opens the Default Profile precedence view and dedupes duplicate entries', () => {
+    const duplicate = {
+      id: 'cm-dup',
+      name: 'dup-a',
+      profileName: 'Default Profile',
+      configData: [{ key: 'A', value: '1' }],
+    };
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [],
+      currentProject: { id: 1, name: 'Canvas A' },
+      savedConfigMaps: [duplicate, { ...duplicate }],
+    } as any);
+
+    render(<ConfigMapModal {...defaultProps} initialViewMode="list" />);
+
+    fireEvent.click(screen.getAllByTestId('cm-profile-cm-dup')[0]);
+    expect(screen.getByText(/ConfigMap Profile/)).toBeDefined();
   });
 });

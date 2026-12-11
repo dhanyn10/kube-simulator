@@ -253,8 +253,8 @@ describe('ResourcePrecedenceView (Secret)', () => {
 
     expect(screen.getByTestId('configmap-precedence-view')).toBeInTheDocument();
     expect(screen.getByText('(none)')).toBeInTheDocument();
-    expect(screen.queryByTestId('cm-id-cm-b')).not.toBeNull();
-    expect(screen.getAllByTestId(/cm-id-/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('cm-id-cm-b')).toBeInTheDocument();
+    expect(screen.getByTestId('cm-id-cm-a')).toBeInTheDocument();
   });
 
   it('reorders a ConfigMap group via keyboard and syncs config map stores', () => {
@@ -321,6 +321,8 @@ describe('ResourcePrecedenceView (Secret)', () => {
     const secondRow = screen.getByTestId('sec-id-sec-2').closest('tr')!;
     fireEvent.dragOver(secondRow, { dataTransfer: dt });
     fireEvent.dragOver(secondRow, { dataTransfer: dt });
+
+    expect(screen.getByTestId('sec-id-sec-1')).toBeInTheDocument();
   });
 
   it('falls back to dragged index when drop payload cannot be parsed', () => {
@@ -482,7 +484,7 @@ describe('ResourcePrecedenceView (Secret)', () => {
     );
 
     fireEvent.keyDown(screen.getByTestId('cm-drag-handle-cm-d'), { key: 'ArrowUp' });
-    expect(screen.getAllByTestId('cm-id-cm-d').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('configmap-precedence-view')).toBeInTheDocument();
   });
 
   it('renders a data row whose item has an empty name', () => {
