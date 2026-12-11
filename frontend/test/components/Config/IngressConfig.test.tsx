@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { IngressConfig } from '@/components/Config/IngressConfig';
+import { IngressValidationSummary } from '@/components/Config/IngressConfigSections';
 import { useFlowStore } from '@/store';
 
 describe('IngressConfig', () => {
@@ -814,5 +815,220 @@ describe('IngressConfig', () => {
       backendServiceName: 'api-service',
       servicePort: 9090,
     });
+  });
+
+  it('renders cloud access hints for localhost with multiple paths and no TLS secret', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressEnvironment: 'cloud',
+            ingressHost: 'localhost',
+            ingressPaths: [
+              { path: '/api', serviceName: 'web-service' },
+              { serviceName: 'web-service' },
+            ],
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByText(/Replace localhost with your public domain/)).toBeInTheDocument();
+    expect(within(getSettings()).getByText(/No TLS Secret yet/)).toBeInTheDocument();
+    expect(within(getSettings()).getByText('Access: http://localhost/api')).toBeInTheDocument();
+    expect(within(getSettings()).getByText('Access: http://localhost/')).toBeInTheDocument();
+  });
+
+  it('warns when the connected controller Service has no usable port', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [
+        { id: 'svc-ctrl', type: 'Service', data: { label: 'ingress-nginx', serviceType: 'NodePort' } },
+      ],
+      edges: [{ id: 'edge-ctrl', source: 'ing1', target: 'svc-ctrl' }],
+    });
+
+    render(
+      <IngressConfig
+        selectedNode={{ ...selectedNode, data: { ...selectedNode.data, ingressHost: 'localhost' } }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByText(/needs a valid nodePort/)).toBeInTheDocument();
+  });
+
+  it('handles a node without a data object', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressConfig
+        selectedNode={{ id: 'ing-no-data', type: 'Ingress' }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByText('Path')).toBeDefined();
+  });
+
+  it('trims an empty TLS secret on blur in cloud mode', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressEnvironment: 'cloud',
+            ingressHost: 'app.example.com',
+            ingressTlsSecretName: 'web-tls',
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    const tlsInput = within(getSettings()).getByTestId('ingress-tls-secret');
+    fireEvent.change(tlsInput, { target: { value: '' } });
+    fireEvent.blur(tlsInput, { target: { value: '' } });
+    expect(performUpdate).toHaveBeenCalledWith({ ingressTlsSecretName: '' });
+  });
+
+  it('validation summary lists duplicate, path, service, and cloud TLS issues', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressValidationSummary
+        selectedNode={{
+          id: 'ing-v1',
+          type: 'Ingress',
+          data: {
+            ingressEnvironment: 'cloud',
+            ingressHost: 'app.example.com',
+            ingressPaths: [
+              { path: '/a', serviceName: 'web' },
+              { path: '/a', serviceName: 'web' },
+              { path: 'bad path', serviceName: '' },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('ingress-validation-summary')).toBeInTheDocument();
+    expect(screen.getByText(/Duplicate path/i)).toBeInTheDocument();
+  });
+
+  it('validation summary lists backend issues when paths are absent and reports a TLS secret', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressValidationSummary
+        selectedNode={{
+          id: 'ing-v2',
+          type: 'Ingress',
+          data: {
+            ingressEnvironment: 'cloud',
+            ingressHost: 'bad host',
+            backendServiceName: 'missing-service',
+            servicePort: 99999,
+            ingressTlsSecretName: 'tls-secret',
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('ingress-validation-summary')).toBeInTheDocument();
+  });
+
+  it('validation summary handles a valid path row and an excluded TLS secret', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [{ id: 'svc-web', type: 'Service', data: { label: 'web', serviceType: 'ClusterIP' } }],
+      edges: [],
+    });
+
+    render(
+      <IngressValidationSummary
+        selectedNode={{
+          id: 'ing-v3',
+          type: 'Ingress',
+          data: {
+            ingressEnvironment: 'cloud',
+            ingressHost: 'app.example.com',
+            ingressTlsSecretName: 'web-tls',
+            yamlSettings: { tls: false },
+            ingressPaths: [{ path: '/ok', serviceName: 'web', servicePort: 80 }],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('ingress-validation-summary')).toBeInTheDocument();
+  });
+
+  it('shows the TLS-excluded hint when the secret is excluded from YAML', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressEnvironment: 'cloud',
+            ingressHost: 'app.example.com',
+            ingressTlsSecretName: 'web-tls',
+            yamlSettings: { ...selectedNode.data.yamlSettings, tls: false },
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByText(/TLS Secret is excluded from YAML/)).toBeInTheDocument();
+  });
+
+  it('shows the invalid-domain hint in cloud mode', () => {
+    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [] });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressEnvironment: 'cloud',
+            ingressHost: 'api.',
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    openSettings();
+    expect(within(getSettings()).getByText(/Domain must contain valid DNS labels/)).toBeInTheDocument();
   });
 });

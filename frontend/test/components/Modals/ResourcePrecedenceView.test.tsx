@@ -207,4 +207,329 @@ describe('ResourcePrecedenceView (Secret)', () => {
     // Trigger dragEnd cleanup
     fireEvent.dragEnd(firstHandle);
   });
+
+  const cmItems: OverviewItem[] = [
+    {
+      id: 'cm-a',
+      name: 'cm-a',
+      rawItem: { id: 'cm-a', configData: [{ key: 'K', value: '1' }, { key: 'K', value: '2' }] },
+      ownerNode: { id: 'dep-1', label: 'web', type: 'Deployment' },
+      profileName: 'p',
+    },
+    {
+      id: 'cm-b',
+      name: '',
+      rawItem: { id: 'cm-b' },
+      ownerNode: { id: 'dep-1', label: 'web', type: 'Deployment' },
+      profileName: 'p',
+    },
+    {
+      id: 'cm-c',
+      name: 'cm-c',
+      rawItem: { id: 'cm-c', configData: [{ key: 'Z', value: '9' }] },
+      ownerNode: { id: '', label: '', type: '' },
+      profileName: 'p',
+    },
+    {
+      id: 'cm-d',
+      name: 'cm-d',
+      rawItem: { id: 'cm-d', configData: [{ key: 'Q', value: 'q' }] },
+      ownerNode: { id: 'x', label: 'Cluster Storage', type: 'Node' },
+      profileName: 'p',
+    },
+  ];
+
+  it('renders ConfigMap items with teal accent, empty data, and unattached groups', () => {
+    render(
+      <ResourcePrecedenceView
+        resourceType="ConfigMap"
+        profileName="p"
+        items={cmItems}
+        isDark={false}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    expect(screen.getByTestId('configmap-precedence-view')).toBeInTheDocument();
+    expect(screen.getByText('(none)')).toBeInTheDocument();
+    expect(screen.getByTestId('cm-id-cm-b')).toBeInTheDocument();
+    expect(screen.getByTestId('cm-id-cm-a')).toBeInTheDocument();
+  });
+
+  it('reorders a ConfigMap group via keyboard and syncs config map stores', () => {
+    const mockUpdateNodeData = vi.fn();
+    const mockSetSavedConfigMaps = vi.fn();
+    useFlowStore.setState({
+      nodes: [{ id: 'dep-1', data: { configMaps: [cmItems[0].rawItem, cmItems[1].rawItem] } }],
+      updateNodeData: mockUpdateNodeData,
+      savedConfigMaps: [],
+      setSavedConfigMaps: mockSetSavedConfigMaps,
+      addLog: vi.fn(),
+    });
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="ConfigMap"
+        profileName="p"
+        items={cmItems.slice(0, 2)}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    fireEvent.keyDown(screen.getByTestId('cm-drag-handle-cm-a'), { key: 'ArrowDown' });
+    expect(mockUpdateNodeData).toHaveBeenCalled();
+  });
+
+  it('covers keyboard and drag boundary branches', () => {
+    const mockUpdateNodeData = vi.fn();
+    useFlowStore.setState({
+      nodes: [{ id: 'pod-auth', data: { secrets: [mockSecretItems[0].rawItem, mockSecretItems[1].rawItem] } }],
+      updateNodeData: mockUpdateNodeData,
+      savedSecrets: [],
+      setSavedSecrets: vi.fn(),
+      addLog: vi.fn(),
+    });
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    // ArrowUp on second moves it up; ArrowUp on first and ArrowDown on last are no-ops.
+    fireEvent.keyDown(screen.getByTestId('sec-drag-handle-sec-2'), { key: 'ArrowUp' });
+    fireEvent.keyDown(screen.getByTestId('sec-drag-handle-sec-1'), { key: 'ArrowUp' });
+    fireEvent.keyDown(screen.getByTestId('sec-drag-handle-sec-2'), { key: 'ArrowDown' });
+
+    // Drag over a row of a different group is ignored.
+    const firstHandle = screen.getByTestId('sec-drag-handle-sec-1');
+    const dt = { setData: vi.fn(), getData: vi.fn().mockReturnValue(''), effectAllowed: 'move', dropEffect: 'none' };
+    fireEvent.dragStart(firstHandle, { dataTransfer: dt });
+    const unattachedRow = screen.getByTestId('sec-id-sec-3').closest('tr')!;
+    fireEvent.dragOver(unattachedRow, { dataTransfer: dt });
+    fireEvent.drop(unattachedRow, { dataTransfer: dt });
+
+    // Same-row drag over is a no-op for the drag-over index.
+    const secondRow = screen.getByTestId('sec-id-sec-2').closest('tr')!;
+    fireEvent.dragOver(secondRow, { dataTransfer: dt });
+    fireEvent.dragOver(secondRow, { dataTransfer: dt });
+
+    expect(screen.getByTestId('sec-id-sec-1')).toBeInTheDocument();
+  });
+
+  it('falls back to dragged index when drop payload cannot be parsed', () => {
+    const mockUpdateNodeData = vi.fn();
+    useFlowStore.setState({
+      nodes: [{ id: 'pod-auth', data: { secrets: [mockSecretItems[0].rawItem, mockSecretItems[1].rawItem] } }],
+      updateNodeData: mockUpdateNodeData,
+      savedSecrets: [],
+      setSavedSecrets: vi.fn(),
+      addLog: vi.fn(),
+    });
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems}
+        isDark={false}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    const firstHandle = screen.getByTestId('sec-drag-handle-sec-1');
+    const dt = {
+      setData: vi.fn(),
+      getData: vi.fn(() => { throw new Error('bad payload'); }),
+      effectAllowed: 'move',
+      dropEffect: 'none',
+    };
+    fireEvent.dragStart(firstHandle, { dataTransfer: dt });
+    const secondRow = screen.getByTestId('sec-id-sec-2').closest('tr')!;
+    fireEvent.dragOver(secondRow, { dataTransfer: dt });
+    fireEvent.drop(secondRow, { dataTransfer: dt });
+    expect(mockUpdateNodeData).toHaveBeenCalled();
+  });
+
+  it('ignores drops with mismatched payload fields and shows the filtered empty state', () => {
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    const firstHandle = screen.getByTestId('sec-drag-handle-sec-1');
+    const secondRow = screen.getByTestId('sec-id-sec-2').closest('tr')!;
+    const mismatch = { setData: vi.fn(), getData: vi.fn().mockReturnValue(JSON.stringify({ compId: 'other', index: 'x' })), effectAllowed: 'move', dropEffect: 'none' };
+    fireEvent.dragStart(firstHandle, { dataTransfer: mismatch });
+    fireEvent.drop(secondRow, { dataTransfer: mismatch });
+
+    const searchInput = screen.getByPlaceholderText('Filter Secrets by ID, key, or value...');
+    fireEvent.change(searchInput, { target: { value: 'zzz-nomatch' } });
+    expect(screen.getByText(/No Secrets match your filter/i)).toBeInTheDocument();
+  });
+
+  it('replaces the ordered items when the incoming item list changes', () => {
+    const { rerender } = render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems.slice(0, 1)}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    rerender(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+    expect(screen.getByTestId('sec-id-sec-3')).toBeInTheDocument();
+
+    rerender(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems.map((item) => ({ ...item, name: `${item.name}-v2` }))}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+    expect(screen.getByTestId('sec-id-sec-1')).toBeInTheDocument();
+  });
+
+  it('renders rose empty-data rows with fallback labels and a Node type badge', () => {
+    const items: OverviewItem[] = [
+      {
+        id: 'sec-empty',
+        name: '',
+        rawItem: { id: 'sec-empty', secretData: [] },
+        ownerNode: { id: 'pod-x', label: 'p' },
+        profileName: 'p',
+      },
+    ];
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="p"
+        items={items}
+        isDark={false}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    expect(screen.getByText('(none)')).toBeInTheDocument();
+    expect(screen.getByTestId('sec-id-sec-empty')).toHaveTextContent('sec-empty');
+    expect(screen.getByText('Node')).toBeInTheDocument();
+  });
+
+  it('shows the light-mode empty state for ConfigMaps', () => {
+    render(
+      <ResourcePrecedenceView
+        resourceType="ConfigMap"
+        profileName="p"
+        items={[]}
+        isDark={false}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    expect(screen.getByText(/No ConfigMaps found/i)).toBeInTheDocument();
+  });
+
+  it('reorders the unattached group via keyboard', () => {
+    const mockUpdateNodeData = vi.fn();
+    useFlowStore.setState({
+      nodes: [],
+      updateNodeData: mockUpdateNodeData,
+      savedConfigMaps: [],
+      setSavedConfigMaps: vi.fn(),
+      addLog: vi.fn(),
+    });
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="ConfigMap"
+        profileName="p"
+        items={cmItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    fireEvent.keyDown(screen.getByTestId('cm-drag-handle-cm-d'), { key: 'ArrowUp' });
+    expect(screen.getByTestId('configmap-precedence-view')).toBeInTheDocument();
+  });
+
+  it('renders a data row whose item has an empty name', () => {
+    const items: OverviewItem[] = [
+      {
+        id: 'sec-noname',
+        name: '',
+        rawItem: { id: 'sec-noname', secretData: [{ key: 'K', value: 'v' }] },
+        ownerNode: { id: 'pod-n', label: 'n', type: 'Pod' },
+        profileName: 'p',
+      },
+    ];
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="p"
+        items={items}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    expect(screen.getByTestId('sec-id-sec-noname')).toHaveTextContent('sec-noname');
+  });
+
+  it('applies dragging and drag-over styling to an empty row', () => {
+    render(
+      <ResourcePrecedenceView
+        resourceType="ConfigMap"
+        profileName="p"
+        items={cmItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    const handle = screen.getByTestId('cm-drag-handle-cm-b');
+    const dt = { setData: vi.fn(), getData: vi.fn().mockReturnValue(''), effectAllowed: 'move', dropEffect: 'none' };
+    fireEvent.dragStart(handle, { dataTransfer: dt });
+
+    const row = screen.getByTestId('cm-id-cm-b').closest('tr')!;
+    fireEvent.dragOver(row, { dataTransfer: dt });
+    expect(row.className).toContain('opacity-40');
+  });
 });

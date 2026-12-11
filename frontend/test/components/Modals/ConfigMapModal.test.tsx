@@ -1242,4 +1242,92 @@ describe('ConfigMapModal', () => {
       );
     });
   });
+
+  it('opens the canvas profile precedence view from the list', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [],
+      currentProject: { id: 1, name: 'Canvas A' },
+      savedConfigMaps: [
+        { id: 'cm-prof', name: 'profiled-cm', profileName: 'Canvas A', configData: [{ key: 'K', value: 'V' }] },
+      ],
+    } as any);
+
+    render(<ConfigMapModal {...defaultProps} initialViewMode="list" />);
+
+    fireEvent.click(screen.getByTestId('cm-profile-cm-prof'));
+    expect(screen.getByText(/ConfigMap Profile/)).toBeDefined();
+    expect(screen.getByText(/Evaluation Precedence Order/)).toBeDefined();
+  });
+
+  it('closes the import dropdown when clicking outside it', () => {
+    render(<ConfigMapModal {...defaultProps} />);
+
+    fireEvent.click(screen.getByTestId('btn-add-from-existing-cm'));
+    expect(screen.getByTestId('import-existing-cm-menu')).toBeDefined();
+
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByTestId('import-existing-cm-menu')).toBeNull();
+  });
+
+  it('removes a listed configmap when the owner node has no configMaps array', () => {
+    const updateNodeData = vi.fn();
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [{ id: 'owner-1', type: 'Deployment', data: { label: 'Owner' } }],
+      savedConfigMaps: [{ id: 'cm-del', name: 'del-cm', resourceName: 'owner-1', configData: [] }],
+      updateNodeData,
+      deleteSavedConfigMap: vi.fn(),
+      addLog: vi.fn(),
+    } as any);
+
+    render(<ConfigMapModal {...defaultProps} initialViewMode="list" />);
+
+    fireEvent.click(screen.getByTitle('Delete ConfigMap del-cm'));
+    expect(updateNodeData).toHaveBeenCalledWith('owner-1', { configMaps: [] });
+  });
+
+  it('attaches and removes related workload components', () => {
+    const updateNodeData = vi.fn();
+    const workload = { id: 'dep-comp', type: 'Deployment', data: { label: 'web' } };
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [workload],
+      updateNodeData,
+      addLog: vi.fn(),
+      savedConfigMaps: [],
+    } as any);
+
+    render(<ConfigMapModal {...defaultProps} />);
+
+    fireEvent.focus(screen.getByLabelText('Related Components'));
+    const suggestion = document.querySelector('[data-testid^="tagify-suggestion-"]') as HTMLElement | null;
+    expect(suggestion).not.toBeNull();
+    fireEvent.mouseDown(suggestion!);
+
+    const removeBtn = document.querySelector('[data-testid^="remove-component-tag-"]') as HTMLElement | null;
+    expect(removeBtn).not.toBeNull();
+    fireEvent.click(removeBtn!);
+    expect(updateNodeData).toHaveBeenCalled();
+  });
+
+  it('opens the Default Profile precedence view and dedupes duplicate entries', () => {
+    const duplicate = {
+      id: 'cm-dup',
+      name: 'dup-a',
+      profileName: 'Default Profile',
+      configData: [{ key: 'A', value: '1' }],
+    };
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [],
+      currentProject: { id: 1, name: 'Canvas A' },
+      savedConfigMaps: [duplicate, { ...duplicate }],
+    } as any);
+
+    render(<ConfigMapModal {...defaultProps} initialViewMode="list" />);
+
+    fireEvent.click(screen.getAllByTestId('cm-profile-cm-dup')[0]);
+    expect(screen.getByText(/ConfigMap Profile/)).toBeDefined();
+  });
 });

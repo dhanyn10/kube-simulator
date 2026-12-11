@@ -315,4 +315,61 @@ describe('WorkloadPodsModal', () => {
     const lightHint = screen.getByTestId('controller-restart-policy-hint');
     expect(lightHint.className).toContain('bg-blue-50');
   });
+
+  it('renders the pod list in light mode, copies without clipboard, and shows the empty search state', async () => {
+    const { deployment } = setupTestNodes();
+    useFlowStore.setState({ colorMode: 'light', clusterWorkerCount: undefined } as any);
+    Object.assign(navigator, { clipboard: undefined });
+
+    render(
+      <WorkloadPodsModal isOpen={true} onClose={onClose} selectedNode={deployment} />
+    );
+
+    const searchInput = screen.getByTestId('workload-pods-search-input');
+    expect(searchInput.className).toContain('bg-white');
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('copy-pod-name-1'));
+    });
+
+    fireEvent.change(searchInput, { target: { value: 'nomatch' } });
+    expect(screen.getByText(/No pods found matching/i)).toBeDefined();
+    const clearBtn = screen.getByLabelText(/Clear pod search query/i);
+    expect(clearBtn.className).toContain('text-slate-500');
+  });
+
+  it('supports StatefulSet controllers in the setup tab', () => {
+    const statefulSet = {
+      id: 'sts-1',
+      type: 'StatefulSet',
+      data: {
+        label: 'db',
+        replicas: 2,
+        podHash: 'abcde',
+        replicaSuffixes: ['aa111', 'bb222'],
+      },
+    };
+    useFlowStore.setState({ nodes: [statefulSet] as any, colorMode: 'dark' });
+
+    render(
+      <WorkloadPodsModal isOpen={true} onClose={vi.fn()} selectedNode={statefulSet} />
+    );
+
+    fireEvent.click(screen.getByTestId('tab-setup'));
+    expect(screen.getByText('Workload Type')).toBeDefined();
+    expect(screen.getByText('Replicas Count')).toBeDefined();
+  });
+
+  it('renders the setup tab with a missing label and image', () => {
+    const bareDeployment = { id: 'dep-bare-setup', type: 'Deployment', data: {} };
+    useFlowStore.setState({ nodes: [bareDeployment] as any, colorMode: 'light' });
+
+    render(
+      <WorkloadPodsModal isOpen={true} onClose={onClose} selectedNode={bareDeployment} />
+    );
+
+    fireEvent.click(screen.getByTestId('tab-setup'));
+    expect(screen.getByText('Workload Name')).toBeDefined();
+    expect(screen.getByText('Container Image')).toBeDefined();
+  });
 });
