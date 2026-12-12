@@ -15,6 +15,8 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/e2e/**', '**/e2e-wails/**'],
     coverage: {
       provider: 'v8',
+      reporter: ['text', 'lcov'],
+      reportsDirectory: './coverage',
       exclude: [
         '**/bindings/**',
         '**/node_modules/**',

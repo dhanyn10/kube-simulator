@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { WorkloadPodsModal } from '@/components/Modals/WorkloadPodsModal';
 import { useFlowStore } from '@/store';
+import { DEFAULT_REGISTRY_IMAGES } from '@/constants/config';
 
 describe('WorkloadPodsModal', () => {
   const onClose = vi.fn();
@@ -371,5 +372,37 @@ describe('WorkloadPodsModal', () => {
     fireEvent.click(screen.getByTestId('tab-setup'));
     expect(screen.getByText('Workload Name')).toBeDefined();
     expect(screen.getByText('Container Image')).toBeDefined();
+  });
+
+  it('defaults the restart policy to Always for a standalone Pod without one', () => {
+    const pod = { id: 'pod-no-policy', type: 'Pod', data: { label: 'lone-pod' } };
+    useFlowStore.setState({ nodes: [pod] as any, colorMode: 'dark' });
+
+    render(<WorkloadPodsModal isOpen={true} onClose={onClose} selectedNode={pod} />);
+
+    fireEvent.click(screen.getByTestId('tab-setup'));
+    expect(screen.getByText('Restart Policy')).toBeDefined();
+    expect(screen.queryByTestId('controller-restart-policy-hint')).toBeNull();
+  });
+
+  it('updates node image when selecting an image option', () => {
+    const deployment = { id: 'dep-img', type: 'Deployment', data: { label: 'img-app' } };
+    const updateNodeData = vi.fn();
+    useFlowStore.setState({ nodes: [deployment] as any, colorMode: 'dark', updateNodeData });
+
+    render(
+      <WorkloadPodsModal isOpen={true} onClose={onClose} selectedNode={deployment} />
+    );
+
+    fireEvent.click(screen.getByTestId('tab-setup'));
+    fireEvent.click(screen.getByText('Select container image...').closest('button')!);
+
+    const imageName = DEFAULT_REGISTRY_IMAGES[0].name;
+    fireEvent.click(screen.getByText(imageName));
+
+    expect(updateNodeData).toHaveBeenCalledWith(
+      'dep-img',
+      expect.objectContaining({ image: imageName, status: 'ready' })
+    );
   });
 });
