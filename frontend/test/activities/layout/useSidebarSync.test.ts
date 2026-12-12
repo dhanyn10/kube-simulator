@@ -182,6 +182,26 @@ describe('useSidebarSync', () => {
       unmount();
     });
 
+    it('opens the cluster VPA list modal on MODAL_REQUEST', async () => {
+      setLocationSearch('');
+      const { unmount } = renderHook(() => useSidebarSync());
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+
+      await act(async () => {
+        channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'VPA_LIST' });
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      expect(useFlowStore.getState().vpaModalTargetNode).toEqual({
+        id: 'cluster-scaling',
+        label: 'Cluster VPAs',
+        initialViewMode: 'list',
+      });
+
+      channel.close();
+      unmount();
+    });
+
     it('handles ATTACH_SIDEBAR messages for left, right, and invalid sides', async () => {
       setLocationSearch('');
       const gw = getBackendGateway();
