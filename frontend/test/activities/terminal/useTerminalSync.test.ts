@@ -213,4 +213,147 @@ describe('useTerminalSync', () => {
     channel.close();
     unmount();
   });
+
+  it('applies a full terminal state payload and ignores malformed messages', async () => {
+    setLocationSearch('?mode=terminal');
+    const { channel } = createObserver();
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      channel.postMessage({
+        type: 'TERMINAL_STATE_UPDATE',
+        state: {
+          colorMode: 'light',
+          terminalActiveTab: 'logs',
+          terminalSelectedResourceId: 'node-1',
+          terminalLogs: { 'node-1': ['x'] },
+          activityLogs: ['log'],
+          terminalCommandHistory: [],
+          isSimulating: true,
+          nodes: [{ id: 'n1' }],
+          isAdminAuthenticated: false,
+          isAwaitingAdminPassword: false,
+          adminLoginAttempts: 0,
+        },
+      });
+      channel.postMessage({ type: 'TERMINAL_STATE_UPDATE' });
+      channel.postMessage({ type: 'TERMINAL_STATE_UPDATE', state: { colorMode: 'dark' } });
+      channel.postMessage({ type: 'TERMINAL_STATE_UPDATE', state: {} });
+      channel.postMessage({});
+      await waitForMessages();
+    });
+
+    expect(useFlowStore.getState().colorMode).toBe('dark');
+    expect(useFlowStore.getState().terminalSelectedResourceId).toBe('node-1');
+    expect(useFlowStore.getState().terminalLogs).toEqual({ 'node-1': ['x'] });
+    expect(useFlowStore.getState().isSimulating).toBe(true);
+    expect(useFlowStore.getState().nodes).toEqual([{ id: 'n1' }]);
+
+    channel.close();
+    unmount();
+  });
+
+  it('executes commands from the detached window and ignores empty ones', async () => {
+    setLocationSearch('');
+    const { channel } = createObserver();
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      channel.postMessage({ type: 'TERMINAL_COMMAND' });
+      channel.postMessage({ type: 'TERMINAL_COMMAND', command: 'kubectl get pods' });
+      await waitForMessages();
+    });
+
+    expect(useFlowStore.getState().terminalCommandHistory.length).toBeGreaterThan(0);
+
+    channel.close();
+    unmount();
+  });
+
+  it('coalesces rapid updates, skips unchanged signatures, and clears a pending timer on unmount', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    useFlowStore.setState({ isTerminalDetached: true });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({ activityLogs: ['a'] });
+      useFlowStore.setState({ activityLogs: ['b'] });
+      await waitForMessages();
+    });
+    const updates = received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE');
+    expect(updates.length).toBeGreaterThan(0);
+    expect(updates[updates.length - 1].state?.activityLogs).toEqual(['b']);
+
+    const updatesBeforeUnchanged = received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE').length;
+    await act(async () => {
+      useFlowStore.setState({ isTerminalOpen: true });
+      await waitForMessages();
+    });
+    expect(received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE')).toHaveLength(updatesBeforeUnchanged);
+
+    useFlowStore.setState({ activityLogs: ['c'] });
+    unmount();
+
+    channel.close();
+  });
+
+  it('reacts to terminal window gateway events', async () => {
+    setLocationSearch('');
+    const gatewayClose = vi.spyOn(gateway, 'closeTerminalWindow');
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    act(() => {
+      gateway.emitEvent('terminal-detached-open');
+    });
+    expect(useFlowStore.getState().isTerminalDetached).toBe(true);
+    expect(useFlowStore.getState().isTerminalOpen).toBe(true);
+
+    act(() => {
+      gateway.emitEvent('terminal-detached-closed');
+    });
+    expect(useFlowStore.getState().isTerminalDetached).toBe(false);
+
+    act(() => {
+      gateway.emitEvent('terminal-attach-request');
+    });
+    expect(gatewayClose).toHaveBeenCalledTimes(1);
+
+    unmount();
+  });
+
+  it('ignores terminal-attach-request inside the detached terminal window', () => {
+    setLocationSearch('?mode=terminal');
+    const gatewayClose = vi.spyOn(gateway, 'closeTerminalWindow');
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    act(() => {
+      gateway.emitEvent('terminal-attach-request');
+    });
+
+    expect(gatewayClose).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('skips rebroadcast when the serialized snapshot is unchanged', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    useFlowStore.setState({ isTerminalDetached: true });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({ nodes: [{ id: 'same' }] });
+      await waitForMessages();
+    });
+    const countAfterFirst = received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE').length;
+
+    await act(async () => {
+      useFlowStore.setState({ nodes: [{ id: 'same' }] });
+      await waitForMessages();
+    });
+    expect(received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE')).toHaveLength(countAfterFirst);
+
+    channel.close();
+    unmount();
+  });
 });

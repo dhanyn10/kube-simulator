@@ -1,16 +1,22 @@
-name: SonarQube Analysis
+name: Tests & SonarQube Analysis
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+env:
+  FRONTEND_SHARDS: 6
 
 jobs:
-  backend-windows-test:
+  backend-tests:
     name: Backend Windows Tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -28,34 +34,33 @@ jobs:
           echo "dummy" > frontend/dist/index.html
           go test ./... -v -coverprofile=coverage-backend-windows.out -json > report-backend.json
 
-      - name: Upload Windows Backend Coverage Artifact
+      - name: Upload Backend Coverage Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: windows-backend-coverage-out
+          name: backend-coverage
           path: |
             coverage-backend-windows.out
             report-backend.json
 
-  frontend-test-shard:
-    name: Frontend Tests (Shard ${{ matrix.index }}/3)
+  frontend-tests:
+    name: Frontend Tests (Shard ${{ matrix.index }}/6)
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        index: [1, 2, 3]
+        index: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+          run_install: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Install pnpm globally via npm
-        shell: bash
-        run: npm install -g pnpm@10.30.3
-
-      - name: Setup pnpm Cache
         uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -67,58 +72,57 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
+      - name: Architecture boundary check
+        if: matrix.index == 1
+        shell: bash
+        working-directory: frontend
+        run: pnpm arch:check
+
       - name: Run Vitest Shard with Coverage
         shell: bash
         env:
           MSYS_NO_PATHCONV: '1'
         working-directory: frontend
         run: |
-          pnpm exec vitest run --shard=${{ matrix.index }}/3 --coverage --coverage.reporter=lcov --coverage.reportsDirectory=./coverage-shard-${{ matrix.index }}
+          pnpm exec vitest run --shard=${{ matrix.index }}/6 --coverage --coverage.reporter=lcov --coverage.reportsDirectory=./coverage-shard-${{ matrix.index }}
 
       - name: Upload Frontend Coverage Shard Artifact
         uses: actions/upload-artifact@v7
         with:
           name: frontend-coverage-shard-${{ matrix.index }}
           path: frontend/coverage-shard-${{ matrix.index }}/lcov.info
+          if-no-files-found: error
 
   sonarqube:
     name: SonarQube Scan
     runs-on: windows-latest
-    needs: [backend-windows-test, frontend-test-shard]
+    needs: [backend-tests, frontend-tests]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Download Windows Backend Coverage
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Download Backend Coverage
         uses: actions/download-artifact@v7
         with:
-          name: windows-backend-coverage-out
+          name: backend-coverage
           path: .
 
-      - name: Download Frontend Coverage Shard 1
+      - name: Download Frontend Coverage Shards
         uses: actions/download-artifact@v7
         with:
-          name: frontend-coverage-shard-1
-          path: frontend/coverage-shard-1
-
-      - name: Download Frontend Coverage Shard 2
-        uses: actions/download-artifact@v7
-        with:
-          name: frontend-coverage-shard-2
-          path: frontend/coverage-shard-2
-
-      - name: Download Frontend Coverage Shard 3
-        uses: actions/download-artifact@v7
-        with:
-          name: frontend-coverage-shard-3
-          path: frontend/coverage-shard-3
+          pattern: frontend-coverage-shard-*
+          path: frontend/merged-coverage
 
       - name: Merge Frontend LCOV Coverage Files
         shell: bash
         run: |
-          mkdir -p coverage
-          cat frontend/coverage-shard-1/lcov.info frontend/coverage-shard-2/lcov.info frontend/coverage-shard-3/lcov.info > coverage/lcov.info
+          node scripts/merge-lcov.mjs frontend/merged-coverage coverage/lcov.info
           cp coverage-backend-windows.out coverage-backend.out
 
       - name: SonarQube Scan
