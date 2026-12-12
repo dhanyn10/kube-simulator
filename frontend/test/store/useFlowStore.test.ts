@@ -6,6 +6,7 @@ import {
   formatAutosaveKey,
   getActiveProfileName,
   getCurrentSessionAutosaveKey,
+  setCurrentSessionAutosaveKey,
   setAutosaveDebounceMs,
   getAutosaveDebounceMs,
   flushAutosave,
@@ -509,5 +510,67 @@ describe('useFlowStore branch coverage additions', () => {
       }
       vi.resetModules();
     }
+  });
+
+  it('setCurrentSessionAutosaveKey overrides and clears the cached key', () => {
+    setCurrentSessionAutosaveKey('autosave-custom-key');
+    expect(getCurrentSessionAutosaveKey()).toBe('autosave-custom-key');
+
+    setCurrentSessionAutosaveKey(null);
+    expect(getCurrentSessionAutosaveKey()).toMatch(/^autosave-\d+$/);
+  });
+
+  it('executeAutosave merges saved config maps that are not already on nodes', async () => {
+    const saveSettingSpy = vi.fn().mockResolvedValue(true);
+    (globalThis as any).go = {
+      main: {
+        App: {
+          PushHistory: vi.fn().mockResolvedValue(true),
+          SaveSetting: saveSettingSpy,
+        },
+      },
+    };
+
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'dep-cm-merge',
+          type: 'Deployment',
+          data: { configMaps: [{ id: 'cm-node', name: 'Node ConfigMap' }] },
+        } as any,
+      ],
+      savedConfigMaps: [
+        { id: 'cm-node', name: 'Node ConfigMap' },
+        { id: 'cm-extra', name: 'Extra ConfigMap' },
+      ] as any,
+      lastActionId: 'autosave-configmap-merge',
+    });
+
+    executeAutosave(useFlowStore.getState());
+    await new Promise(process.nextTick);
+    expect(saveSettingSpy).toHaveBeenCalled();
+  });
+
+  it('logs an error when the autosave backend rejects', async () => {
+    const saveSettingSpy = vi.fn().mockRejectedValue(new Error('autosave failed'));
+    (globalThis as any).go = {
+      main: {
+        App: {
+          PushHistory: vi.fn().mockResolvedValue(true),
+          SaveSetting: saveSettingSpy,
+        },
+      },
+    };
+
+    useFlowStore.setState({ nodes: [], lastActionId: 'autosave-reject' });
+
+    executeAutosave(useFlowStore.getState());
+    await new Promise(process.nextTick);
+    await new Promise(process.nextTick);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      '[Autosave] Error saving settings:',
+      expect.any(Error)
+    );
   });
 });

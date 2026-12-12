@@ -797,13 +797,12 @@ const buildVerifyStep = (
   namespaces: string[]
 ): YamlRunbookStep => {
   const kinds = new Set(documents.map((doc) => doc.kind).filter(Boolean));
-  const extraTypes = ['ingress', 'hpa', 'vpa', 'pvc'].filter((type) => {
-    if (type === 'ingress') return kinds.has('Ingress');
-    if (type === 'hpa') return kinds.has('HorizontalPodAutoscaler');
-    if (type === 'vpa') return kinds.has('VerticalPodAutoscaler');
-    if (type === 'pvc') return kinds.has('PVC') || kinds.has('PersistentVolumeClaim');
-    return false;
-  });
+  const extraTypes = [
+    kinds.has('Ingress') ? 'ingress' : null,
+    kinds.has('HorizontalPodAutoscaler') ? 'hpa' : null,
+    kinds.has('VerticalPodAutoscaler') ? 'vpa' : null,
+    kinds.has('PVC') || kinds.has('PersistentVolumeClaim') ? 'pvc' : null,
+  ].filter((type): type is string => type !== null);
   const suffix = extraTypes.length > 0 ? `,${extraTypes.join(',')}` : '';
   const targets = namespaces.length > 0 ? namespaces : [''];
 

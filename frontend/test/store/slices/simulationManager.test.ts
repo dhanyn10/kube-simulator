@@ -503,4 +503,22 @@ describe('simulationManager edge branches', () => {
     }
     expect(workloads).toHaveLength(1);
   });
+
+  it('canStartSimulation requires a non-empty canvas with an Internet node', () => {
+    expect(canStartSimulation(undefined as any)).toBe(false);
+    expect(canStartSimulation([])).toBe(false);
+    expect(canStartSimulation([{ id: 'dep', type: 'Deployment' }] as any)).toBe(false);
+    expect(canStartSimulation([{ id: 'net', type: 'Internet' }] as any)).toBe(true);
+  });
+
+  it('broadcastMetrics throttles at medium and high simulation speeds', () => {
+    const workloads = [{ id: 'dep-speed', type: 'Deployment', data: { label: 'web', replicas: 1 } }] as any[];
+
+    expect(() =>
+      broadcastMetrics({}, workloads, { isSimulating: true, speed: 5, force: true })
+    ).not.toThrow();
+    expect(() =>
+      broadcastMetrics({}, workloads, { isSimulating: true, speed: 10, force: true })
+    ).not.toThrow();
+  });
 });

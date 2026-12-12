@@ -252,6 +252,32 @@ describe('buildYamlRunbook', () => {
     expect(missing).toContain('VPA vpa-missing targets workload "ghost", but no workload with that name exists');
   });
 
+  it('warns when a VPA targets a kind it cannot update', () => {
+    const notes = stepById(
+      buildYamlRunbook(
+        [
+          'apiVersion: apps/v1',
+          'kind: Deployment',
+          'metadata:',
+          '  name: web',
+          '---',
+          'apiVersion: autoscaling.k8s.io/v1',
+          'kind: VerticalPodAutoscaler',
+          'metadata:',
+          '  name: vpa-bad-kind',
+          'spec:',
+          '  targetRef:',
+          '    apiVersion: v1',
+          '    kind: Pod',
+          '    name: web',
+        ].join('\n')
+      ),
+      'browser-test-warnings'
+    )?.notes?.join(' ') || '';
+
+    expect(notes).toContain('which it cannot update');
+  });
+
   it('warns when an HPA and a VPA target the same workload', () => {
     const docs = [
       {
@@ -1078,5 +1104,30 @@ describe('buildYamlRunbook', () => {
       expect(getStepsByStage(mockSteps, 'localhost')).toHaveLength(2); // deploy + localhost
       expect(getStepsByStage(mockSteps, 'cleanup')).toHaveLength(1);
     });
+  });
+
+  it('collects and sorts non-HTTP images for local test readiness', () => {
+    const docs = [
+      yaml.load(
+        [
+        'apiVersion: apps/v1',
+        'kind: Deployment',
+        'metadata:',
+        '  name: db',
+        'spec:',
+        '  template:',
+        '    spec:',
+        '      containers:',
+        '        - name: redis',
+        '          image: redis:7',
+        '        - name: postgres',
+        '          image: postgres:16',
+        ].join('\n')
+      ) as any,
+    ];
+
+    const readiness = analyzeLocalTestReadiness(docs);
+
+    expect(readiness.nonHttpImages).toEqual(['postgres:16', 'redis:7']);
   });
 });
