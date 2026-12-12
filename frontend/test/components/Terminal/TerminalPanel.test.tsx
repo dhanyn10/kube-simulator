@@ -1378,4 +1378,36 @@ describe('TerminalPanel', () => {
       unmount();
     });
   });
+
+  it('broadcasts clear instead of clearing locally in the detached window', () => {
+    act(() => {
+      useFlowStore.setState({ isTerminalOpen: true });
+    });
+    const syncActions = {
+      broadcastTerminalCommand: vi.fn(),
+      broadcastTerminalClear: vi.fn(),
+      broadcastAttachTerminal: vi.fn(),
+    };
+    const clearSpy = vi.spyOn(useFlowStore.getState(), 'clearTerminalLogs');
+
+    render(<TerminalPanel isDetached syncActions={syncActions} />);
+    fireEvent.click(screen.getByTitle('Clear Terminal Output'));
+
+    expect(syncActions.broadcastTerminalClear).toHaveBeenCalled();
+    expect(clearSpy).not.toHaveBeenCalled();
+    clearSpy.mockRestore();
+  });
+
+  it('clears terminal logs locally in the main window', () => {
+    act(() => {
+      useFlowStore.setState({ isTerminalOpen: true });
+    });
+    const clearSpy = vi.spyOn(useFlowStore.getState(), 'clearTerminalLogs');
+
+    render(<TerminalPanel />);
+    fireEvent.click(screen.getByTitle('Clear Terminal Output'));
+
+    expect(clearSpy).toHaveBeenCalled();
+    clearSpy.mockRestore();
+  });
 });

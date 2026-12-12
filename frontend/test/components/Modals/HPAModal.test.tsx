@@ -201,6 +201,14 @@ describe('HPAModal', () => {
     expect(deleteHpaLibraryItem).toHaveBeenCalledWith('hpa-shared', 'shared-hpa');
   });
 
+  it('duplicates a recorded profile from the integrated list', () => {
+    useFlowStore.setState({ colorMode: 'dark', savedHpas: [recordedProfile] });
+    render(<HPAModal {...defaultProps} initialViewMode="list" />);
+
+    fireEvent.click(screen.getByTitle('Duplicate profile'));
+    expect(duplicateHpaLibraryItem).toHaveBeenCalledWith('hpa-shared');
+  });
+
   it('renders in light mode correctly with initialHpa and targetMemory', () => {
     useFlowStore.setState({ colorMode: 'light' });
     const initialHpa: K8sHpaItem = {
