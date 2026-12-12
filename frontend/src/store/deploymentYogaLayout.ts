@@ -546,7 +546,7 @@ const calculateFallbackLayout = (config: FallbackLayoutConfig) => {
     const pos = isGrid
       ? {
         x: paddingX + (idx % columns) * (columnWidth + gap),
-        y: rowTops[Math.floor(idx / columns)] ?? paddingY,
+        y: rowTops[Math.floor(idx / columns)],
       }
       : { x: paddingX, y: currentY };
     const isLastPod = idx === pods.length - 1;
@@ -573,8 +573,8 @@ const calculateFallbackLayout = (config: FallbackLayoutConfig) => {
   const lastRowIndex = rowHeights.length - 1;
   let gridBottom = minHeight;
   if (lastRowIndex >= 0) {
-    const lastRowTop = rowTops[lastRowIndex] ?? paddingY;
-    const lastRowHeight = rowHeights[lastRowIndex] ?? 0;
+    const lastRowTop = rowTops[lastRowIndex];
+    const lastRowHeight = rowHeights[lastRowIndex];
     gridBottom = lastRowTop + lastRowHeight + bottomPadding;
   }
   const contentHeight = isGrid ? gridBottom : currentY + bottomPadding;

@@ -1330,4 +1330,41 @@ describe('ConfigMapModal', () => {
     fireEvent.click(screen.getAllByTestId('cm-profile-cm-dup')[0]);
     expect(screen.getByText(/ConfigMap Profile/)).toBeDefined();
   });
+
+  it('keeps unrelated config maps when removing an attached component', () => {
+    const updateNodeData = vi.fn();
+    const workload = {
+      id: 'dep-multi',
+      type: 'Deployment',
+      data: {
+        label: 'multi',
+        configMaps: [{ id: 'other-cm', name: 'other-cm', configData: [] }],
+      },
+    };
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [workload],
+      updateNodeData,
+      addLog: vi.fn(),
+      savedConfigMaps: [],
+    } as any);
+
+    render(<ConfigMapModal {...defaultProps} />);
+
+    fireEvent.focus(screen.getByLabelText('Related Components'));
+    const suggestion = document.querySelector('[data-testid^="tagify-suggestion-"]') as HTMLElement | null;
+    expect(suggestion).not.toBeNull();
+    fireEvent.mouseDown(suggestion!);
+
+    const removeBtn = document.querySelector('[data-testid^="remove-component-tag-"]') as HTMLElement | null;
+    expect(removeBtn).not.toBeNull();
+    fireEvent.click(removeBtn!);
+
+    expect(updateNodeData).toHaveBeenCalledWith(
+      'dep-multi',
+      expect.objectContaining({
+        configMaps: expect.arrayContaining([expect.objectContaining({ id: 'other-cm' })]),
+      })
+    );
+  });
 });

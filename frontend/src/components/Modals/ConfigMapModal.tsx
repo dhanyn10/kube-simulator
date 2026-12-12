@@ -18,7 +18,7 @@ import {
 } from '@/activities/modals';
 import { centerDropdownItem } from '@/lib/autocompleteUtils';
 import { useFlowStore } from '@/store';
-import { getActiveProfileName, getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
+import { getActiveProfileName } from '@/store/useFlowStore';
 import {
   OverviewItem,
   extractAllOverviewItems,
@@ -240,13 +240,13 @@ export function mergeAttachedComponents(
 function getModalTitle(
   mode: ConfigMapModalMode,
   hasExistingItem: boolean,
-  selectedProfile?: string | null
+  selectedProfile: string
 ): string {
   if (mode === 'list') {
     return 'Cluster ConfigMaps Overview';
   }
   if (mode === 'profile') {
-    return `ConfigMap Profile — ${selectedProfile || 'Canvas Profile'}`;
+    return `ConfigMap Profile — ${selectedProfile}`;
   }
   if (hasExistingItem) {
     return 'Edit ConfigMap';
@@ -257,15 +257,15 @@ function getModalTitle(
 function getModalSubtitle(
   mode: ConfigMapModalMode,
   filteredCount: number,
-  targetNodeLabel?: string,
-  selectedProfile?: string | null
+  targetNodeLabel: string | undefined,
+  selectedProfile: string
 ): string {
   if (mode === 'list') {
     const plural = filteredCount === 1 ? '' : 's';
     return `${filteredCount} ConfigMap${plural} available across cluster`;
   }
   if (mode === 'profile') {
-    return `Canvas Profile: ${selectedProfile || 'Active'} • Evaluation Precedence Order`;
+    return `Canvas Profile: ${selectedProfile} • Evaluation Precedence Order`;
   }
   if (targetNodeLabel) {
     return `Target card: ${targetNodeLabel}`;
@@ -473,7 +473,7 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
   onSave,
 }) => {
   const [mode, setMode] = useState<ConfigMapModalMode>('form');
-  const [selectedProfile, setSelectedProfile] = useState<string | null>(null);
+  const [selectedProfile, setSelectedProfile] = useState<string>('');
   const [search, setSearch] = useState('');
 
   const nodes = useFlowStore((state) => state.nodes);
@@ -576,21 +576,10 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
     [allItems, search]
   );
 
-  const profileItems = useMemo(() => {
-    if (!selectedProfile) return [];
-    const seen = new Set<string>();
-    return allItems.filter((item) => {
-      const itemProfile =
-        item.profileName && item.profileName !== 'Default Profile'
-          ? item.profileName
-          : getCurrentSessionAutosaveKey();
-      if (itemProfile !== selectedProfile) return false;
-      const dedupeKey = `${item.id}::${item.ownerNode.label}`;
-      if (seen.has(dedupeKey)) return false;
-      seen.add(dedupeKey);
-      return true;
-    });
-  }, [allItems, selectedProfile]);
+  const profileItems = useMemo(
+    () => allItems.filter((item) => item.profileName === selectedProfile),
+    [allItems, selectedProfile]
+  );
 
   const availableComponents = useMemo(() => getAvailableWorkloadComponents(nodes), [nodes]);
 
@@ -632,10 +621,14 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
       return groupInfo.isGroup && groupInfo.groupKey === componentId;
     });
 
+    const removedKeys = new Set(
+      [targetCmId, cmName, oldCmName].filter((key): key is string => Boolean(key))
+    );
+
     targetNodes.forEach((node) => {
       const currentList: K8sConfigMapItem[] = (node.data as K8sNodeData)?.configMaps || [];
       const updatedList = currentList.filter(
-        (c) => !(targetCmId && c.id === targetCmId) && !(cmName && c.name === cmName) && !(oldCmName && c.name === oldCmName)
+        (c) => ![c.id, c.name].some((value) => removedKeys.has(value))
       );
       updateNodeData(node.id, { configMaps: updatedList });
       addLog(
@@ -648,7 +641,7 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
     const remaining = attachedComponents.filter((c) => c.id !== componentId);
     setAttachedComponents(remaining);
 
-    const targetId = targetCmId || cmId || `cm-${Date.now()}`;
+    const targetId = targetCmId || cmId;
     const updatedRaw: K8sConfigMapItem = {
       ...activeItem,
       id: targetId,
@@ -670,13 +663,11 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
       const groupInfo = getPodReplicaGroupInfo(n);
       return groupInfo.isGroup && groupInfo.groupKey === comp.id;
     });
-    if (targetNodes.length === 0) return;
-
     const primaryNode = targetNodes[0];
-    const targetLabel = comp.label || (primaryNode.data?.label as string) || primaryNode.id;
-    const targetType = primaryNode.type || comp.type || 'Node';
+    const targetLabel = comp.label;
+    const targetType = primaryNode.type;
 
-    const targetId = activeItem?.id || initialConfigMap?.id || cmId || `cm-${Date.now()}`;
+    const targetId = activeItem?.id || initialConfigMap?.id || cmId;
     const effectiveName = cmName.trim() || targetId;
     const updatedCm: K8sConfigMapItem = {
       ...activeItem,
@@ -690,9 +681,9 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
 
     targetNodes.forEach((node) => {
       const currentCMs: K8sConfigMapItem[] = (node.data as K8sNodeData)?.configMaps || [];
-      const exists = currentCMs.some((c) => (targetId && c.id === targetId) || (cmName && c.name === cmName));
+      const exists = currentCMs.some((c) => c.id === targetId || (cmName && c.name === cmName));
       const updatedCMs = exists
-        ? currentCMs.map((c) => ((targetId && c.id === targetId) || (cmName && c.name === cmName) ? updatedCm : c))
+        ? currentCMs.map((c) => (c.id === targetId || (cmName && c.name === cmName) ? updatedCm : c))
         : [...currentCMs, updatedCm];
       updateNodeData(node.id, { configMaps: updatedCMs });
     });
@@ -826,7 +817,7 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
           </div>
 
           <ConfigMapPrecedenceView
-            profileName={selectedProfile || currentProfileName}
+            profileName={selectedProfile}
             items={profileItems}
             isDark={isDark}
             onEditItem={handleEditFromList}
@@ -965,16 +956,12 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
             portalContainerRef={portalContainerRef}
             setPortalSelectedIndex={setPortalSelectedIndex}
             onSelectKey={(key) => {
-              if (activeRow) {
-                handleRowChange(activeRow.id, 'key', key);
-                setActiveDropdown(null);
-              }
+              handleRowChange(activeRow!.id, 'key', key);
+              setActiveDropdown(null);
             }}
             onSelectValue={(value) => {
-              if (activeRow) {
-                handleRowChange(activeRow.id, 'value', value);
-                setActiveDropdown(null);
-              }
+              handleRowChange(activeRow!.id, 'value', value);
+              setActiveDropdown(null);
             }}
           />
         </div>

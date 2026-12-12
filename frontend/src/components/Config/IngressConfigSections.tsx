@@ -290,9 +290,7 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, dis
       <button
         type="button"
         disabled={disabled}
-        onClick={() => {
-          if (!disabled) setIsOpen((prev) => !prev);
-        }}
+        onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
           'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all shadow-sm',
           disabled
