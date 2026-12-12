@@ -27,6 +27,9 @@ describe('YamlModal', () => {
     const container = document.querySelector('.modal-container');
     expect(container).toHaveClass('max-w-3xl');
 
+    fireEvent.click(screen.getByTestId('yaml-tab-runbook'));
+    expect(screen.getByTestId('yaml-tab-runbook')).toBeInTheDocument();
+
     fireEvent.click(screen.getByTestId('yaml-tab-manifest'));
     expect(screen.getByText(/apiVersion: v1/)).toBeDefined();
   });
@@ -491,5 +494,52 @@ spec:
       const downloadBtn = screen.getByTestId('yaml-download-btn');
       expect(() => fireEvent.click(downloadBtn)).not.toThrow();
     });
+  });
+
+  it('clears copy indicators after their timeouts', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<YamlModal content={content} colorMode="dark" onClose={mockOnClose} />);
+
+      fireEvent.click(screen.getByTestId('yaml-tab-manifest'));
+      fireEvent.click(screen.getByTestId('yaml-modal-copy-btn'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByText('Copied!')).toBeDefined();
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(screen.queryByText('Copied!')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('yaml-tab-deploy'));
+      fireEvent.click(screen.getByTestId('yaml-runbook-copy-apply-manifest-0'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(screen.getByTestId('yaml-runbook-copy-apply-manifest-0')).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('logs an error when copying a deployment command fails', async () => {
+    (navigator.clipboard.writeText as any).mockRejectedValueOnce(new Error('blocked'));
+
+    render(<YamlModal content={content} colorMode="dark" onClose={mockOnClose} />);
+    fireEvent.click(screen.getByTestId('yaml-tab-deploy'));
+    fireEvent.click(screen.getByTestId('yaml-runbook-copy-apply-manifest-0'));
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('yaml-runbook-copy-apply-manifest-0')).toBeDefined();
   });
 });

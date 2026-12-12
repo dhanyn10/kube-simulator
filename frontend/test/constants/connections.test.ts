@@ -442,4 +442,8 @@ describe('connections constants', () => {
       );
     });
   });
+
+  it('returns vertical scaling guidance for VPA nodes', () => {
+    expect(getNodeConnectionGuidance('VPA')).toContain('vertical scaling');
+  });
 });

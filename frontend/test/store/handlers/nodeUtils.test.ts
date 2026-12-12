@@ -748,4 +748,12 @@ describe('nodeUtils', () => {
       expect(updateNodeDataMock).toHaveBeenCalledWith('dep-rename-dyn', { label: 'new-label' });
     });
   });
+
+  it('creates default data for a VPA node', () => {
+    const data = getInitialData('VPA', 'vpa-1', () => ({ nodes: [] } as any));
+
+    expect(data.updateMode).toBe('Off');
+    expect(data.displaySettings).toEqual({ updateMode: true });
+    expect(data.yamlSettings).toEqual({ updateMode: true });
+  });
 });

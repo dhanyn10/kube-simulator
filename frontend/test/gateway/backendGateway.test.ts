@@ -215,6 +215,11 @@ describe('Clean Architecture Backend Gateway', () => {
       mock.emitEvent('test-event', 'second payload');
       expect(received).toBe('hello payload');
     });
+
+    it('reports terminal window open and close success', async () => {
+      await expect(mock.openTerminalWindow()).resolves.toBe(true);
+      await expect(mock.closeTerminalWindow()).resolves.toBe(true);
+    });
   });
 
   describe('WailsBackendGateway Fallbacks & Delegation', () => {
@@ -1031,6 +1036,11 @@ describe('Clean Architecture Backend Gateway', () => {
         expect(await gateway.openTerminalWindow()).toBe(true);
         expect(openSpy.mock.calls[0][1]).toBe('terminal');
         expect(openSpy.mock.calls[0][0]).toContain('mode=terminal');
+
+        globalThis.open = (() => {
+          throw new Error('popup blocked');
+        }) as any;
+        expect(await gateway.openTerminalWindow()).toBe(false);
       } finally {
         globalThis.open = origOpen;
       }

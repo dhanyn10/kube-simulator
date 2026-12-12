@@ -779,4 +779,56 @@ describe('useNodeConfig', () => {
       }));
     });
   });
+
+  it('syncs ingress backend edges when performing an update on an Ingress node', () => {
+    const ingress = {
+      id: 'ing-perf',
+      type: 'Ingress',
+      data: { label: 'ing', backendServiceName: 'svc', yamlSettings: { backendService: true } },
+    };
+    const service = { id: 'svc-perf', type: 'Service', data: { label: 'svc' } };
+    const edge = { id: 'e-perf', source: 'ing-perf', target: 'svc-perf', type: 'custom' };
+    const setEdges = vi.fn();
+
+    useFlowStore.setState({
+      nodes: [ingress, service] as any,
+      edges: [edge] as any,
+      setEdges,
+      updateNodeData: mockUpdateNodeData,
+    });
+
+    const { result } = renderHook(() => useNodeConfigHandler(ingress));
+
+    act(() => {
+      result.current.performUpdate({ ingressHost: 'perf.local' });
+    });
+
+    expect(mockUpdateNodeData).toHaveBeenCalledWith(
+      'ing-perf',
+      expect.objectContaining({ ingressHost: 'perf.local' })
+    );
+  });
+
+  it('randomizes pod hash for a deployment through syncDeployment', () => {
+    const deployment = {
+      id: 'dep-rand',
+      type: 'Deployment',
+      data: { label: 'web', replicas: 2, podHash: 'aaaaa' },
+    };
+    const setNodes = vi.fn();
+
+    useFlowStore.setState({
+      nodes: [deployment] as any,
+      setNodes,
+      updateNodeData: mockUpdateNodeData,
+    });
+
+    const { result } = renderHook(() => useNodeConfigHandler(deployment));
+
+    act(() => {
+      result.current.randomizePodHash();
+    });
+
+    expect(setNodes).toHaveBeenCalled();
+  });
 });

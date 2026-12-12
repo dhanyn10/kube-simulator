@@ -97,6 +97,18 @@ describe('NodeUI', () => {
 
       expect(updateNodeDataSpy).toHaveBeenCalledWith('rs1', { podLayoutMode: 'vertical' });
     });
+
+    it('stops mousedown propagation on the layout toggle', () => {
+      const onMouseDown = vi.fn();
+      render(
+        <div onMouseDown={onMouseDown}>
+          <WorkloadPodLayoutToggle nodeId="dep1" colorMode="dark" />
+        </div>
+      );
+
+      fireEvent.mouseDown(screen.getByTestId('pod-layout-toggle-dep1'));
+      expect(onMouseDown).not.toHaveBeenCalled();
+    });
   });
 
   describe('NodeRenameInput', () => {

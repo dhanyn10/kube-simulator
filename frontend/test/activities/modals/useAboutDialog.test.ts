@@ -58,4 +58,55 @@ describe('useAboutDialog', () => {
     expect(mockWriteText).toHaveBeenCalled();
     expect(result.current.copied).toBe(false);
   });
+
+  it('uses the version reported by the backend system info', async () => {
+    (globalThis as any).go = {
+      main: {
+        App: {
+          GetSystemInfo: vi.fn().mockResolvedValue({
+            os: 'linux',
+            arch: 'amd64',
+            goVersion: 'go1.22',
+            version: '9.9.9',
+          }),
+        },
+      },
+    };
+
+    try {
+      const { result } = renderHook(() => useAboutDialog({ isOpen: true }));
+
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(result.current.displayVersion).toBe('9.9.9');
+    } finally {
+      delete (globalThis as any).go;
+    }
+  });
+
+  it('clears the copied flag after the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      Object.assign(navigator, {
+        clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+      });
+
+      const { result } = renderHook(() => useAboutDialog({ isOpen: false }));
+
+      await act(async () => {
+        await result.current.handleCopy();
+      });
+      expect(result.current.copied).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(result.current.copied).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
