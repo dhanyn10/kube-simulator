@@ -136,7 +136,7 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
           <span
             data-testid={`${prefix}-key-${kv.key}-overridden`}
             className="line-through decoration-rose-500/80 decoration-2 text-slate-400 font-semibold cursor-help"
-            title={`overridden by ${overriddenByName || 'lower item'}`}
+            title={`overridden by ${overriddenByName}`}
           >
             {kv.key}
             <span className="sr-only"> (overridden by {overriddenByName})</span>
@@ -152,7 +152,7 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
           <span
             data-testid={`${prefix}-val-${kv.key}-overridden`}
             className="line-through decoration-rose-500/80 decoration-2 text-slate-400 cursor-help"
-            title={`overridden by ${overriddenByName || 'lower item'}`}
+            title={`overridden by ${overriddenByName}`}
           >
             {kv.value}
           </span>
@@ -498,7 +498,7 @@ export const ResourcePrecedenceView: React.FC<ResourcePrecedenceViewProps> = ({
         return [...items];
       }
       const itemMap = new Map(items.map((it) => [it.id, it]));
-      return prev.map((it) => itemMap.get(it.id) || it);
+      return prev.map((it) => itemMap.get(it.id)!);
     });
   }, [items]);
 
@@ -549,8 +549,7 @@ export const ResourcePrecedenceView: React.FC<ResourcePrecedenceViewProps> = ({
   }, [componentGroups, search]);
 
   const handleMoveInComponent = (compId: string, fromIndex: number, toIndex: number) => {
-    const targetGroup = componentGroups.find((g) => g.componentId === compId);
-    if (!targetGroup) return;
+    const targetGroup = componentGroups.find((g) => g.componentId === compId)!;
 
     const nextGroupItems = reorderItems(targetGroup.items, fromIndex, toIndex);
     let nextGroupIdx = 0;
