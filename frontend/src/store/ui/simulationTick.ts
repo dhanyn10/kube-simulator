@@ -267,5 +267,5 @@ export const runSimulationTick = ({
     hasHpa,
     hpaTarget,
     force: monitorError,
-  });
+  }, updatedNodes);
 };

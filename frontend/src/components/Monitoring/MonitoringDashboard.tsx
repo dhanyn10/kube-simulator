@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { cn, formatCPU, formatMemory } from '@/lib/utils';
+import { APP_VERSION } from '@/constants/config';
 import { Activity, X, Cpu, Database, ExternalLink, AlertTriangle, ZapOff } from 'lucide-react';
 import { LineChart } from './LineChart';
 import { useMonitoringDashboardHandler } from '@/activities/monitoring';
@@ -193,7 +194,7 @@ export const MonitoringDashboard = () => {
           <span className="flex items-center gap-1"><Cpu size={8} /> Real-time tracking</span>
           <span className="flex items-center gap-1"><Database size={8} /> HPA Sync: Active</span>
         </div>
-        <span>v1.0.0-mon</span>
+        <span>v{APP_VERSION}-mon</span>
       </div>
     </div>
   );

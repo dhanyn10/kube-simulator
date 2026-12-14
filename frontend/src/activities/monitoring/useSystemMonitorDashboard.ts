@@ -240,7 +240,8 @@ export const useSystemMonitorDashboard = () => {
       const last = points.at(-1);
       const replicas = dep.replicas || 1;
       totalPods += replicas;
-      readyPods += replicas;
+      const ready = typeof dep.readyReplicas === 'number' ? dep.readyReplicas : replicas;
+      readyPods += Math.min(replicas, Math.max(0, ready));
 
       if (last) {
         cpuUsed += (last.cpuValue || 0) * replicas;

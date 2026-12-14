@@ -109,7 +109,7 @@ export const startSimulationRuntime = (
     hasInternet: true,
     hasHpa,
     hpaTarget,
-  });
+  }, nodes);
 
   getMetricsChannel()?.postMessage({ type: 'THEME_SYNC', colorMode });
 

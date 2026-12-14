@@ -6,6 +6,8 @@ export interface DeploymentSummary {
   id: string;
   label: string;
   replicas: number;
+  /** Ready child Pods; falls back to `replicas` when the workload has no explicit Pods. */
+  readyReplicas?: number;
   type?: string;
   hasHpa?: boolean;
   hpas?: Array<{ targetCPU?: number }>;
