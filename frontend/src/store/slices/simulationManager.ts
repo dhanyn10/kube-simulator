@@ -6,8 +6,9 @@ import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/lib/hpaConf
 import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/lib/simulationRuntimeState';
 import { getBackendGateway } from '@/gateway';
 
-// Centralize side-effect handlers
-let metricsChannel: BroadcastChannel | null = new BroadcastChannel('monitoring-data');
+// Centralize side-effect handlers. The channel is created lazily so importing
+// this module never throws in environments without `BroadcastChannel`.
+let metricsChannel: BroadcastChannel | null | undefined;
 
 /**
  * Retrieves the Wails runtime if available.
@@ -175,9 +176,7 @@ export const broadcastMetrics = (
     timestamp: Date.now()
   };
 
-  if (metricsChannel) {
-    metricsChannel.postMessage({ type: 'METRICS_UPDATE', ...payload });
-  }
+  getMetricsChannel()?.postMessage({ type: 'METRICS_UPDATE', ...payload });
 
   const serialized = JSON.stringify(payload);
   const runtime = getRuntime();
@@ -259,7 +258,14 @@ export const validateHpaTargets = (
  * Returns the centralized metrics broadcast channel.
  * @returns BroadcastChannel | null
  */
-export const getMetricsChannel = () => metricsChannel;
+export const getMetricsChannel = (): BroadcastChannel | null => {
+  if (metricsChannel === undefined) {
+    metricsChannel = typeof BroadcastChannel === 'undefined'
+      ? null
+      : new BroadcastChannel('monitoring-data');
+  }
+  return metricsChannel;
+};
 
 /**
  * Sets or clears the centralized metrics broadcast channel for testing.

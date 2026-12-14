@@ -99,7 +99,7 @@ describe('ResourceBudget', () => {
     render(<ResourceBudget />);
 
     expect(screen.getByText('System Overload!')).toBeDefined();
-    expect(screen.getAllByText('0.0GB').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Free: 0\.0GB/)).toBeDefined();
   });
 
   it('covers calculateResourceTotals branches: non-workload nodes, child pod with non-controller parent, and missing cpu/mem limits individually', () => {
@@ -133,6 +133,41 @@ describe('ResourceBudget', () => {
 
     // CPU Req: pod-in-ns (200m) + pod-no-cpu-lim (100m) = 300m
     expect(screen.getByText(/K8s Req: 300m/)).toBeDefined();
+  });
+
+  it('avoids NaN or Infinity when host resources report zero or non-finite values', () => {
+    useFlowStore.setState({
+      systemResources: {
+        cpuCores: 0,
+        totalMemoryGB: 0,
+        freeMemoryGB: Number.NaN,
+        cpuUsage: Number.NaN
+      },
+      nodes: [
+        { id: 'dep1', type: 'Deployment', data: { cpuRequest: '500m', memoryRequest: '512Mi', cpuLimit: '1', memoryLimit: '1Gi' } }
+      ] as any
+    });
+
+    render(<ResourceBudget />);
+
+    expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
+  });
+
+  it('shows used memory in the RAM usage header and keeps free memory in the footer', () => {
+    useFlowStore.setState({
+      systemResources: {
+        cpuCores: 4,
+        totalMemoryGB: 16,
+        freeMemoryGB: 6,
+        cpuUsage: 10
+      },
+      nodes: []
+    });
+
+    render(<ResourceBudget />);
+
+    expect(screen.getByText('10.0GB')).toBeDefined();
+    expect(screen.getByText(/Free: 6\.0GB/)).toBeDefined();
   });
 
   it('handles orphan child pod with non-existent parentId and totalMemPercent over 95%', () => {

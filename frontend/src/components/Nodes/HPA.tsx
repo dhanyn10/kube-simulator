@@ -97,7 +97,7 @@ export const HPANode = memo((props: NodeProps) => {
           value={data.targetMemory || 50}
           color="bg-purple-500"
           subLabel={`${data.targetMemory || 50}%`}
-          colorMode={colorMode as any}
+          colorMode={colorMode}
           className="mt-1 pt-1"
         />
       )}
@@ -112,7 +112,7 @@ export const HPANode = memo((props: NodeProps) => {
             value={currentCPU}
             height="h-1.5"
             color={barColor}
-            colorMode={colorMode as any}
+            colorMode={colorMode}
             barClassName="mb-3"
           />
 
@@ -121,7 +121,7 @@ export const HPANode = memo((props: NodeProps) => {
             value={targetCPU}
             color="bg-fuchsia-500"
             subLabel={`${targetCPU}%`}
-            colorMode={colorMode as any}
+            colorMode={colorMode}
             className="mt-0.5"
           />
         </div>

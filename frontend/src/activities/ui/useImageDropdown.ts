@@ -38,11 +38,11 @@ export const useImageDropdown = ({ onChange }: UseImageDropdownProps) => {
   }, []);
 
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-    }
+    if (!isOpen || !inputRef.current) return;
+    const focusTimer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+    return () => clearTimeout(focusTimer);
   }, [isOpen]);
 
   const filteredOptions = useMemo(

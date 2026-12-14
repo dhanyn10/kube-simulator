@@ -10,6 +10,9 @@ class MockBroadcastChannel {
   postMessage = vi.fn();
   close = vi.fn();
   constructor() {
+    // Keep the first channel created per test (the dashboard's own channel).
+    // Later channels (e.g. the shared metrics channel) have no inbound listener.
+    if (broadcastChannelListener) return;
     broadcastChannelListener = (msg: any) => {
       if (this.onmessage) this.onmessage({ data: msg } as any);
     };

@@ -92,6 +92,15 @@ export const startSimulationRuntime = (
   );
   const { targetCPU: hpaTarget } = resolvePrimaryHpaTarget(nodes, edges);
 
+  const startNodes = Array.isArray(internetNodeIds) && internetNodeIds.length > 0
+    ? nodes.filter((node) => internetNodeIds.includes(node.id))
+    : nodes.filter((node) => node.type === 'Internet');
+  if (startNodes.length === 0) {
+    logger.warn('[Simulation] No Internet traffic source found; simulation will not start.');
+    set({ isSimulating: false, isPaused: false });
+    return;
+  }
+
   broadcastMetrics(simulationMetrics, workloads, {
     isSimulating: true,
     isPaused: false,
@@ -111,11 +120,6 @@ export const startSimulationRuntime = (
     existing.push(edge);
     edgeMap.set(source, existing);
   }
-
-  const startNodes = Array.isArray(internetNodeIds) && internetNodeIds.length > 0
-    ? nodes.filter((node) => internetNodeIds.includes(node.id))
-    : nodes.filter((node) => node.type === 'Internet');
-  if (startNodes.length === 0) return;
 
   const reachableNodes = calculateReachability(startNodes, edgeMap, edges.map((edge) => String(edge.id)), nodes);
   const activeEdges = edges

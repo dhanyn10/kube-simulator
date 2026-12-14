@@ -5,6 +5,14 @@ import { calculateResourceTotals } from '@/activities/monitoring';
 import { MultiProgressBar } from './MultiProgressBar';
 import { Cpu, Database, AlertCircle } from 'lucide-react';
 
+/** Coerces an unknown value to a finite, non-negative number. */
+const toFinite = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+
+/** Returns `value` as a percentage of `limit`, or 0 when the limit is unusable. */
+const percentOf = (value: number, limit: number): number =>
+  limit > 0 ? Math.min(100, (value / limit) * 100) : 0;
+
 /**
  * Resource budget panel: shows cluster-wide CPU/memory usage with a multi-segment progress bar.
  */
@@ -17,18 +25,22 @@ export const ResourceBudget = () => {
 
   if (!systemResources) return null;
 
-  const cpuLimit = systemResources.cpuCores * 1000;
-  const memLimit = systemResources.totalMemoryGB * 1024;
+  const totalMemGB = toFinite(systemResources.totalMemoryGB);
+  const freeMemGB = Math.min(toFinite(systemResources.freeMemoryGB), totalMemGB);
+  const usedMemGB = totalMemGB - freeMemGB;
 
-  const usedMemMiB = (systemResources.totalMemoryGB - systemResources.freeMemoryGB) * 1024;
+  const cpuLimit = toFinite(systemResources.cpuCores) * 1000;
+  const memLimit = totalMemGB * 1024;
 
-  const k8sCpuReqPercent = (totals.cpuReq / cpuLimit) * 100;
-  const k8sCpuLimPercent = (totals.cpuLim / cpuLimit) * 100;
-  const k8sMemReqPercent = (totals.memReq / memLimit) * 100;
-  const k8sMemLimPercent = (totals.memLim / memLimit) * 100;
+  const usedMemMiB = usedMemGB * 1024;
 
-  const totalCpuPercent = systemResources.cpuUsage;
-  const totalMemPercent = (usedMemMiB / memLimit) * 100;
+  const k8sCpuReqPercent = percentOf(totals.cpuReq, cpuLimit);
+  const k8sCpuLimPercent = percentOf(totals.cpuLim, cpuLimit);
+  const k8sMemReqPercent = percentOf(totals.memReq, memLimit);
+  const k8sMemLimPercent = percentOf(totals.memLim, memLimit);
+
+  const totalCpuPercent = toFinite(systemResources.cpuUsage);
+  const totalMemPercent = percentOf(usedMemMiB, memLimit);
 
   const isOverCpu = k8sCpuLimPercent > 90 || (totalCpuPercent > 0 && totalCpuPercent > 95);
   const isOverMem = k8sMemLimPercent > 90 || (totalMemPercent > 0 && totalMemPercent > 95);
@@ -55,7 +67,7 @@ export const ResourceBudget = () => {
           </div>
           <MultiProgressBar
             height="h-2"
-            colorMode={colorMode as any}
+            colorMode={colorMode}
             segments={[
               { value: totalCpuPercent, color: "bg-slate-500/40", title: "Current System Load" },
               { value: k8sCpuReqPercent, color: "bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]", title: `Predicted K8s: ${formatCPU(totals.cpuReq)}` },
@@ -63,7 +75,7 @@ export const ResourceBudget = () => {
             ]}
           />
           <div className="flex justify-between text-[7px] text-slate-500 font-mono pt-0.5 uppercase tracking-tighter">
-            <span>OS: {totalCpuPercent}%</span>
+            <span>OS: {Math.round(totalCpuPercent)}%</span>
             <span>K8s Req: {formatCPU(totals.cpuReq)}</span>
             <span>Avail: {Math.max(0, 100 - totalCpuPercent - k8sCpuLimPercent).toFixed(0)}%</span>
           </div>
@@ -76,12 +88,12 @@ export const ResourceBudget = () => {
               <Database size={10} /> RAM Usage
             </span>
             <span className={cn(totalMemPercent + k8sMemReqPercent > 90 ? "text-red-500 font-bold" : "text-slate-400")}>
-              {systemResources?.freeMemoryGB?.toFixed?.(1) || '0.0'}GB
+              {usedMemGB.toFixed(1)}GB
             </span>
           </div>
           <MultiProgressBar
             height="h-2"
-            colorMode={colorMode as any}
+            colorMode={colorMode}
             segments={[
               { value: totalMemPercent, color: "bg-slate-500/40", title: "Current RAM Used by OS" },
               { value: k8sMemReqPercent, color: "bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]", title: `Predicted K8s: ${formatMemory(totals.memReq)}` },
@@ -91,7 +103,7 @@ export const ResourceBudget = () => {
           <div className="flex justify-between text-[7px] text-slate-500 font-mono pt-0.5 uppercase tracking-tighter">
             <span>OS: {Math.round(totalMemPercent)}%</span>
             <span>K8s Req: {formatMemory(totals.memReq)}</span>
-            <span>Free: {systemResources?.freeMemoryGB?.toFixed?.(1) || '0.0'}GB</span>
+            <span>Free: {freeMemGB.toFixed(1)}GB</span>
           </div>
         </div>
       </div>

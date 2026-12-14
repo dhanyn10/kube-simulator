@@ -61,4 +61,18 @@ describe('simulationRuntime startSimulationRuntime', () => {
     expect(state.activeSimulationEdges).toEqual([]);
     expect(simulationInterval.current).not.toBeNull();
   });
+
+  it('stays idle and warns when there is no Internet node to seed traffic', () => {
+    state.nodes = [
+      { id: 'svc-1', type: 'Service', position: { x: 0, y: 0 }, data: { label: 'svc' } },
+    ] as Node[];
+    state.isSimulating = true;
+    state.isPaused = true;
+
+    startSimulationRuntime(undefined, set, get);
+
+    expect(state.isSimulating).toBe(false);
+    expect(state.isPaused).toBe(false);
+    expect(simulationInterval.current).toBeNull();
+  });
 });

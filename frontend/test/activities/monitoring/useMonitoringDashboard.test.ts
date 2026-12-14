@@ -112,6 +112,7 @@ describe('useMonitoringDashboardHandler', () => {
   it('handles BroadcastChannel messages and Wails runtime event listeners', () => {
     let onMessageCallback: ((event: any) => void) | null = null;
     class MockBroadcastChannel {
+      postMessage = vi.fn();
       set onmessage(cb: any) {
         onMessageCallback = cb;
       }
@@ -165,6 +166,7 @@ describe('useMonitoringDashboardHandler', () => {
 
     let onMessageCallback: ((event: any) => void) | null = null;
     class MockBroadcastChannel {
+      postMessage = vi.fn();
       set onmessage(cb: any) {
         onMessageCallback = cb;
       }
@@ -198,6 +200,7 @@ describe('useMonitoringDashboardHandler', () => {
 
     let onMessageCallback: ((event: any) => void) | null = null;
     class MockBroadcastChannel {
+      postMessage = vi.fn();
       set onmessage(cb: any) {
         onMessageCallback = cb;
       }
