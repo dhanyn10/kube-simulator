@@ -29,6 +29,14 @@ interface ComponentGroup {
   readonly items: OverviewItem[];
 }
 
+const isUnattachedItem = (item: OverviewItem): boolean =>
+  !item.ownerNode?.id ||
+  item.ownerNode.id === 'cluster-storage' ||
+  item.ownerNode.id === 'unattached' ||
+  !item.ownerNode?.label ||
+  item.ownerNode.label === 'Cluster Storage' ||
+  item.ownerNode.label === 'Cluster (Local Storage)';
+
 function getItemDataPairs(rawItem: any): Array<{ key: string; value: string }> {
   if (Array.isArray(rawItem?.secretData)) {
     return rawItem.secretData;
@@ -128,7 +136,7 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
           <span
             data-testid={`${prefix}-key-${kv.key}-overridden`}
             className="line-through decoration-rose-500/80 decoration-2 text-slate-400 font-semibold cursor-help"
-            title={`overridden by ${overriddenByName || 'lower item'}`}
+            title={`overridden by ${overriddenByName}`}
           >
             {kv.key}
             <span className="sr-only"> (overridden by {overriddenByName})</span>
@@ -144,7 +152,7 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
           <span
             data-testid={`${prefix}-val-${kv.key}-overridden`}
             className="line-through decoration-rose-500/80 decoration-2 text-slate-400 cursor-help"
-            title={`overridden by ${overriddenByName || 'lower item'}`}
+            title={`overridden by ${overriddenByName}`}
           >
             {kv.value}
           </span>
@@ -490,20 +498,14 @@ export const ResourcePrecedenceView: React.FC<ResourcePrecedenceViewProps> = ({
         return [...items];
       }
       const itemMap = new Map(items.map((it) => [it.id, it]));
-      return prev.map((it) => itemMap.get(it.id) || it);
+      return prev.map((it) => itemMap.get(it.id)!);
     });
   }, [items]);
 
   const componentGroups = useMemo<ComponentGroup[]>(() => {
     const map = new Map<string, ComponentGroup>();
     orderedItems.forEach((item) => {
-      const isUnattached =
-        !item.ownerNode?.id ||
-        item.ownerNode.id === 'cluster-storage' ||
-        item.ownerNode.id === 'unattached' ||
-        !item.ownerNode?.label ||
-        item.ownerNode.label === 'Cluster Storage' ||
-        item.ownerNode.label === 'Cluster (Local Storage)';
+      const isUnattached = isUnattachedItem(item);
 
       const compId = isUnattached ? 'unattached' : item.ownerNode.id;
       const compLabel = isUnattached ? '(No Component)' : item.ownerNode.label;
@@ -547,16 +549,14 @@ export const ResourcePrecedenceView: React.FC<ResourcePrecedenceViewProps> = ({
   }, [componentGroups, search]);
 
   const handleMoveInComponent = (compId: string, fromIndex: number, toIndex: number) => {
-    const targetGroup = componentGroups.find((g) => g.componentId === compId);
-    if (!targetGroup) return;
+    const targetGroup = componentGroups.find((g) => g.componentId === compId)!;
 
     const nextGroupItems = reorderItems(targetGroup.items, fromIndex, toIndex);
     let nextGroupIdx = 0;
     const updatedOrdered = orderedItems.map((item) => {
       const isThisComp =
         item.ownerNode.id === compId ||
-        (compId === 'unattached' && (!item.ownerNode.id || item.ownerNode.id === 'cluster-storage' || item.ownerNode.id === 'unattached')) ||
-        (compId === 'cluster-storage' && item.ownerNode.id === 'cluster-storage');
+        (compId === 'unattached' && isUnattachedItem(item));
       if (isThisComp && nextGroupIdx < nextGroupItems.length) {
         const replacement = nextGroupItems[nextGroupIdx];
         nextGroupIdx += 1;

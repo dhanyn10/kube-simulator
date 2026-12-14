@@ -45,10 +45,11 @@ describe('createUiSlice', () => {
 
   it('toggles color mode and emits event and posts to BroadcastChannel', () => {
     const postMessageMock = vi.fn();
-    (globalThis as any).BroadcastChannel = vi.fn().mockImplementation(() => ({
-      postMessage: postMessageMock,
-      close: vi.fn(),
-    }));
+    class MockBroadcastChannel {
+      postMessage = postMessageMock;
+      close = vi.fn();
+    }
+    (globalThis as any).BroadcastChannel = MockBroadcastChannel;
 
     const { toggleColorMode } = useFlowStore.getState();
     toggleColorMode();

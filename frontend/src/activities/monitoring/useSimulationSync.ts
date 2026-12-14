@@ -47,7 +47,7 @@ export const useSimulationSync = (options?: SimulationSyncOptions) => {
         hasInternet,
         hasHpa,
         hpaTarget,
-      });
+      }, state.nodes);
     };
 
     const handleOpen = () => {

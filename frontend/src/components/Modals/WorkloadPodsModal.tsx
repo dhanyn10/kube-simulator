@@ -309,7 +309,7 @@ const WorkloadModalRestartPolicySection: React.FC<WorkloadModalRestartPolicySect
     (controller.data?.replicas && controller.data.replicas > 1) ||
     controller.data?.workloadType === 'StatefulSet'
   );
-  const data = controller.data || {};
+  const data = controller.data;
   const currentVal = isControllerWorkload ? 'Always' : (data.restartPolicy || 'Always');
 
   return (
@@ -318,9 +318,7 @@ const WorkloadModalRestartPolicySection: React.FC<WorkloadModalRestartPolicySect
         options={RESTART_POLICIES}
         currentValue={currentVal}
         onSelect={(val) => {
-          if (!isControllerWorkload || val === 'Always') {
-            updateNodeData(controller.id, { restartPolicy: val });
-          }
+          updateNodeData(controller.id, { restartPolicy: val });
         }}
         disabledOption={(val) => isControllerWorkload && val !== 'Always'}
         colorMode={colorMode}
@@ -356,7 +354,7 @@ const WorkloadSetupTab: React.FC<WorkloadSetupTabProps> = ({
 }) => {
   const updateNodeData = useFlowStore((state) => state.updateNodeData);
   const { replicaValue, updateReplicas, hpaInfo } = useWorkloadConfigHandler(controller);
-  const data = controller.data || {};
+  const data = controller.data;
   const isDark = colorMode === 'dark';
 
   return (
@@ -403,7 +401,7 @@ const WorkloadSetupTab: React.FC<WorkloadSetupTabProps> = ({
         <ImageDropdown
           value={data.image || ''}
           onChange={(val) =>
-            updateNodeData(controller.id, { image: val, status: val ? 'ready' : 'pending' })
+            updateNodeData(controller.id, { image: val, status: 'ready' })
           }
           colorMode={colorMode}
         />
@@ -573,7 +571,6 @@ export const WorkloadPodsModal: React.FC<WorkloadPodsModalProps> = ({
   }, []);
 
   const handleOpenLogs = useCallback(() => {
-    if (!controller) return;
     const { setTerminalOpen, setTerminalActiveTab, setTerminalSelectedResourceId } =
       useFlowStore.getState();
     setTerminalSelectedResourceId(controller.id);

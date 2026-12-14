@@ -6,8 +6,9 @@ import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/lib/hpaConf
 import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/lib/simulationRuntimeState';
 import { getBackendGateway } from '@/gateway';
 
-// Centralize side-effect handlers
-let metricsChannel: BroadcastChannel | null = new BroadcastChannel('monitoring-data');
+// Centralize side-effect handlers. The channel is created lazily so importing
+// this module never throws in environments without `BroadcastChannel`.
+let metricsChannel: BroadcastChannel | null | undefined;
 
 /**
  * Retrieves the Wails runtime if available.
@@ -109,11 +110,47 @@ const getBroadcastThrottleMs = (speed: number): number => {
   return 30;
 };
 
+/** Treats a Pod as ready when the simulation marked it ready, or when it is
+ *  still unmarked but has an image configured (pre-first-tick state). */
+const isPodReady = (pod: Node): boolean => {
+  const data = pod.data as K8sNodeData;
+  return data?.status === 'ready' || (data?.status === undefined && Boolean(data?.image));
+};
+
+/**
+ * Counts ready replicas for a workload from its child Pods.
+ *
+ * Workloads without explicit child Pods (the common canvas case) report their
+ * desired replicas as ready, so the dashboard does not show a false degradation.
+ * Workloads that do own Pods reflect the real `pending`/`crashing`/`ready` status.
+ *
+ * @param workload Workload node (or standalone Pod) to inspect.
+ * @param allNodes All canvas nodes, used to find child Pods.
+ * @returns Number of ready replicas, clamped to the desired replica count.
+ */
+export const countReadyReplicas = (workload: Node, allNodes?: Node[]): number => {
+  const desired = Math.max(0, Number(workload.data?.replicas) || 1);
+  if (workload.type === 'Pod') {
+    return Math.min(desired, isPodReady(workload) ? 1 : 0);
+  }
+  if (!allNodes) return desired;
+
+  const childPods = allNodes.filter(
+    (node) => node.type === 'Pod' && (node.parentId === workload.id || node.data?.parentId === workload.id),
+  );
+  if (childPods.length === 0) return desired;
+
+  const ready = childPods.filter(isPodReady).length;
+  return Math.min(desired, ready);
+};
+
 /**
  * Broadcasts metrics to detached monitoring window and Wails backend.
  * Dynamically throttles high-speed 10x simulation to ~10 FPS (100ms) to prevent IPC flooding and GC freezes.
  * @param metrics The current simulation metrics.
  * @param workloads List of active workload nodes.
+ * @param extraState Optional simulation state flags overriding the payload defaults.
+ * @param allNodes All canvas nodes; used to derive each workload's ready replica count.
  */
 export const broadcastMetrics = (
   metrics: Record<string, SimulationMetricPoint[]>,
@@ -127,7 +164,8 @@ export const broadcastMetrics = (
     hasHpa?: boolean;
     hpaTarget?: number;
     force?: boolean;
-  }
+  },
+  allNodes?: Node[]
 ) => {
   const isLive = Boolean(extraState?.isSimulating && !extraState?.isPaused);
   const now = Date.now();
@@ -161,6 +199,7 @@ export const broadcastMetrics = (
       id: d.id,
       label: d.data.label || d.id,
       replicas: d.data.replicas || 1,
+      readyReplicas: countReadyReplicas(d, allNodes),
       type: d.type,
       hasHpa: Array.isArray(d.data?.hpas) && d.data.hpas.length > 0,
       hpas: d.data?.hpas,
@@ -175,9 +214,7 @@ export const broadcastMetrics = (
     timestamp: Date.now()
   };
 
-  if (metricsChannel) {
-    metricsChannel.postMessage({ type: 'METRICS_UPDATE', ...payload });
-  }
+  getMetricsChannel()?.postMessage({ type: 'METRICS_UPDATE', ...payload });
 
   const serialized = JSON.stringify(payload);
   const runtime = getRuntime();
@@ -259,7 +296,14 @@ export const validateHpaTargets = (
  * Returns the centralized metrics broadcast channel.
  * @returns BroadcastChannel | null
  */
-export const getMetricsChannel = () => metricsChannel;
+export const getMetricsChannel = (): BroadcastChannel | null => {
+  if (metricsChannel === undefined) {
+    metricsChannel = typeof BroadcastChannel === 'undefined'
+      ? null
+      : new BroadcastChannel('monitoring-data');
+  }
+  return metricsChannel;
+};
 
 /**
  * Sets or clears the centralized metrics broadcast channel for testing.

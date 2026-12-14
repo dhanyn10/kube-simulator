@@ -137,6 +137,33 @@ describe('useSystemMonitorDashboard hook', () => {
     expect(result.current.deployments[0].replicas).toBe(4);
   });
 
+  it('aggregates readyReplicas into readyPods and clamps it to desired replicas', () => {
+    const gw = getBackendGateway();
+    let metricsCallback: ((json: string) => void) | undefined;
+    vi.spyOn(gw, 'onEvent').mockImplementation((eventName, cb) => {
+      if (eventName === 'metrics-update') {
+        metricsCallback = cb;
+      }
+      return () => {};
+    });
+
+    const { result } = renderHook(() => useSystemMonitorDashboard());
+
+    act(() => {
+      metricsCallback?.(JSON.stringify({
+        timestamp: Date.now(),
+        deployments: [
+          { id: 'dep-1', label: 'web', replicas: 3, readyReplicas: 1 },
+          { id: 'dep-2', label: 'api', replicas: 2, readyReplicas: 5 },
+          { id: 'dep-3', label: 'db', replicas: 1 },
+        ],
+      }));
+    });
+
+    expect(result.current.clusterTotals.totalPods).toBe(6);
+    expect(result.current.clusterTotals.readyPods).toBe(4);
+  });
+
   it('toggles theme between dark and light, syncing with store and gateway', () => {
     const { result } = renderHook(() => useSystemMonitorDashboard());
     const initialMode = result.current.colorMode;

@@ -37,7 +37,7 @@ export function HistoryPanel({ colorMode }: Readonly<HistoryPanelProps>) {
         <div className="p-4 space-y-3">
           {[1, 2, 3].map((i) => (
             <div
-              key={i}
+              key={`skeleton-${i}`}
               className={cn(
                 'h-12 rounded animate-pulse',
                 colorMode === 'dark' ? 'bg-slate-800/60' : 'bg-slate-200/60'

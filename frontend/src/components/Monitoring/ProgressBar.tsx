@@ -27,7 +27,9 @@ export const ProgressBar = ({
   className = "",
   barClassName = ""
 }: ProgressBarProps) => {
-  const percentage = Math.min(100, (value / max) * 100);
+  const safeMax = Number.isFinite(max) && max > 0 ? max : 100;
+  const rawPercentage = Number.isFinite(value) ? (value / safeMax) * 100 : 0;
+  const percentage = Math.min(100, Math.max(0, rawPercentage));
 
   return (
     <div className={cn("space-y-1", className)}>

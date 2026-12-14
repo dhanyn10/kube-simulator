@@ -55,6 +55,31 @@ describe('useMonitoringDashboardHandler', () => {
     expect(result.current.position).toEqual({ x: 450, y: 150 });
   });
 
+  it('clamps drag position so the panel cannot leave the viewport', () => {
+    const { result } = renderHook(() => useMonitoringDashboardHandler());
+
+    act(() => {
+      result.current.handleMouseDown({ clientX: 450, clientY: 150 } as any);
+    });
+
+    act(() => {
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 5000, clientY: 5000 }));
+    });
+
+    expect(result.current.position.x).toBe(globalThis.innerWidth - 420);
+    expect(result.current.position.y).toBe(globalThis.innerHeight - 48);
+
+    act(() => {
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: -5000, clientY: -5000 }));
+    });
+
+    expect(result.current.position).toEqual({ x: 0, y: 0 });
+
+    act(() => {
+      document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+  });
+
   it('covers handleMouseMove early return when listener is invoked while isDragging is false', () => {
     let capturedListener: any = null;
     const originalAdd = document.addEventListener.bind(document);
@@ -112,6 +137,7 @@ describe('useMonitoringDashboardHandler', () => {
   it('handles BroadcastChannel messages and Wails runtime event listeners', () => {
     let onMessageCallback: ((event: any) => void) | null = null;
     class MockBroadcastChannel {
+      postMessage = vi.fn();
       set onmessage(cb: any) {
         onMessageCallback = cb;
       }
@@ -165,6 +191,7 @@ describe('useMonitoringDashboardHandler', () => {
 
     let onMessageCallback: ((event: any) => void) | null = null;
     class MockBroadcastChannel {
+      postMessage = vi.fn();
       set onmessage(cb: any) {
         onMessageCallback = cb;
       }
@@ -198,6 +225,7 @@ describe('useMonitoringDashboardHandler', () => {
 
     let onMessageCallback: ((event: any) => void) | null = null;
     class MockBroadcastChannel {
+      postMessage = vi.fn();
       set onmessage(cb: any) {
         onMessageCallback = cb;
       }

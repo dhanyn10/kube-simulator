@@ -9,6 +9,7 @@ import {
   getMetricsChannel,
   setMetricsChannel,
   canStartSimulation,
+  countReadyReplicas,
 } from '@/store/slices/simulationManager';
 import { Node, Edge } from '@xyflow/react';
 
@@ -340,6 +341,59 @@ describe('simulationManager', () => {
         'metrics-update',
         expect.stringContaining('"replicas":1')
       );
+    });
+
+    it('includes readyReplicas derived from child Pods in the payload', () => {
+      const channel = getMetricsChannel();
+      const postMessageSpy = vi.spyOn(channel!, 'postMessage');
+      const workload = {
+        id: 'dep-ready', type: 'Deployment', position: { x: 0, y: 0 }, data: { label: 'web', replicas: 2 },
+      } as Node;
+      const allNodes = [
+        workload,
+        { id: 'pod-ready', type: 'Pod', parentId: 'dep-ready', data: { status: 'ready' } } as Node,
+        { id: 'pod-pending', type: 'Pod', parentId: 'dep-ready', data: { status: 'pending' } } as Node,
+      ];
+
+      broadcastMetrics({}, [workload], undefined, allNodes);
+
+      expect(postMessageSpy).toHaveBeenCalledWith(expect.objectContaining({
+        deployments: [expect.objectContaining({ readyReplicas: 1, replicas: 2 })],
+      }));
+    });
+  });
+
+  describe('countReadyReplicas', () => {
+    it('falls back to desired replicas when child Pods are absent or nodes are unknown', () => {
+      const workload = { id: 'dep-1', type: 'Deployment', data: { replicas: 3 } } as unknown as Node;
+
+      expect(countReadyReplicas(workload)).toBe(3);
+      expect(countReadyReplicas(workload, [workload])).toBe(3);
+    });
+
+    it('counts ready child Pods and clamps to the desired replica count', () => {
+      const workload = { id: 'dep-1', type: 'Deployment', data: { replicas: 2 } } as unknown as Node;
+      const allNodes = [
+        workload,
+        { id: 'p1', type: 'Pod', parentId: 'dep-1', data: { status: 'ready' } } as Node,
+        { id: 'p2', type: 'Pod', parentId: 'dep-1', data: { status: 'ready' } } as Node,
+        { id: 'p3', type: 'Pod', parentId: 'dep-1', data: { status: 'crashing' } } as Node,
+      ];
+
+      expect(countReadyReplicas(workload, allNodes)).toBe(2);
+
+      workload.data.replicas = 3;
+      expect(countReadyReplicas(workload, allNodes)).toBe(2);
+    });
+
+    it('treats unmarked Pods with an image as ready and standalone Pods by status', () => {
+      const imagePod = { id: 'p-image', type: 'Pod', data: { image: 'nginx' } } as unknown as Node;
+      const pendingPod = { id: 'p-pending', type: 'Pod', data: { status: 'pending' } } as unknown as Node;
+      const readyPod = { id: 'p-ready', type: 'Pod', data: { status: 'ready' } } as unknown as Node;
+
+      expect(countReadyReplicas(imagePod)).toBe(1);
+      expect(countReadyReplicas(pendingPod)).toBe(0);
+      expect(countReadyReplicas(readyPod)).toBe(1);
     });
   });
 

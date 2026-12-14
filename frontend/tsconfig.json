@@ -19,7 +19,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@wailsjs/*": ["./wailsjs/*"],
+      "@wailsjs/*": ["./src/wailsjs/*"],
       "@bindings/*": ["./bindings/*", "./src/gateway/bindings-fallback.ts"]
     },
     "allowImportingTsExtensions": true,

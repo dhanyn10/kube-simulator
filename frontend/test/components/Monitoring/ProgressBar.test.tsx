@@ -23,6 +23,14 @@ describe('ProgressBar', () => {
     expect(bar).toHaveStyle({ width: '100%' });
   });
 
+  it('falls back to a 100 max when max is zero or non-finite and clamps negative values', () => {
+    const { container, rerender } = render(<ProgressBar value={30} max={0} />);
+    expect(container.querySelector('.bg-blue-500')).toHaveStyle({ width: '30%' });
+
+    rerender(<ProgressBar value={-30} max={100} />);
+    expect(container.querySelector('.bg-blue-500')).toHaveStyle({ width: '0%' });
+  });
+
   it('applies custom color and height', () => {
     const { container } = render(
       <ProgressBar value={30} color="bg-red-500" height="h-4" />

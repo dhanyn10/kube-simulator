@@ -484,7 +484,11 @@ describe('ResourcePrecedenceView (Secret)', () => {
     );
 
     fireEvent.keyDown(screen.getByTestId('cm-drag-handle-cm-d'), { key: 'ArrowUp' });
-    expect(screen.getByTestId('configmap-precedence-view')).toBeInTheDocument();
+
+    const renderedIds = screen.getAllByTestId(/^cm-id-/).map((element) => element.textContent);
+    expect(renderedIds.filter((id) => id === 'cm-d')).toHaveLength(1);
+    expect(renderedIds.filter((id) => id === 'cm-c')).toHaveLength(1);
+    expect(renderedIds.indexOf('cm-d')).toBeLessThan(renderedIds.indexOf('cm-c'));
   });
 
   it('renders a data row whose item has an empty name', () => {

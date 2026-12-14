@@ -57,9 +57,13 @@ export const useMonitoringDashboardHandler = () => {
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isDraggingRef.current) return;
+      const rect = dashboardRef.current?.getBoundingClientRect();
+      const panelWidth = rect?.width ?? 420;
+      const maxX = Math.max(0, (globalThis.innerWidth ?? panelWidth) - panelWidth);
+      const maxY = Math.max(0, (globalThis.innerHeight ?? 0) - 48);
       setPosition({
-        x: e.clientX - dragStart.current.x,
-        y: e.clientY - dragStart.current.y
+        x: Math.min(Math.max(0, e.clientX - dragStart.current.x), maxX),
+        y: Math.min(Math.max(0, e.clientY - dragStart.current.y), maxY)
       });
     };
     const handleMouseUp = () => {
