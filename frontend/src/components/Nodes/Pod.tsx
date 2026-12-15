@@ -21,8 +21,8 @@ export const PodNode = memo((props: NodeProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const { isStackedPod } = getPodReplicaInfo({
     ...data,
-    type: data?.type || (props.type as any) || 'Pod',
-    parentId: (props as any).parentId || data?.parentId,
+    type: data?.type || (props.type as K8sNodeData['type']) || 'Pod',
+    parentId: props.parentId || data?.parentId,
   });
 
   const showImage = Boolean(data.displaySettings?.image !== false && data.image);

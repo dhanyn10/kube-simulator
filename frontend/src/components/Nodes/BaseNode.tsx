@@ -162,7 +162,7 @@ export const BaseNode = memo(({
     displayLabel,
   } = useBaseNodeHandler({ id, data, selected, color, statusOverride });
 
-  const isChildPod = Boolean(data.parentId || (data as any).parentId);
+  const isChildPod = Boolean(data.parentId);
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
 
   return (
