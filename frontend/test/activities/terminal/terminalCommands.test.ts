@@ -276,6 +276,31 @@ describe('terminalCommands', () => {
       expect(handleSetImageCommand('kubectl get pods', mockCtx)).toBe(false);
     });
 
+    it('handleSetImageCommand accepts registry paths, uppercase names and digests', () => {
+      const digest = `nginx@sha256:${'a'.repeat(64)}`;
+
+      let handled = handleSetImageCommand(
+        'kubectl set image deployment/my-dep web=registry.local:5000/team/Web:v1',
+        mockCtx
+      );
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith(
+        'deploy-1',
+        expect.objectContaining({ rolloutTargetImage: 'registry.local:5000/team/Web:v1' })
+      );
+
+      mockCtx.updateNodeData = vi.fn();
+      handled = handleSetImageCommand(`kubectl set image deployment/my-dep web=${digest}`, mockCtx);
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith(
+        'deploy-1',
+        expect.objectContaining({ rolloutTargetImage: digest })
+      );
+
+      // A bare flag is not an image, so the handler declines the command.
+      expect(handleSetImageCommand('kubectl set image deployment/my-dep --record', mockCtx)).toBe(false);
+    });
+
     it('handleRolloutStatusCommand checks rollout status or missing deployment', () => {
       let handled = handleRolloutStatusCommand('kubectl rollout status deployment/my-dep', mockCtx);
       expect(handled).toBe(true);

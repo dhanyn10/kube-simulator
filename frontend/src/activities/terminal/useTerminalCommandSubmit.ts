@@ -96,7 +96,7 @@ export const executeKubectlCommand = (
     handleDescribeConfigMapCommand,
     handleGetSecretsCommand,
     handleDescribeSecretCommand,
-  handleExecCommand,
+    handleExecCommand,
   ];
 
   for (const handler of commandHandlers) {

@@ -477,6 +477,11 @@ export const handleScaleCommand = (
 /**
  * Handles 'kubectl set image deployment/<name> [<container>=]<image>' commands.
  *
+ * The image token accepts full image references, including registry hosts with
+ * ports (`registry.local:5000/team/app:v1`), uppercase names and digests
+ * (`nginx@sha256:...`). Option-like tokens (`--record`) are rejected so a flag
+ * is never mistaken for an image.
+ *
  * Starts a simulated rolling update by writing `rolloutTargetImage`,
  * `originalImage`, `isRollingUpdate`, `rolloutStatus` and the appended
  * `rolloutRevisions` list onto the target Deployment node. Logs a NotFound error
@@ -490,7 +495,7 @@ export const handleSetImageCommand = (
   cmd: string,
   ctx: CommandContext
 ): boolean => {
-  const match = /^kubectl\s+set\s+image\s+(deploy(?:ment)?)\/([a-z0-9-]+)\s+(?:([a-z0-9-]+)=)?([a-z0-9./:]+)/i.exec(cmd);
+  const match = /^kubectl\s+set\s+image\s+(deploy(?:ment)?)\/([a-z0-9-]+)\s+(?:([a-z0-9._-]+)=)?(?!--)(\S+)/i.exec(cmd);
   if (!match) return false;
 
   const targetName = match[2].toLowerCase();
