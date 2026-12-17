@@ -477,7 +477,7 @@ const isUnsignedInteger = (value: string): boolean => {
 
 const parseKindSlashName = (token: string): { kind: string; name: string } | null => {
   const slash = token.indexOf('/');
-  if (slash <= 0 || slash === token.length - 1 || token.indexOf('/', slash + 1) !== -1) return null;
+  if (slash <= 0 || slash === token.length - 1 || token.includes('/', slash + 1)) return null;
   const kind = token.slice(0, slash).toLowerCase();
   const name = token.slice(slash + 1).toLowerCase();
   if (!isAllowedChars(kind, '-') || !isAllowedChars(name, '-')) return null;
@@ -658,24 +658,42 @@ interface ResourceOverrides {
   memoryLimit?: string;
 }
 
+type ResourceSuffix = 'Limit' | 'Request';
+
+const RESOURCE_FIELDS: Record<string, Record<ResourceSuffix, keyof ResourceOverrides>> = {
+  cpu: { Limit: 'cpuLimit', Request: 'cpuRequest' },
+  memory: { Limit: 'memoryLimit', Request: 'memoryRequest' },
+};
+
+const getResourceSuffix = (flag: string): ResourceSuffix | null => {
+  if (flag === '--limits') return 'Limit';
+  if (flag === '--requests') return 'Request';
+  return null;
+};
+
+const applyResourcePair = (pair: string, suffix: ResourceSuffix, overrides: ResourceOverrides): void => {
+  const pairEq = pair.indexOf('=');
+  if (pairEq <= 0) return;
+
+  const key = pair.slice(0, pairEq).trim().toLowerCase();
+  const value = pair.slice(pairEq + 1).trim();
+  if (!value) return;
+
+  const fields = RESOURCE_FIELDS[key];
+  if (fields) overrides[fields[suffix]] = value;
+};
+
 const parseResourceOverrides = (args: string[]): ResourceOverrides => {
   const overrides: ResourceOverrides = {};
   for (const token of args) {
     const eq = token.indexOf('=');
     if (eq <= 0) continue;
 
-    const flag = token.slice(0, eq);
-    const suffix = flag === '--limits' ? 'Limit' : flag === '--requests' ? 'Request' : null;
+    const suffix = getResourceSuffix(token.slice(0, eq));
     if (!suffix) continue;
 
     for (const pair of token.slice(eq + 1).split(',')) {
-      const pairEq = pair.indexOf('=');
-      if (pairEq <= 0) continue;
-      const key = pair.slice(0, pairEq).trim().toLowerCase();
-      const value = pair.slice(pairEq + 1).trim();
-      if (!value) continue;
-      if (key === 'cpu') overrides[`cpu${suffix}` as keyof ResourceOverrides] = value;
-      if (key === 'memory') overrides[`memory${suffix}` as keyof ResourceOverrides] = value;
+      applyResourcePair(pair, suffix, overrides);
     }
   }
   return overrides;
