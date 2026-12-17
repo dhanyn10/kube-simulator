@@ -302,6 +302,7 @@ export const handleHelpCommand = (cmdLower: string, addActivityLogOrCtx: ((line:
   addActivityLog('  kubectl get all                       List all resources on the canvas');
   addActivityLog('  kubectl scale deployment/<name>       Scale replicas of a deployment');
   addActivityLog('  kubectl set image deployment/<name>   Set container image (triggers Rolling Update)');
+  addActivityLog('  kubectl set resources deployment/<name> --limits=cpu=500m,memory=256Mi  Set resource limits');
   addActivityLog('  kubectl rollout status deploy/<name>  Check progress of a rolling update');
   addActivityLog('  kubectl rollout history deploy/<name> View rollout revision history');
   addActivityLog('  kubectl rollout undo deploy/<name>    Rollback to the previous deployment revision');

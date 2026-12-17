@@ -70,6 +70,7 @@ export const dispatchLiveCommand = (
       setStoreState: (partial) => useFlowStore.setState(partial),
       overridePrevReplicas: overrides?.prevReplicas,
       overridePrevImage: overrides?.prevImage,
+      liveSync: true,
     };
 
     executeKubectlCommand(

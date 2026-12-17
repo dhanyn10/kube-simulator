@@ -20,6 +20,8 @@ export interface CommandContext {
   setStoreState: (state: any) => void;
   overridePrevReplicas?: number;
   overridePrevImage?: string;
+  /** True when the command mirrors a canvas/UI change the store already applied. */
+  liveSync?: boolean;
 }
 
 const processAdminPasswordEntry = (cmd: string, ctx: CommandContext): boolean => {
@@ -474,18 +476,26 @@ export const handleScaleCommand = (
   return true;
 };
 
+const applyPodImageUpdate = (foundNode: Node, targetImage: string, ctx: CommandContext): void => {
+  const currentImage = ctx.overridePrevImage || foundNode.data.image || 'nginx:latest';
+  ctx.updateNodeData(foundNode.id, { image: targetImage });
+  ctx.addActivityLog(`pod/${foundNode.data.label || foundNode.id} image updated`);
+  ctx.addActivityLog(`[pod] Container image changed: replacing ${currentImage} with ${targetImage}`);
+};
+
 /**
- * Handles 'kubectl set image deployment/<name> [<container>=]<image>' commands.
+ * Handles 'kubectl set image (deployment|deploy|pod)/<name> [<container>=]<image>' commands.
  *
  * The image token accepts full image references, including registry hosts with
  * ports (`registry.local:5000/team/app:v1`), uppercase names and digests
  * (`nginx@sha256:...`). Option-like tokens (`--record`) are rejected so a flag
  * is never mistaken for an image.
  *
- * Starts a simulated rolling update by writing `rolloutTargetImage`,
- * `originalImage`, `isRollingUpdate`, `rolloutStatus` and the appended
- * `rolloutRevisions` list onto the target Deployment node. Logs a NotFound error
- * when the deployment isn't on the canvas.
+ * For Deployments it starts a simulated rolling update by writing
+ * `rolloutTargetImage`, `originalImage`, `isRollingUpdate`, `rolloutStatus` and
+ * the appended `rolloutRevisions` list. For Pods (used by live UI image edits)
+ * it replaces `image` in place. Logs a NotFound error when the target isn't on
+ * the canvas.
  *
  * @param cmd - Raw input command string.
  * @param ctx - Command execution context (nodes, updateNodeData, logging).
@@ -495,32 +505,111 @@ export const handleSetImageCommand = (
   cmd: string,
   ctx: CommandContext
 ): boolean => {
-  const match = /^kubectl\s+set\s+image\s+(deploy(?:ment)?)\/([a-z0-9-]+)\s+(?:([a-z0-9._-]+)=)?(?!--)(\S+)/i.exec(cmd);
+  const match = /^kubectl\s+set\s+image\s+(deploy(?:ment)?|pod)\/([a-z0-9-]+)\s+(?:([a-z0-9._-]+)=)?(?!--)(\S+)/i.exec(cmd);
   if (!match) return false;
 
+  const isPod = match[1].toLowerCase() === 'pod';
   const targetName = match[2].toLowerCase();
   const targetImage = match[4];
+  const foundNode = findNodeByTargetName(ctx.nodes, targetName, isPod ? 'Pod' : 'Deployment');
 
-  const foundNode = findNodeByTargetName(ctx.nodes, targetName, 'Deployment');
-
-  if (foundNode) {
-    const currentImage = ctx.overridePrevImage || foundNode.data.image || 'nginx:latest';
-    const revisions = foundNode.data.rolloutRevisions || [currentImage];
-    const newRevisions = [...revisions, targetImage];
-
-    ctx.updateNodeData(foundNode.id, {
-      rolloutTargetImage: targetImage,
-      originalImage: currentImage,
-      isRollingUpdate: true,
-      rolloutStatus: `Updating 0/${foundNode.data.replicas || 1} replicas...`,
-      rolloutRevisions: newRevisions,
-    });
-
-    ctx.addActivityLog(`deployment.apps/${foundNode.data.label || foundNode.id} image updated`);
-    ctx.addActivityLog(`[rollout] Rolling update initiated: replacing ${currentImage} with ${targetImage}`);
-  } else {
-    ctx.addActivityLog(`Error from server (NotFound): deployment "${targetName}" not found`);
+  if (!foundNode) {
+    ctx.addActivityLog(`Error from server (NotFound): ${isPod ? 'pod' : 'deployment'} "${targetName}" not found`);
+    return true;
   }
+
+  if (isPod) {
+    applyPodImageUpdate(foundNode, targetImage, ctx);
+    return true;
+  }
+
+  const currentImage = ctx.overridePrevImage || foundNode.data.image || 'nginx:latest';
+  const revisions = foundNode.data.rolloutRevisions || [currentImage];
+  const newRevisions = [...revisions, targetImage];
+
+  ctx.updateNodeData(foundNode.id, {
+    rolloutTargetImage: targetImage,
+    originalImage: currentImage,
+    isRollingUpdate: true,
+    rolloutStatus: `Updating 0/${foundNode.data.replicas || 1} replicas...`,
+    rolloutRevisions: newRevisions,
+  });
+
+  ctx.addActivityLog(`deployment.apps/${foundNode.data.label || foundNode.id} image updated`);
+  ctx.addActivityLog(`[rollout] Rolling update initiated: replacing ${currentImage} with ${targetImage}`);
+  return true;
+};
+
+const RESOURCE_SET_TARGETS: Record<string, { nodeType: string; display: string }> = {
+  deploy: { nodeType: 'Deployment', display: 'deployment.apps' },
+  deployment: { nodeType: 'Deployment', display: 'deployment.apps' },
+  rs: { nodeType: 'ReplicaSet', display: 'replicaset.apps' },
+  replicaset: { nodeType: 'ReplicaSet', display: 'replicaset.apps' },
+  statefulset: { nodeType: 'StatefulSet', display: 'statefulset.apps' },
+  pod: { nodeType: 'Pod', display: 'pod' },
+};
+
+interface ResourceOverrides {
+  cpuRequest?: string;
+  cpuLimit?: string;
+  memoryRequest?: string;
+  memoryLimit?: string;
+}
+
+const parseResourceOverrides = (args: string): ResourceOverrides => {
+  const overrides: ResourceOverrides = {};
+  for (const match of args.matchAll(/--(limits|requests)=([^\s]+)/g)) {
+    const suffix = match[1] === 'limits' ? 'Limit' : 'Request';
+    for (const pair of match[2].split(',')) {
+      const [rawKey, rawValue] = pair.split('=');
+      const key = rawKey?.trim().toLowerCase();
+      const value = rawValue?.trim();
+      if (!value) continue;
+      if (key === 'cpu') overrides[`cpu${suffix}` as keyof ResourceOverrides] = value;
+      if (key === 'memory') overrides[`memory${suffix}` as keyof ResourceOverrides] = value;
+    }
+  }
+  return overrides;
+};
+
+/**
+ * Handles 'kubectl set resources <kind>/<name> --limits=cpu=...,memory=...'
+ * (and `--requests=...`) commands.
+ *
+ * Updates the matching Pod, Deployment, ReplicaSet or StatefulSet node's
+ * cpu/memory request and limit fields, then logs a kubectl-style confirmation
+ * or a NotFound error when the target isn't on the canvas.
+ *
+ * @param cmd - Raw input command string.
+ * @param ctx - Command execution context (nodes, updateNodeData, logging).
+ * @returns True if the command matched and was handled; false otherwise.
+ */
+export const handleSetResourcesCommand = (
+  cmd: string,
+  ctx: CommandContext
+): boolean => {
+  const match = /^kubectl\s+set\s+resources\s+([a-z0-9-]+)\/([a-z0-9-]+)(?:\s+(.*))?$/i.exec(cmd.trim());
+  if (!match) return false;
+
+  const target = RESOURCE_SET_TARGETS[match[1].toLowerCase()];
+  if (!target) return false;
+
+  const overrides = parseResourceOverrides(match[3] || '');
+  if (Object.keys(overrides).length === 0) {
+    ctx.addActivityLog('error: at least one of --limits or --requests is required');
+    return true;
+  }
+
+  const targetName = match[2].toLowerCase();
+  const foundNode = findNodeByTargetName(ctx.nodes, targetName, target.nodeType);
+  if (!foundNode) {
+    const kindLabel = target.display.split('.')[0];
+    ctx.addActivityLog(`Error from server (NotFound): ${kindLabel} "${targetName}" not found`);
+    return true;
+  }
+
+  ctx.updateNodeData(foundNode.id, overrides);
+  ctx.addActivityLog(`${target.display}/${foundNode.data.label || foundNode.id} resource requirements updated`);
   return true;
 };
 
