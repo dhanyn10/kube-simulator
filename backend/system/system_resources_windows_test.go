@@ -117,3 +117,40 @@ func TestGetSystemResources_Windows(t *testing.T) {
 		t.Errorf("expected cpuUsage between 0 and 100, got %v", res["cpuUsage"])
 	}
 }
+
+func TestCoverage_GetWinMemoryStatsFallback(t *testing.T) {
+	original := globalMemoryStatusEx
+	globalMemoryStatusEx = func(_ *memoryStatusEx) uintptr {
+		return 0
+	}
+	defer func() { globalMemoryStatusEx = original }()
+
+	total, free := getWinMemoryStats()
+	if total != 16 || free != 8.0 {
+		t.Errorf("expected fallback 16GB/8.0GB, got %d/%f", total, free)
+	}
+}
+
+func TestCoverage_GetWinCpuUsageSystemTimesFailure(t *testing.T) {
+	original := getSystemTimes
+	getSystemTimes = func(_, _, _ *fileTime) uintptr {
+		return 0
+	}
+	defer func() { getSystemTimes = original }()
+
+	if usage := getWinCpuUsage(); usage != 0 {
+		t.Errorf("expected 0 usage when GetSystemTimes fails, got %d", usage)
+	}
+}
+
+func TestCoverage_NormalizeCPUUsage(t *testing.T) {
+	if got := normalizeCPUUsage(-5); got != 0 {
+		t.Errorf("expected negative usage clamped to 0, got %d", got)
+	}
+	if got := normalizeCPUUsage(150); got != 100 {
+		t.Errorf("expected usage over 100 clamped to 100, got %d", got)
+	}
+	if got := normalizeCPUUsage(42); got != 42 {
+		t.Errorf("expected in-range usage unchanged, got %d", got)
+	}
+}

@@ -1,6 +1,7 @@
 package db
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -408,5 +409,86 @@ func TestHistoryManager_GetHistoryLogs(t *testing.T) {
 	}
 	if logs[2].ActionName != "Activity #2" {
 		t.Errorf("Expected fallback 'Activity #2', got %q", logs[2].ActionName)
+	}
+}
+
+func TestCoverage_IsCorruptFile_OpenError(t *testing.T) {
+	tmpDir := t.TempDir()
+	path := filepath.Join(tmpDir, "MANIFEST")
+	if err := os.WriteFile(path, []byte("content"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	original := openHistoryFile
+	openHistoryFile = func(_ string) (*os.File, error) {
+		return nil, errors.New("open failed")
+	}
+	defer func() { openHistoryFile = original }()
+
+	if !isCorruptFile(path) {
+		t.Error("Expected isCorruptFile to treat open failure as corrupt")
+	}
+}
+
+func TestCoverage_IsCorruptFile_ReadError(t *testing.T) {
+	tmpDir := t.TempDir()
+	path := filepath.Join(tmpDir, "MANIFEST")
+	if err := os.WriteFile(path, []byte("content"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	original := readHistoryFileAt
+	readHistoryFileAt = func(_ *os.File, _ []byte, _ int64) (int, error) {
+		return 0, errors.New("read failed")
+	}
+	defer func() { readHistoryFileAt = original }()
+
+	if !isCorruptFile(path) {
+		t.Error("Expected isCorruptFile to treat read failure as corrupt")
+	}
+}
+
+func TestCoverage_OpenBadgerPanicRecovery(t *testing.T) {
+	original := badgerOpen
+	badgerOpen = func(_ badger.Options) (*badger.DB, error) {
+		panic("badger panic")
+	}
+	defer func() { badgerOpen = original }()
+
+	if _, err := openBadger(badger.DefaultOptions("")); err == nil {
+		t.Error("Expected openBadger to recover a panic into an error")
+	}
+}
+
+func TestCoverage_HistoryManager_Init_RetryFailure(t *testing.T) {
+	tmpDir := t.TempDir()
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("USERPROFILE", tmpDir)
+
+	original := badgerOpen
+	badgerOpen = func(_ badger.Options) (*badger.DB, error) {
+		return nil, errors.New("badger open failed")
+	}
+	defer func() { badgerOpen = original }()
+
+	hm := NewHistoryManager()
+	if err := hm.Init(); err == nil {
+		t.Error("Expected Init to return an error after retry failure")
+	}
+	if hm.GetDB() != nil {
+		t.Error("Expected DB to remain nil after failed init")
+	}
+}
+
+func TestCoverage_HistoryManager_GetHistoryLogs_MissingKeys(t *testing.T) {
+	hm, cleanup := setupHistoryTest(t)
+	defer cleanup()
+
+	hm.Push("state0")
+	hm.maxIndex = 2
+
+	logs := hm.GetHistoryLogs()
+	if len(logs) != 1 {
+		t.Errorf("Expected 1 log for existing key, got %d", len(logs))
 	}
 }
