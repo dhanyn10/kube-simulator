@@ -1,6 +1,7 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -268,5 +269,35 @@ func TestWritePhysicalAutosaveFile_Branches(t *testing.T) {
 	writePhysicalAutosaveFile("autosave-temp", "")
 	if _, err := os.Stat(targetFile); !os.IsNotExist(err) {
 		t.Errorf("Expected autosave file to be deleted")
+	}
+}
+
+func TestCoverage_PhysicalFileHomeDirErrors(t *testing.T) {
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	t.Setenv("HOMEDRIVE", "")
+	t.Setenv("HOMEPATH", "")
+
+	writePhysicalProjectFile(1, "{}")
+	writePhysicalAutosaveFile("autosave-home-error", "{}")
+}
+
+func TestCoverage_PruneAutosaveFiles_EntryInfoError(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := filepath.Join(tmpDir, "save1.infra")
+	if err := os.WriteFile(filePath, []byte("{}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	original := entryFileInfo
+	entryFileInfo = func(_ os.DirEntry) (os.FileInfo, error) {
+		return nil, errors.New("info failed")
+	}
+	defer func() { entryFileInfo = original }()
+
+	pruneAutosaveFiles(tmpDir, 5)
+
+	if _, err := os.Stat(filePath); err != nil {
+		t.Errorf("Expected file to remain when entry.Info fails: %v", err)
 	}
 }

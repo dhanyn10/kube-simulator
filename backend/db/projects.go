@@ -84,6 +84,10 @@ func writePhysicalProjectFile(id int64, content string) {
 
 const maxAutosaveFiles = 5
 
+var entryFileInfo = func(entry os.DirEntry) (os.FileInfo, error) {
+	return entry.Info()
+}
+
 type autosaveFileInfo struct {
 	name    string
 	modTime time.Time
@@ -100,7 +104,7 @@ func pruneAutosaveFiles(dir string, maxToKeep int) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".infra") {
 			continue
 		}
-		info, err := entry.Info()
+		info, err := entryFileInfo(entry)
 		if err != nil {
 			continue
 		}

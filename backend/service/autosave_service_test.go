@@ -128,3 +128,14 @@ func TestAutosaveService_UserHomeError(t *testing.T) {
 		t.Error("Expected false when home error")
 	}
 }
+
+func TestCoverage_AutosaveService_MissingDirectory(t *testing.T) {
+	tmpDir := t.TempDir()
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("USERPROFILE", tmpDir)
+
+	svc := NewAutosaveService()
+	if profiles := svc.GetAutosaveProfiles(); len(profiles) != 0 {
+		t.Errorf("Expected 0 profiles when autosaves directory is missing, got %d", len(profiles))
+	}
+}
