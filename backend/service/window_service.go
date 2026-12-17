@@ -19,13 +19,23 @@ const SidebarRightWindowName = "sidebar-right"
 // TerminalWindowName is the unique identifier for the detached terminal window.
 const TerminalWindowName = "terminal"
 
+// Test seams for Wails runtime calls that cannot be exercised without a platform impl.
+var (
+	currentWindow = func(app *application.App) application.Window {
+		return app.Window.Current()
+	}
+	newAppWindow = func(app *application.App, options application.WebviewWindowOptions) *application.WebviewWindow {
+		return app.Window.NewWithOptions(options)
+	}
+)
+
 // GetActiveWindow returns the current active window or the first available window.
 func GetActiveWindow() application.Window {
 	app := application.Get()
 	if app == nil || app.Window == nil {
 		return nil
 	}
-	if win := app.Window.Current(); win != nil {
+	if win := currentWindow(app); win != nil {
 		return win
 	}
 	windows := app.Window.GetAll()
@@ -79,7 +89,7 @@ func (c *WailsWindowController) OpenSimulationWindow() bool {
 		return true
 	}
 
-	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := newAppWindow(app, application.WebviewWindowOptions{
 		Name:             SimulationWindowName,
 		Title:            "Kube Simulator - System Monitor",
 		Width:            900,
@@ -94,12 +104,7 @@ func (c *WailsWindowController) OpenSimulationWindow() bool {
 		return false
 	}
 
-	win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
-		app.Window.Remove(win.ID())
-		if app.Event != nil {
-			app.Event.Emit("detached-closed")
-		}
-	})
+	win.OnWindowEvent(events.Common.WindowClosing, simulationWindowClosingHandler(app, win))
 
 	win.Show()
 	win.Focus()
@@ -135,6 +140,33 @@ func getSidebarWindowConfig(side string) (name string, title string, width int, 
 	return SidebarRightWindowName, "Kube Simulator - Configuration", 420, 720, 320, 400, "/?mode=sidebar-right"
 }
 
+func simulationWindowClosingHandler(app *application.App, win application.Window) func(*application.WindowEvent) {
+	return func(_ *application.WindowEvent) {
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("detached-closed")
+		}
+	}
+}
+
+func sidebarWindowClosingHandler(app *application.App, win application.Window, side string) func(*application.WindowEvent) {
+	return func(_ *application.WindowEvent) {
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("sidebar-detached-closed", side)
+		}
+	}
+}
+
+func terminalWindowClosingHandler(app *application.App, win application.Window) func(*application.WindowEvent) {
+	return func(_ *application.WindowEvent) {
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("terminal-detached-closed")
+		}
+	}
+}
+
 // OpenSidebarWindow opens or focuses a detached sidebar window ("left" or "right").
 func (c *WailsWindowController) OpenSidebarWindow(side string) bool {
 	app := application.Get()
@@ -152,7 +184,7 @@ func (c *WailsWindowController) OpenSidebarWindow(side string) bool {
 		return true
 	}
 
-	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := newAppWindow(app, application.WebviewWindowOptions{
 		Name:             winName,
 		Title:            title,
 		Width:            width,
@@ -167,12 +199,7 @@ func (c *WailsWindowController) OpenSidebarWindow(side string) bool {
 		return false
 	}
 
-	win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
-		app.Window.Remove(win.ID())
-		if app.Event != nil {
-			app.Event.Emit("sidebar-detached-closed", side)
-		}
-	})
+	win.OnWindowEvent(events.Common.WindowClosing, sidebarWindowClosingHandler(app, win, side))
 
 	win.Show()
 	win.Focus()
@@ -232,17 +259,12 @@ func (c *WailsWindowController) OpenTerminalWindow() bool {
 		return true
 	}
 
-	win := app.Window.NewWithOptions(getTerminalWindowConfig())
+	win := newAppWindow(app, getTerminalWindowConfig())
 	if win == nil {
 		return false
 	}
 
-	win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
-		app.Window.Remove(win.ID())
-		if app.Event != nil {
-			app.Event.Emit("terminal-detached-closed")
-		}
-	})
+	win.OnWindowEvent(events.Common.WindowClosing, terminalWindowClosingHandler(app, win))
 
 	win.Show()
 	win.Focus()
