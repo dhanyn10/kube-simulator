@@ -440,6 +440,82 @@ export const handleAdminCommands = (
   return false;
 };
 
+const splitWhitespace = (input: string): string[] => {
+  const tokens: string[] = [];
+  let current = '';
+  for (const ch of input.trim()) {
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
+      if (current) {
+        tokens.push(current);
+        current = '';
+      }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+};
+
+const isAllowedChars = (value: string, extraChars: string): boolean => {
+  if (!value) return false;
+  const lower = value.toLowerCase();
+  for (const ch of lower) {
+    const isAlnum = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z');
+    if (!isAlnum && !extraChars.includes(ch)) return false;
+  }
+  return true;
+};
+
+const isUnsignedInteger = (value: string): boolean => {
+  if (!value) return false;
+  for (const ch of value) {
+    if (ch < '0' || ch > '9') return false;
+  }
+  return true;
+};
+
+const parseKindSlashName = (token: string): { kind: string; name: string } | null => {
+  const slash = token.indexOf('/');
+  if (slash <= 0 || slash === token.length - 1 || token.indexOf('/', slash + 1) !== -1) return null;
+  const kind = token.slice(0, slash).toLowerCase();
+  const name = token.slice(slash + 1).toLowerCase();
+  if (!isAllowedChars(kind, '-') || !isAllowedChars(name, '-')) return null;
+  return { kind, name };
+};
+
+const startsWithKeyword = (tokens: string[], keywords: string[]): boolean =>
+  tokens.slice(0, keywords.length).every((token, index) => token.toLowerCase() === keywords[index]);
+
+interface ScaleCommandArgs {
+  resKind: 'Deployment' | 'ReplicaSet';
+  targetName: string;
+  replicasNum: number;
+}
+
+const parseScaleCommandArgs = (cmd: string): ScaleCommandArgs | null => {
+  const tokens = splitWhitespace(cmd);
+  if (tokens.length < 4 || !startsWithKeyword(tokens, ['kubectl', 'scale'])) return null;
+
+  const target = parseKindSlashName(tokens[2]);
+  if (!target) return null;
+
+  const isReplicaSet = target.kind === 'replicaset' || target.kind === 'rs';
+  const isDeployment = target.kind === 'deploy' || target.kind === 'deployment';
+  if (!isReplicaSet && !isDeployment) return null;
+
+  const replicasFlag = tokens[3];
+  if (replicasFlag.slice(0, 11).toLowerCase() !== '--replicas=') return null;
+  const replicasText = replicasFlag.slice(11);
+  if (!isUnsignedInteger(replicasText)) return null;
+
+  return {
+    resKind: isReplicaSet ? 'ReplicaSet' : 'Deployment',
+    targetName: target.name,
+    replicasNum: Number.parseInt(replicasText, 10),
+  };
+};
+
 /**
  * Handles 'kubectl scale deployment/<name> --replicas=<n>' commands.
  *
@@ -454,13 +530,10 @@ export const handleScaleCommand = (
   cmd: string,
   ctx: CommandContext
 ): boolean => {
-  const match = /^kubectl\s+scale\s+(deploy(?:ment)?|replicaset|rs)\/([a-z0-9-]+)\s+--replicas=(\d+)/i.exec(cmd);
-  if (!match) return false;
+  const parsed = parseScaleCommandArgs(cmd);
+  if (!parsed) return false;
 
-  const resKind = match[1].toLowerCase().startsWith('replica') || match[1].toLowerCase() === 'rs' ? 'ReplicaSet' : 'Deployment';
-  const targetName = match[2].toLowerCase();
-  const replicasNum = Number.parseInt(match[3], 10);
-
+  const { resKind, targetName, replicasNum } = parsed;
   const foundNode = findNodeByTargetName(ctx.nodes, targetName, resKind);
 
   if (foundNode) {
@@ -481,6 +554,37 @@ const applyPodImageUpdate = (foundNode: Node, targetImage: string, ctx: CommandC
   ctx.updateNodeData(foundNode.id, { image: targetImage });
   ctx.addActivityLog(`pod/${foundNode.data.label || foundNode.id} image updated`);
   ctx.addActivityLog(`[pod] Container image changed: replacing ${currentImage} with ${targetImage}`);
+};
+
+interface SetImageArgs {
+  isPod: boolean;
+  targetName: string;
+  targetImage: string;
+}
+
+const parseSetImageArgs = (cmd: string): SetImageArgs | null => {
+  const tokens = splitWhitespace(cmd);
+  if (tokens.length < 5 || !startsWithKeyword(tokens, ['kubectl', 'set', 'image'])) return null;
+
+  const target = parseKindSlashName(tokens[3]);
+  if (!target) return null;
+
+  const isPod = target.kind === 'pod';
+  if (!isPod && target.kind !== 'deploy' && target.kind !== 'deployment') return null;
+
+  const spec = tokens[4];
+  let targetImage = spec;
+  const eq = spec.indexOf('=');
+  if (eq > 0) {
+    const container = spec.slice(0, eq);
+    const imagePart = spec.slice(eq + 1);
+    if (imagePart && isAllowedChars(container, '._-')) {
+      targetImage = imagePart;
+    }
+  }
+  if (!targetImage || targetImage.startsWith('--')) return null;
+
+  return { isPod, targetName: target.name, targetImage };
 };
 
 /**
@@ -505,12 +609,10 @@ export const handleSetImageCommand = (
   cmd: string,
   ctx: CommandContext
 ): boolean => {
-  const match = /^kubectl\s+set\s+image\s+(deploy(?:ment)?|pod)\/([a-z0-9-]+)\s+(?:([a-z0-9._-]+)=)?(?!--)(\S+)/i.exec(cmd);
-  if (!match) return false;
+  const parsed = parseSetImageArgs(cmd);
+  if (!parsed) return false;
 
-  const isPod = match[1].toLowerCase() === 'pod';
-  const targetName = match[2].toLowerCase();
-  const targetImage = match[4];
+  const { isPod, targetName, targetImage } = parsed;
   const foundNode = findNodeByTargetName(ctx.nodes, targetName, isPod ? 'Pod' : 'Deployment');
 
   if (!foundNode) {
@@ -556,20 +658,46 @@ interface ResourceOverrides {
   memoryLimit?: string;
 }
 
-const parseResourceOverrides = (args: string): ResourceOverrides => {
+const parseResourceOverrides = (args: string[]): ResourceOverrides => {
   const overrides: ResourceOverrides = {};
-  for (const match of args.matchAll(/--(limits|requests)=([^\s]+)/g)) {
-    const suffix = match[1] === 'limits' ? 'Limit' : 'Request';
-    for (const pair of match[2].split(',')) {
-      const [rawKey, rawValue] = pair.split('=');
-      const key = rawKey?.trim().toLowerCase();
-      const value = rawValue?.trim();
+  for (const token of args) {
+    const eq = token.indexOf('=');
+    if (eq <= 0) continue;
+
+    const flag = token.slice(0, eq);
+    const suffix = flag === '--limits' ? 'Limit' : flag === '--requests' ? 'Request' : null;
+    if (!suffix) continue;
+
+    for (const pair of token.slice(eq + 1).split(',')) {
+      const pairEq = pair.indexOf('=');
+      if (pairEq <= 0) continue;
+      const key = pair.slice(0, pairEq).trim().toLowerCase();
+      const value = pair.slice(pairEq + 1).trim();
       if (!value) continue;
       if (key === 'cpu') overrides[`cpu${suffix}` as keyof ResourceOverrides] = value;
       if (key === 'memory') overrides[`memory${suffix}` as keyof ResourceOverrides] = value;
     }
   }
   return overrides;
+};
+
+interface SetResourcesArgs {
+  target: { nodeType: string; display: string };
+  targetName: string;
+  args: string[];
+}
+
+const parseSetResourcesArgs = (cmd: string): SetResourcesArgs | null => {
+  const tokens = splitWhitespace(cmd);
+  if (tokens.length < 4 || !startsWithKeyword(tokens, ['kubectl', 'set', 'resources'])) return null;
+
+  const parsed = parseKindSlashName(tokens[3]);
+  if (!parsed) return null;
+
+  const target = RESOURCE_SET_TARGETS[parsed.kind];
+  if (!target) return null;
+
+  return { target, targetName: parsed.name, args: tokens.slice(4) };
 };
 
 /**
@@ -588,19 +716,16 @@ export const handleSetResourcesCommand = (
   cmd: string,
   ctx: CommandContext
 ): boolean => {
-  const match = /^kubectl\s+set\s+resources\s+([a-z0-9-]+)\/([a-z0-9-]+)(?:\s+(.*))?$/i.exec(cmd.trim());
-  if (!match) return false;
+  const parsed = parseSetResourcesArgs(cmd);
+  if (!parsed) return false;
 
-  const target = RESOURCE_SET_TARGETS[match[1].toLowerCase()];
-  if (!target) return false;
-
-  const overrides = parseResourceOverrides(match[3] || '');
+  const { target, targetName, args } = parsed;
+  const overrides = parseResourceOverrides(args);
   if (Object.keys(overrides).length === 0) {
     ctx.addActivityLog('error: at least one of --limits or --requests is required');
     return true;
   }
 
-  const targetName = match[2].toLowerCase();
   const foundNode = findNodeByTargetName(ctx.nodes, targetName, target.nodeType);
   if (!foundNode) {
     const kindLabel = target.display.split('.')[0];
