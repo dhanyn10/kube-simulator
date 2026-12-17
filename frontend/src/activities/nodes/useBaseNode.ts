@@ -9,6 +9,7 @@ import { useNodeRename } from '@/hooks/useNodeEditor';
 import { useNodeStatus, useNodeContainerStyles, getNodeBorderColorHex } from '@/hooks/useNodeStatusStyles';
 import { K8sNodeData } from '@/types';
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
+import { findNodeById } from '@/lib/nodeLookup';
 
 /**
  * Extracts base application name for Pod resource cards.
@@ -120,7 +121,6 @@ export const useBaseNodeHandler = ({
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const draggingSidebarItem = useFlowStore((state) => state.draggingSidebarItem);
-  const nodes = useFlowStore((state) => state.nodes);
   const hoveredAutocompletePodName = useFlowStore((state) => state.hoveredAutocompletePodName);
 
   const podBaseName = extractPodBaseName(data);
@@ -129,10 +129,18 @@ export const useBaseNodeHandler = ({
   const { transitionClasses } = useNodeStyles(id);
 
   const isRoleDragging = draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'VPA';
-  const currentNode = nodes.find((n) => n.id === id);
-  const parentNode = currentNode?.parentId ? nodes.find((n) => n.id === currentNode.parentId) : null;
+
+  const currentNode = useFlowStore((state) => findNodeById(state.nodes, id));
+  const parentNode = useFlowStore((state) => {
+    const parentId = currentNode?.parentId;
+    return parentId ? findNodeById(state.nodes, parentId) : undefined;
+  });
+  const grandParentNode = useFlowStore((state) => {
+    const grandParentId = parentNode?.parentId;
+    return grandParentId ? findNodeById(state.nodes, grandParentId) : undefined;
+  });
   const isInsideNamespace = currentNode?.parentId
-    ? (parentNode?.type === 'Namespace' || nodes.find((p) => p.id === parentNode?.parentId)?.type === 'Namespace')
+    ? (parentNode?.type === 'Namespace' || grandParentNode?.type === 'Namespace')
     : false;
 
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, isDuplicate, errorMessage } =

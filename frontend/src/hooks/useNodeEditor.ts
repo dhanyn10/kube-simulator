@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import type { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { sanitizeSlug } from '@/lib/utils';
 import { isDuplicateResourceName, resolveTargetInfo } from '@/store/handlers/nodeUtils';
+
+const EMPTY_NODES: Node[] = [];
 
 /** Options for the inline node rename hook. */
 export interface UseNodeRenameOptions {
@@ -19,7 +22,7 @@ export const useNodeRename = (
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(initialLabel);
   const inputRef = useRef<HTMLInputElement>(null);
-  const nodes = useFlowStore((state) => state.nodes);
+  const nodes = useFlowStore((state) => (isEditing ? state.nodes : EMPTY_NODES));
 
   useEffect(() => {
     if (!isEditing) {
