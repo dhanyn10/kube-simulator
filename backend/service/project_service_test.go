@@ -370,7 +370,7 @@ func TestCoverage_ProjectService_GetManagerAndMarshalError(t *testing.T) {
 	}
 
 	original := marshalProjectExport
-	marshalProjectExport = func(_ interface{}, _ string, _ string) ([]byte, error) {
+	marshalProjectExport = func(_ interface{}, _, _ string) ([]byte, error) {
 		return nil, errors.New("marshal failed")
 	}
 	defer func() { marshalProjectExport = original }()
