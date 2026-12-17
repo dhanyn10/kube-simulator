@@ -13,7 +13,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-const appDirName = "kube-simulator"
+const (
+	appDirName    = "kube-simulator"
+	maxLogBackups = 3
+)
+
+var maxLogFileSizeBytes int64 = 5 * 1024 * 1024
 
 var (
 	appCtx      context.Context
@@ -49,12 +54,34 @@ func SetLogFilePath(path string) {
 	logFilePath = path
 }
 
+func rotateLogIfNeeded(path string) {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() || info.Size() < maxLogFileSizeBytes {
+		return
+	}
+
+	for index := maxLogBackups - 1; index >= 1; index-- {
+		olderPath := fmt.Sprintf("%s.%d", path, index)
+		newerPath := fmt.Sprintf("%s.%d", path, index+1)
+		_ = os.Remove(newerPath)
+		_ = os.Rename(olderPath, newerPath)
+	}
+
+	_ = os.Remove(path + ".1")
+	_ = os.Rename(path, path+".1")
+}
+
+func openLogFileForAppend(path string) (*os.File, error) {
+	rotateLogIfNeeded(path)
+	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+}
+
 func appendToLogFile(line string) {
 	path := resolveLogFileForAppend()
 	if path == "" {
 		return
 	}
-	logFile, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	logFile, err := openLogFileForAppend(path)
 	if err != nil {
 		return
 	}
@@ -101,7 +128,7 @@ func AppendCategorizedLog(category, level, message string) {
 		jsonLine := string(jsonEntry) + "\n"
 
 		targetPath := filepath.Join(dir, filename)
-		catFile, err := os.OpenFile(targetPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+		catFile, err := openLogFileForAppend(targetPath)
 		if err == nil {
 			_, _ = catFile.WriteString(jsonLine)
 			catFile.Close()
@@ -115,7 +142,7 @@ func AppendCategorizedLog(category, level, message string) {
 			}
 			path = filepath.Join(configDir, appDirName, "app_logs.jsonl")
 		}
-		appFile, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+		appFile, err := openLogFileForAppend(path)
 		if err == nil {
 			_, _ = appFile.WriteString(jsonLine)
 			appFile.Close()
