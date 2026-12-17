@@ -362,3 +362,20 @@ func TestProjectService_HomeDirFailure(t *testing.T) {
 		t.Error("Expected false on home dir failure in OpenFileFolder")
 	}
 }
+
+func TestCoverage_ProjectService_GetManagerAndMarshalError(t *testing.T) {
+	svc := NewProjectService(nil)
+	if svc.GetManager() == nil {
+		t.Error("Expected GetManager to return the default db manager")
+	}
+
+	original := marshalProjectExport
+	marshalProjectExport = func(_ interface{}, _, _ string) ([]byte, error) {
+		return nil, errors.New("marshal failed")
+	}
+	defer func() { marshalProjectExport = original }()
+
+	if err := svc.ExportProjectFile(filepath.Join(t.TempDir(), "out.infra"), "n", "{}", "yaml"); err == nil {
+		t.Error("Expected ExportProjectFile to return marshal error")
+	}
+}

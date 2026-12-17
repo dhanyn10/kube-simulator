@@ -166,3 +166,21 @@ func TestFindLatestRelease_Empty(t *testing.T) {
 		t.Error("Expected found=false for empty releases")
 	}
 }
+
+func TestCoverage_FetchReleases_RequestBuildError(t *testing.T) {
+	restore := SetAPIBaseURL("http://\x7f")
+	defer restore()
+
+	if _, err := fetchReleases(); err == nil {
+		t.Error("Expected request build error for invalid URL")
+	}
+}
+
+func TestCoverage_FetchReleases_ClientError(t *testing.T) {
+	restore := SetAPIBaseURL("http://127.0.0.1:0")
+	defer restore()
+
+	if _, err := fetchReleases(); err == nil {
+		t.Error("Expected client error for unreachable server")
+	}
+}

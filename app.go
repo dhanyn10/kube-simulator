@@ -53,6 +53,13 @@ func getTestFilePath() (string, bool) {
 	return "", false
 }
 
+var (
+	resolveLogFilePath  = logger.GetLogFilePath
+	getCurrentAppWindow = func(app *application.App) application.Window {
+		return app.Window.Current()
+	}
+)
+
 func isLiveRuntime() bool {
 	return appCtx != nil && appCtx.Value(isTestKey) == nil
 }
@@ -314,7 +321,7 @@ func (a *App) WriteLog(category, level, message string) bool {
 // OpenDevTools opens the Wails WebView developer tools; Edge shows them in a new window.
 func (a *App) OpenDevTools() {
 	if app := application.Get(); app != nil && app.Window != nil {
-		if win := app.Window.Current(); win != nil {
+		if win := getCurrentAppWindow(app); win != nil {
 			win.OpenDevTools()
 		}
 	}
@@ -325,7 +332,7 @@ func (a *App) OpenLogFile() bool {
 	if testPath, isTest := getTestFilePath(); isTest && testPath != "" {
 		logFilePath = testPath
 	} else {
-		logFilePath = logger.GetLogFilePath()
+		logFilePath = resolveLogFilePath()
 	}
 
 	if logFilePath == "" {

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func TestLogger(t *testing.T) {
@@ -111,7 +113,7 @@ func TestAppendToLogFile_InvalidPath(t *testing.T) {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	SetLogFilePath(tmpDir) // directory instead of file
+	SetLogFilePath(tmpDir)       // directory instead of file
 	appendToLogFile("test line") // Should not panic or fail ungracefully
 }
 
@@ -145,4 +147,46 @@ func TestEmit_LiveMode(t *testing.T) {
 	if !strings.Contains(string(content), "Live mode emit test message") {
 		t.Errorf("Expected log file to contain emit message")
 	}
+}
+
+func TestCoverage_UserConfigDirFallback(t *testing.T) {
+	originalPath := logFilePath
+	defer func() { logFilePath = originalPath }()
+
+	t.Setenv("AppData", "")
+	t.Setenv("HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+
+	logFilePath = ""
+	AppendCategorizedLog("app", "info", "fallback config dir")
+
+	logFilePath = ""
+	path := GetLogFilePath()
+	if path == "" {
+		t.Fatal("Expected GetLogFilePath to fall back to the temp directory")
+	}
+}
+
+func TestCoverage_AppendToLogFileEmptyPath(t *testing.T) {
+	original := resolveLogFileForAppend
+	resolveLogFileForAppend = func() string { return "" }
+	defer func() { resolveLogFileForAppend = original }()
+
+	appendToLogFile("should be ignored")
+}
+
+func TestCoverage_EmitLiveWithApplication(t *testing.T) {
+	originalTest := isTest
+	isTest = false
+	defer func() { isTest = originalTest }()
+
+	originalPath := logFilePath
+	logFilePath = filepath.Join(t.TempDir(), "app_logs.jsonl")
+	defer func() { logFilePath = originalPath }()
+
+	app := application.New(application.Options{})
+	if app == nil {
+		t.Fatal("Expected application instance")
+	}
+	emit("info", "live application emit")
 }

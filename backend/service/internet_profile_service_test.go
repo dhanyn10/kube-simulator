@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -174,5 +175,30 @@ func TestInternetProfileService_HomeDirFailure(t *testing.T) {
 	}
 	if svc.DeleteProfile("Name") {
 		t.Error("Expected false on home dir error")
+	}
+}
+
+func TestCoverage_InternetProfileService_ReadError(t *testing.T) {
+	tmpDir := t.TempDir()
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("USERPROFILE", tmpDir)
+
+	profilesDir := filepath.Join(tmpDir, KubeSimulatorDir, "internet_profiles")
+	if err := os.MkdirAll(profilesDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(profilesDir, "unreadable.json"), []byte(`{"name":"x"}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	original := readInternetProfileFile
+	readInternetProfileFile = func(_ string) ([]byte, error) {
+		return nil, errors.New("read failed")
+	}
+	defer func() { readInternetProfileFile = original }()
+
+	svc := NewInternetProfileService()
+	if profiles := svc.GetProfiles(); len(profiles) != 0 {
+		t.Errorf("Expected 0 profiles when file read fails, got %d", len(profiles))
 	}
 }

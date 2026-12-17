@@ -22,6 +22,8 @@ var (
 	logFilePath string
 )
 
+var resolveLogFileForAppend = GetLogFilePath
+
 // GetLogFilePath returns the path to the physical app_logs.jsonl file
 func GetLogFilePath() string {
 	mu.Lock()
@@ -48,7 +50,7 @@ func SetLogFilePath(path string) {
 }
 
 func appendToLogFile(line string) {
-	path := GetLogFilePath()
+	path := resolveLogFileForAppend()
 	if path == "" {
 		return
 	}

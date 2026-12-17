@@ -14,6 +14,8 @@ import (
 // InternetProfileService handles saving, retrieving, and deleting simulated internet traffic profiles.
 type InternetProfileService struct{}
 
+var readInternetProfileFile = os.ReadFile
+
 // NewInternetProfileService constructs a new InternetProfileService.
 func NewInternetProfileService() *InternetProfileService {
 	return &InternetProfileService{}
@@ -52,7 +54,7 @@ func (s *InternetProfileService) GetProfiles() []domain.InternetProfile {
 			continue
 		}
 		filePath := filepath.Join(dir, entry.Name())
-		contentBytes, errRead := os.ReadFile(filePath)
+		contentBytes, errRead := readInternetProfileFile(filePath)
 		if errRead != nil {
 			continue
 		}

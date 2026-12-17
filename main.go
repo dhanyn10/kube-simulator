@@ -28,28 +28,44 @@ func handleFileAssociation(app *App) {
 	}
 }
 
+// Test seam for the Wails runtime loop.
+var runWailsApp = (*application.App).Run
+
+func newAboutClickHandler(app *application.App) func(*application.Context) {
+	return func(_ *application.Context) {
+		if app.Event != nil {
+			app.Event.Emit("openAboutDialog")
+		}
+	}
+}
+
 func setupApplicationMenu(app *application.App) *application.Menu {
 	appMenu := app.NewMenu()
 	helpMenu := appMenu.AddSubmenu("Help")
 	helpMenu.AddSeparator()
-	helpMenu.Add("About").SetAccelerator("CmdOrCtrl+A").OnClick(func(_ *application.Context) {
-		if app.Event != nil {
-			app.Event.Emit("openAboutDialog")
-		}
-	})
+	helpMenu.Add("About").SetAccelerator("CmdOrCtrl+A").OnClick(newAboutClickHandler(app))
 	return appMenu
 }
 
-// main is the primary entry point for the Wails application.
-// It initializes the application state, parses command-line file parameters,
-// configures system menus, and executes the Wails application runtime loop.
-func main() {
-	appInstance := NewApp()
-	handleFileAssociation(appInstance)
+func handleSecondInstanceLaunch(appInstance *App, mainWindow *application.WebviewWindow, data application.SecondInstanceData) {
+	if len(data.Args) > 1 {
+		arg := data.Args[1]
+		if strings.HasSuffix(strings.ToLower(arg), ".infra") {
+			if _, err := os.Stat(arg); err == nil {
+				if absPath, err := filepath.Abs(arg); err == nil {
+					appInstance.LoadFileContent(absPath)
+				}
+			}
+		}
+	}
+	if mainWindow != nil {
+		mainWindow.Restore()
+		mainWindow.Focus()
+	}
+}
 
-	var mainWindow *application.WebviewWindow
-
-	wailsApp := application.New(application.Options{
+func buildApplicationOptions(appInstance *App, mainWindow **application.WebviewWindow) application.Options {
+	return application.Options{
 		Name: "Kube Simulator",
 		Services: []application.Service{
 			application.NewService(appInstance),
@@ -60,31 +76,21 @@ func main() {
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "com.dhanyn.kubesimulator",
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
-				if len(data.Args) > 1 {
-					arg := data.Args[1]
-					if strings.HasSuffix(strings.ToLower(arg), ".infra") {
-						if _, err := os.Stat(arg); err == nil {
-							if absPath, err := filepath.Abs(arg); err == nil {
-								appInstance.LoadFileContent(absPath)
-							}
-						}
-					}
-				}
+				var win *application.WebviewWindow
 				if mainWindow != nil {
-					mainWindow.Restore()
-					mainWindow.Focus()
+					win = *mainWindow
 				}
+				handleSecondInstanceLaunch(appInstance, win, data)
 			},
 		},
 		OnShutdown: func() {
 			appInstance.shutdown(context.Background())
 		},
-	})
+	}
+}
 
-	appMenu := setupApplicationMenu(wailsApp)
-	wailsApp.Menu.SetApplicationMenu(appMenu)
-
-	mainWindow = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+func createMainWindow(wailsApp *application.App) *application.WebviewWindow {
+	return wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Kube Simulator",
 		Width:            1024,
 		Height:           768,
@@ -95,10 +101,31 @@ func main() {
 			DisableFramelessWindowDecorations: false,
 		},
 	})
+}
+
+func runApplication() error {
+	appInstance := NewApp()
+	handleFileAssociation(appInstance)
+
+	var mainWindow *application.WebviewWindow
+
+	wailsApp := application.New(buildApplicationOptions(appInstance, &mainWindow))
+
+	appMenu := setupApplicationMenu(wailsApp)
+	wailsApp.Menu.SetApplicationMenu(appMenu)
+
+	mainWindow = createMainWindow(wailsApp)
 
 	appInstance.startup(context.Background())
 
-	if err := wailsApp.Run(); err != nil {
+	return runWailsApp(wailsApp)
+}
+
+// main is the primary entry point for the Wails application.
+// It initializes the application state, parses command-line file parameters,
+// configures system menus, and executes the Wails application runtime loop.
+func main() {
+	if err := runApplication(); err != nil {
 		println("Error:", err.Error())
 	}
 }
