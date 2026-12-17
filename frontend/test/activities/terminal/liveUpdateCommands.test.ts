@@ -262,6 +262,40 @@ describe('liveUpdateCommands', () => {
     expect(state.activityLogs.some((line) => line.includes('kubectl delete service api-svc-svc'))).toBe(true);
   });
 
+  it('acknowledges live UI commands that have no terminal handler instead of logging command not found', () => {
+    useFlowStore.setState({
+      nodes: [
+        { id: 'dep-1', type: 'Deployment', position: { x: 0, y: 0 }, data: { label: 'web-dep', replicas: 2, cpuLimit: '500m', memoryLimit: '256Mi' } },
+        { id: 'pod-1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'web-pod', status: 'ready', image: 'nginx:latest' } },
+      ] as any,
+    });
+
+    emitLiveSetResourcesCommand('web-dep', 'Deployment', '750m', '512Mi');
+    emitLiveSetImageCommand('web-pod', 'Pod', 'nginx:alpine', 'nginx:latest');
+    emitLiveConfigMapCommand('app-config', 'web-dep');
+    emitLiveSecretCommand('db-secret', 'Opaque', 'web-dep');
+    emitLiveHpaCommand('app-hpa', 'web-dep', 2, 8, 75);
+    emitLiveRoleCommand('pod-reader', 'web-dep');
+    emitLiveNodeCreatedCommand('ConfigMap', 'cfg-1');
+    emitLiveNodeDeletedCommand('ConfigMap', 'cfg-1');
+    emitLiveEdgeCreatedCommand('web-dep', 'api-svc');
+    emitLiveEdgeDeletedCommand('web-dep', 'api-svc');
+
+    const logs = useFlowStore.getState().activityLogs;
+    expect(logs.some((line) => line.includes('command not found'))).toBe(false);
+    expect(logs.some((line) => line.includes('deployment.apps/web-dep resource requirements updated'))).toBe(true);
+    expect(logs.some((line) => line.includes('pod/web-pod image updated'))).toBe(true);
+    expect(logs.some((line) => line.includes('configmap/app-config created'))).toBe(true);
+    expect(logs.some((line) => line.includes('secret/db-secret created'))).toBe(true);
+    expect(logs.some((line) => line.includes('horizontalpodautoscaler.autoscaling/app-hpa autoscaled'))).toBe(true);
+    expect(logs.some((line) => line.includes('role.rbac.authorization.k8s.io/pod-reader created'))).toBe(true);
+    expect(logs.some((line) => line.includes('configmap/cfg-1 created'))).toBe(true);
+    expect(logs.some((line) => line.includes('configmap/cfg-1 deleted'))).toBe(true);
+    expect(logs.some((line) => line.includes('service/api-svc-svc exposed'))).toBe(true);
+    // The live edge deletion logs a real NotFound error for the missing service.
+    expect(logs.some((line) => line.includes('service "api-svc-svc" not found'))).toBe(true);
+  });
+
   it('covers getStoreState and setStoreState in CommandContext when executing pod deletion', () => {
     useFlowStore.setState({
       nodes: [

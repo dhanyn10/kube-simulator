@@ -12,6 +12,7 @@ import {
   POD_MIN_DIMENSIONS
 } from '@/lib/podSizing';
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
+import { getSecretNodeItems } from '@/lib/secretNodeHelpers';
 import { getPodSpacing } from './layoutHelpers';
 
 /** Cached Yoga layout engine type used for deployment pod layout. */
@@ -179,9 +180,7 @@ const calculateConfigMapContentHeight = (data: Partial<K8sNodeData>): number => 
 };
 
 const calculateSecretContentHeight = (data: Partial<K8sNodeData>): number => {
-  const secretItems = ((data as any).secretData && (data as any).secretData.length > 0)
-    ? (data as any).secretData
-    : (data.configData || []);
+  const secretItems = getSecretNodeItems(data);
   if (data.displaySettings?.data !== false && secretItems.length > 0) {
     const displayedItems = Math.min(secretItems.length, 3);
     const overflowHeight = secretItems.length > 3 ? 18 : 0;

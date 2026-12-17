@@ -218,6 +218,10 @@ describe('terminalConfigCommands', () => {
       expect(deriveVerbAndResource('kubectl get hpas')).toEqual({ verb: 'get', resource: 'hpas' });
       expect(deriveVerbAndResource('kubectl get unknownres')).toEqual({ verb: 'get', resource: 'unknownres' });
       expect(deriveVerbAndResource('kubectl set image deployment/web app=nginx')).toEqual({ verb: 'update', resource: 'deployments' });
+      expect(deriveVerbAndResource('kubectl set image pod/web app=nginx')).toEqual({ verb: 'update', resource: 'pods' });
+      expect(deriveVerbAndResource('kubectl set resources pod/web --limits=cpu=500m')).toEqual({ verb: 'update', resource: 'pods' });
+      expect(deriveVerbAndResource('kubectl scale rs/web --replicas=2')).toEqual({ verb: 'update', resource: 'replicasets' });
+      expect(deriveVerbAndResource('kubectl scale replicaset/web --replicas=2')).toEqual({ verb: 'update', resource: 'replicasets' });
       expect(deriveVerbAndResource('kubectl rollout status deploy/web')).toEqual({ verb: 'update', resource: 'deployments' });
     });
 

@@ -105,6 +105,9 @@ const RESOURCE_ALIASES: Record<string, string> = {
   deploy: 'deployments',
   deployment: 'deployments',
   deployments: 'deployments',
+  rs: 'replicasets',
+  replicaset: 'replicasets',
+  replicasets: 'replicasets',
   svc: 'services',
   service: 'services',
   services: 'services',
@@ -144,7 +147,13 @@ export const deriveVerbAndResource = (cmd: string): { verb: 'get' | 'list' | 'de
     return { verb: 'delete', resource: normalizeResourceName(deleteMatch[1]) };
   }
 
-  if (/^kubectl\s+(scale|set\s+image|rollout)\b/i.test(trimmed)) {
+  // Mutating subcommands authorize against the target kind (e.g. `pod/web` needs
+  // pod permissions), falling back to deployments when no `<kind>/` is present.
+  const mutateMatch = /^kubectl\s+(?:scale|set\s+image|set\s+resources|rollout)\s+([a-z0-9-]+)\//i.exec(trimmed);
+  if (mutateMatch) {
+    return { verb: 'update', resource: normalizeResourceName(mutateMatch[1]) };
+  }
+  if (/^kubectl\s+(?:scale|set\s+image|set\s+resources|rollout)\b/i.test(trimmed)) {
     return { verb: 'update', resource: 'deployments' };
   }
 

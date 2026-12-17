@@ -3,6 +3,7 @@ import { NodeProps } from '@xyflow/react';
 import { Lock } from 'lucide-react';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
+import { getSecretNodeItems, SecretNodeEntry } from '@/lib/secretNodeHelpers';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 
@@ -12,9 +13,7 @@ import { cn } from '@/lib/utils';
 export const SecretNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-  const secretItems = ((data as any).secretData && (data as any).secretData.length > 0)
-    ? (data as any).secretData
-    : (data.configData || []);
+  const secretItems = getSecretNodeItems(data);
 
   return (
     <SimpleResourceNode {...props} title="Secret" icon={Lock} color="rose">
@@ -24,7 +23,7 @@ export const SecretNode = memo((props: NodeProps) => {
             Secrets ({secretItems.length})
           </div>
           <div className="space-y-0.5">
-            {secretItems.slice(0, 3).map((item: { key: string; value: string }) => (
+            {secretItems.slice(0, 3).map((item: SecretNodeEntry) => (
               <div
                 key={`secret-item-${item.key}`}
                 className={cn("text-[9px] font-mono truncate", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}

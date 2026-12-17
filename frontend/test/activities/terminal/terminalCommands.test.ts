@@ -5,6 +5,7 @@ import {
   handleApplyCommand,
   handleScaleCommand,
   handleSetImageCommand,
+  handleSetResourcesCommand,
   handleRolloutStatusCommand,
   handleRolloutHistoryCommand,
   handleRolloutUndoCommand,
@@ -274,6 +275,86 @@ describe('terminalCommands', () => {
       expect(activityLogs.some(l => l.includes('deployment "unknown-dep" not found'))).toBe(true);
 
       expect(handleSetImageCommand('kubectl get pods', mockCtx)).toBe(false);
+    });
+
+    it('handleSetImageCommand accepts registry paths, uppercase names and digests', () => {
+      const digest = `nginx@sha256:${'a'.repeat(64)}`;
+
+      let handled = handleSetImageCommand(
+        'kubectl set image deployment/my-dep web=registry.local:5000/team/Web:v1',
+        mockCtx
+      );
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith(
+        'deploy-1',
+        expect.objectContaining({ rolloutTargetImage: 'registry.local:5000/team/Web:v1' })
+      );
+
+      mockCtx.updateNodeData = vi.fn();
+      handled = handleSetImageCommand(`kubectl set image deployment/my-dep web=${digest}`, mockCtx);
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith(
+        'deploy-1',
+        expect.objectContaining({ rolloutTargetImage: digest })
+      );
+
+      // A bare flag is not an image, so the handler declines the command.
+      expect(handleSetImageCommand('kubectl set image deployment/my-dep --record', mockCtx)).toBe(false);
+    });
+
+    it('handleSetImageCommand updates Pod images and reports missing pods', () => {
+      const podNode: Node = {
+        id: 'pod-img',
+        type: 'Pod',
+        data: { label: 'web-pod', image: 'nginx:latest' },
+        position: { x: 0, y: 0 }
+      };
+      mockCtx.nodes.push(podNode);
+      mockCtx.overridePrevImage = 'nginx:latest';
+
+      expect(handleSetImageCommand('kubectl set image pod/web-pod web=nginx:1.27', mockCtx)).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith('pod-img', { image: 'nginx:1.27' });
+      expect(activityLogs.some(l => l.includes('pod/web-pod image updated'))).toBe(true);
+      expect(activityLogs.some(l => l.includes('replacing nginx:latest with nginx:1.27'))).toBe(true);
+
+      activityLogs = [];
+      expect(handleSetImageCommand('kubectl set image pod/missing-pod web=nginx:1.27', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('Error from server (NotFound): pod "missing-pod" not found'))).toBe(true);
+    });
+
+    it('handleSetResourcesCommand updates limits and requests on workloads and pods', () => {
+      let handled = handleSetResourcesCommand(
+        'kubectl set resources deployment/my-dep --limits=cpu=500m,memory=256Mi',
+        mockCtx
+      );
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith('deploy-1', { cpuLimit: '500m', memoryLimit: '256Mi' });
+      expect(activityLogs.some(l => l.includes('deployment.apps/my-dep resource requirements updated'))).toBe(true);
+
+      mockCtx.updateNodeData = vi.fn();
+      activityLogs = [];
+      handled = handleSetResourcesCommand(
+        'kubectl set resources pod/my-pod --requests=cpu=100m,memory=64Mi --limits=cpu=250m',
+        mockCtx
+      );
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith('pod-1', {
+        cpuRequest: '100m',
+        memoryRequest: '64Mi',
+        cpuLimit: '250m',
+      });
+      expect(activityLogs.some(l => l.includes('pod/my-pod resource requirements updated'))).toBe(true);
+
+      activityLogs = [];
+      expect(handleSetResourcesCommand('kubectl set resources deployment/unknown --limits=cpu=1', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('deployment "unknown" not found'))).toBe(true);
+
+      activityLogs = [];
+      expect(handleSetResourcesCommand('kubectl set resources deployment/my-dep', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('error: at least one of --limits or --requests is required'))).toBe(true);
+
+      expect(handleSetResourcesCommand('kubectl set resources widget/my-widget --limits=cpu=1', mockCtx)).toBe(false);
+      expect(handleSetResourcesCommand('kubectl set image deployment/my-dep app=nginx:1.25', mockCtx)).toBe(false);
     });
 
     it('handleRolloutStatusCommand checks rollout status or missing deployment', () => {

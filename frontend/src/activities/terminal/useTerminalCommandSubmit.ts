@@ -9,6 +9,7 @@ import {
   handleGetAllCommand,
   handleScaleCommand,
   handleSetImageCommand,
+  handleSetResourcesCommand,
   handleRolloutStatusCommand,
   handleRolloutHistoryCommand,
   handleRolloutUndoCommand,
@@ -25,6 +26,7 @@ import {
   handleExecCommand,
 } from './terminalCommands';
 import { evaluateRbacForCommand } from './terminalConfigCommands';
+import { formatLiveSyncAck } from './liveSyncAck';
 import { createDefaultTerminalCommandFactory } from './commandFactory';
 import {
   CommandHistoryEntry,
@@ -83,6 +85,7 @@ export const executeKubectlCommand = (
     handleGetAllCommand,
     handleScaleCommand,
     handleSetImageCommand,
+    handleSetResourcesCommand,
     handleRolloutStatusCommand,
     handleRolloutHistoryCommand,
     handleRolloutUndoCommand,
@@ -96,7 +99,7 @@ export const executeKubectlCommand = (
     handleDescribeConfigMapCommand,
     handleGetSecretsCommand,
     handleDescribeSecretCommand,
-  handleExecCommand,
+    handleExecCommand,
   ];
 
   for (const handler of commandHandlers) {
@@ -104,6 +107,13 @@ export const executeKubectlCommand = (
   }
 
   if (factory.execute(fullCtx)) {
+    return;
+  }
+
+  // Canvas-originated commands (Play-mode UI sync) describe a change the store
+  // already applied; acknowledge them instead of reporting "command not found".
+  if (fullCtx.liveSync) {
+    fullCtx.addActivityLog(formatLiveSyncAck(cmd));
     return;
   }
 
