@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestIsNewer(t *testing.T) {
@@ -182,5 +184,69 @@ func TestCoverage_FetchReleases_ClientError(t *testing.T) {
 
 	if _, err := fetchReleases(); err == nil {
 		t.Error("Expected client error for unreachable server")
+	}
+}
+
+func TestCoverage_CheckForUpdates_FreshCache(t *testing.T) {
+	var calls int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		releases := []GitHubRelease{
+			{TagName: "v2.0.0", HTMLURL: "https://example.com/2.0.0"},
+		}
+		_ = json.NewEncoder(w).Encode(releases)
+	}))
+	defer server.Close()
+
+	restore := SetAPIBaseURL(server.URL)
+	defer restore()
+
+	fixedTime := time.Now()
+	originalNow := updateNow
+	updateNow = func() time.Time { return fixedTime }
+	defer func() { updateNow = originalNow }()
+
+	first, err := CheckForUpdates("1.0.0")
+	if err != nil || first == nil || first.LatestVersion != "2.0.0" {
+		t.Fatalf("Expected update info from server, got %+v (err: %v)", first, err)
+	}
+	second, err := CheckForUpdates("1.0.0")
+	if err != nil || second == nil || second.LatestVersion != "2.0.0" {
+		t.Fatalf("Expected update info from cache, got %+v (err: %v)", second, err)
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("Expected 1 network fetch, got %d", got)
+	}
+}
+
+func TestCoverage_CheckForUpdates_StaleFallback(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		releases := []GitHubRelease{
+			{TagName: "v2.0.0", HTMLURL: "https://example.com/2.0.0"},
+		}
+		_ = json.NewEncoder(w).Encode(releases)
+	}))
+
+	restore := SetAPIBaseURL(server.URL)
+	defer restore()
+
+	fixedTime := time.Now()
+	originalNow := updateNow
+	updateNow = func() time.Time { return fixedTime }
+	defer func() { updateNow = originalNow }()
+
+	if _, err := CheckForUpdates("1.0.0"); err != nil {
+		t.Fatalf("Expected initial update check to succeed: %v", err)
+	}
+
+	fixedTime = fixedTime.Add(releaseCacheTTL + time.Minute)
+	server.Close()
+
+	info, err := CheckForUpdates("1.0.0")
+	if err != nil {
+		t.Fatalf("Expected stale cache fallback without error, got %v", err)
+	}
+	if info == nil || !info.UpdateAvailable || info.LatestVersion != "2.0.0" {
+		t.Fatalf("Expected stale cached update info, got %+v", info)
 	}
 }
