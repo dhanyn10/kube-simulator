@@ -47,7 +47,7 @@ describe('SettingsModal', () => {
 
     // Defaults to 'View' tab
     expect(screen.getByText('View & Layout Toggles')).toBeDefined();
-    expect(screen.getByLabelText('Toggle Components Sidebar')).toBeDefined();
+    expect(screen.getByLabelText('Components Sidebar')).toBeDefined();
     expect(screen.queryByText('Canvas Customization')).toBeNull();
 
     // Click 'Canvas' tab
@@ -56,8 +56,8 @@ describe('SettingsModal', () => {
     // Verify view toggles disappear and canvas customizations show up
     expect(screen.queryByText('View & Layout Toggles')).toBeNull();
     expect(screen.getByText('Canvas Customization')).toBeDefined();
-    expect(screen.getByText('Dots')).toBeDefined();
-    expect(screen.getByText('Lines')).toBeDefined();
+    expect(screen.getByText('Dots Pattern')).toBeDefined();
+    expect(screen.getByText('Lines Grid')).toBeDefined();
 
     // Click 'View' tab button back to trigger setActiveTab('view')
     fireEvent.click(viewTabBtn);
@@ -68,23 +68,23 @@ describe('SettingsModal', () => {
     render(<SettingsModal isOpen={true} onClose={() => {}} />);
 
     // Active tab is View
-    const sidebarCheckbox = screen.getByLabelText('Toggle Components Sidebar');
+    const sidebarCheckbox = screen.getByLabelText('Components Sidebar');
     fireEvent.click(sidebarCheckbox);
     expect(useFlowStore.getState().isSidebarVisible).toBe(false);
 
-    const rightSidebarCheckbox = screen.getByLabelText('Toggle Utilities Sidebar');
+    const rightSidebarCheckbox = screen.getByLabelText('Configuration Sidebar');
     fireEvent.click(rightSidebarCheckbox);
     expect(useFlowStore.getState().isRightSidebarVisible).toBe(false);
 
-    const simPanelCheckbox = screen.getByLabelText('Toggle Simulation Panel');
+    const simPanelCheckbox = screen.getByLabelText('Simulation Panel');
     fireEvent.click(simPanelCheckbox);
     expect(useFlowStore.getState().isMonitoringOpen).toBe(true);
 
-    const autofocusCheckbox = screen.getByLabelText('Toggle Autofocus');
+    const autofocusCheckbox = screen.getByLabelText('Autofocus');
     fireEvent.click(autofocusCheckbox);
     expect(useFlowStore.getState().isAutofocusEnabled).toBe(true);
 
-    const autoOpenCheckbox = screen.getByLabelText('Toggle Auto-open Terminal on Play');
+    const autoOpenCheckbox = screen.getByLabelText('Auto-open Terminal on Play');
     fireEvent.click(autoOpenCheckbox);
     expect(useFlowStore.getState().isTerminalAutoOpenOnPlay).toBe(true);
   });
@@ -96,11 +96,11 @@ describe('SettingsModal', () => {
     const canvasTabBtn = screen.getByRole('button', { name: 'Canvas' });
     fireEvent.click(canvasTabBtn);
 
-    const linesBtn = screen.getByText('Lines');
+    const linesBtn = screen.getByText('Lines Grid');
     fireEvent.click(linesBtn);
     expect(useFlowStore.getState().canvasBgVariant).toBe('lines');
 
-    const dotsBtn = screen.getByText('Dots');
+    const dotsBtn = screen.getByText('Dots Pattern');
     fireEvent.click(dotsBtn);
     expect(useFlowStore.getState().canvasBgVariant).toBe('dots');
   });
@@ -152,7 +152,7 @@ describe('SettingsModal', () => {
     render(<SettingsModal isOpen={true} onClose={() => {}} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Canvas' }));
-    const gridSlider = screen.getByLabelText('Canvas Grid Size') as HTMLInputElement;
+    const gridSlider = screen.getByLabelText('Grid Snap Size') as HTMLInputElement;
     fireEvent.change(gridSlider, { target: { value: '40' } });
     expect(useFlowStore.getState().canvasGridSize).toBe(40);
   });
@@ -164,14 +164,14 @@ describe('SettingsModal', () => {
     fireEvent.click(utilitiesTabBtn);
 
     expect(screen.getByText('Canvas Button Options')).toBeDefined();
-    const autoArrangeToggle = screen.getByLabelText('Toggle canvas control Auto Arrange') as HTMLInputElement;
-    expect(autoArrangeToggle.checked).toBe(true);
+    const autoArrangeToggle = screen.getByLabelText('Show Auto Arrange') as HTMLInputElement;
+    expect(autoArrangeToggle.checked).toBe(false);
 
     fireEvent.click(autoArrangeToggle);
-    expect(useFlowStore.getState().canvasControlVisibility['auto-arrange']).toBe(false);
+    expect(useFlowStore.getState().canvasControlVisibility['auto-arrange']).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset Controls' }));
-    expect(useFlowStore.getState().canvasControlVisibility['auto-arrange']).toBe(true);
+    expect(useFlowStore.getState().canvasControlVisibility['auto-arrange']).toBe(false);
   });
 
   it('opens on the requested initial tab', () => {

@@ -95,9 +95,12 @@ func verifyExportImportBundle(t *testing.T, app *App, tmpDir, updatedCanvas stri
 	if err != nil {
 		t.Fatalf("Failed to read exported bundle: %v", err)
 	}
-	var bundleData map[string]string
+	var bundleData map[string]any
 	if err := json.Unmarshal(bundleBytes, &bundleData); err != nil {
 		t.Fatalf("Exported bundle is not valid JSON: %v", err)
+	}
+	if bundleData["schemaVersion"] != float64(1) {
+		t.Errorf("Expected schemaVersion 1, got %v", bundleData["schemaVersion"])
 	}
 	if bundleData["name"] != "Production Architecture" || bundleData["canvas"] != updatedCanvas {
 		t.Errorf("Exported bundle content mismatch: %+v", bundleData)

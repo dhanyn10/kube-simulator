@@ -437,4 +437,55 @@ describe('useFileSystem branch coverage additions', () => {
       spy.mockRestore();
     }
   });
+
+  it('validates .infra schema versions and accepts legacy/current payloads', () => {
+    useFlowStore.setState({ logs: [], isLogModalOpen: false });
+    const canvas = JSON.stringify({ nodes: [], edges: [] });
+
+    expect(parseAndHydrateProject(JSON.stringify({ schemaVersion: 1, name: 'V1', canvas }))).toBe(true);
+    expect(parseAndHydrateProject(JSON.stringify({ schemaVersion: 0, name: 'V0', canvas }))).toBe(true);
+    expect(parseAndHydrateProject(JSON.stringify({ name: 'Legacy', canvas }))).toBe(true);
+
+    expect(parseAndHydrateProject(JSON.stringify({ schemaVersion: 2, name: 'Future', canvas }))).toBe(false);
+    expect(useFlowStore.getState().logs.some((l) => l.message.includes('Unsupported project schema version 2'))).toBe(true);
+
+    useFlowStore.setState({ logs: [], isLogModalOpen: false });
+    expect(parseAndHydrateProject(JSON.stringify({ schemaVersion: 'abc', name: 'Bad', canvas }))).toBe(false);
+    expect(useFlowStore.getState().logs.some((l) => l.message.includes('Invalid project schema version'))).toBe(true);
+
+    useFlowStore.setState({ logs: [], isLogModalOpen: false });
+    expect(parseAndHydrateProject(JSON.stringify({ schemaVersion: -1, name: 'Bad', canvas }))).toBe(false);
+  });
+
+  it('validates project names and node/edge fields on import', () => {
+    const canvas = JSON.stringify({ nodes: [], edges: [] });
+    const expectFailure = (payload: any, messageFragment: string) => {
+      useFlowStore.setState({ logs: [], isLogModalOpen: false });
+      expect(parseAndHydrateProject(JSON.stringify(payload))).toBe(false);
+      expect(useFlowStore.getState().logs.some((l) => l.message.includes(messageFragment))).toBe(true);
+    };
+
+    expectFailure({ name: 'a'.repeat(121), canvas }, 'exceeds maximum length');
+    expectFailure({ name: 'bad\nname', canvas }, 'invalid control characters');
+    expectFailure({ name: 123, canvas }, 'Project name must be a string');
+    expectFailure(
+      { name: 'MissingId', canvas: JSON.stringify({ nodes: [{ type: 'Pod' }] }) },
+      'missing an id'
+    );
+    expectFailure(
+      { name: 'MissingSource', canvas: JSON.stringify({ edges: [{ target: 'a' }] }) },
+      'missing a source'
+    );
+    expectFailure(
+      { name: 'MissingTarget', canvas: JSON.stringify({ edges: [{ source: 'a' }] }) },
+      'missing a target'
+    );
+    expectFailure(
+      {
+        name: 'TooManyNodes',
+        canvas: JSON.stringify({ nodes: Array.from({ length: 5001 }, (_, i) => ({ id: `n${i}` })) }),
+      },
+      'Canvas exceeds maximum of 5000 nodes'
+    );
+  });
 });

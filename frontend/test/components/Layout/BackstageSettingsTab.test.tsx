@@ -62,7 +62,7 @@ describe('BackstageSettingsTab', () => {
     fireEvent.click(componentsCheckbox);
     expect(setSidebarVisible).toHaveBeenCalledWith(false);
 
-    const utilitiesCheckbox = screen.getByLabelText('Utilities Sidebar');
+    const utilitiesCheckbox = screen.getByLabelText('Configuration Sidebar');
     fireEvent.click(utilitiesCheckbox);
     expect(setRightSidebarVisible).toHaveBeenCalledWith(true);
 
@@ -109,7 +109,7 @@ describe('BackstageSettingsTab', () => {
     );
 
     expect(screen.getByText('Canvas Grid Customization')).toBeInTheDocument();
-    expect(screen.queryByText('Reset Color')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reset to Default')).not.toBeInTheDocument();
 
     const dotsButton = screen.getByRole('button', { name: 'Dots Pattern' });
     const linesButton = screen.getByRole('button', { name: 'Lines Grid' });
@@ -138,7 +138,7 @@ describe('BackstageSettingsTab', () => {
       />
     );
 
-    const resetButton = screen.getByRole('button', { name: /Reset Color/i });
+    const resetButton = screen.getByRole('button', { name: /Reset to Default/i });
     expect(resetButton).toBeInTheDocument();
 
     fireEvent.click(resetButton);

@@ -14,6 +14,44 @@ interface CanvasPayload {
   [key: string]: any;
 }
 
+export const CURRENT_INFRA_SCHEMA_VERSION = 1;
+export const MAX_INFRA_PROJECT_NAME_LENGTH = 120;
+export const MAX_INFRA_NODES = 5000;
+export const MAX_INFRA_EDGES = 10000;
+
+const parseSchemaVersion = (rawVersion: unknown): number => {
+  if (rawVersion === undefined || rawVersion === null) return 0;
+  const version = typeof rawVersion === 'number' ? rawVersion : Number(rawVersion);
+  if (!Number.isInteger(version) || version < 0) {
+    throw new Error('Invalid project schema version');
+  }
+  if (version > CURRENT_INFRA_SCHEMA_VERSION) {
+    throw new Error(
+      `Unsupported project schema version ${version} (supported up to ${CURRENT_INFRA_SCHEMA_VERSION})`
+    );
+  }
+  return version;
+};
+
+const validateProjectName = (rawName: unknown): string => {
+  if (rawName === undefined || rawName === null) return 'Imported Architecture';
+  if (typeof rawName !== 'string') {
+    throw new Error('Project name must be a string');
+  }
+  const trimmed = rawName.trim();
+  if (!trimmed) return 'Imported Architecture';
+  if (trimmed.length > MAX_INFRA_PROJECT_NAME_LENGTH) {
+    throw new Error(`Project name exceeds maximum length of ${MAX_INFRA_PROJECT_NAME_LENGTH} characters`);
+  }
+  for (const char of trimmed) {
+    const codePoint = char.codePointAt(0) ?? 0;
+    if (codePoint < 0x20 || codePoint === 0x7f) {
+      throw new Error('Project name contains invalid control characters');
+    }
+  }
+  return trimmed;
+};
+
 const validateCanvasPayload = (canvasRaw: any): CanvasPayload => {
   if (!canvasRaw || typeof canvasRaw !== 'object') {
     throw new Error('Canvas payload must be an object');
@@ -23,6 +61,12 @@ const validateCanvasPayload = (canvasRaw: any): CanvasPayload => {
   }
   if (canvasRaw.edges !== undefined && !Array.isArray(canvasRaw.edges)) {
     throw new Error('Canvas edges must be an array');
+  }
+  if (Array.isArray(canvasRaw.nodes) && canvasRaw.nodes.length > MAX_INFRA_NODES) {
+    throw new Error(`Canvas exceeds maximum of ${MAX_INFRA_NODES} nodes`);
+  }
+  if (Array.isArray(canvasRaw.edges) && canvasRaw.edges.length > MAX_INFRA_EDGES) {
+    throw new Error(`Canvas exceeds maximum of ${MAX_INFRA_EDGES} edges`);
   }
   return canvasRaw;
 };
@@ -45,6 +89,9 @@ const mapNodesWithStrings = (nodes: any[] = []): any[] => {
     if (!n || typeof n !== 'object') {
       throw new Error('Canvas node must be an object');
     }
+    if (n.id === undefined || n.id === null || String(n.id).trim() === '') {
+      throw new Error('Canvas node is missing an id');
+    }
     return {
       ...n,
       id: String(n.id),
@@ -58,9 +105,15 @@ const mapEdgesWithStrings = (edges: any[] = []): any[] => {
     if (!e || typeof e !== 'object') {
       throw new Error('Canvas edge must be an object');
     }
+    if (e.source === undefined || e.source === null || String(e.source).trim() === '') {
+      throw new Error('Canvas edge is missing a source');
+    }
+    if (e.target === undefined || e.target === null || String(e.target).trim() === '') {
+      throw new Error('Canvas edge is missing a target');
+    }
     return {
       ...e,
-      id: String(e.id),
+      id: String(e.id ?? `${e.source}-${e.target}`),
       source: String(e.source),
       target: String(e.target),
       type: 'custom',
@@ -84,12 +137,13 @@ export const parseAndHydrateProject = (json: string): boolean => {
       throw new Error('Invalid project file format: root object expected');
     }
 
+    parseSchemaVersion(data.schemaVersion);
+    const projectName = validateProjectName(data.name);
     const canvas = extractCanvasData(data.canvas);
     const nodesWithStrings = mapNodesWithStrings(canvas.nodes);
     const edgesWithStrings = mapEdgesWithStrings(canvas.edges);
 
     const hydratedNodes = hydrateNodes(nodesWithStrings, () => useFlowStore.getState());
-    const projectName = data.name || 'Imported Architecture';
     const rawSnapshot = typeof data.canvas === 'string' ? data.canvas : JSON.stringify(data.canvas);
 
     useFlowStore.setState({

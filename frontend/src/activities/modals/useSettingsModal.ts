@@ -93,6 +93,7 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
     canvasBgColor,
     setCanvasBgColor,
     canvasBgOpacity,
+    setCanvasBgOpacity,
     canvasGridSize,
     setCanvasGridSize,
     canvasControlVisibility,
