@@ -3,12 +3,14 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 declare const BrowserOpenURL: (url: string) => void;
 import {
   FileCode, Save, Upload, FolderOpen, BookOpen, Info, Bug,
-  Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus
+  Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid
 } from 'lucide-react';
 import { useFlowStore, FlowState } from '@/store';
 import { validateHpaTargets } from '@/store/slices/simulationManager';
 import { startTour } from '@/lib/tour';
 import { getBackendGateway } from '@/gateway';
+
+export type SettingsTabTarget = 'view' | 'canvas' | 'utilities';
 
 export interface MenuBarStateOptions {
   readonly onExportYaml: () => void;
@@ -18,7 +20,7 @@ export interface MenuBarStateOptions {
   readonly onOpenProjects: () => void;
   readonly onOpenScenarios: () => void;
   readonly onOpenAbout: () => void;
-  readonly onOpenSettings: () => void;
+  readonly onOpenSettings: (tab?: SettingsTabTarget) => void;
   readonly onNewArchitecture?: () => void;
 }
 
@@ -165,8 +167,6 @@ export const useMenuBarState = ({
           { type: 'separator' as const },
           { label: 'Import File...', icon: Upload, onClick: onImportFile },
           { label: 'Export YAML', icon: FileCode, onClick: onExportYaml },
-          { type: 'separator' as const },
-          { label: 'Settings', icon: Sliders, onClick: onOpenSettings },
         ]
       },
       {
@@ -216,11 +216,6 @@ export const useMenuBarState = ({
               setMonitoringDetached(true);
               setMonitoringOpen(true);
             }
-          },
-          {
-            label: 'Canvas Settings...',
-            icon: Sliders,
-            onClick: onOpenSettings,
           },
           {
             label: 'Components',
@@ -280,6 +275,14 @@ export const useMenuBarState = ({
                 }
               ]
             : [])
+        ]
+      },
+      {
+        label: 'Settings',
+        items: [
+          { label: 'View', icon: Eye, onClick: () => onOpenSettings('view') },
+          { label: 'Canvas', icon: Grid, onClick: () => onOpenSettings('canvas') },
+          { label: 'Utilities', icon: Sliders, onClick: () => onOpenSettings('utilities') },
         ]
       },
       {

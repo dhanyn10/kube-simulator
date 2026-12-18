@@ -30,6 +30,12 @@ describe('useSettingsModal', () => {
 
     expect(result.current.activeTab).toBe('canvas');
     expect(result.current.getTabClass('canvas')).toContain('bg-slate-800');
+
+    act(() => {
+      result.current.setActiveTab('utilities');
+    });
+    expect(result.current.activeTab).toBe('utilities');
+    expect(result.current.getTabClass('utilities')).toContain('bg-slate-800');
   });
 
   it('allows toggling layout and canvas options', () => {
@@ -42,6 +48,8 @@ describe('useSettingsModal', () => {
       result.current.toggleAutofocus();
       result.current.setCanvasBgVariant('lines');
       result.current.setCanvasBgColor('#123456');
+      result.current.setCanvasGridSize(32);
+      result.current.setCanvasControlVisible('autofocus', false);
     });
 
     expect(useFlowStore.getState().isSidebarVisible).toBe(false);
@@ -50,6 +58,13 @@ describe('useSettingsModal', () => {
     expect(useFlowStore.getState().isAutofocusEnabled).toBe(false);
     expect(useFlowStore.getState().canvasBgVariant).toBe('lines');
     expect(useFlowStore.getState().canvasBgColor).toBe('#123456');
+    expect(useFlowStore.getState().canvasGridSize).toBe(32);
+    expect(useFlowStore.getState().canvasControlVisibility.autofocus).toBe(false);
+
+    act(() => {
+      result.current.resetCanvasControlsVisibility();
+    });
+    expect(useFlowStore.getState().canvasControlVisibility.autofocus).toBe(true);
 
     act(() => {
       result.current.resetCanvasBgColor();

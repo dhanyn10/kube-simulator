@@ -826,14 +826,30 @@ describe('App Component', () => {
       fireEvent.keyDown(globalThis, { key: 'Escape' });
     });
 
-    // 3. File -> Settings
-    await act(async () => {
-      fireEvent.click(screen.getByText('File'));
-    });
+    // 3. Settings -> Canvas opens Application Settings on Canvas tab
     await act(async () => {
       fireEvent.click(screen.getByText('Settings'));
     });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Canvas'));
+    });
     expect(await screen.findByText('Application Settings')).toBeInTheDocument();
+    expect(screen.getByText('Canvas Customization')).toBeInTheDocument();
+
+    // Close Settings modal
+    await act(async () => {
+      fireEvent.keyDown(globalThis, { key: 'Escape' });
+    });
+
+    // 3b. Settings -> Utilities opens Application Settings on Utilities tab
+    await act(async () => {
+      fireEvent.click(screen.getByText('Settings'));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Utilities'));
+    });
+    expect(await screen.findByText('Application Settings')).toBeInTheDocument();
+    expect(screen.getByText('Canvas Button Options')).toBeInTheDocument();
 
     // Close Settings modal
     await act(async () => {

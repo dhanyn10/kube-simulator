@@ -55,8 +55,22 @@ describe('useMenuBarState', () => {
 
     const { result, rerender } = renderHook(() => useMenuBarState(defaultProps));
 
-    expect(result.current.menuItems).toHaveLength(4);
+    expect(result.current.menuItems).toHaveLength(5);
     expect(result.current.hasInternet).toBe(true);
+
+    // Settings menu opens application settings on the selected tab
+    const settingsMenu = result.current.menuItems.find((m) => m.label === 'Settings');
+    const settingsViewItem = settingsMenu?.items.find((i) => i.label === 'View');
+    const settingsCanvasItem = settingsMenu?.items.find((i) => i.label === 'Canvas');
+    const settingsUtilitiesItem = settingsMenu?.items.find((i) => i.label === 'Utilities');
+    act(() => {
+      settingsViewItem?.onClick?.();
+      settingsCanvasItem?.onClick?.();
+      settingsUtilitiesItem?.onClick?.();
+    });
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('view');
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('canvas');
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('utilities');
 
     // Test Resource menu "Save" item for existing project
     let resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource');

@@ -1,18 +1,20 @@
-import { Sliders, Eye, Grid, RefreshCw } from 'lucide-react';
+import { Sliders, Eye, Grid, RefreshCw, LayoutGrid } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Modal } from './Modal';
 import { ColorPalette } from '@/components/UI/ColorPalette';
-import { useSettingsModal } from '@/activities/modals';
+import { useSettingsModal, type SettingsTab } from '@/activities/modals';
+import { CANVAS_CONTROL_DEFINITIONS } from '@/lib/canvasControls';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: SettingsTab;
 }
 
 /**
  * Settings modal (app settings): theme, layout, autosave settings, etc. (via `useSettingsModal`).
  */
-export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
+export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: SettingsModalProps) => {
   const {
     colorMode,
     activeTab,
@@ -33,11 +35,16 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     canvasBgColor,
     setCanvasBgColor,
     canvasBgOpacity,
+    canvasGridSize,
+    setCanvasGridSize,
+    canvasControlVisibility,
+    setCanvasControlVisible,
+    resetCanvasControlsVisibility,
     resetCanvasBgColor,
     handleOpacityChange,
     activeBtnClass,
     inactiveBtnClass,
-  } = useSettingsModal();
+  } = useSettingsModal(initialTab);
 
   const renderViewTab = () => (
     <div className="space-y-4 animate-in fade-in duration-200">
@@ -212,6 +219,69 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
           aria-label="Canvas Opacity"
         />
       </div>
+
+      {/* Grid Snap Size */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold">Grid Snap Size</span>
+          <span className="font-semibold text-blue-500">{canvasGridSize}px</span>
+        </div>
+        <input
+          type="range"
+          min="8"
+          max="64"
+          step="4"
+          value={canvasGridSize}
+          onChange={(event) => setCanvasGridSize(Number.parseFloat(event.target.value))}
+          className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
+          aria-label="Canvas Grid Size"
+        />
+      </div>
+    </div>
+  );
+
+  const renderUtilitiesTab = () => (
+    <div className="space-y-4 animate-in fade-in duration-200">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-dashed border-slate-700/30">
+        <div className="flex items-center gap-2">
+          <LayoutGrid size={16} className="text-blue-500" />
+          <h3 className="font-bold text-sm tracking-tight">Canvas Button Options</h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => resetCanvasControlsVisibility()}
+          className="text-[10px] font-bold text-blue-500 hover:text-blue-400"
+        >
+          Reset Controls
+        </button>
+      </div>
+      <p className="text-[11px] opacity-60">
+        Choose which utility buttons appear on the floating canvas toolbar.
+      </p>
+      <div className="flex flex-col gap-2">
+        {CANVAS_CONTROL_DEFINITIONS.map((definition) => (
+          <label
+            key={definition.id}
+            htmlFor={`settings-modal-control-${definition.id}`}
+            className={cn(
+              "flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all select-none",
+              colorMode === 'dark'
+                ? "bg-slate-800/40 border-slate-800 hover:bg-slate-800/60"
+                : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+            )}
+          >
+            <span className="text-xs font-bold">{definition.title}</span>
+            <input
+              id={`settings-modal-control-${definition.id}`}
+              type="checkbox"
+              checked={canvasControlVisibility?.[definition.id] !== false}
+              onChange={(event) => setCanvasControlVisible(definition.id, event.target.checked)}
+              className="settings-checkbox"
+              aria-label={`Toggle canvas control ${definition.title}`}
+            />
+          </label>
+        ))}
+      </div>
     </div>
   );
 
@@ -223,15 +293,16 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
       subtitle="Customize your simulation experience and workspace layout"
       icon={Sliders}
       iconColorClass="text-blue-500"
-      widthClass="w-[680px]"
-      maxHeightClass="h-[70vh]"
+      widthClass="w-[720px]"
+      maxHeightClass="h-[72vh]"
       disableScroll={true}
+      disablePadding={true}
       compactHeader={true}
     >
-      <div className="flex h-[calc(100%+2rem)] -mx-4 -my-4 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Sidebar Menu */}
         <div className={cn(
-          "w-44 border-r p-4 space-y-1 shrink-0 flex flex-col h-full",
+          "w-44 border-r p-4 space-y-1 shrink-0 flex flex-col overflow-y-auto custom-scrollbar",
           colorMode === 'dark' ? "bg-slate-900/50 border-slate-800" : "bg-slate-50 border-slate-200"
         )}>
           {/* Tab View */}
@@ -259,12 +330,26 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
             <Grid size={15} />
             <span>Canvas</span>
           </button>
+
+          {/* Tab Utilities */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('utilities')}
+            className={cn(
+              "w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
+              getTabClass('utilities')
+            )}
+          >
+            <LayoutGrid size={15} />
+            <span>Utilities</span>
+          </button>
         </div>
 
         {/* Right Active Panel */}
-        <div className="flex-1 p-6 overflow-y-auto h-full custom-scrollbar">
+        <div className="flex-1 min-w-0 p-6 overflow-y-auto custom-scrollbar">
           {activeTab === 'view' && renderViewTab()}
           {activeTab === 'canvas' && renderCanvasTab()}
+          {activeTab === 'utilities' && renderUtilitiesTab()}
         </div>
       </div>
     </Modal>

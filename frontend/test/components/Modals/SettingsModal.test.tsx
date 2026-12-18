@@ -147,4 +147,35 @@ describe('SettingsModal', () => {
     fireEvent.click(closeBtn);
     expect(handleClose).toHaveBeenCalled();
   });
+
+  it('updates grid snap size on Canvas tab', () => {
+    render(<SettingsModal isOpen={true} onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Canvas' }));
+    const gridSlider = screen.getByLabelText('Canvas Grid Size') as HTMLInputElement;
+    fireEvent.change(gridSlider, { target: { value: '40' } });
+    expect(useFlowStore.getState().canvasGridSize).toBe(40);
+  });
+
+  it('manages canvas toolbar utilities from the Utilities tab', () => {
+    render(<SettingsModal isOpen={true} onClose={() => {}} />);
+
+    const utilitiesTabBtn = screen.getByRole('button', { name: 'Utilities' });
+    fireEvent.click(utilitiesTabBtn);
+
+    expect(screen.getByText('Canvas Button Options')).toBeDefined();
+    const autoArrangeToggle = screen.getByLabelText('Toggle canvas control Auto Arrange') as HTMLInputElement;
+    expect(autoArrangeToggle.checked).toBe(true);
+
+    fireEvent.click(autoArrangeToggle);
+    expect(useFlowStore.getState().canvasControlVisibility['auto-arrange']).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Controls' }));
+    expect(useFlowStore.getState().canvasControlVisibility['auto-arrange']).toBe(true);
+  });
+
+  it('opens on the requested initial tab', () => {
+    render(<SettingsModal isOpen={true} initialTab="utilities" onClose={() => {}} />);
+    expect(screen.getByText('Canvas Button Options')).toBeDefined();
+  });
 });

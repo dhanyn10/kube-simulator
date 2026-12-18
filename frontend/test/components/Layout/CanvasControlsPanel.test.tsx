@@ -109,21 +109,38 @@ describe('CanvasControlsPanel', () => {
     fireEvent.click(resetBtn);
   });
 
-  it('manages visible controls from the manage controls popover', () => {
+  it('hides controls according to persisted visibility settings', () => {
+    useFlowStore.setState({
+      canvasControlVisibility: {
+        'zoom-in': true,
+        'zoom-out': true,
+        'fit-view': true,
+        'auto-arrange': false,
+        'focus-selection': true,
+        'reset-view': true,
+        autofocus: true,
+      },
+    });
+
     render(
       <ReactFlowProvider>
         <CanvasControlsPanel />
       </ReactFlowProvider>
     );
 
-    fireEvent.click(screen.getByTestId('manage-controls-btn'));
-    expect(screen.getByTestId('manage-controls-popover')).toBeInTheDocument();
-
-    const autoArrangeCheckbox = screen.getByLabelText('Show Auto Arrange');
-    fireEvent.click(autoArrangeCheckbox);
     expect(screen.queryByTestId('auto-layout-btn')).toBeNull();
+    expect(screen.getByTestId('reset-view-btn')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    expect(screen.getByTestId('auto-layout-btn')).toBeInTheDocument();
+    useFlowStore.setState({
+      canvasControlVisibility: {
+        'zoom-in': true,
+        'zoom-out': true,
+        'fit-view': true,
+        'auto-arrange': true,
+        'focus-selection': true,
+        'reset-view': true,
+        autofocus: true,
+      },
+    });
   });
 });
