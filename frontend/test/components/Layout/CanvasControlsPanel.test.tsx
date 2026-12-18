@@ -53,4 +53,29 @@ describe('CanvasControlsPanel', () => {
     const autofocusBtn = screen.getByTitle('Disable Autofocus');
     expect(autofocusBtn).toBeInTheDocument();
   });
+
+  it('triggers auto-layout and schedules fit view after arranging', () => {
+    const autoLayoutSpy = vi.fn();
+    const originalAutoLayout = useFlowStore.getState().autoLayout;
+    useFlowStore.setState({ autoLayout: autoLayoutSpy });
+
+    const rafSpy = vi.fn(() => 1);
+    vi.stubGlobal('requestAnimationFrame', rafSpy);
+
+    try {
+      render(
+        <ReactFlowProvider>
+          <CanvasControlsPanel />
+        </ReactFlowProvider>
+      );
+
+      fireEvent.click(screen.getByTestId('auto-layout-btn'));
+
+      expect(autoLayoutSpy).toHaveBeenCalledWith('LR');
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      useFlowStore.setState({ autoLayout: originalAutoLayout });
+      vi.unstubAllGlobals();
+    }
+  });
 });
