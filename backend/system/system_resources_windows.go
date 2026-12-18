@@ -119,6 +119,8 @@ func getWinCpuUsage() int {
 	return normalizeCPUUsage(int((deltaBusy * 100) / deltaTotal))
 }
 
+// normalizeCPUUsage clamps a computed CPU usage percentage to the inclusive
+// range 0..100.
 func normalizeCPUUsage(usage int) int {
 	if usage < 0 {
 		return 0

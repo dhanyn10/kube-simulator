@@ -133,6 +133,9 @@ func (c *WailsWindowController) CloseSimulationWindow() bool {
 	return false
 }
 
+// getSidebarWindowConfig returns the window name, title, dimensions, minimum
+// dimensions, and URL for the detached sidebar. "left" selects the Components
+// sidebar; any other value selects the Configuration (right) sidebar.
 func getSidebarWindowConfig(side string) (name string, title string, width int, height int, minWidth int, minHeight int, url string) {
 	if side == "left" {
 		return SidebarLeftWindowName, "Kube Simulator - Components", 360, 720, 280, 400, "/?mode=sidebar-left"
@@ -140,6 +143,9 @@ func getSidebarWindowConfig(side string) (name string, title string, width int, 
 	return SidebarRightWindowName, "Kube Simulator - Configuration", 420, 720, 320, 400, "/?mode=sidebar-right"
 }
 
+// simulationWindowClosingHandler returns the WindowClosing event handler for the
+// detached simulation window. The handler removes the window from the Wails
+// window manager and emits "detached-closed" when an event bus is available.
 func simulationWindowClosingHandler(app *application.App, win application.Window) func(*application.WindowEvent) {
 	return func(_ *application.WindowEvent) {
 		app.Window.Remove(win.ID())
@@ -149,6 +155,9 @@ func simulationWindowClosingHandler(app *application.App, win application.Window
 	}
 }
 
+// sidebarWindowClosingHandler returns the WindowClosing event handler for a
+// detached sidebar window. The handler removes the window from the Wails window
+// manager and emits "sidebar-detached-closed" with the selected side.
 func sidebarWindowClosingHandler(app *application.App, win application.Window, side string) func(*application.WindowEvent) {
 	return func(_ *application.WindowEvent) {
 		app.Window.Remove(win.ID())
@@ -158,6 +167,9 @@ func sidebarWindowClosingHandler(app *application.App, win application.Window, s
 	}
 }
 
+// terminalWindowClosingHandler returns the WindowClosing event handler for the
+// detached terminal window. The handler removes the window from the Wails window
+// manager and emits "terminal-detached-closed" when an event bus is available.
 func terminalWindowClosingHandler(app *application.App, win application.Window) func(*application.WindowEvent) {
 	return func(_ *application.WindowEvent) {
 		app.Window.Remove(win.ID())
@@ -229,6 +241,9 @@ func (c *WailsWindowController) CloseSidebarWindow(side string) bool {
 	return false
 }
 
+// getTerminalWindowConfig returns the WebviewWindowOptions used to create the
+// detached terminal window: a frameless 900x560 window with minimum size 520x320
+// that loads "/?mode=terminal" using the application background colour.
 func getTerminalWindowConfig() application.WebviewWindowOptions {
 	return application.WebviewWindowOptions{
 		Name:             TerminalWindowName,

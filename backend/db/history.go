@@ -205,6 +205,10 @@ func (historyMgr *HistoryManager) JumpTo(index int) string {
 	return historyMgr.jumpToLocked(index)
 }
 
+// jumpToLocked moves the history cursor to index and loads the snapshot stored at
+// "hist:<index>" from Badger. The caller must hold historyMgr.mu. It returns an
+// empty string when the database is uninitialized, the index is out of bounds,
+// or the entry cannot be read.
 func (historyMgr *HistoryManager) jumpToLocked(index int) string {
 	if historyMgr.db == nil || index < 0 || index > historyMgr.maxIndex {
 		return ""

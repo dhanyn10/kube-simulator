@@ -52,6 +52,8 @@ var (
 
 var resolveLogFileForAppend = GetLogFilePath
 
+// envPositiveInt64 parses a base-10 environment variable as a positive int64.
+// It returns (0, false) when the variable is unset, blank, invalid, or <= 0.
 func envPositiveInt64(name string) (int64, bool) {
 	raw := strings.TrimSpace(os.Getenv(name))
 	if raw == "" {
@@ -64,6 +66,8 @@ func envPositiveInt64(name string) (int64, bool) {
 	return value, true
 }
 
+// envPositiveInt parses a base-10 environment variable as a positive int.
+// It returns (0, false) when the variable is unset, blank, invalid, or <= 0.
 func envPositiveInt(name string) (int, bool) {
 	raw := strings.TrimSpace(os.Getenv(name))
 	if raw == "" {
@@ -76,6 +80,8 @@ func envPositiveInt(name string) (int, bool) {
 	return value, true
 }
 
+// configuredMaxLogFileSizeBytes returns the positive byte threshold from
+// KUBE_SIM_LOG_MAX_SIZE_BYTES when valid, otherwise the package default.
 func configuredMaxLogFileSizeBytes() int64 {
 	if value, ok := envPositiveInt64(envMaxLogSizeBytes); ok {
 		return value
@@ -83,6 +89,8 @@ func configuredMaxLogFileSizeBytes() int64 {
 	return maxLogFileSizeBytes
 }
 
+// configuredMaxLogBackups returns the positive backup count from
+// KUBE_SIM_LOG_MAX_BACKUPS when valid, otherwise the package default.
 func configuredMaxLogBackups() int {
 	if value, ok := envPositiveInt(envMaxLogBackups); ok {
 		return value
@@ -90,6 +98,8 @@ func configuredMaxLogBackups() int {
 	return maxLogBackups
 }
 
+// configuredLogRetentionMaxAge returns the log retention duration derived from
+// KUBE_SIM_LOG_RETENTION_DAYS when valid, otherwise the package default.
 func configuredLogRetentionMaxAge() time.Duration {
 	if days, ok := envPositiveInt(envLogRetentionDays); ok {
 		return time.Duration(days) * 24 * time.Hour
@@ -122,6 +132,8 @@ func SetLogFilePath(path string) {
 	logFilePath = path
 }
 
+// isBackupSuffix reports whether suffix is a rotation backup suffix: a dot
+// followed by one or more ASCII digits (for example ".1" or ".12").
 func isBackupSuffix(suffix string) bool {
 	if len(suffix) < 2 || suffix[0] != '.' {
 		return false
@@ -134,6 +146,9 @@ func isBackupSuffix(suffix string) bool {
 	return true
 }
 
+// isManagedLogFileName reports whether name is a log file managed by rotation
+// and cleanup: app_logs.jsonl or an app-, history-, kubeconsole-, or report-
+// categorized log, optionally followed by a numeric backup suffix.
 func isManagedLogFileName(name string) bool {
 	index := strings.LastIndex(name, logFileExtension)
 	if index < 0 {
@@ -155,6 +170,9 @@ func isManagedLogFileName(name string) bool {
 	return false
 }
 
+// cleanupExpiredLogFiles deletes managed log files in dir whose modification
+// time is older than the configured retention age, and removes their cached
+// sizes. Read and removal errors are ignored.
 func cleanupExpiredLogFiles(dir string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -178,6 +196,8 @@ func cleanupExpiredLogFiles(dir string) {
 	}
 }
 
+// cleanupExpiredLogFilesIfDue runs cleanupExpiredLogFiles for dir at most once
+// per logCleanupInterval, tracking the last run time per directory.
 func cleanupExpiredLogFilesIfDue(dir string) {
 	now := logCleanupNow()
 	logCleanupMutex.Lock()
@@ -192,6 +212,9 @@ func cleanupExpiredLogFilesIfDue(dir string) {
 	cleanupExpiredLogFiles(dir)
 }
 
+// shiftLogBackups shifts numbered backups of path upward (path.N to path.N+1) up
+// to the configured backup limit and renames path to path.1. It returns the
+// first rename or remove error encountered.
 func shiftLogBackups(path string) error {
 	for index := configuredMaxLogBackups() - 1; index >= 1; index-- {
 		olderPath := fmt.Sprintf("%s.%d", path, index)
@@ -209,6 +232,10 @@ func shiftLogBackups(path string) error {
 	return renameLogFile(path, path+".1")
 }
 
+// rotateLogIfNeeded checks path and updates the cached file size. When path is a
+// regular file at or above the configured size limit it shifts backups; if
+// shifting fails it falls back to truncating the file, reporting failures to
+// stderr.
 func rotateLogIfNeeded(path string) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -237,6 +264,9 @@ func rotateLogIfNeeded(path string) {
 	logFileSizes[path] = 0
 }
 
+// writeLogLine serializes log writes and appends line plus a newline to path
+// after triggering scheduled cleanup and rotation when needed. It maintains the
+// cached size map and silently drops the entry when the file cannot be opened.
 func writeLogLine(path, line string) {
 	logFileMutex.Lock()
 	defer logFileMutex.Unlock()
@@ -256,6 +286,8 @@ func writeLogLine(path, line string) {
 	logFileSizes[path] += int64(written)
 }
 
+// appendToLogFile resolves the active log file path and appends line to it,
+// returning immediately when no path is configured.
 func appendToLogFile(line string) {
 	path := resolveLogFileForAppend()
 	if path == "" {
@@ -342,6 +374,9 @@ func Fatal(format string, args ...interface{}) {
 	emit("fatal", format, args...)
 }
 
+// emit formats a timestamped log message, writes it to stdout, appends a JSON
+// record to the main app log file, and emits a "backend-log" Wails event unless
+// the logger is in testing mode or no event bus is available.
 func emit(level, format string, args ...interface{}) {
 	mu.Lock()
 	testingMode := isTest
@@ -380,6 +415,9 @@ type WailsWriter struct {
 	Level string
 }
 
+// Write implements io.Writer by emitting each chunk as a log message at the
+// writer's configured level. It always reports all bytes as written with a nil
+// error.
 func (w *WailsWriter) Write(data []byte) (bytesWritten int, err error) {
 	emit(w.Level, "%s", string(data))
 	return len(data), nil

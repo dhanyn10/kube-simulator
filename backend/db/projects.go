@@ -93,6 +93,9 @@ type autosaveFileInfo struct {
 	modTime time.Time
 }
 
+// pruneAutosaveFiles deletes the oldest .infra autosave files in dir so that at
+// most maxToKeep remain, ordering files by modification time. Missing or
+// unreadable entries are skipped.
 func pruneAutosaveFiles(dir string, maxToKeep int) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
