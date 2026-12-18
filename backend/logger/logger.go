@@ -18,13 +18,28 @@ const (
 	maxLogBackups = 3
 )
 
-var maxLogFileSizeBytes int64 = 5 * 1024 * 1024
+var (
+	maxLogFileSizeBytes = int64(5 * 1024 * 1024)
+	logRetentionMaxAge  = 14 * 24 * time.Hour
+	logCleanupInterval  = 6 * time.Hour
+	logCleanupNow       = time.Now
+)
 
 var (
 	appCtx      context.Context
 	mu          sync.Mutex
 	isTest      bool
 	logFilePath string
+
+	logFileMutex      sync.Mutex
+	logCleanupMutex   sync.Mutex
+	logCleanupLastRun = make(map[string]time.Time)
+
+	renameLogFile    = os.Rename
+	truncateLogFile  = os.Truncate
+	logEntryFileInfo = func(entry os.DirEntry) (os.FileInfo, error) {
+		return entry.Info()
+	}
 )
 
 var resolveLogFileForAppend = GetLogFilePath
@@ -54,26 +69,118 @@ func SetLogFilePath(path string) {
 	logFilePath = path
 }
 
+func isBackupSuffix(suffix string) bool {
+	if len(suffix) < 2 || suffix[0] != '.' {
+		return false
+	}
+	for _, char := range suffix[1:] {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func isManagedLogFileName(name string) bool {
+	index := strings.LastIndex(name, ".jsonl")
+	if index < 0 {
+		return false
+	}
+	baseName := name[:index+len(".jsonl")]
+	suffix := name[index+len(".jsonl"):]
+	if suffix != "" && !isBackupSuffix(suffix) {
+		return false
+	}
+	if baseName == "app_logs.jsonl" {
+		return true
+	}
+	for _, prefix := range []string{"app-", "history-", "kubeconsole-", "report-"} {
+		if strings.HasPrefix(baseName, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func cleanupExpiredLogFiles(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+
+	cutoff := logCleanupNow().Add(-logRetentionMaxAge)
+	for _, entry := range entries {
+		if entry.IsDir() || !isManagedLogFileName(entry.Name()) {
+			continue
+		}
+		info, errInfo := logEntryFileInfo(entry)
+		if errInfo != nil {
+			continue
+		}
+		if info.ModTime().Before(cutoff) {
+			_ = os.Remove(filepath.Join(dir, entry.Name()))
+		}
+	}
+}
+
+func cleanupExpiredLogFilesIfDue(dir string) {
+	now := logCleanupNow()
+	logCleanupMutex.Lock()
+	lastRun, found := logCleanupLastRun[dir]
+	if found && now.Sub(lastRun) < logCleanupInterval {
+		logCleanupMutex.Unlock()
+		return
+	}
+	logCleanupLastRun[dir] = now
+	logCleanupMutex.Unlock()
+
+	cleanupExpiredLogFiles(dir)
+}
+
+func shiftLogBackups(path string) error {
+	for index := maxLogBackups - 1; index >= 1; index-- {
+		olderPath := fmt.Sprintf("%s.%d", path, index)
+		if _, err := os.Stat(olderPath); err != nil {
+			continue
+		}
+		newerPath := fmt.Sprintf("%s.%d", path, index+1)
+		if err := os.Remove(newerPath); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if err := renameLogFile(olderPath, newerPath); err != nil {
+			return err
+		}
+	}
+	return renameLogFile(path, path+".1")
+}
+
 func rotateLogIfNeeded(path string) {
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() || info.Size() < maxLogFileSizeBytes {
 		return
 	}
 
-	for index := maxLogBackups - 1; index >= 1; index-- {
-		olderPath := fmt.Sprintf("%s.%d", path, index)
-		newerPath := fmt.Sprintf("%s.%d", path, index+1)
-		_ = os.Remove(newerPath)
-		_ = os.Rename(olderPath, newerPath)
+	if err := shiftLogBackups(path); err != nil {
+		fmt.Fprintf(os.Stderr, "log rotation failed for %s: %v\n", path, err)
+		if truncateErr := truncateLogFile(path, 0); truncateErr != nil {
+			fmt.Fprintf(os.Stderr, "log truncate fallback failed for %s: %v\n", path, truncateErr)
+		}
 	}
-
-	_ = os.Remove(path + ".1")
-	_ = os.Rename(path, path+".1")
 }
 
-func openLogFileForAppend(path string) (*os.File, error) {
+func writeLogLine(path, line string) {
+	logFileMutex.Lock()
+	defer logFileMutex.Unlock()
+
+	cleanupExpiredLogFilesIfDue(filepath.Dir(path))
 	rotateLogIfNeeded(path)
-	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+
+	logFile, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	if err != nil {
+		return
+	}
+	defer logFile.Close()
+	_, _ = logFile.WriteString(line + "\n")
 }
 
 func appendToLogFile(line string) {
@@ -81,12 +188,7 @@ func appendToLogFile(line string) {
 	if path == "" {
 		return
 	}
-	logFile, err := openLogFileForAppend(path)
-	if err != nil {
-		return
-	}
-	defer logFile.Close()
-	_, _ = logFile.WriteString(line + "\n")
+	writeLogLine(path, line)
 }
 
 // AppendCategorizedLog writes a log entry into a category-specific log file (app-*, history-*, report-*)
@@ -125,14 +227,8 @@ func AppendCategorizedLog(category, level, message string) {
 		"message":   message,
 	})
 	if err == nil {
-		jsonLine := string(jsonEntry) + "\n"
-
 		targetPath := filepath.Join(dir, filename)
-		catFile, err := openLogFileForAppend(targetPath)
-		if err == nil {
-			_, _ = catFile.WriteString(jsonLine)
-			catFile.Close()
-		}
+		writeLogLine(targetPath, string(jsonEntry))
 
 		path := logFilePath
 		if path == "" {
@@ -142,11 +238,7 @@ func AppendCategorizedLog(category, level, message string) {
 			}
 			path = filepath.Join(configDir, appDirName, "app_logs.jsonl")
 		}
-		appFile, err := openLogFileForAppend(path)
-		if err == nil {
-			_, _ = appFile.WriteString(jsonLine)
-			appFile.Close()
-		}
+		writeLogLine(path, string(jsonEntry))
 	}
 }
 
