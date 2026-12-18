@@ -108,4 +108,22 @@ describe('CanvasControlsPanel', () => {
     expect(resetBtn).toBeInTheDocument();
     fireEvent.click(resetBtn);
   });
+
+  it('manages visible controls from the manage controls popover', () => {
+    render(
+      <ReactFlowProvider>
+        <CanvasControlsPanel />
+      </ReactFlowProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('manage-controls-btn'));
+    expect(screen.getByTestId('manage-controls-popover')).toBeInTheDocument();
+
+    const autoArrangeCheckbox = screen.getByLabelText('Show Auto Arrange');
+    fireEvent.click(autoArrangeCheckbox);
+    expect(screen.queryByTestId('auto-layout-btn')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByTestId('auto-layout-btn')).toBeInTheDocument();
+  });
 });

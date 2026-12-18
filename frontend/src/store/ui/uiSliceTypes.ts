@@ -107,6 +107,7 @@ export interface UiSlice extends UiSimulationSlice {
   canvasBgColor: string;
   canvasBgOpacity: number;
   canvasGridSize: number;
+  canvasControlVisibility: Record<string, boolean>;
 
   // Update check & admin state
   appVersion: string;
@@ -181,6 +182,8 @@ export interface UiSlice extends UiSimulationSlice {
   setCanvasBgColor: (color: string) => void;
   setCanvasBgOpacity: (opacity: number) => void;
   setCanvasGridSize: (size: number) => void;
+  setCanvasControlVisible: (id: string, visible: boolean) => void;
+  resetCanvasControlsVisibility: () => void;
   saveSettingsJson: () => void;
   loadSettingsJson: () => void;
 }

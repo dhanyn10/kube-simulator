@@ -62,6 +62,20 @@ describe('uiHelpers', () => {
       expect(set).toHaveBeenCalledWith({ canvasGridSize: 64 });
     });
 
+    it('normalizes canvasControlVisibility when provided', () => {
+      const set = vi.fn();
+      applyParsedSettings(
+        JSON.stringify({ canvasControlVisibility: { 'zoom-show': false, autofocus: false } }),
+        set
+      );
+      expect(set).toHaveBeenCalledWith({
+        canvasControlVisibility: expect.objectContaining({
+          autofocus: false,
+          'fit-view': true,
+        }),
+      });
+    });
+
     it('ignores invalid types for settings fields', () => {
       const set = vi.fn();
       applyParsedSettings(

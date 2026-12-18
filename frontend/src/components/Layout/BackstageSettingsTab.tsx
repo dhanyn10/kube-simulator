@@ -7,6 +7,7 @@ import {
   getSettingLabelClass,
   formatOpacityPercentage,
 } from '@/activities/layout/backstageSettingsHelpers';
+import { CANVAS_CONTROL_DEFINITIONS } from '@/lib/canvasControls';
 
 export interface BackstageSettingsTabProps {
   readonly activeTab: BackstageTab;
@@ -20,6 +21,7 @@ export interface BackstageSettingsTabProps {
   readonly canvasBgColor: string;
   readonly canvasBgOpacity: number;
   readonly canvasGridSize?: number;
+  readonly canvasControlVisibility?: Record<string, boolean>;
   readonly setSidebarVisible: (val: boolean) => void;
   readonly setRightSidebarVisible: (val: boolean) => void;
   readonly setMonitoringOpen: (val: boolean) => void;
@@ -29,6 +31,8 @@ export interface BackstageSettingsTabProps {
   readonly setCanvasBgColor: (val: string) => void;
   readonly setCanvasBgOpacity: (val: number) => void;
   readonly setCanvasGridSize?: (val: number) => void;
+  readonly setCanvasControlVisible?: (id: string, visible: boolean) => void;
+  readonly resetCanvasControlsVisibility?: () => void;
 }
 
 /**
@@ -46,6 +50,7 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
   canvasBgColor,
   canvasBgOpacity,
   canvasGridSize,
+  canvasControlVisibility,
   setSidebarVisible,
   setRightSidebarVisible,
   setMonitoringOpen,
@@ -55,6 +60,8 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
   setCanvasBgColor,
   setCanvasBgOpacity,
   setCanvasGridSize,
+  setCanvasControlVisible,
+  resetCanvasControlsVisibility,
 }) => {
   const isDark = colorMode === 'dark';
 
@@ -167,6 +174,42 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
             />
           </label>
         </div>
+
+        {canvasControlVisibility && setCanvasControlVisible && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase text-slate-400 tracking-wider">Canvas Controls</span>
+              {resetCanvasControlsVisibility && (
+                <button
+                  type="button"
+                  onClick={resetCanvasControlsVisibility}
+                  className="text-xs font-bold text-blue-500 hover:text-blue-400"
+                >
+                  Reset Controls
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {CANVAS_CONTROL_DEFINITIONS.map((definition) => (
+                <label
+                  key={definition.id}
+                  htmlFor={`setting-canvas-control-${definition.id}`}
+                  className={getSettingLabelClass(isDark)}
+                >
+                  <span className="text-sm font-medium">{definition.title}</span>
+                  <input
+                    id={`setting-canvas-control-${definition.id}`}
+                    type="checkbox"
+                    aria-label={`Show ${definition.title}`}
+                    checked={canvasControlVisibility[definition.id] !== false}
+                    onChange={(event) => setCanvasControlVisible(definition.id, event.target.checked)}
+                    className="settings-checkbox"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }

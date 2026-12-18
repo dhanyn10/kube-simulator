@@ -141,11 +141,14 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
   const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
   const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
   const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
+  const canvasControlVisibility = useFlowStore((state) => state.canvasControlVisibility);
 
   const setCanvasBgVariant = useFlowStore((state) => state.setCanvasBgVariant);
   const setCanvasBgColor = useFlowStore((state) => state.setCanvasBgColor);
   const setCanvasBgOpacity = useFlowStore((state) => state.setCanvasBgOpacity);
   const setCanvasGridSize = useFlowStore((state) => state.setCanvasGridSize);
+  const setCanvasControlVisible = useFlowStore((state) => state.setCanvasControlVisible);
+  const resetCanvasControlsVisibility = useFlowStore((state) => state.resetCanvasControlsVisibility);
 
   const [activeTab, setActiveTab] = useState<BackstageTab>('home');
   const [isSettingsExpanded, setIsSettingsExpanded] = useState<boolean>(true);
@@ -232,10 +235,13 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
     canvasBgColor,
     canvasBgOpacity,
     canvasGridSize,
+    canvasControlVisibility,
     setCanvasBgVariant,
     setCanvasBgColor,
     setCanvasBgOpacity,
     setCanvasGridSize,
+    setCanvasControlVisible,
+    resetCanvasControlsVisibility,
     activeTab,
     setActiveTab,
     isSettingsExpanded,

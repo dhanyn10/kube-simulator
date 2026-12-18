@@ -164,4 +164,29 @@ describe('BackstageSettingsTab', () => {
     fireEvent.change(gridSlider, { target: { value: '40' } });
     expect(setCanvasGridSize).toHaveBeenCalledWith(40);
   });
+
+  it('renders canvas controls management when visibility state is provided', () => {
+    const setCanvasControlVisible = vi.fn();
+    const resetCanvasControlsVisibility = vi.fn();
+
+    render(
+      <BackstageSettingsTab
+        {...defaultProps}
+        activeTab="settings-view"
+        canvasControlVisibility={{ autofocus: false }}
+        setCanvasControlVisible={setCanvasControlVisible}
+        resetCanvasControlsVisibility={resetCanvasControlsVisibility}
+      />
+    );
+
+    expect(screen.getByText('Canvas Controls')).toBeInTheDocument();
+    const autofocusCheckbox = screen.getByLabelText('Show Autofocus');
+    expect(autofocusCheckbox).not.toBeChecked();
+
+    fireEvent.click(screen.getByLabelText('Show Fit View'));
+    expect(setCanvasControlVisible).toHaveBeenCalledWith('fit-view', false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Controls' }));
+    expect(resetCanvasControlsVisibility).toHaveBeenCalled();
+  });
 });
