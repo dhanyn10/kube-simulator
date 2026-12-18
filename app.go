@@ -43,6 +43,9 @@ var infraProjectFilters = []application.FileFilter{
 	{DisplayName: "Kube Simulator Project (*.infra)", Pattern: "*.infra"},
 }
 
+// getTestFilePath returns the file path override stored in the test context and
+// whether the app is running in test mode. It returns ("", true) when test
+// mode is active without an override, and ("", false) outside tests.
 func getTestFilePath() (string, bool) {
 	if appCtx != nil && appCtx.Value(isTestKey) != nil {
 		if testPath, ok := appCtx.Value(testFilePathKey).(string); ok {
@@ -60,14 +63,21 @@ var (
 	}
 )
 
+// isLiveRuntime reports whether the application context represents a real
+// desktop runtime (a non-nil context that is not marked with isTestKey).
 func isLiveRuntime() bool {
 	return appCtx != nil && appCtx.Value(isTestKey) == nil
 }
 
+// shouldOpenInExplorer reports whether OS file-explorer integration should run.
+// It returns true outside tests, including when appCtx has not been initialized.
 func shouldOpenInExplorer() bool {
 	return appCtx == nil || appCtx.Value(isTestKey) == nil
 }
 
+// setAppWindowTitle updates the active Wails window title to
+// "Kube Simulator - <title>" in the live runtime. It is a no-op in tests or
+// when no active window is available.
 func setAppWindowTitle(title string) {
 	if isLiveRuntime() {
 		if win := service.GetActiveWindow(); win != nil {
@@ -76,10 +86,14 @@ func setAppWindowTitle(title string) {
 	}
 }
 
+// expandHomePath expands a leading "~" in targetPath using homeDir, delegating
+// to service.ExpandHomePath.
 func expandHomePath(targetPath, homeDir string) string {
 	return service.ExpandHomePath(targetPath, homeDir)
 }
 
+// sanitizeProfileFilename converts a user-provided profile name into a safe
+// filename, delegating to service.SanitizeProfileFilename.
 func sanitizeProfileFilename(name string) string {
 	return service.SanitizeProfileFilename(name)
 }
@@ -138,6 +152,10 @@ func (a *App) startup(ctx context.Context) {
 	a.handleInitialFileOpen(ctx)
 }
 
+// resolveStartupScreens returns the screens used to position the startup window.
+// In tests it returns a synthetic 1920x1080 primary screen; in the live runtime
+// it collects screens from the Wails application, returning nil when the
+// application or screen manager is unavailable.
 func resolveStartupScreens(ctx context.Context) []application.Screen {
 	if ctx.Value(isTestKey) != nil {
 		return []application.Screen{
@@ -157,6 +175,8 @@ func resolveStartupScreens(ctx context.Context) []application.Screen {
 	return screens
 }
 
+// getScreenDimensions returns the screen width and height from Size, falling
+// back to Bounds for either dimension when Size reports zero.
 func getScreenDimensions(screen application.Screen) (int, int) {
 	screenW := screen.Size.Width
 	if screenW == 0 {
@@ -169,6 +189,8 @@ func getScreenDimensions(screen application.Screen) (int, int) {
 	return screenW, screenH
 }
 
+// getActiveWindowWidth returns the width of the active Wails window in the live
+// runtime, or the fallback width of 1024 in tests or when no window exists.
 func getActiveWindowWidth(ctx context.Context) int {
 	if ctx.Value(isTestKey) == nil {
 		if win := service.GetActiveWindow(); win != nil {
@@ -179,6 +201,8 @@ func getActiveWindowWidth(ctx context.Context) int {
 	return 1024
 }
 
+// calculateWindowPosition returns the horizontal offset that centers a window of
+// currWidth on a screen of screenWidth, clamping negative offsets to 0.
 func calculateWindowPosition(screenWidth, currWidth int) int {
 	posX := (screenWidth - currWidth) / 2
 	if posX < 0 {
@@ -187,6 +211,8 @@ func calculateWindowPosition(screenWidth, currWidth int) int {
 	return posX
 }
 
+// applyWindowBounds applies the given size and horizontal position to the active
+// window and shows it. It is a no-op in tests or when no active window exists.
 func applyWindowBounds(ctx context.Context, width, height, posX int) {
 	if ctx.Value(isTestKey) == nil {
 		if win := service.GetActiveWindow(); win != nil {
@@ -197,6 +223,9 @@ func applyWindowBounds(ctx context.Context, width, height, posX int) {
 	}
 }
 
+// configureStartupWindow computes the target screen, desired window height,
+// current width, and centered position, then applies those bounds to the active
+// window. It returns without changes when no target screen is available.
 func (a *App) configureStartupWindow(ctx context.Context) {
 	screens := resolveStartupScreens(ctx)
 	targetScreen, ok := a.GetTargetScreen(screens)
@@ -212,6 +241,10 @@ func (a *App) configureStartupWindow(ctx context.Context) {
 	applyWindowBounds(ctx, currWidth, newHeight, posX)
 }
 
+// handleInitialFileOpen asynchronously reads the initial project file, when one
+// was set, after a startup delay (5ms in tests, 1s in the live runtime). In the
+// live runtime it emits "open-infra-file" with the file contents so the
+// frontend can load the project.
 func (a *App) handleInitialFileOpen(ctx context.Context) {
 	if a.initialFilePath == "" {
 		return
@@ -246,6 +279,8 @@ func (a *App) CalculateAppHeight(screenHeight int) int {
 	return a.window.CalculateAppHeight(screenHeight)
 }
 
+// shutdown closes the history and project services, releasing their database
+// resources during application exit.
 func (a *App) shutdown(ctx context.Context) {
 	a.history.Close()
 	a.projects.Close()
@@ -253,32 +288,45 @@ func (a *App) shutdown(ctx context.Context) {
 
 // History actions
 
+// PushHistory appends a serialized canvas state to the undo/redo history through
+// the history service.
 func (a *App) PushHistory(state string) {
 	a.history.Push(state)
 }
 
+// Undo moves the history cursor back one step and returns the restored state
+// string, or an empty string when there is nothing to undo.
 func (a *App) Undo() string {
 	return a.history.Undo()
 }
 
+// Redo moves the history cursor forward one step and returns the restored state
+// string, or an empty string when there is nothing to redo.
 func (a *App) Redo() string {
 	return a.history.Redo()
 }
 
+// JumpToHistory jumps to the given history index and returns the recorded state
+// string, or an empty string for an invalid or unavailable index.
 func (a *App) JumpToHistory(index int) string {
 	return a.history.JumpTo(index)
 }
 
+// GetCurrentHistoryIndex returns the active position in the history stack.
 func (a *App) GetCurrentHistoryIndex() int {
 	return a.history.GetCurrentIndex()
 }
 
+// GetHistoryLogs returns the metadata entries for all recorded history snapshots.
 func (a *App) GetHistoryLogs() []db.HistoryLog {
 	return a.history.GetHistoryLogs()
 }
 
 // Project actions
 
+// SaveProject persists a project with the given name and content, updates the
+// window title to the project name, and returns the new project ID. It logs the
+// error and returns -1 when persistence fails.
 func (a *App) SaveProject(name, content string) int64 {
 	id, err := a.projects.SaveProject(name, content)
 	if err != nil {
@@ -289,6 +337,8 @@ func (a *App) SaveProject(name, content string) int64 {
 	return id
 }
 
+// SetInitialFile records the project file path that handleInitialFileOpen should
+// load after startup.
 func (a *App) SetInitialFile(path string) {
 	a.initialFilePath = path
 }
@@ -303,6 +353,8 @@ func (a *App) LoadFileContent(filePath string) {
 	}
 }
 
+// UpdateProject replaces the content of the project with the given ID. It logs
+// and returns false on failure, or true when the update succeeds.
 func (a *App) UpdateProject(id int64, content string) bool {
 	err := a.projects.UpdateProject(id, content)
 	if err != nil {
@@ -327,6 +379,11 @@ func (a *App) OpenDevTools() {
 	}
 }
 
+// OpenLogFile resolves the active log file path (using a test override when
+// present), ensures its directory and file exist, and reveals it in the OS file
+// explorer when explorer integration is enabled. It returns false and logs the
+// failure when the path is empty, the directory cannot be created, or explorer
+// opening fails.
 func (a *App) OpenLogFile() bool {
 	var logFilePath string
 	if testPath, isTest := getTestFilePath(); isTest && testPath != "" {
@@ -361,14 +418,22 @@ func (a *App) OpenLogFile() bool {
 	return true
 }
 
+// FileExists reports whether the given path exists, delegating to the project
+// service.
 func (a *App) FileExists(location string) bool {
 	return a.projects.FileExists(location)
 }
 
+// OpenFileFolder reveals the file location in the OS file explorer when explorer
+// integration is enabled, delegating to the project service.
 func (a *App) OpenFileFolder(location string) bool {
 	return a.projects.OpenFileFolder(location, shouldOpenInExplorer())
 }
 
+// selectProjectFileDialog returns a file path chosen through the Wails save or
+// open dialog filtered to .infra project files. In test mode it returns the test
+// path override, and when the Wails dialog manager is unavailable it returns an
+// error.
 func (a *App) selectProjectFileDialog(saveDialog bool, defaultFilename, title string) (string, error) {
 	if testPath, isTest := getTestFilePath(); isTest {
 		return testPath, nil
@@ -392,6 +457,9 @@ func (a *App) selectProjectFileDialog(saveDialog bool, defaultFilename, title st
 	return dialog.PromptForSingleSelection()
 }
 
+// ExportProjectFile prompts for a destination .infra path and exports the project
+// name, canvas content, and YAML content through the project service. It returns
+// false when appCtx is nil, the dialog is cancelled or fails, or writing fails.
 func (a *App) ExportProjectFile(name, canvasContent, yamlContent string) bool {
 	if appCtx == nil {
 		return false
@@ -410,6 +478,9 @@ func (a *App) ExportProjectFile(name, canvasContent, yamlContent string) bool {
 	return true
 }
 
+// ImportProjectFile prompts for a .infra file and returns its contents through
+// the project service. It returns an empty string when appCtx is nil, the dialog
+// is cancelled or fails, or reading fails.
 func (a *App) ImportProjectFile() string {
 	if appCtx == nil {
 		return ""
@@ -428,6 +499,8 @@ func (a *App) ImportProjectFile() string {
 	return fileData
 }
 
+// GetProjects returns all stored projects, or an empty slice when the project
+// service reports an error.
 func (a *App) GetProjects() []db.Project {
 	projects, err := a.projects.GetProjects()
 	if err != nil {
@@ -437,6 +510,8 @@ func (a *App) GetProjects() []db.Project {
 	return projects
 }
 
+// LoadProject loads the project with the given ID and updates the window title
+// to its name. It returns nil and logs the error when loading fails.
 func (a *App) LoadProject(id int64) *db.Project {
 	proj, err := a.projects.LoadProject(id)
 	if err != nil {
@@ -447,6 +522,8 @@ func (a *App) LoadProject(id int64) *db.Project {
 	return proj
 }
 
+// DeleteProject deletes the project with the given ID, returning true on success
+// or false after logging an error.
 func (a *App) DeleteProject(id int64) bool {
 	err := a.projects.DeleteProject(id)
 	if err != nil {
@@ -456,6 +533,8 @@ func (a *App) DeleteProject(id int64) bool {
 	return true
 }
 
+// SaveSetting persists a key/value setting, returning true on success or false
+// after logging an error.
 func (a *App) SaveSetting(key, value string) bool {
 	err := a.projects.SaveSetting(key, value)
 	if err != nil {
@@ -465,6 +544,8 @@ func (a *App) SaveSetting(key, value string) bool {
 	return true
 }
 
+// GetSetting returns the stored value for the given key, or an empty string when
+// the key is missing or cannot be read.
 func (a *App) GetSetting(key string) string {
 	val, err := a.projects.GetSetting(key)
 	if err != nil {
@@ -473,38 +554,53 @@ func (a *App) GetSetting(key string) string {
 	return val
 }
 
+// GetAutosaveProfiles returns the available autosave profiles from the autosave
+// service.
 func (a *App) GetAutosaveProfiles() []AutosaveProfileItem {
 	return a.autosave.GetAutosaveProfiles()
 }
 
+// ClearAllAutosaves removes all autosave snapshots and clears their related
+// settings through the autosave service, returning its success result.
 func (a *App) ClearAllAutosaves() bool {
 	return a.autosave.ClearAllAutosaves(func(k, v string) error {
 		return a.projects.SaveSetting(k, v)
 	})
 }
 
+// getInternetProfilesDir returns the directory where internet profiles are stored.
 func (a *App) getInternetProfilesDir() (string, error) {
 	return a.internetProfile.GetProfilesDir()
 }
 
+// getInternetProfilePath returns the file path for the named internet profile
+// inside dir.
 func (a *App) getInternetProfilePath(dir, name string) string {
 	return a.internetProfile.GetProfilePath(dir, name)
 }
 
+// GetInternetProfiles returns all stored internet profiles from the internet
+// profile service.
 func (a *App) GetInternetProfiles() []InternetProfile {
 	return a.internetProfile.GetProfiles()
 }
 
+// SaveInternetProfile stores the given profile JSON under name through the
+// internet profile service and returns whether the save succeeded.
 func (a *App) SaveInternetProfile(name, profileJson string) bool {
 	return a.internetProfile.SaveProfile(name, profileJson)
 }
 
+// DeleteInternetProfile deletes the named internet profile through the service
+// and returns whether the deletion succeeded.
 func (a *App) DeleteInternetProfile(name string) bool {
 	return a.internetProfile.DeleteProfile(name)
 }
 
 // Window Control Actions
 
+// MinimizeWindow minimizes the active application window in the live runtime. It
+// is a no-op in tests.
 func (a *App) MinimizeWindow() {
 	if appCtx != nil && appCtx.Value(isTestKey) != nil {
 		return
@@ -512,6 +608,8 @@ func (a *App) MinimizeWindow() {
 	a.window.Minimize()
 }
 
+// MaximizeWindow toggles the maximize state of the active window in the live
+// runtime. In tests it only logs the simulated maximize/unmaximize branch.
 func (a *App) MaximizeWindow() {
 	if appCtx != nil && appCtx.Value(isTestKey) != nil {
 		// In tests, simulate branch coverage by reading from the test context
@@ -525,6 +623,8 @@ func (a *App) MaximizeWindow() {
 	a.window.Maximize()
 }
 
+// CloseWindow closes the active application window in the live runtime. It is a
+// no-op in tests.
 func (a *App) CloseWindow() {
 	if appCtx != nil && appCtx.Value(isTestKey) != nil {
 		return
@@ -622,22 +722,32 @@ func (a *App) GetSystemInfo() map[string]string {
 	}
 }
 
+// GetSystemResources returns the host CPU core count and total/available memory
+// reported by the system package.
 func (a *App) GetSystemResources() map[string]interface{} {
 	return system.GetSystemResources()
 }
 
+// FetchDockerHubPopular returns popular Docker Hub repository data via the
+// backend Docker Hub client.
 func (a *App) FetchDockerHubPopular() string {
 	return a.dockerHub.FetchPopular()
 }
 
+// FetchDockerHubTags returns available tags for imageName from Docker Hub via the
+// backend client.
 func (a *App) FetchDockerHubTags(imageName string) string {
 	return a.dockerHub.FetchTags(imageName)
 }
 
+// SearchDockerHub searches Docker Hub repositories matching query via the backend
+// client.
 func (a *App) SearchDockerHub(query string) string {
 	return a.dockerHub.Search(query)
 }
 
+// CheckForUpdates compares currentVersion against the latest GitHub release. It
+// logs the error and returns nil when the update check fails.
 func (a *App) CheckForUpdates(currentVersion string) *system.UpdateInfo {
 	info, err := system.CheckForUpdates(currentVersion)
 	if err != nil {

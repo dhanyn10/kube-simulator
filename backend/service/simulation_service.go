@@ -41,6 +41,8 @@ func NewSimulationService() *SimulationService {
 	}
 }
 
+// emitEvent broadcasts the named event and payload through the Wails application
+// event bus when both the application and its event bus are available.
 func (s *SimulationService) emitEvent(eventName string, data interface{}) {
 	app := application.Get()
 	if app != nil && app.Event != nil {

@@ -46,6 +46,8 @@ func (c *Client) SetBaseURL(baseURL string) {
 	c.baseURL = strings.TrimSuffix(baseURL, "/")
 }
 
+// currentTime returns the client's injectable clock result, falling back to
+// time.Now when no clock function is configured.
 func (c *Client) currentTime() time.Time {
 	if c.now != nil {
 		return c.now()
@@ -53,6 +55,8 @@ func (c *Client) currentTime() time.Time {
 	return time.Now()
 }
 
+// configuredCacheTTL returns the positive cache TTL configured on the client, or
+// defaultCacheTTL when cacheTTL is zero or negative.
 func (c *Client) configuredCacheTTL() time.Duration {
 	if c.cacheTTL > 0 {
 		return c.cacheTTL
@@ -60,6 +64,9 @@ func (c *Client) configuredCacheTTL() time.Duration {
 	return defaultCacheTTL
 }
 
+// cachedBody returns the cached response body for targetURL. It misses when no
+// non-empty entry exists, and also misses expired entries unless allowStale is
+// true.
 func (c *Client) cachedBody(targetURL string, allowStale bool) (string, bool) {
 	c.cacheMutex.Lock()
 	defer c.cacheMutex.Unlock()
@@ -74,6 +81,8 @@ func (c *Client) cachedBody(targetURL string, allowStale bool) (string, bool) {
 	return entry.body, true
 }
 
+// storeCachedBody stores body for targetURL stamped with the client's current
+// time, initializing the cache map when needed.
 func (c *Client) storeCachedBody(targetURL, body string) {
 	c.cacheMutex.Lock()
 	defer c.cacheMutex.Unlock()
@@ -84,6 +93,10 @@ func (c *Client) storeCachedBody(targetURL, body string) {
 	c.cache[targetURL] = cacheEntry{body: body, fetchedAt: c.currentTime()}
 }
 
+// fetchWithCache returns a fresh cached response for targetURL when available,
+// otherwise performs an HTTP GET. Successful responses are cached and returned;
+// on network or body-read failures it falls back to a stale cached response when
+// present, logging a warning, or returns an empty string after logging an error.
 func (c *Client) fetchWithCache(targetURL, description string) string {
 	if body, ok := c.cachedBody(targetURL, false); ok {
 		return body
