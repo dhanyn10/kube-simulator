@@ -6,7 +6,10 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"build-wails/backend/logger"
 )
 
 const (
@@ -17,7 +20,37 @@ const (
 var (
 	// BaseURL for API calls, can be overridden in tests
 	apiBaseURL = "https://api.github.com"
+
+	releaseCacheMutex sync.Mutex
+	releaseCache      = make(map[string]releaseCacheEntry)
+	releaseCacheTTL   = 10 * time.Minute
+	updateNow         = time.Now
 )
+
+type releaseCacheEntry struct {
+	releases  []GitHubRelease
+	fetchedAt time.Time
+}
+
+func cachedReleases(baseURL string, allowStale bool) ([]GitHubRelease, bool) {
+	releaseCacheMutex.Lock()
+	defer releaseCacheMutex.Unlock()
+
+	entry, ok := releaseCache[baseURL]
+	if !ok {
+		return nil, false
+	}
+	if !allowStale && updateNow().Sub(entry.fetchedAt) >= releaseCacheTTL {
+		return nil, false
+	}
+	return entry.releases, true
+}
+
+func storeCachedReleases(baseURL string, releases []GitHubRelease) {
+	releaseCacheMutex.Lock()
+	defer releaseCacheMutex.Unlock()
+	releaseCache[baseURL] = releaseCacheEntry{releases: releases, fetchedAt: updateNow()}
+}
 
 // SetAPIBaseURL sets the API base URL for update checks and returns a restore function.
 func SetAPIBaseURL(url string) func() {
@@ -84,14 +117,28 @@ func findLatestRelease(releases []GitHubRelease) (GitHubRelease, bool) {
 
 // CheckForUpdates fetches repository releases from GitHub and determines if a newer version is available.
 func CheckForUpdates(currentVersion string) (*UpdateInfo, error) {
+	baseURL := apiBaseURL
+	if releases, ok := cachedReleases(baseURL, false); ok {
+		return buildUpdateInfo(currentVersion, releases), nil
+	}
+
 	releases, err := fetchReleases()
 	if err != nil {
+		if staleReleases, ok := cachedReleases(baseURL, true); ok {
+			logger.Warn("Using cached releases after update check failed: %v", err)
+			return buildUpdateInfo(currentVersion, staleReleases), nil
+		}
 		return &UpdateInfo{CurrentVersion: currentVersion}, fmt.Errorf("failed to fetch releases: %w", err)
 	}
 
+	storeCachedReleases(baseURL, releases)
+	return buildUpdateInfo(currentVersion, releases), nil
+}
+
+func buildUpdateInfo(currentVersion string, releases []GitHubRelease) *UpdateInfo {
 	latest, found := findLatestRelease(releases)
 	if !found {
-		return &UpdateInfo{CurrentVersion: currentVersion}, nil
+		return &UpdateInfo{CurrentVersion: currentVersion}
 	}
 
 	latestVersion := strings.TrimPrefix(latest.TagName, "v")
@@ -104,7 +151,7 @@ func CheckForUpdates(currentVersion string) (*UpdateInfo, error) {
 		UpdateAvailable: updateAvailable,
 		ReleaseURL:      latest.HTMLURL,
 		IsPrerelease:    latest.Prerelease,
-	}, nil
+	}
 }
 
 // compareNumericVersions compares two slice arrays of numeric version segment strings.

@@ -5,7 +5,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 type errorTransport struct{}
@@ -118,5 +120,96 @@ func TestSearch(t *testing.T) {
 	errClient := &Client{httpClient: &http.Client{Transport: errorTransport{}}, baseURL: "http://localhost"}
 	if errClient.Search("nginx") != "" {
 		t.Fatalf("expected empty string on read error")
+	}
+}
+
+func TestCoverage_CacheFreshHit(t *testing.T) {
+	var calls int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"results":[{"name":"nginx"}]}`))
+	}))
+	defer server.Close()
+
+	client := NewClient()
+	client.SetBaseURL(server.URL)
+	fixedTime := time.Now()
+	client.now = func() time.Time { return fixedTime }
+
+	first := client.FetchPopular()
+	second := client.FetchPopular()
+	if first != `{"results":[{"name":"nginx"}]}` || second != first {
+		t.Fatalf("unexpected cached results: %q / %q", first, second)
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("expected 1 network call, got %d", got)
+	}
+}
+
+func TestCoverage_CacheStaleFallbackOnRequestError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"results":[{"name":"redis"}]}`))
+	}))
+
+	client := NewClient()
+	client.SetBaseURL(server.URL)
+	fixedTime := time.Now()
+	client.now = func() time.Time { return fixedTime }
+
+	if got := client.FetchTags("redis"); got != `{"results":[{"name":"redis"}]}` {
+		t.Fatalf("unexpected first result: %s", got)
+	}
+
+	fixedTime = fixedTime.Add(defaultCacheTTL + time.Minute)
+	server.Close()
+
+	if got := client.FetchTags("redis"); got != `{"results":[{"name":"redis"}]}` {
+		t.Fatalf("expected stale cached result, got %s", got)
+	}
+}
+
+func TestCoverage_CacheStaleFallbackOnReadError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"results":[{"repo_name":"nginx"}]}`))
+	}))
+	defer server.Close()
+
+	client := NewClient()
+	client.SetBaseURL(server.URL)
+	fixedTime := time.Now()
+	client.now = func() time.Time { return fixedTime }
+
+	if got := client.Search("nginx"); got != `{"results":[{"repo_name":"nginx"}]}` {
+		t.Fatalf("unexpected first result: %s", got)
+	}
+
+	fixedTime = fixedTime.Add(defaultCacheTTL + time.Minute)
+	client.httpClient = &http.Client{Transport: errorTransport{}}
+
+	if got := client.Search("nginx"); got != `{"results":[{"repo_name":"nginx"}]}` {
+		t.Fatalf("expected stale cached result, got %s", got)
+	}
+}
+
+func TestCoverage_CacheDefaultsForZeroValueClient(t *testing.T) {
+	var calls int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"tags":["latest"]}`))
+	}))
+	defer server.Close()
+
+	client := &Client{httpClient: &http.Client{Timeout: time.Second}, baseURL: server.URL}
+	first := client.FetchTags("nginx")
+	second := client.FetchTags("nginx")
+	if first != `{"tags":["latest"]}` || second != first {
+		t.Fatalf("unexpected results: %q / %q", first, second)
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("expected 1 network call with default cache TTL, got %d", got)
 	}
 }
