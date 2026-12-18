@@ -3,12 +3,13 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 declare const BrowserOpenURL: (url: string) => void;
 import {
   FileCode, Save, Upload, FolderOpen, BookOpen, Info, Bug,
-  Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid
+  Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid, RefreshCw
 } from 'lucide-react';
 import { useFlowStore, FlowState } from '@/store';
 import { validateHpaTargets } from '@/store/slices/simulationManager';
 import { startTour } from '@/lib/tour';
 import { getBackendGateway } from '@/gateway';
+import { DEFAULT_CANVAS_GRID_SIZE } from '@/lib/layoutGeometry';
 
 export type SettingsTabTarget = 'view' | 'canvas' | 'utilities';
 
@@ -63,12 +64,8 @@ export const useMenuBarState = ({
   const isRightSidebarVisible = useFlowStore((state: FlowState) => state.isRightSidebarVisible);
   const isHistoryViewOpen = useFlowStore((state: FlowState) => state.isHistoryViewOpen);
   const setHistoryViewOpen = useFlowStore((state: FlowState) => state.setHistoryViewOpen);
-  const isAutofocusEnabled = useFlowStore((state: FlowState) => state.isAutofocusEnabled);
-  const isTerminalAutoOpenOnPlay = useFlowStore((state: FlowState) => state.isTerminalAutoOpenOnPlay);
-  const toggleTerminalAutoOpenOnPlay = useFlowStore((state: FlowState) => state.toggleTerminalAutoOpenOnPlay);
   const setSidebarVisible = useFlowStore((state: FlowState) => state.setSidebarVisible);
   const setRightSidebarVisible = useFlowStore((state: FlowState) => state.setRightSidebarVisible);
-  const toggleAutofocus = useFlowStore((state: FlowState) => state.toggleAutofocus);
   const logs = useFlowStore((state: FlowState) => state.logs);
   const setLogModalOpen = useFlowStore((state: FlowState) => state.setLogModalOpen);
   const isTerminalOpen = useFlowStore((state: FlowState) => state.isTerminalOpen);
@@ -80,6 +77,8 @@ export const useMenuBarState = ({
   const setTerminalCommandTreeModalOpen = useFlowStore((state: FlowState) => state.setTerminalCommandTreeModalOpen);
   const setResourceManagerOpen = useFlowStore((state: FlowState) => state.setResourceManagerOpen);
   const savedResourceLimits = useFlowStore((state: FlowState) => state.savedResourceLimits);
+  const resetCanvasControlsVisibility = useFlowStore((state: FlowState) => state.resetCanvasControlsVisibility);
+  const setCanvasGridSize = useFlowStore((state: FlowState) => state.setCanvasGridSize);
 
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [updateAvailableInfo, setUpdateAvailableInfo] = useState<{ version: string; releaseUrl: string } | null>(null);
@@ -174,9 +173,11 @@ export const useMenuBarState = ({
         items: [
           { label: 'Resource Manager', icon: FolderOpen, onClick: () => setResourceManagerOpen(true) },
           { label: 'Terminal Commands', icon: Terminal, onClick: () => setTerminalCommandTreeModalOpen(true) },
+          { type: 'separator' as const },
           { label: 'Scenarios', icon: BookOpen, onClick: onOpenScenarios },
+          { type: 'separator' as const },
           {
-            label: 'Save',
+            label: 'Save Resource Layout',
             icon: Save,
             onClick: () => {
               const performSave = async () => {
@@ -223,7 +224,7 @@ export const useMenuBarState = ({
             onClick: () => setSidebarVisible(!isSidebarVisible)
           },
           {
-            label: 'Utilities',
+            label: 'Configuration Sidebar',
             checked: isRightSidebarVisible && !isHistoryViewOpen,
             onClick: () => {
               if (isHistoryViewOpen) {
@@ -233,16 +234,7 @@ export const useMenuBarState = ({
               }
             }
           },
-          {
-            label: 'Autofocus',
-            checked: isAutofocusEnabled,
-            onClick: toggleAutofocus
-          },
-          {
-            label: 'Auto-open Terminal on Play',
-            checked: isTerminalAutoOpenOnPlay,
-            onClick: toggleTerminalAutoOpenOnPlay
-          },
+          { type: 'separator' as const },
           {
             label: 'Logs',
             icon: Bell,
@@ -274,7 +266,21 @@ export const useMenuBarState = ({
                   }
                 }
               ]
-            : [])
+            : []),
+          { type: 'separator' as const },
+          {
+            label: 'Reset Layout',
+            icon: RefreshCw,
+            onClick: () => {
+              setHistoryViewOpen(false);
+              setSidebarVisible(true);
+              setRightSidebarVisible(true);
+              setMonitoringOpen(false);
+              setTerminalOpen(false);
+              resetCanvasControlsVisibility();
+              setCanvasGridSize(DEFAULT_CANVAS_GRID_SIZE);
+            }
+          }
         ]
       },
       {
@@ -299,9 +305,9 @@ export const useMenuBarState = ({
     currentProject, nodes, edges, colorMode,
     isMonitoringOpen, setMonitoringOpen, setMonitoringDetached,
     isSidebarVisible, isRightSidebarVisible, isHistoryViewOpen, setHistoryViewOpen,
-    isAutofocusEnabled, isTerminalAutoOpenOnPlay, toggleTerminalAutoOpenOnPlay, setSidebarVisible, setRightSidebarVisible, toggleAutofocus,
+    setSidebarVisible, setRightSidebarVisible,
     setLogModalOpen, isTerminalOpen, setTerminalOpen, setTerminalCommandTreeModalOpen,
-    isAdminAuthenticated, savedResourceLimits
+    isAdminAuthenticated, savedResourceLimits, resetCanvasControlsVisibility, setCanvasGridSize
   ]);
 
   const hasInternet = useMemo(() => nodes.some((n: any) => n.type === 'Internet'), [nodes]);
