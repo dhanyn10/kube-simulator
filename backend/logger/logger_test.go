@@ -525,50 +525,44 @@ func TestCoverage_RotationFailure_RenameErrors(t *testing.T) {
 	})
 }
 
+func assertLogConfig(
+	t *testing.T,
+	wantSize int64,
+	wantBackups int,
+	wantRetention time.Duration,
+) {
+	t.Helper()
+	if got := configuredMaxLogFileSizeBytes(); got != wantSize {
+		t.Errorf("unexpected max size: %d", got)
+	}
+	if got := configuredMaxLogBackups(); got != wantBackups {
+		t.Errorf("unexpected max backups: %d", got)
+	}
+	if got := configuredLogRetentionMaxAge(); got != wantRetention {
+		t.Errorf("unexpected retention: %v", got)
+	}
+}
+
 func TestCoverage_LogConfigFromEnv(t *testing.T) {
 	t.Run("empty values use defaults", func(t *testing.T) {
 		t.Setenv(envMaxLogSizeBytes, "")
 		t.Setenv(envMaxLogBackups, "")
 		t.Setenv(envLogRetentionDays, "")
-		if got := configuredMaxLogFileSizeBytes(); got != maxLogFileSizeBytes {
-			t.Errorf("unexpected max size: %d", got)
-		}
-		if got := configuredMaxLogBackups(); got != maxLogBackups {
-			t.Errorf("unexpected max backups: %d", got)
-		}
-		if got := configuredLogRetentionMaxAge(); got != logRetentionMaxAge {
-			t.Errorf("unexpected retention: %v", got)
-		}
+		assertLogConfig(t, maxLogFileSizeBytes, maxLogBackups, logRetentionMaxAge)
 	})
 
 	t.Run("valid values override defaults", func(t *testing.T) {
 		t.Setenv(envMaxLogSizeBytes, "1024")
 		t.Setenv(envMaxLogBackups, "5")
 		t.Setenv(envLogRetentionDays, "3")
-		if got := configuredMaxLogFileSizeBytes(); got != 1024 {
-			t.Errorf("expected max size 1024, got %d", got)
-		}
-		if got := configuredMaxLogBackups(); got != 5 {
-			t.Errorf("expected max backups 5, got %d", got)
-		}
-		if got := configuredLogRetentionMaxAge(); got != 3*24*time.Hour {
-			t.Errorf("expected retention 72h, got %v", got)
-		}
+		assertLogConfig(t, 1024, 5, 3*24*time.Hour)
 	})
 
 	t.Run("invalid values use defaults", func(t *testing.T) {
 		t.Setenv(envMaxLogSizeBytes, "invalid")
 		t.Setenv(envMaxLogBackups, "0")
 		t.Setenv(envLogRetentionDays, "-2")
-		if got := configuredMaxLogFileSizeBytes(); got != maxLogFileSizeBytes {
-			t.Errorf("expected default max size, got %d", got)
-		}
-		if got := configuredMaxLogBackups(); got != maxLogBackups {
-			t.Errorf("expected default max backups, got %d", got)
-		}
-		if got := configuredLogRetentionMaxAge(); got != logRetentionMaxAge {
-			t.Errorf("expected default retention, got %v", got)
-		}
+		assertLogConfig(t, maxLogFileSizeBytes, maxLogBackups, logRetentionMaxAge)
 	})
 }
 

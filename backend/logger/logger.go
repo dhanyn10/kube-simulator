@@ -16,6 +16,8 @@ import (
 
 const (
 	appDirName           = "kube-simulator"
+	logFileExtension     = ".jsonl"
+	appLogsFileName      = "app_logs" + logFileExtension
 	envMaxLogSizeBytes   = "KUBE_SIM_LOG_MAX_SIZE_BYTES"
 	envMaxLogBackups     = "KUBE_SIM_LOG_MAX_BACKUPS"
 	envLogRetentionDays  = "KUBE_SIM_LOG_RETENTION_DAYS"
@@ -109,7 +111,7 @@ func GetLogFilePath() string {
 	}
 	dir := filepath.Join(configDir, appDirName)
 	_ = os.MkdirAll(dir, 0700)
-	logFilePath = filepath.Join(dir, "app_logs.jsonl")
+	logFilePath = filepath.Join(dir, appLogsFileName)
 	return logFilePath
 }
 
@@ -133,16 +135,16 @@ func isBackupSuffix(suffix string) bool {
 }
 
 func isManagedLogFileName(name string) bool {
-	index := strings.LastIndex(name, ".jsonl")
+	index := strings.LastIndex(name, logFileExtension)
 	if index < 0 {
 		return false
 	}
-	baseName := name[:index+len(".jsonl")]
-	suffix := name[index+len(".jsonl"):]
+	baseName := name[:index+len(logFileExtension)]
+	suffix := name[index+len(logFileExtension):]
 	if suffix != "" && !isBackupSuffix(suffix) {
 		return false
 	}
-	if baseName == "app_logs.jsonl" {
+	if baseName == appLogsFileName {
 		return true
 	}
 	for _, prefix := range []string{"app-", "history-", "kubeconsole-", "report-"} {
@@ -282,13 +284,13 @@ func AppendCategorizedLog(category, level, message string) {
 	var filename string
 	switch cleanCat {
 	case "canvas", "history":
-		filename = fmt.Sprintf("history-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("history-%s%s", dateSuffix, logFileExtension)
 	case "kubeconsole", "terminal", "console":
-		filename = fmt.Sprintf("kubeconsole-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("kubeconsole-%s%s", dateSuffix, logFileExtension)
 	case "report", "simulation":
-		filename = fmt.Sprintf("report-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("report-%s%s", dateSuffix, logFileExtension)
 	default:
-		filename = fmt.Sprintf("app-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("app-%s%s", dateSuffix, logFileExtension)
 	}
 
 	jsonEntry, err := json.Marshal(map[string]string{
@@ -307,7 +309,7 @@ func AppendCategorizedLog(category, level, message string) {
 			if err != nil || configDir == "" {
 				configDir = os.TempDir()
 			}
-			path = filepath.Join(configDir, appDirName, "app_logs.jsonl")
+			path = filepath.Join(configDir, appDirName, appLogsFileName)
 		}
 		writeLogLine(path, string(jsonEntry))
 	}
