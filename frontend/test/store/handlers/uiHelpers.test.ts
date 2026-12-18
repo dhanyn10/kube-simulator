@@ -56,6 +56,12 @@ describe('uiHelpers', () => {
       expect(set).toHaveBeenCalledWith({ canvasBgVariant: 'dots' });
     });
 
+    it('applies and clamps canvasGridSize when provided', () => {
+      const set = vi.fn();
+      applyParsedSettings(JSON.stringify({ canvasGridSize: 100 }), set);
+      expect(set).toHaveBeenCalledWith({ canvasGridSize: 64 });
+    });
+
     it('ignores invalid types for settings fields', () => {
       const set = vi.fn();
       applyParsedSettings(

@@ -43,9 +43,11 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
     canvasBgVariant,
     canvasBgColor,
     canvasBgOpacity,
+    canvasGridSize,
     setCanvasBgVariant,
     setCanvasBgColor,
     setCanvasBgOpacity,
+    setCanvasGridSize,
     activeTab,
     setActiveTab,
     isSettingsExpanded,
@@ -140,6 +142,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
               canvasBgVariant={canvasBgVariant}
               canvasBgColor={canvasBgColor}
               canvasBgOpacity={canvasBgOpacity}
+              canvasGridSize={canvasGridSize}
               setSidebarVisible={setSidebarVisible}
               setRightSidebarVisible={setRightSidebarVisible}
               setMonitoringOpen={setMonitoringOpen}
@@ -148,6 +151,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
               setCanvasBgVariant={setCanvasBgVariant}
               setCanvasBgColor={setCanvasBgColor}
               setCanvasBgOpacity={setCanvasBgOpacity}
+              setCanvasGridSize={setCanvasGridSize}
             />
           )}
 

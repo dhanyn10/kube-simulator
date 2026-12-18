@@ -19,6 +19,7 @@ export interface BackstageSettingsTabProps {
   readonly canvasBgVariant: 'dots' | 'lines' | 'cross';
   readonly canvasBgColor: string;
   readonly canvasBgOpacity: number;
+  readonly canvasGridSize?: number;
   readonly setSidebarVisible: (val: boolean) => void;
   readonly setRightSidebarVisible: (val: boolean) => void;
   readonly setMonitoringOpen: (val: boolean) => void;
@@ -27,6 +28,7 @@ export interface BackstageSettingsTabProps {
   readonly setCanvasBgVariant: (val: 'dots' | 'lines' | 'cross') => void;
   readonly setCanvasBgColor: (val: string) => void;
   readonly setCanvasBgOpacity: (val: number) => void;
+  readonly setCanvasGridSize?: (val: number) => void;
 }
 
 /**
@@ -43,6 +45,7 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
   canvasBgVariant,
   canvasBgColor,
   canvasBgOpacity,
+  canvasGridSize,
   setSidebarVisible,
   setRightSidebarVisible,
   setMonitoringOpen,
@@ -51,6 +54,7 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
   setCanvasBgVariant,
   setCanvasBgColor,
   setCanvasBgOpacity,
+  setCanvasGridSize,
 }) => {
   const isDark = colorMode === 'dark';
 
@@ -239,6 +243,27 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
             className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
           />
         </div>
+
+        {canvasGridSize !== undefined && setCanvasGridSize && (
+          <div className="space-y-3 max-w-md">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="canvas-grid-size-input" className="font-bold uppercase text-slate-400 tracking-wider">
+                Grid Snap Size
+              </label>
+              <span className="font-extrabold text-blue-500">{canvasGridSize}px</span>
+            </div>
+            <input
+              id="canvas-grid-size-input"
+              type="range"
+              min="8"
+              max="64"
+              step="4"
+              value={canvasGridSize}
+              onChange={(e) => setCanvasGridSize(Number.parseFloat(e.target.value))}
+              className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+            />
+          </div>
+        )}
       </div>
     );
   }

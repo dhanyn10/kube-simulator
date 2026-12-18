@@ -78,4 +78,34 @@ describe('CanvasControlsPanel', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('enables focus selection when nodes are selected and handles reset view click', () => {
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'sel-1',
+          type: 'Pod',
+          position: { x: 10, y: 10 },
+          selected: true,
+          width: 168,
+          height: 92,
+          data: {},
+        },
+      ],
+    });
+
+    render(
+      <ReactFlowProvider>
+        <CanvasControlsPanel />
+      </ReactFlowProvider>
+    );
+
+    const focusBtn = screen.getByTestId('focus-selection-btn');
+    expect(focusBtn).toBeEnabled();
+    fireEvent.click(focusBtn);
+
+    const resetBtn = screen.getByTestId('reset-view-btn');
+    expect(resetBtn).toBeInTheDocument();
+    fireEvent.click(resetBtn);
+  });
 });

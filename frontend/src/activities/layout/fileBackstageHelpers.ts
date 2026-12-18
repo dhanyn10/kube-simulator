@@ -202,6 +202,15 @@ export const openRecentFileFolder = async (item: RecentFileItem): Promise<void> 
   await gateway.openFileFolder(item.location || item.fullPath);
 };
 
+const scheduleFitView = (fitView: (opts?: any) => void): void => {
+  const runFitView = () => fitView({ padding: 0.1, duration: 800 });
+  if (typeof globalThis.requestAnimationFrame === 'function') {
+    globalThis.requestAnimationFrame(runFitView);
+    return;
+  }
+  setTimeout(runFitView, 0);
+};
+
 const restoreAutosaveItem = async (
   gateway: IBackendGateway,
   item: RecentFileItem,
@@ -238,7 +247,7 @@ const restoreAutosaveItem = async (
     registerEmbeddedResourceLimitItems(hydratedNodes);
     registerEmbeddedHpaItems(hydratedNodes);
     onClose();
-    setTimeout(() => fitView({ padding: 0.1, duration: 800 }), 50);
+    scheduleFitView(fitView);
   } catch (err: any) {
     logger.error('[FileBackstage] Failed to restore recent autosave file', err);
     const msg = err?.message || 'Corrupted data format';
@@ -281,7 +290,7 @@ const restoreProjectItem = async (
     registerEmbeddedResourceLimitItems(hydratedNodes);
     registerEmbeddedHpaItems(hydratedNodes);
     onClose();
-    setTimeout(() => fitView({ padding: 0.1, duration: 800 }), 50);
+    scheduleFitView(fitView);
   } catch (err: any) {
     logger.error(`[FileBackstage] Failed to load recent project ${item.id}`, err);
     const msg = err?.message || 'Corrupted project data';

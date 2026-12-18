@@ -144,4 +144,24 @@ describe('BackstageSettingsTab', () => {
     fireEvent.click(resetButton);
     expect(setCanvasBgColor).toHaveBeenCalledWith('default');
   });
+
+  it('renders and updates grid snap size when provided', () => {
+    const setCanvasGridSize = vi.fn();
+
+    render(
+      <BackstageSettingsTab
+        {...defaultProps}
+        activeTab="settings-canvas"
+        canvasGridSize={32}
+        setCanvasGridSize={setCanvasGridSize}
+      />
+    );
+
+    expect(screen.getByText('Grid Snap Size')).toBeInTheDocument();
+    expect(screen.getByText('32px')).toBeInTheDocument();
+
+    const gridSlider = screen.getByLabelText('Grid Snap Size');
+    fireEvent.change(gridSlider, { target: { value: '40' } });
+    expect(setCanvasGridSize).toHaveBeenCalledWith(40);
+  });
 });

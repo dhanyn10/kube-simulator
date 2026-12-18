@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calculateFitViewport,
   createNodeMap,
+  DEFAULT_CANVAS_GRID_SIZE,
   DEFAULT_FIT_MAX_ZOOM,
   DEFAULT_FIT_MIN_ZOOM,
   DEFAULT_NODE_HEIGHT,
@@ -12,6 +13,7 @@ import {
   getNodeCenterOffset,
   getNodeSize,
   LayoutNodeLike,
+  normalizeCanvasGridSize,
 } from '@/lib/layoutGeometry';
 
 describe('layoutGeometry', () => {
@@ -181,5 +183,46 @@ describe('layoutGeometry', () => {
       { padding: NaN, minZoom: 0.1, maxZoom: 10 }
     );
     expect(invalidPadding?.zoom).toBeCloseTo(4.5);
+  });
+
+  it('normalizes canvas grid sizes into the allowed range', () => {
+    expect(normalizeCanvasGridSize(24)).toBe(24);
+    expect(normalizeCanvasGridSize(4)).toBe(8);
+    expect(normalizeCanvasGridSize(100)).toBe(64);
+    expect(normalizeCanvasGridSize('32')).toBe(32);
+    expect(normalizeCanvasGridSize(Number.NaN)).toBe(DEFAULT_CANVAS_GRID_SIZE);
+    expect(normalizeCanvasGridSize('invalid')).toBe(DEFAULT_CANVAS_GRID_SIZE);
+  });
+
+  it('calculates selection viewport using ancestor context for child nodes', () => {
+    const parent: LayoutNodeLike = {
+      id: 'parent',
+      type: 'Namespace',
+      position: { x: 1000, y: 1000 },
+      width: 500,
+      height: 500,
+    };
+    const child: LayoutNodeLike = {
+      id: 'child',
+      type: 'Pod',
+      parentId: 'parent',
+      position: { x: 50, y: 50 },
+      width: 168,
+      height: 92,
+    };
+
+    const viewport = calculateFitViewport(
+      [child],
+      500,
+      500,
+      { padding: 0, minZoom: 0.5, maxZoom: 1 },
+      [parent, child]
+    );
+
+    expect(viewport).toEqual({
+      x: 250 - (1050 + 168 / 2),
+      y: 250 - (1050 + 92 / 2),
+      zoom: 1,
+    });
   });
 });

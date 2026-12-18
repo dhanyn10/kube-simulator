@@ -43,6 +43,16 @@ export const DEFAULT_NODE_HEIGHT = 120;
 export const DEFAULT_FIT_PADDING = 0.05;
 export const DEFAULT_FIT_MIN_ZOOM = 0.5;
 export const DEFAULT_FIT_MAX_ZOOM = 1.2;
+export const DEFAULT_CANVAS_GRID_SIZE = 24;
+export const MIN_CANVAS_GRID_SIZE = 8;
+export const MAX_CANVAS_GRID_SIZE = 64;
+
+/** Normalizes a canvas grid snap size into a safe rounded pixel range. */
+export const normalizeCanvasGridSize = (value: unknown): number => {
+  const numericValue = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(numericValue)) return DEFAULT_CANVAS_GRID_SIZE;
+  return Math.min(MAX_CANVAS_GRID_SIZE, Math.max(MIN_CANVAS_GRID_SIZE, Math.round(numericValue)));
+};
 
 const NODE_DEFAULT_DIMENSIONS: Record<string, { width: number; height: number }> = {
   Pod: { width: POD_MIN_DIMENSIONS.width, height: POD_MIN_DIMENSIONS.height },
@@ -157,10 +167,13 @@ export const getAbsoluteNodePosition = (
 ): LayoutPoint => resolveAbsolutePosition(node, nodeMap, new Set());
 
 /** Computes the union bounding box of all nodes using absolute positions and resolved sizes. */
-export const getAbsoluteNodesBounds = (nodes: readonly LayoutNodeLike[]): LayoutBounds | null => {
+export const getAbsoluteNodesBounds = (
+  nodes: readonly LayoutNodeLike[],
+  contextNodes: readonly LayoutNodeLike[] = nodes
+): LayoutBounds | null => {
   if (nodes.length === 0) return null;
 
-  const nodeMap = createNodeMap(nodes);
+  const nodeMap = createNodeMap(contextNodes);
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -194,13 +207,14 @@ export const calculateFitViewport = (
   nodes: readonly LayoutNodeLike[],
   containerWidth: number,
   containerHeight: number,
-  options: FitViewportOptions = {}
+  options: FitViewportOptions = {},
+  contextNodes: readonly LayoutNodeLike[] = nodes
 ): FitViewport | null => {
   if (nodes.length === 0 || !isPositiveFinite(containerWidth) || !isPositiveFinite(containerHeight)) {
     return null;
   }
 
-  const bounds = getAbsoluteNodesBounds(nodes);
+  const bounds = getAbsoluteNodesBounds(nodes, contextNodes);
   if (!bounds || !isPositiveFinite(bounds.width) || !isPositiveFinite(bounds.height)) {
     return null;
   }

@@ -154,6 +154,7 @@ export default function App() {
   const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
   const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
   const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
+  const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
   const loadSettingsJson = useFlowStore((state) => state.loadSettingsJson);
 
   const [isFileBackstageOpen, setIsFileBackstageOpen] = useState(false);
@@ -416,7 +417,7 @@ export default function App() {
             <Background
               color={finalCanvasBgColor}
               variant={getCanvasBackgroundVariant(canvasBgVariant)}
-              gap={24}
+              gap={canvasGridSize}
               size={getCanvasBackgroundSize(canvasBgVariant)}
               style={{ opacity: canvasBgOpacity }}
             />

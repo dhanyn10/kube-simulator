@@ -106,6 +106,7 @@ export interface UiSlice extends UiSimulationSlice {
   canvasBgVariant: 'dots' | 'lines' | 'cross';
   canvasBgColor: string;
   canvasBgOpacity: number;
+  canvasGridSize: number;
 
   // Update check & admin state
   appVersion: string;
@@ -179,6 +180,7 @@ export interface UiSlice extends UiSimulationSlice {
   setCanvasBgVariant: (variant: 'dots' | 'lines' | 'cross') => void;
   setCanvasBgColor: (color: string) => void;
   setCanvasBgOpacity: (opacity: number) => void;
+  setCanvasGridSize: (size: number) => void;
   saveSettingsJson: () => void;
   loadSettingsJson: () => void;
 }
