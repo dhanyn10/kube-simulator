@@ -42,4 +42,4 @@ fileAssociations:
   - ext: infra
     name: Kube Simulator Project
     description: Infrastructure Design Project
-    iconName: appicon
+    iconName: icon
