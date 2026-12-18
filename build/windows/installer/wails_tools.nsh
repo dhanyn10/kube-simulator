@@ -239,9 +239,9 @@ RequestExecutionLevel "${REQUEST_EXECUTION_LEVEL}"
 !macro wails.associateFiles
     ; Create file associations
     
-      !insertmacro APP_ASSOCIATE "infra" "Kube Simulator Project" "Infrastructure Design Project" "$INSTDIR\appicon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+      !insertmacro APP_ASSOCIATE "infra" "Kube Simulator Project" "Infrastructure Design Project" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
 
-      File "..\appicon.ico"
+      File "..\icon.ico"
     
 !macroend
 
@@ -250,7 +250,7 @@ RequestExecutionLevel "${REQUEST_EXECUTION_LEVEL}"
     
       !insertmacro APP_UNASSOCIATE "infra" "Kube Simulator Project"
 
-      Delete "$INSTDIR\appicon.ico"
+      Delete "$INSTDIR\icon.ico"
     
 !macroend
 
