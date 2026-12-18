@@ -184,4 +184,68 @@ describe('canvasAlignmentHelpers', () => {
     expect(result[0].position.x % 24).toBe(0);
     expect(result[0].position.y % 24).toBe(0);
   });
+
+  it('alignAllNodesToGrid snaps child nodes by absolute grid while preserving relative coordinates', () => {
+    const nodes: Node[] = [
+      {
+        id: 'parent',
+        type: 'Namespace',
+        position: { x: 14, y: 14 },
+        width: 500,
+        height: 500,
+        data: {},
+      },
+      {
+        id: 'child',
+        type: 'Deployment',
+        parentId: 'parent',
+        position: { x: 5, y: 5 },
+        width: 100,
+        height: 100,
+        data: {},
+      },
+    ];
+
+    const result = alignAllNodesToGrid(nodes, 24);
+    const parent = result.find((node) => node.id === 'parent');
+    const child = result.find((node) => node.id === 'child');
+
+    expect(parent?.position).toEqual({ x: 24, y: 24 });
+    expect(child?.position).toEqual({ x: 0, y: 0 });
+    expect(parent!.position.x + child!.position.x).toBe(24);
+    expect(parent!.position.y + child!.position.y).toBe(24);
+  });
+
+  it('calculateAlignmentGuides uses absolute positions for nested peers', () => {
+    const parent: Node = {
+      id: 'parent',
+      type: 'Namespace',
+      position: { x: 100, y: 100 },
+      width: 600,
+      height: 400,
+      data: {},
+    };
+    const draggingNode: Node = {
+      id: 'drag',
+      type: 'Pod',
+      parentId: 'parent',
+      position: { x: 0, y: 5 },
+      width: 100,
+      height: 100,
+      data: {},
+    };
+    const peerNode: Node = {
+      id: 'peer',
+      type: 'Pod',
+      parentId: 'parent',
+      position: { x: 2, y: 100 },
+      width: 100,
+      height: 100,
+      data: {},
+    };
+
+    const guides = calculateAlignmentGuides(draggingNode, [parent, draggingNode, peerNode], 8);
+    expect(guides.vertical).toBe(102);
+    expect(guides.snapX).toBe(102);
+  });
 });
