@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -14,12 +15,16 @@ import (
 )
 
 const (
-	appDirName    = "kube-simulator"
-	maxLogBackups = 3
+	appDirName           = "kube-simulator"
+	envMaxLogSizeBytes   = "KUBE_SIM_LOG_MAX_SIZE_BYTES"
+	envMaxLogBackups     = "KUBE_SIM_LOG_MAX_BACKUPS"
+	envLogRetentionDays  = "KUBE_SIM_LOG_RETENTION_DAYS"
+	defaultMaxLogBackups = 3
 )
 
 var (
 	maxLogFileSizeBytes = int64(5 * 1024 * 1024)
+	maxLogBackups       = defaultMaxLogBackups
 	logRetentionMaxAge  = 14 * 24 * time.Hour
 	logCleanupInterval  = 6 * time.Hour
 	logCleanupNow       = time.Now
@@ -34,6 +39,7 @@ var (
 	logFileMutex      sync.Mutex
 	logCleanupMutex   sync.Mutex
 	logCleanupLastRun = make(map[string]time.Time)
+	logFileSizes      = make(map[string]int64)
 
 	renameLogFile    = os.Rename
 	truncateLogFile  = os.Truncate
@@ -43,6 +49,51 @@ var (
 )
 
 var resolveLogFileForAppend = GetLogFilePath
+
+func envPositiveInt64(name string) (int64, bool) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || value <= 0 {
+		return 0, false
+	}
+	return value, true
+}
+
+func envPositiveInt(name string) (int, bool) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return 0, false
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value <= 0 {
+		return 0, false
+	}
+	return value, true
+}
+
+func configuredMaxLogFileSizeBytes() int64 {
+	if value, ok := envPositiveInt64(envMaxLogSizeBytes); ok {
+		return value
+	}
+	return maxLogFileSizeBytes
+}
+
+func configuredMaxLogBackups() int {
+	if value, ok := envPositiveInt(envMaxLogBackups); ok {
+		return value
+	}
+	return maxLogBackups
+}
+
+func configuredLogRetentionMaxAge() time.Duration {
+	if days, ok := envPositiveInt(envLogRetentionDays); ok {
+		return time.Duration(days) * 24 * time.Hour
+	}
+	return logRetentionMaxAge
+}
 
 // GetLogFilePath returns the path to the physical app_logs.jsonl file
 func GetLogFilePath() string {
@@ -57,7 +108,7 @@ func GetLogFilePath() string {
 		configDir = os.TempDir()
 	}
 	dir := filepath.Join(configDir, appDirName)
-	_ = os.MkdirAll(dir, 0755)
+	_ = os.MkdirAll(dir, 0700)
 	logFilePath = filepath.Join(dir, "app_logs.jsonl")
 	return logFilePath
 }
@@ -108,7 +159,7 @@ func cleanupExpiredLogFiles(dir string) {
 		return
 	}
 
-	cutoff := logCleanupNow().Add(-logRetentionMaxAge)
+	cutoff := logCleanupNow().Add(-configuredLogRetentionMaxAge())
 	for _, entry := range entries {
 		if entry.IsDir() || !isManagedLogFileName(entry.Name()) {
 			continue
@@ -118,7 +169,9 @@ func cleanupExpiredLogFiles(dir string) {
 			continue
 		}
 		if info.ModTime().Before(cutoff) {
-			_ = os.Remove(filepath.Join(dir, entry.Name()))
+			fullPath := filepath.Join(dir, entry.Name())
+			_ = os.Remove(fullPath)
+			delete(logFileSizes, fullPath)
 		}
 	}
 }
@@ -138,7 +191,7 @@ func cleanupExpiredLogFilesIfDue(dir string) {
 }
 
 func shiftLogBackups(path string) error {
-	for index := maxLogBackups - 1; index >= 1; index-- {
+	for index := configuredMaxLogBackups() - 1; index >= 1; index-- {
 		olderPath := fmt.Sprintf("%s.%d", path, index)
 		if _, err := os.Stat(olderPath); err != nil {
 			continue
@@ -156,7 +209,16 @@ func shiftLogBackups(path string) error {
 
 func rotateLogIfNeeded(path string) {
 	info, err := os.Stat(path)
-	if err != nil || info.IsDir() || info.Size() < maxLogFileSizeBytes {
+	if err != nil {
+		logFileSizes[path] = 0
+		return
+	}
+	if info.IsDir() {
+		delete(logFileSizes, path)
+		return
+	}
+	if info.Size() < configuredMaxLogFileSizeBytes() {
+		logFileSizes[path] = info.Size()
 		return
 	}
 
@@ -164,8 +226,13 @@ func rotateLogIfNeeded(path string) {
 		fmt.Fprintf(os.Stderr, "log rotation failed for %s: %v\n", path, err)
 		if truncateErr := truncateLogFile(path, 0); truncateErr != nil {
 			fmt.Fprintf(os.Stderr, "log truncate fallback failed for %s: %v\n", path, truncateErr)
+			delete(logFileSizes, path)
+		} else {
+			logFileSizes[path] = 0
 		}
+		return
 	}
+	logFileSizes[path] = 0
 }
 
 func writeLogLine(path, line string) {
@@ -173,14 +240,18 @@ func writeLogLine(path, line string) {
 	defer logFileMutex.Unlock()
 
 	cleanupExpiredLogFilesIfDue(filepath.Dir(path))
-	rotateLogIfNeeded(path)
+	if size, ok := logFileSizes[path]; !ok || size >= configuredMaxLogFileSizeBytes() {
+		rotateLogIfNeeded(path)
+	}
 
-	logFile, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	logFile, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 	if err != nil {
+		delete(logFileSizes, path)
 		return
 	}
 	defer logFile.Close()
-	_, _ = logFile.WriteString(line + "\n")
+	written, _ := logFile.WriteString(line + "\n")
+	logFileSizes[path] += int64(written)
 }
 
 func appendToLogFile(line string) {
@@ -205,7 +276,7 @@ func AppendCategorizedLog(category, level, message string) {
 		configDir = os.TempDir()
 	}
 	dir := filepath.Join(configDir, appDirName)
-	_ = os.MkdirAll(dir, 0755)
+	_ = os.MkdirAll(dir, 0700)
 
 	cleanCat := strings.ToLower(strings.TrimSpace(category))
 	var filename string

@@ -524,3 +524,94 @@ func TestCoverage_RotationFailure_RenameErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestCoverage_LogConfigFromEnv(t *testing.T) {
+	t.Run("empty values use defaults", func(t *testing.T) {
+		t.Setenv(envMaxLogSizeBytes, "")
+		t.Setenv(envMaxLogBackups, "")
+		t.Setenv(envLogRetentionDays, "")
+		if got := configuredMaxLogFileSizeBytes(); got != maxLogFileSizeBytes {
+			t.Errorf("unexpected max size: %d", got)
+		}
+		if got := configuredMaxLogBackups(); got != maxLogBackups {
+			t.Errorf("unexpected max backups: %d", got)
+		}
+		if got := configuredLogRetentionMaxAge(); got != logRetentionMaxAge {
+			t.Errorf("unexpected retention: %v", got)
+		}
+	})
+
+	t.Run("valid values override defaults", func(t *testing.T) {
+		t.Setenv(envMaxLogSizeBytes, "1024")
+		t.Setenv(envMaxLogBackups, "5")
+		t.Setenv(envLogRetentionDays, "3")
+		if got := configuredMaxLogFileSizeBytes(); got != 1024 {
+			t.Errorf("expected max size 1024, got %d", got)
+		}
+		if got := configuredMaxLogBackups(); got != 5 {
+			t.Errorf("expected max backups 5, got %d", got)
+		}
+		if got := configuredLogRetentionMaxAge(); got != 3*24*time.Hour {
+			t.Errorf("expected retention 72h, got %v", got)
+		}
+	})
+
+	t.Run("invalid values use defaults", func(t *testing.T) {
+		t.Setenv(envMaxLogSizeBytes, "invalid")
+		t.Setenv(envMaxLogBackups, "0")
+		t.Setenv(envLogRetentionDays, "-2")
+		if got := configuredMaxLogFileSizeBytes(); got != maxLogFileSizeBytes {
+			t.Errorf("expected default max size, got %d", got)
+		}
+		if got := configuredMaxLogBackups(); got != maxLogBackups {
+			t.Errorf("expected default max backups, got %d", got)
+		}
+		if got := configuredLogRetentionMaxAge(); got != logRetentionMaxAge {
+			t.Errorf("expected default retention, got %v", got)
+		}
+	})
+}
+
+func TestCoverage_EnvOverrideRotation(t *testing.T) {
+	t.Setenv(envMaxLogSizeBytes, "16")
+	t.Setenv(envMaxLogBackups, "2")
+
+	tmpDir := t.TempDir()
+	logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+	if err := os.WriteFile(logPath, []byte("current-large-content"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(logPath+".1", []byte("backup-one"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	rotateLogIfNeeded(logPath)
+
+	if data, err := os.ReadFile(logPath + ".1"); err != nil || string(data) != "current-large-content" {
+		t.Fatalf("unexpected .1 content: %q (err: %v)", string(data), err)
+	}
+	if data, err := os.ReadFile(logPath + ".2"); err != nil || string(data) != "backup-one" {
+		t.Fatalf("unexpected .2 content: %q (err: %v)", string(data), err)
+	}
+	if _, err := os.Stat(logPath + ".3"); !os.IsNotExist(err) {
+		t.Error("Expected only 2 backups configured by env")
+	}
+}
+
+func TestCoverage_RotateLogIfNeeded_BelowLimit(t *testing.T) {
+	tmpDir := t.TempDir()
+	logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+	if err := os.WriteFile(logPath, []byte("small"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	setSmallLogLimit(t, 1024)
+
+	rotateLogIfNeeded(logPath)
+
+	if _, err := os.Stat(logPath + ".1"); !os.IsNotExist(err) {
+		t.Error("Expected no rotation when file size is below limit")
+	}
+	if size, ok := logFileSizes[logPath]; !ok || size != 5 {
+		t.Errorf("Expected cached file size 5, got %d (ok: %v)", size, ok)
+	}
+}
