@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 import { TerminalCommandForm } from '@/components/Terminal/TerminalCommandForm';
@@ -113,5 +113,63 @@ describe('TerminalCommandForm', () => {
     const suggestionItem = screen.getByText('kubectl get pods');
     fireEvent.mouseEnter(suggestionItem.closest('div')!);
     expect(onHoverIndex).toHaveBeenCalledWith(0);
+  });
+
+  it('renders inline ghost completion only while the dropdown is open and not awaiting password', () => {
+    const { rerender } = render(
+      <TerminalCommandForm
+        {...defaultProps}
+        commandInput="kubectl get"
+        isDropdownOpen={true}
+        suggestions={[{ value: 'kubectl get pods', category: 'Command', label: 'get pods' }] as SuggestionItem[]}
+      />
+    );
+
+    const ghost = screen.getByTestId('terminal-inline-completion');
+    expect(ghost).toHaveTextContent(' pods');
+    expect(ghost).toHaveAttribute('aria-hidden', 'true');
+
+    rerender(
+      <TerminalCommandForm
+        {...defaultProps}
+        commandInput="kubectl get"
+        isDropdownOpen={false}
+        suggestions={[{ value: 'kubectl get pods', category: 'Command', label: 'get pods' }] as SuggestionItem[]}
+      />
+    );
+    expect(screen.queryByTestId('terminal-inline-completion')).toBeNull();
+
+    act(() => {
+      useFlowStore.setState({ isAwaitingAdminPassword: true });
+    });
+    rerender(
+      <TerminalCommandForm
+        {...defaultProps}
+        commandInput="kubectl get"
+        isDropdownOpen={true}
+        suggestions={[{ value: 'kubectl get pods', category: 'Command', label: 'get pods' }] as SuggestionItem[]}
+      />
+    );
+    expect(screen.queryByTestId('terminal-inline-completion')).toBeNull();
+  });
+
+  it('uses the active suggestion index for ghost completion when active selection changes', () => {
+    const suggestions = [
+      { value: 'kubectl get pods', category: 'Command', label: 'get pods' },
+      { value: 'kubectl get svc', category: 'Command', label: 'get svc' },
+    ] as SuggestionItem[];
+
+    render(
+      <TerminalCommandForm
+        {...defaultProps}
+        commandInput="kubectl get"
+        isDropdownOpen={true}
+        selectedIndex={1}
+        hasActiveSelection={true}
+        suggestions={suggestions}
+      />
+    );
+
+    expect(screen.getByTestId('terminal-inline-completion')).toHaveTextContent(' svc');
   });
 });

@@ -190,6 +190,8 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const handleInputChange = (val: string) => {
     suppressAutocompleteRef.current = false;
     setHasSuggestionFocus(false);
+    setSelectedIndex(0);
+    setSelectedSubIndex(0);
     setCommandInput(val);
   };
 
@@ -402,6 +404,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
               isDropdownOpen={isDropdownOpen}
               selectedIndex={selectedIndex}
               selectedSubIndex={selectedSubIndex}
+              hasActiveSelection={hasSuggestionFocus}
               onSelectSuggestion={handleSelectSuggestion}
               onHoverIndex={focusSuggestion}
               inputRef={commandInputRef}
