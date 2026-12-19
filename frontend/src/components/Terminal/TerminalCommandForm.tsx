@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { resolveInlineCompletion, SuggestionItem } from '@/activities/terminal';
 import { AutocompleteItem } from './AutocompleteItem';
-import { centerDropdownItem } from '@/lib/autocompleteUtils';
+import { centerDropdownItem, resolvePopupLayout, type PopupLayout } from '@/lib/autocompleteUtils';
 
 export interface TerminalCommandFormProps {
   onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
@@ -43,12 +43,20 @@ export const TerminalCommandForm = ({
   const isDark = colorMode === 'dark';
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
   const setHoveredAutocompletePodName = useFlowStore((state) => state.setHoveredAutocompletePodName);
+  const containerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId();
+  const [popupLayout, setPopupLayout] = useState<PopupLayout>({ placement: 'above', width: 420 });
   const activeSuggestionIndex = hasActiveSelection ? selectedIndex : undefined;
   let inlineCompletion = '';
   if (isDropdownOpen && !isAwaitingAdminPassword) {
     inlineCompletion = resolveInlineCompletion(commandInput, suggestions, activeSuggestionIndex);
   }
+
+  const showPopup = !isAwaitingAdminPassword && isDropdownOpen && suggestions.length > 0;
+  const activeOptionId = showPopup && selectedIndex >= 0 && suggestions[selectedIndex]
+    ? `${listboxId}-option-${selectedIndex}`
+    : undefined;
 
   useEffect(() => {
     if (isDropdownOpen && popupRef.current) {
@@ -56,16 +64,39 @@ export const TerminalCommandForm = ({
     }
   }, [isDropdownOpen, selectedIndex, suggestions.length]);
 
+  useEffect(() => {
+    if (!showPopup) return;
+    const updateLayout = () => {
+      const container = containerRef.current;
+      if (!container) return;
+      const popupHeight = popupRef.current?.offsetHeight || 240;
+      setPopupLayout(resolvePopupLayout({
+        containerRect: container.getBoundingClientRect(),
+        popupHeight,
+        viewportWidth: globalThis.innerWidth || 1024,
+        viewportHeight: globalThis.innerHeight || 768,
+      }));
+    };
+    updateLayout();
+    globalThis.addEventListener('resize', updateLayout);
+    return () => globalThis.removeEventListener('resize', updateLayout);
+  }, [showPopup, suggestions.length]);
+
   return (
-    <div className="flex items-center justify-between gap-4 w-full relative">
+    <div ref={containerRef} className="flex items-center justify-between gap-4 w-full relative">
       {/* Autocomplete Popup Dropdown */}
-      {!isAwaitingAdminPassword && isDropdownOpen && suggestions.length > 0 && (
+      {showPopup && (
         <div
           ref={popupRef}
+          id={listboxId}
+          role="listbox"
+          aria-label="Command suggestions"
           data-testid="terminal-autocomplete-popup"
           onMouseLeave={() => setHoveredAutocompletePodName(null)}
+          style={{ width: `${popupLayout.width}px` }}
           className={cn(
-            "terminal-autocomplete-popup custom-scrollbar",
+            "terminal-autocomplete-popup custom-scrollbar absolute left-4",
+            popupLayout.placement === 'above' ? "bottom-full mb-1" : "top-full mt-1",
             isDark
               ? "bg-slate-900 border-slate-700 text-slate-200 divide-slate-800"
               : "bg-white border-slate-200 text-slate-800 divide-slate-100"
@@ -78,6 +109,7 @@ export const TerminalCommandForm = ({
                 key={`suggestion-${item.value}-${index}`}
                 item={item}
                 index={index}
+                optionId={`${listboxId}-option-${index}`}
                 isSelected={isSelected}
                 isActiveSelection={hasActiveSelection}
                 isDark={isDark}
@@ -96,7 +128,7 @@ export const TerminalCommandForm = ({
                 : "bg-white text-slate-400 border-slate-100"
             )}
           >
-            Tab accept · ↑↓ navigate · Esc close
+            Tab accept · ↑↓ navigate · Alt+←→ sub-item · Esc close
           </div>
         </div>
       )}
@@ -110,6 +142,12 @@ export const TerminalCommandForm = ({
           <input
             ref={inputRef}
             type={isAwaitingAdminPassword ? "password" : "text"}
+            role="combobox"
+            aria-label={isAwaitingAdminPassword ? "Admin password" : "Kube Console command input"}
+            aria-expanded={showPopup}
+            aria-controls={showPopup ? listboxId : undefined}
+            aria-activedescendant={activeOptionId}
+            aria-autocomplete="list"
             value={commandInput}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={onKeyDown}

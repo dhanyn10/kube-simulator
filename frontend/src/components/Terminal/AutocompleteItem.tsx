@@ -7,6 +7,7 @@ import { useFlowStore } from '@/store';
 export interface AutocompleteItemProps {
   item: SuggestionItem;
   index: number;
+  optionId?: string;
   isSelected: boolean;
   isActiveSelection?: boolean;
   isDark: boolean;
@@ -70,6 +71,7 @@ const getSubItemClass = (isSubSelected: boolean, isDark: boolean): string => {
 export const AutocompleteItem = ({
   item,
   index,
+  optionId,
   isSelected,
   isActiveSelection = true,
   isDark,
@@ -110,6 +112,10 @@ export const AutocompleteItem = ({
 
   return (
     <div
+      id={optionId}
+      role="option"
+      aria-selected={isSelected}
+      aria-disabled={isDisabled}
       data-item-index={index}
       onMouseEnter={() => {
         setIsHovered(true);
