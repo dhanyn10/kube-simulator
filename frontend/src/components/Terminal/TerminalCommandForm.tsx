@@ -44,9 +44,11 @@ export const TerminalCommandForm = ({
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
   const setHoveredAutocompletePodName = useFlowStore((state) => state.setHoveredAutocompletePodName);
   const popupRef = useRef<HTMLDivElement>(null);
-  const inlineCompletion = isDropdownOpen && !isAwaitingAdminPassword
-    ? resolveInlineCompletion(commandInput, suggestions, hasActiveSelection ? selectedIndex : undefined)
-    : '';
+  const activeSuggestionIndex = hasActiveSelection ? selectedIndex : undefined;
+  let inlineCompletion = '';
+  if (isDropdownOpen && !isAwaitingAdminPassword) {
+    inlineCompletion = resolveInlineCompletion(commandInput, suggestions, activeSuggestionIndex);
+  }
 
   useEffect(() => {
     if (isDropdownOpen && popupRef.current) {
