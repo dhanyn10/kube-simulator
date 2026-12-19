@@ -5,6 +5,35 @@ import { K8sNodeData, type CommandHistoryEntry } from '@/types';
 
 export type { CommandHistoryEntry } from '@/types';
 
+const normalizeFilterTypes = (filterType?: string | string[]): string[] | null => {
+  if (!filterType) return null;
+  return Array.isArray(filterType) ? filterType : [filterType];
+};
+
+const toLowerCaseString = (value: unknown): string => {
+  return value ? String(value).toLowerCase() : '';
+};
+
+const matchesPodHash = (node: Node, normalized: string, podHash: string): boolean => {
+  return node.type === 'Pod' && Boolean(podHash) && normalized.includes(`-${podHash}-`);
+};
+
+const matchesStackedStatefulSetPod = (node: Node, normalized: string, label: string): boolean => {
+  if (node.type !== 'Pod') return false;
+  const data = node.data as any;
+  const isStatefulSet = data?.workloadType === 'StatefulSet' || data?.type === 'StatefulSet';
+  const replicas = Number(data?.replicas);
+  if (!isStatefulSet || !Number.isFinite(replicas) || replicas <= 1) return false;
+
+  const baseName = String(data?.baseName || label.replace(/-\d+$/, '')).toLowerCase();
+  const parsedStart = Number.parseInt(String(data?.replicaSuffix ?? '0'), 10);
+  const start = Number.isFinite(parsedStart) ? parsedStart : 0;
+  for (let offset = 0; offset < replicas; offset++) {
+    if (normalized === `${baseName}-${start + offset}`) return true;
+  }
+  return false;
+};
+
 /**
  * Finds a canvas node matching either by ID, label, or pod group hash case-insensitively.
  * Supports finding stacked pod cards when targeted by specific replica pod names containing `podHash`.
@@ -20,31 +49,15 @@ export const findNodeByTargetName = (
   filterType?: string | string[]
 ): Node<K8sNodeData> | undefined => {
   const normalized = targetName.toLowerCase();
-  let types: string[] | null = null;
-  if (filterType) {
-    types = Array.isArray(filterType) ? filterType : [filterType];
-  }
+  const types = normalizeFilterTypes(filterType);
 
-  return nodes.find((n) => {
-    if (types && !types.includes(n.type)) return false;
-    const label = n.data?.label ? String(n.data.label).toLowerCase() : '';
-    const podHash = n.data?.podHash ? String(n.data.podHash).toLowerCase() : '';
-    if (n.id.toLowerCase() === normalized || label === normalized) return true;
-    if (n.type === 'Pod' && podHash && normalized.includes(`-${podHash}-`)) return true;
-    if (n.type === 'Pod') {
-      const data = n.data as any;
-      const isStatefulSet = data?.workloadType === 'StatefulSet' || data?.type === 'StatefulSet';
-      const replicas = Number(data?.replicas);
-      if (isStatefulSet && Number.isFinite(replicas) && replicas > 1) {
-        const baseName = String(data?.baseName || label.replace(/-\d+$/, '')).toLowerCase();
-        const startOrdinal = Number.parseInt(String(data?.replicaSuffix ?? '0'), 10);
-        const start = Number.isFinite(startOrdinal) ? startOrdinal : 0;
-        for (let offset = 0; offset < replicas; offset++) {
-          if (normalized === `${baseName}-${start + offset}`) return true;
-        }
-      }
-    }
-    return false;
+  return nodes.find((node) => {
+    if (types && !types.includes(node.type)) return false;
+    const label = toLowerCaseString(node.data?.label);
+    const podHash = toLowerCaseString(node.data?.podHash);
+    if (node.id.toLowerCase() === normalized || label === normalized) return true;
+    if (matchesPodHash(node, normalized, podHash)) return true;
+    return matchesStackedStatefulSetPod(node, normalized, label);
   }) as Node<K8sNodeData> | undefined;
 };
 
