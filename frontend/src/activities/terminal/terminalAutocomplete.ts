@@ -1,5 +1,5 @@
 import { Node } from '@xyflow/react';
-import { formatPodName } from '@/lib/utils';
+import { formatPodName, parsePodHashFromLabel } from '@/lib/utils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 
 const NEXT_MINOR_VERSION = getNextMinorVersion(APP_VERSION);
@@ -123,20 +123,44 @@ export const getDeploymentNames = (nodes: Node[]): string[] => {
  * @param nodes - Array of active canvas nodes.
  * @returns Array of formatted full pod name strings.
  */
+const resolvePodBaseNameForAutocomplete = (data: any, fallback: string): string => {
+  if (typeof data?.baseName === 'string' && data.baseName) return data.baseName;
+  const label = typeof data?.label === 'string' ? data.label : '';
+  const suffix = typeof data?.replicaSuffix === 'string' ? data.replicaSuffix : '';
+  const hash = (typeof data?.podHash === 'string' && data.podHash) || parsePodHashFromLabel(label, suffix);
+  let base = label;
+  if (base && suffix && base.endsWith(`-${suffix}`)) base = base.slice(0, -(suffix.length + 1));
+  if (base && hash && base.endsWith(`-${hash}`)) base = base.slice(0, -(hash.length + 1));
+  return base || fallback;
+};
+
 export const getPodNames = (nodes: Node[]): string[] => {
   const podNames: string[] = [];
   nodes.filter(n => n.type === 'Pod').forEach(p => {
-    const data = p.data as any;
-    if (data?.replicaSuffixes && Array.isArray(data.replicaSuffixes) && data.replicaSuffixes.length > 1) {
-      const baseName = data.baseName || 'pod';
-      const podHash = data.podHash || '';
-      const isStatefulSet = data.workloadType === 'StatefulSet' || data.type === 'StatefulSet';
-      data.replicaSuffixes.forEach((suf: string) => {
+    const data = (p.data || {}) as any;
+    const isStatefulSet = data.workloadType === 'StatefulSet' || data.type === 'StatefulSet';
+    const suffixes = Array.isArray(data.replicaSuffixes)
+      ? data.replicaSuffixes.filter((suf: unknown): suf is string => typeof suf === 'string' && suf.length > 0)
+      : [];
+    if (suffixes.length > 1) {
+      const baseName = resolvePodBaseNameForAutocomplete(data, 'pod');
+      const podHash = data.podHash || parsePodHashFromLabel(data.label, data.replicaSuffix);
+      suffixes.forEach((suf: string) => {
         podNames.push(isStatefulSet ? `${baseName}-${suf}` : formatPodName(baseName, podHash, suf));
       });
-    } else {
-      podNames.push(String(data?.label ?? p.id));
+      return;
     }
+    const replicas = Number(data.replicas);
+    if (isStatefulSet && Number.isFinite(replicas) && replicas > 1) {
+      const baseName = resolvePodBaseNameForAutocomplete(data, 'pod');
+      const startOrdinal = Number.parseInt(String(data.replicaSuffix ?? '0'), 10);
+      const start = Number.isFinite(startOrdinal) ? startOrdinal : 0;
+      for (let offset = 0; offset < replicas; offset++) {
+        podNames.push(`${baseName}-${start + offset}`);
+      }
+      return;
+    }
+    podNames.push(String(data?.label ?? p.id));
   });
   return podNames;
 };

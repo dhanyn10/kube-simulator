@@ -359,4 +359,40 @@ describe('workloadPodsModalHelpers dynamic worker fallback', () => {
     expect(customDist).toHaveLength(3);
     expect(customDist.every((d) => d.count === 0)).toBe(true);
   });
+
+  it('keeps pod list names aligned with canvas labels after rename and hash randomization', () => {
+    const singleDeployment = {
+      id: 'dep-single',
+      type: 'Deployment',
+      data: { label: 'renamed', replicas: 1, podHash: 'abc12' },
+    };
+    const singlePod = {
+      id: 'pod-single',
+      type: 'Pod',
+      parentId: 'dep-single',
+      data: { label: 'renamed', baseName: 'renamed', podHash: 'abc12', replicaSuffix: 'suf01', replicas: 1 },
+    };
+    expect(buildWorkloadPodList(singleDeployment, [singleDeployment, singlePod])[0].podName).toBe('renamed');
+
+    const stackedDeployment = {
+      id: 'dep-stacked',
+      type: 'Deployment',
+      data: { label: 'renamed', replicas: 2, podHash: 'abc12' },
+    };
+    const stackedPod = {
+      id: 'pod-stacked',
+      type: 'Pod',
+      parentId: 'dep-stacked',
+      data: {
+        label: 'renamed-abc12-suf01',
+        baseName: 'renamed',
+        podHash: 'abc12',
+        replicaSuffix: 'suf01',
+        replicaSuffixes: ['suf01', 'suf02'],
+        replicas: 2,
+      },
+    };
+    expect(buildWorkloadPodList(stackedDeployment, [stackedDeployment, stackedPod]).map((pod) => pod.podName))
+      .toEqual(['renamed-abc12-suf01', 'renamed-abc12-suf02']);
+  });
 });

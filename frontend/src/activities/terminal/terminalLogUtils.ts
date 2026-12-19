@@ -31,6 +31,19 @@ export const findNodeByTargetName = (
     const podHash = n.data?.podHash ? String(n.data.podHash).toLowerCase() : '';
     if (n.id.toLowerCase() === normalized || label === normalized) return true;
     if (n.type === 'Pod' && podHash && normalized.includes(`-${podHash}-`)) return true;
+    if (n.type === 'Pod') {
+      const data = n.data as any;
+      const isStatefulSet = data?.workloadType === 'StatefulSet' || data?.type === 'StatefulSet';
+      const replicas = Number(data?.replicas);
+      if (isStatefulSet && Number.isFinite(replicas) && replicas > 1) {
+        const baseName = String(data?.baseName || label.replace(/-\d+$/, '')).toLowerCase();
+        const startOrdinal = Number.parseInt(String(data?.replicaSuffix ?? '0'), 10);
+        const start = Number.isFinite(startOrdinal) ? startOrdinal : 0;
+        for (let offset = 0; offset < replicas; offset++) {
+          if (normalized === `${baseName}-${start + offset}`) return true;
+        }
+      }
+    }
     return false;
   }) as Node<K8sNodeData> | undefined;
 };
