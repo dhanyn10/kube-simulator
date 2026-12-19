@@ -663,4 +663,35 @@ describe('terminalAutocomplete', () => {
       expect(resolveInlineCompletion('kubectl get', [getPodsItem, svcItem], -1)).toBe(' pods');
     });
   });
+
+  describe('suggestion ranking', () => {
+    it('ranks word-prefix matches above fuzzy/substring matches', () => {
+      const suggestions = getAutocompleteSuggestions('s', []);
+      expect(suggestions[0].value).toBe('kubectl scale');
+      expect(suggestions[1].value).toBe('kubectl set image');
+      const historyIndex = suggestions.findIndex(item => item.value === 'history');
+      expect(historyIndex).toBeGreaterThan(0);
+    });
+
+    it('supports fuzzy subsequence matches for typo-like input', () => {
+      const suggestions = getAutocompleteSuggestions('ktl', []);
+      expect(suggestions.length).toBeGreaterThan(0);
+      expect(suggestions[0].value).toBe('kubectl get');
+    });
+
+    it('ranks prefix matches before lower-tier token matches', () => {
+      const suggestions = getAutocompleteSuggestions('kubectl get s', []);
+      expect(suggestions[0].value).toBe('kubectl get services');
+      const servicesIndex = suggestions.findIndex(item => item.value === 'kubectl get services');
+      const podsIndex = suggestions.findIndex(item => item.value === 'kubectl get pods');
+      if (podsIndex !== -1) {
+        expect(servicesIndex).toBeLessThan(podsIndex);
+      }
+    });
+
+    it('ranks exact admin matches first', () => {
+      const suggestions = getAutocompleteSuggestions('try clear', [], true);
+      expect(suggestions[0].value).toBe('try clear');
+    });
+  });
 });

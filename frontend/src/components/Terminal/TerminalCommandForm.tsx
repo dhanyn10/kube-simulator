@@ -87,6 +87,17 @@ export const TerminalCommandForm = ({
               />
             );
           })}
+          <div
+            data-testid="terminal-autocomplete-hint"
+            className={cn(
+              "sticky bottom-0 px-3 py-1 text-[9px] border-t",
+              isDark
+                ? "bg-slate-900 text-slate-500 border-slate-800"
+                : "bg-white text-slate-400 border-slate-100"
+            )}
+          >
+            Tab accept · ↑↓ navigate · Esc close
+          </div>
         </div>
       )}
 

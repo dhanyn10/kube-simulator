@@ -115,6 +115,19 @@ describe('TerminalCommandForm', () => {
     expect(onHoverIndex).toHaveBeenCalledWith(0);
   });
 
+  it('renders shortcut hint in the autocomplete popup', () => {
+    render(
+      <TerminalCommandForm
+        {...defaultProps}
+        isDropdownOpen={true}
+      />
+    );
+
+    expect(screen.getByTestId('terminal-autocomplete-hint')).toHaveTextContent(
+      'Tab accept · ↑↓ navigate · Esc close'
+    );
+  });
+
   it('renders inline ghost completion only while the dropdown is open and not awaiting password', () => {
     const { rerender } = render(
       <TerminalCommandForm

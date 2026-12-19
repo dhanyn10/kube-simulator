@@ -3,11 +3,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { handleTerminalKeyDown } from '@/activities/terminal/terminalKeyDown';
 import { SuggestionItem } from '@/activities/terminal/terminalAutocomplete';
 
-const createKeyboardEvent = (key: string, shiftKey = false) => {
+const createKeyboardEvent = (key: string, shiftKey = false, altKey = false) => {
   const preventDefault = vi.fn();
   return {
     key,
     shiftKey,
+    altKey,
     preventDefault,
   } as unknown as React.KeyboardEvent<HTMLInputElement>;
 };
@@ -145,8 +146,8 @@ describe('terminalKeyDown', () => {
   });
 
   describe('Dropdown Arrow & Enter Keys', () => {
-    it('navigates left and right through subItems with ArrowLeft and ArrowRight', () => {
-      const eLeft = createKeyboardEvent('ArrowLeft');
+    it('navigates left and right through subItems with Alt+ArrowLeft and Alt+ArrowRight', () => {
+      const eLeft = createKeyboardEvent('ArrowLeft', false, true);
       let capturedSubSetter: any;
       const setSelectedSubIndex = vi.fn((fn) => {
         capturedSubSetter = fn;
@@ -168,7 +169,7 @@ describe('terminalKeyDown', () => {
       expect(eLeft.preventDefault).toHaveBeenCalled();
       expect(capturedSubSetter(1)).toBe(0);
 
-      const eRight = createKeyboardEvent('ArrowRight');
+      const eRight = createKeyboardEvent('ArrowRight', false, true);
       handleTerminalKeyDown({
         e: eRight,
         commandHistory: [],
@@ -184,6 +185,25 @@ describe('terminalKeyDown', () => {
 
       expect(eRight.preventDefault).toHaveBeenCalled();
       expect(capturedSubSetter(0)).toBe(1);
+    });
+
+    it('does not intercept plain ArrowLeft/ArrowRight so the cursor can move', () => {
+      for (const key of ['ArrowLeft', 'ArrowRight']) {
+        const e = createKeyboardEvent(key);
+        handleTerminalKeyDown({
+          e,
+          commandHistory: [],
+          historyIndex: -1,
+          setHistoryIndex: vi.fn(),
+          setCommandInput: vi.fn(),
+          suggestions: suggestionsWithSubItems,
+          selectedIndex: 0,
+          selectedSubIndex: 0,
+          isDropdownOpen: true,
+          setSelectedSubIndex: vi.fn(),
+        });
+        expect(e.preventDefault).not.toHaveBeenCalled();
+      }
     });
 
     it('navigates up and down through main suggestions with ArrowUp and ArrowDown', () => {
@@ -654,8 +674,8 @@ describe('terminalKeyDown', () => {
     });
 
     it('covers boundary wraps for ArrowLeft, ArrowRight, ArrowUp, ArrowDown and unhandled dropdown keys', () => {
-      // ArrowLeft wrap when prev <= 0 -> subCount - 1
-      const eLeft = createKeyboardEvent('ArrowLeft');
+      // Alt+ArrowLeft wrap when prev <= 0 -> subCount - 1
+      const eLeft = createKeyboardEvent('ArrowLeft', false, true);
       let subSetterFn: any;
       handleTerminalKeyDown({
         e: eLeft,
@@ -671,8 +691,8 @@ describe('terminalKeyDown', () => {
       });
       expect(subSetterFn(0)).toBe(1); // wraps to subCount - 1
 
-      // ArrowRight wrap when prev >= subCount - 1 -> 0
-      const eRight = createKeyboardEvent('ArrowRight');
+      // Alt+ArrowRight wrap when prev >= subCount - 1 -> 0
+      const eRight = createKeyboardEvent('ArrowRight', false, true);
       handleTerminalKeyDown({
         e: eRight,
         commandHistory: [],
@@ -752,8 +772,8 @@ describe('terminalKeyDown', () => {
       });
       expect(eUp.preventDefault).toHaveBeenCalled();
 
-      // ArrowLeft in dropdown without setSelectedSubIndex
-      const eLeft = createKeyboardEvent('ArrowLeft');
+      // Alt+ArrowLeft in dropdown without setSelectedSubIndex
+      const eLeft = createKeyboardEvent('ArrowLeft', false, true);
       handleTerminalKeyDown({
         e: eLeft,
         commandHistory: [],

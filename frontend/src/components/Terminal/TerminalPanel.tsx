@@ -82,10 +82,16 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const suppressAutocompleteRef = useRef(false);
   const commandInputRef = useRef<HTMLInputElement>(null);
 
-  /** Marks a suggestion as actively focused by keyboard or pointer navigation. */
+  /** Marks a suggestion as actively focused by keyboard navigation. */
   const focusSuggestion = useCallback((index: number) => {
     setSelectedIndex(index);
     setHasSuggestionFocus(true);
+  }, []);
+
+  /** Previews a hovered suggestion without arming Enter acceptance. */
+  const hoverSuggestion = useCallback((index: number) => {
+    setSelectedIndex(index);
+    setHasSuggestionFocus(false);
   }, []);
 
   const {
@@ -406,7 +412,7 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
               selectedSubIndex={selectedSubIndex}
               hasActiveSelection={hasSuggestionFocus}
               onSelectSuggestion={handleSelectSuggestion}
-              onHoverIndex={focusSuggestion}
+              onHoverIndex={hoverSuggestion}
               inputRef={commandInputRef}
             />
           )}
