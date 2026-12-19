@@ -154,6 +154,7 @@ export default function App() {
   const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
   const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
   const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
+  const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
   const loadSettingsJson = useFlowStore((state) => state.loadSettingsJson);
 
   const [isFileBackstageOpen, setIsFileBackstageOpen] = useState(false);
@@ -161,6 +162,7 @@ export default function App() {
   const [isScenarioOpen, setIsScenarioOpen] = useState(false);
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'view' | 'canvas' | 'utilities'>('view');
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
 
   const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);
@@ -372,7 +374,10 @@ export default function App() {
         onOpenProjects={() => setIsSaveModalOpen(true)}
         onOpenScenarios={() => setIsScenarioOpen(true)}
         onOpenAbout={() => setIsAboutDialogOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenSettings={(tab = 'view') => {
+          setSettingsInitialTab(tab);
+          setIsSettingsOpen(true);
+        }}
         onNewArchitecture={handleNewArchitecture}
       />
 
@@ -416,7 +421,7 @@ export default function App() {
             <Background
               color={finalCanvasBgColor}
               variant={getCanvasBackgroundVariant(canvasBgVariant)}
-              gap={24}
+              gap={canvasGridSize}
               size={getCanvasBackgroundSize(canvasBgVariant)}
               style={{ opacity: canvasBgOpacity }}
             />
@@ -451,7 +456,11 @@ export default function App() {
 
           <AboutDialog isOpen={isAboutDialogOpen} onClose={() => setIsAboutDialogOpen(false)} />
 
-          <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            initialTab={settingsInitialTab}
+            onClose={() => setIsSettingsOpen(false)}
+          />
 
           <SaveModal
             isOpen={isSaveModalOpen}

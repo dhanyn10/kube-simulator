@@ -199,15 +199,19 @@ func TestContract_ProjectFileRoundTrip(t *testing.T) {
 	}
 
 	var parsedProject struct {
-		Name   string `json:"name"`
-		Canvas string `json:"canvas"`
-		YAML   string `json:"yaml"`
+		SchemaVersion int    `json:"schemaVersion"`
+		Name          string `json:"name"`
+		Canvas        string `json:"canvas"`
+		YAML          string `json:"yaml"`
 	}
 
 	if err := json.Unmarshal(bytes, &parsedProject); err != nil {
 		t.Fatalf("Exported .infra file is not valid JSON: %v", err)
 	}
 
+	if parsedProject.SchemaVersion != 1 {
+		t.Errorf("Expected schemaVersion 1, got %d", parsedProject.SchemaVersion)
+	}
 	if parsedProject.Name != "Production Arch" {
 		t.Errorf("Expected project name 'Production Arch', got '%s'", parsedProject.Name)
 	}

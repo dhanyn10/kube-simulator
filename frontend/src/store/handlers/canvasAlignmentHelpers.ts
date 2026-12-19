@@ -1,5 +1,12 @@
 import { Node } from '@xyflow/react';
 import { resolveGlobalCollisions } from '@/store/helpers';
+import {
+  createNodeMap,
+  getAbsoluteNodePosition,
+  getNodeSize,
+  LayoutNodeLike,
+  LayoutPoint,
+} from '@/lib/layoutGeometry';
 
 /** Alignment guide line coordinates shown while dragging a node. */
 export interface AlignmentGuideLines {
@@ -30,11 +37,10 @@ export interface MatchResult {
 /**
  * Calculates absolute or relative bounding dimensions for a given node.
  */
-export const getNodeBounds = (node: Node): NodeBounds => {
-  const width = node.width || (node.measured && typeof node.measured.width === 'number' ? node.measured.width : 240);
-  const height = node.height || (node.measured && typeof node.measured.height === 'number' ? node.measured.height : 120);
-  const left = node.position.x;
-  const top = node.position.y;
+export const getNodeBounds = (node: Node, absolutePosition?: LayoutPoint): NodeBounds => {
+  const { width, height } = getNodeSize(node);
+  const left = absolutePosition?.x ?? node.position.x;
+  const top = absolutePosition?.y ?? node.position.y;
 
   return {
     left,
@@ -106,10 +112,12 @@ export const checkHorizontalMatch = (
 const findPeerVerticalGuide = (
   dragBounds: NodeBounds,
   peers: Node[],
-  threshold: number
+  threshold: number,
+  nodeMap: Map<string, LayoutNodeLike>
 ): MatchResult | null => {
   for (const peer of peers) {
-    const match = checkVerticalMatch(dragBounds, getNodeBounds(peer), threshold);
+    const peerBounds = getNodeBounds(peer, getAbsoluteNodePosition(peer, nodeMap));
+    const match = checkVerticalMatch(dragBounds, peerBounds, threshold);
     if (match) return match;
   }
   return null;
@@ -121,10 +129,12 @@ const findPeerVerticalGuide = (
 const findPeerHorizontalGuide = (
   dragBounds: NodeBounds,
   peers: Node[],
-  threshold: number
+  threshold: number,
+  nodeMap: Map<string, LayoutNodeLike>
 ): MatchResult | null => {
   for (const peer of peers) {
-    const match = checkHorizontalMatch(dragBounds, getNodeBounds(peer), threshold);
+    const peerBounds = getNodeBounds(peer, getAbsoluteNodePosition(peer, nodeMap));
+    const match = checkHorizontalMatch(dragBounds, peerBounds, threshold);
     if (match) return match;
   }
   return null;
@@ -155,15 +165,16 @@ export const calculateAlignmentGuides = (
   threshold: number = 8,
   gridGap: number = 24
 ): AlignmentGuideLines => {
-  const dragBounds = getNodeBounds(draggingNode);
+  const nodeMap = createNodeMap(allNodes);
+  const dragBounds = getNodeBounds(draggingNode, getAbsoluteNodePosition(draggingNode, nodeMap));
   const peers = allNodes.filter(
     (n) => n.id !== draggingNode.id && n.parentId === draggingNode.parentId
   );
 
-  const vMatch = findPeerVerticalGuide(dragBounds, peers, threshold)
+  const vMatch = findPeerVerticalGuide(dragBounds, peers, threshold, nodeMap)
     ?? findGridGuide(dragBounds.left, gridGap, threshold);
 
-  const hMatch = findPeerHorizontalGuide(dragBounds, peers, threshold)
+  const hMatch = findPeerHorizontalGuide(dragBounds, peers, threshold, nodeMap)
     ?? findGridGuide(dragBounds.top, gridGap, threshold);
 
   return {
@@ -182,16 +193,43 @@ export const calculateAlignmentGuides = (
  * @returns Updated array of nodes snapped cleanly to grid
  */
 export const alignAllNodesToGrid = (nodes: Node[], gridGap: number = 24): Node[] => {
+  const nodeMap = createNodeMap(nodes);
+  const snappedAbsolutePositions = new Map<string, LayoutPoint>();
+
+  nodes.forEach((node) => {
+    const absolutePosition = getAbsoluteNodePosition(node, nodeMap);
+    const snapped = {
+      x: Math.max(0, Math.round(absolutePosition.x / gridGap) * gridGap),
+      y: Math.max(0, Math.round(absolutePosition.y / gridGap) * gridGap),
+    };
+    if (node.id) {
+      snappedAbsolutePositions.set(node.id, snapped);
+    }
+  });
+
   const snappedNodes = nodes.map((node) => {
-    const snappedX = Math.round(node.position.x / gridGap) * gridGap;
-    const snappedY = Math.round(node.position.y / gridGap) * gridGap;
+    const absolutePosition = getAbsoluteNodePosition(node, nodeMap);
+    const snappedAbsolute = (node.id ? snappedAbsolutePositions.get(node.id) : undefined) ?? {
+      x: Math.max(0, Math.round(absolutePosition.x / gridGap) * gridGap),
+      y: Math.max(0, Math.round(absolutePosition.y / gridGap) * gridGap),
+    };
+
+    if (node.parentId) {
+      const parentSnapped = snappedAbsolutePositions.get(node.parentId);
+      const parent = nodeMap.get(node.parentId);
+      const parentAbsolute = parentSnapped ?? (parent ? getAbsoluteNodePosition(parent, nodeMap) : { x: 0, y: 0 });
+      return {
+        ...node,
+        position: {
+          x: snappedAbsolute.x - parentAbsolute.x,
+          y: snappedAbsolute.y - parentAbsolute.y,
+        },
+      };
+    }
 
     return {
       ...node,
-      position: {
-        x: Math.max(0, snappedX),
-        y: Math.max(0, snappedY),
-      },
+      position: { x: snappedAbsolute.x, y: snappedAbsolute.y },
     };
   });
 

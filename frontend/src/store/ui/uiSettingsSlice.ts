@@ -14,6 +14,11 @@ import { mergeEmbeddedVpaItems } from '@/lib/vpaItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
+import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/lib/layoutGeometry';
+import {
+  DEFAULT_CANVAS_CONTROL_VISIBILITY,
+  isCanvasControlId,
+} from '@/lib/canvasControls';
 import { getMetricsChannel } from '../slices/simulationManager';
 import type { UiSlice } from './uiSliceTypes';
 import { saveSettingIfAvailable } from './uiSliceShared';
@@ -43,7 +48,7 @@ type Picked = Pick<UiSlice,
   'systemResources'|'setSystemResources'|
   'visibleWidgets'|'toggleWidget'|
   'customImages'|'addCustomImage'|'deleteCustomImage'|
-  'canvasBgVariant'|'canvasBgColor'|'canvasBgOpacity'|'setCanvasBgVariant'|'setCanvasBgColor'|'setCanvasBgOpacity'|
+  'canvasBgVariant'|'canvasBgColor'|'canvasBgOpacity'|'canvasGridSize'|'canvasControlVisibility'|'setCanvasBgVariant'|'setCanvasBgColor'|'setCanvasBgOpacity'|'setCanvasGridSize'|'setCanvasControlVisible'|'resetCanvasControlsVisibility'|
   'isHistoryViewOpen'|'setHistoryViewOpen'|'historyLogs'|'currentHistoryIndex'|'isHistoryLoading'|'fetchHistoryLogs'|
   'saveSettingsJson'|'loadSettingsJson'
 >;
@@ -56,7 +61,8 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   isSidebarVisible: true, isRightSidebarVisible: true, isSidebarDetached: false, isRightSidebarDetached: false,
   isMonitoringOpen: false, isMonitoringDetached: false, systemResources: null,
   visibleWidgets: ['hardware-budget', 'object-stats'], customImages: ['my-web-app:v1.0', 'backend-api:latest'],
-  canvasBgVariant: 'dots', canvasBgColor: 'default', canvasBgOpacity: 0.6,
+  canvasBgVariant: 'dots', canvasBgColor: 'default', canvasBgOpacity: 0.6, canvasGridSize: DEFAULT_CANVAS_GRID_SIZE,
+  canvasControlVisibility: { ...DEFAULT_CANVAS_CONTROL_VISIBILITY },
   isHistoryViewOpen: false, historyLogs: [], currentHistoryIndex: null, isHistoryLoading: false,
   fetchHistoryLogs: async () => {
     set({ isHistoryLoading: true });
@@ -76,6 +82,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
       isAutofocusEnabled: state.isAutofocusEnabled, isMonitoringOpen: state.isMonitoringOpen,
       isTerminalAutoOpenOnPlay: state.isTerminalAutoOpenOnPlay, canvasBgVariant: state.canvasBgVariant,
       canvasBgColor: state.canvasBgColor, canvasBgOpacity: state.canvasBgOpacity,
+      canvasGridSize: state.canvasGridSize, canvasControlVisibility: state.canvasControlVisibility,
     }));
   },
   loadSettingsJson: () => {
@@ -135,6 +142,18 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   setCanvasBgVariant: (variant) => { set({ canvasBgVariant: variant }); get().saveSettingsJson(); },
   setCanvasBgColor: (color) => { set({ canvasBgColor: color }); get().saveSettingsJson(); },
   setCanvasBgOpacity: (opacity) => { set({ canvasBgOpacity: opacity }); get().saveSettingsJson(); },
+  setCanvasGridSize: (size) => { set({ canvasGridSize: normalizeCanvasGridSize(size) }); get().saveSettingsJson(); },
+  setCanvasControlVisible: (id, visible) => {
+    if (!isCanvasControlId(id)) return;
+    set((state) => ({
+      canvasControlVisibility: { ...state.canvasControlVisibility, [id]: visible },
+    }));
+    get().saveSettingsJson();
+  },
+  resetCanvasControlsVisibility: () => {
+    set({ canvasControlVisibility: { ...DEFAULT_CANVAS_CONTROL_VISIBILITY } });
+    get().saveSettingsJson();
+  },
   toggleColorMode: () => {
     const newMode = get().colorMode === 'dark' ? 'light' : 'dark';
     set({ colorMode: newMode }); saveSettingIfAvailable('color_mode', newMode);

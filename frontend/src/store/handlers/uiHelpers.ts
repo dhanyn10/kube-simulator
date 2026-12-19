@@ -3,6 +3,8 @@ import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
 import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/lib/workerNodeHelpers';
+import { normalizeCanvasGridSize } from '@/lib/layoutGeometry';
+import { normalizeCanvasControlVisibility } from '@/lib/canvasControls';
 
 /**
  * Parses settings JSON string and applies valid fields to state.
@@ -22,6 +24,10 @@ export const applyParsedSettings = (val: string, set: (state: Partial<FlowState>
       ...(settings.canvasBgVariant === 'dots' || settings.canvasBgVariant === 'lines' ? { canvasBgVariant: settings.canvasBgVariant } : {}),
       ...(typeof settings.canvasBgColor === 'string' ? { canvasBgColor: settings.canvasBgColor } : {}),
       ...(typeof settings.canvasBgOpacity === 'number' ? { canvasBgOpacity: settings.canvasBgOpacity } : {}),
+      ...(typeof settings.canvasGridSize === 'number' ? { canvasGridSize: normalizeCanvasGridSize(settings.canvasGridSize) } : {}),
+      ...(settings.canvasControlVisibility && typeof settings.canvasControlVisibility === 'object'
+        ? { canvasControlVisibility: normalizeCanvasControlVisibility(settings.canvasControlVisibility) }
+        : {}),
     });
   } catch (e) {
     // Handled silently

@@ -93,4 +93,37 @@ describe('useFitView', () => {
       expect.any(Object)
     );
   });
+
+  it('fits nested child nodes using absolute positions', () => {
+    mockGetNodes.mockReturnValue([
+      { id: 'parent', type: 'Namespace', position: { x: 1000, y: 1000 }, width: 100, height: 100 },
+      { id: 'child', type: 'Deployment', parentId: 'parent', position: { x: 0, y: 0 }, width: 100, height: 100 },
+    ]);
+
+    const { result } = renderHook(() => useFitView());
+    result.current({ padding: 0, maxZoom: 1, minZoom: 0.5 });
+
+    expect(mockSetViewport).toHaveBeenCalledWith(
+      { x: 500 - 1050, y: 500 - 1050, zoom: 1 },
+      { duration: 800 }
+    );
+  });
+
+  it('falls back to standard fitView when renderer dimensions are zero', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 0,
+      height: 0,
+      top: 0,
+      left: 0,
+      bottom: 0,
+      right: 0,
+    } as DOMRect);
+    mockGetNodes.mockReturnValue([{ position: { x: 0, y: 0 }, width: 100, height: 100 }]);
+
+    const { result } = renderHook(() => useFitView());
+    result.current();
+
+    expect(mockSetViewport).not.toHaveBeenCalled();
+    expect(mockRfFitView).toHaveBeenCalled();
+  });
 });

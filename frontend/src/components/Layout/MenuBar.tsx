@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { WindowControls } from './WindowControls';
 import { SimulationControls } from './SimulationControls';
 import { MenuBarDropdown } from './MenuBarDropdown';
-import { useMenuBarState } from '@/activities/menubar';
+import { useMenuBarState, type SettingsTabTarget } from '@/activities/menubar';
 
 interface MenuBarProps {
   onExportYaml: () => void;
@@ -13,7 +13,7 @@ interface MenuBarProps {
   onOpenProjects: () => void;
   onOpenScenarios: () => void;
   onOpenAbout: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTabTarget) => void;
   onNewArchitecture?: () => void;
 }
 

@@ -1065,15 +1065,16 @@ export const nodeActions = (set: (state: Partial<FlowState>) => void, get: () =>
     nodes: get().nodes.map((n: Node) => ids.includes(n.id) ? { ...n, data: { ...n.data, groupId: `group-${crypto.randomUUID().split('-')[0]}` } } : n),
     lastActionId: `group-${Date.now()}`, lastActionName: 'Group Elements'
   }),
-  alignAllNodesToGrid: (gridGap: number = 24) => {
+  alignAllNodesToGrid: (gridGap?: number) => {
     const store = get();
-    const alignedNodes = alignAllNodesToGridHelper(store.nodes, gridGap);
+    const effectiveGap = gridGap ?? store.canvasGridSize ?? 24;
+    const alignedNodes = alignAllNodesToGridHelper(store.nodes, effectiveGap);
     set({
       nodes: alignedNodes,
       lastActionId: `align-grid-${Date.now()}`,
       lastActionName: 'Align to Grid',
     });
-    store.addActivityLog?.(`Aligned all nodes to canvas grid (${gridGap}px)`);
+    store.addActivityLog?.(`Aligned all nodes to canvas grid (${effectiveGap}px)`);
   },
   ungroupNodes: (ids: string[]) => set({
     nodes: get().nodes.map((n: Node) => ids.includes(n.id) ? { ...n, data: { ...n.data, groupId: undefined } } : n),
