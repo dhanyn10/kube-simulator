@@ -7,6 +7,7 @@ import { useCommandDecorations } from '@/activities/terminal/useCommandDecoratio
 import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
 import {
   getAutocompleteSuggestions,
+  getAutocompleteNodesSignature,
   SuggestionItem,
   useTerminalCommandSubmit,
   handleTerminalKeyDown,
@@ -25,6 +26,7 @@ import { CommandOverviewRuler } from './CommandOverviewRuler';
 
 const EMPTY_LOG_LINES: string[] = [];
 const EMPTY_COMMAND_DECORATIONS: CommandDecoration[] = [];
+const EMPTY_SUGGESTIONS: SuggestionItem[] = [];
 
 /** Props for rendering the terminal panel in the canvas drawer or a detached window. */
 export interface TerminalPanelProps {
@@ -42,7 +44,7 @@ export interface TerminalPanelProps {
  *
  * @returns Renderable React component for the terminal panel or null if closed.
  */
-export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTerminal }: TerminalPanelProps) => {
+const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTerminal }: TerminalPanelProps) => {
   const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);
   const setTerminalOpen = useFlowStore((state) => state.setTerminalOpen);
   const setTerminalDetached = useFlowStore((state) => state.setTerminalDetached);
@@ -173,9 +175,15 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
   const isAdminAuthenticated = useFlowStore((state) => state.isAdminAuthenticated);
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
 
+  const autocompleteNodesSignature = useMemo(
+    () => getAutocompleteNodesSignature(nodes),
+    [nodes]
+  );
+
   const suggestions = useMemo(() => {
+    if (!commandInput.trim()) return EMPTY_SUGGESTIONS;
     return getAutocompleteSuggestions(commandInput, nodes, isAdminAuthenticated, isAwaitingAdminPassword);
-  }, [commandInput, nodes, isAdminAuthenticated, isAwaitingAdminPassword]);
+  }, [commandInput, autocompleteNodesSignature, isAdminAuthenticated, isAwaitingAdminPassword]);
 
   useEffect(() => {
     if (suppressAutocompleteRef.current) {
@@ -435,4 +443,10 @@ export const TerminalPanel = ({ isDetached = false, syncActions, onAttachTermina
       )}
     </div>
   );
+};
+
+export const TerminalPanel = (props: TerminalPanelProps) => {
+  const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);
+  if (!props.isDetached && !isTerminalOpen) return null;
+  return <TerminalPanelContent {...props} />;
 };

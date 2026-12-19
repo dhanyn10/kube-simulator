@@ -978,6 +978,42 @@ const selectRankedSuggestions = (
 };
 
 /**
+ * Builds a stable signature of every node field that affects autocomplete results
+ * (identity, type, naming, replica data and attached resource names). Position and
+ * other rendering-only changes are ignored so suggestions are not recomputed on drag.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns Serialized signature string.
+ */
+export const getAutocompleteNodesSignature = (nodes: Node[]): string => {
+  return nodes.map((node) => {
+    const data = (node.data || {}) as Record<string, any>;
+    const itemNames = (key: string): string => {
+      const list = data[key];
+      return Array.isArray(list) ? list.map((item: any) => String(item?.name ?? '')).join(',') : '';
+    };
+    const suffixes = Array.isArray(data.replicaSuffixes)
+      ? data.replicaSuffixes.map((suffix: unknown) => String(suffix ?? '')).join(',')
+      : '';
+    return [
+      node.id,
+      node.type ?? '',
+      data.type ?? '',
+      data.label ?? '',
+      data.baseName ?? '',
+      data.workloadType ?? '',
+      data.podHash ?? '',
+      data.replicaSuffix ?? '',
+      suffixes,
+      data.replicas ?? '',
+      itemNames('roles'),
+      itemNames('configMaps'),
+      itemNames('secrets'),
+    ].join('|');
+  }).join('\n');
+};
+
+/**
  * Computes the filtered + trimmed suggestion list for the terminal input.
  *
  * Behavior:
