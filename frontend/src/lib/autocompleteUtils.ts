@@ -10,7 +10,7 @@
  * @param totalItems - Total count of items in the dropdown
  */
 export const centerDropdownItem = (
-  container: HTMLDivElement | null,
+  container: HTMLElement | null,
   selectedIndex: number,
   totalItems: number
 ): void => {

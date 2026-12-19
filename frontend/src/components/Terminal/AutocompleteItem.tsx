@@ -111,11 +111,8 @@ export const AutocompleteItem = ({
   }
 
   return (
-    <div
+    <li
       id={optionId}
-      role="option"
-      aria-selected={isSelected}
-      aria-disabled={isDisabled}
       data-item-index={index}
       onMouseEnter={() => {
         setIsHovered(true);
@@ -241,6 +238,6 @@ export const AutocompleteItem = ({
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 };

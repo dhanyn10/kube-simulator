@@ -148,14 +148,14 @@ describe('TerminalCommandForm', () => {
 
     const listboxId = input.getAttribute('aria-controls');
     expect(listboxId).toBeTruthy();
-    expect(screen.getByRole('listbox')).toHaveAttribute('id', listboxId);
+    const popup = screen.getByRole('list', { name: 'Command suggestions' });
+    expect(popup).toHaveAttribute('id', listboxId);
     expect(input).toHaveAttribute('aria-activedescendant', `${listboxId}-option-0`);
 
-    const options = screen.getAllByRole('option');
-    expect(options).toHaveLength(2);
-    expect(options[0]).toHaveAttribute('id', `${listboxId}-option-0`);
-    expect(options[0]).toHaveAttribute('aria-selected', 'true');
-    expect(options[1]).toHaveAttribute('aria-selected', 'false');
+    const optionRows = Array.from(popup.querySelectorAll('li[data-item-index]')) as HTMLElement[];
+    expect(optionRows).toHaveLength(2);
+    expect(optionRows[0]).toHaveAttribute('id', `${listboxId}-option-0`);
+    expect(optionRows[1]).toHaveAttribute('id', `${listboxId}-option-1`);
 
     rerender(
       <TerminalCommandForm
