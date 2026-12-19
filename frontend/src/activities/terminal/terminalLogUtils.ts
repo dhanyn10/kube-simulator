@@ -11,7 +11,9 @@ const normalizeFilterTypes = (filterType?: string | string[]): string[] | null =
 };
 
 const toLowerCaseString = (value: unknown): string => {
-  return value ? String(value).toLowerCase() : '';
+  if (typeof value === 'string') return value.toLowerCase();
+  if (typeof value === 'number') return String(value).toLowerCase();
+  return '';
 };
 
 const matchesPodHash = (node: Node, normalized: string, podHash: string): boolean => {
