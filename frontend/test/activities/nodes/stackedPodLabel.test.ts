@@ -189,4 +189,38 @@ describe('Stacked Pod Label and Highlight Tests', () => {
     expect(crashingStyles.barClass).toContain('bg-red-600');
     expect(crashingStyles.circleStrokeClass).toContain('text-red-600');
   });
+
+  it('expands stacked StatefulSet ordinal pod names for autocomplete', () => {
+    const nodes: any[] = [
+      {
+        id: 'sts-pod-stacked',
+        type: 'Pod',
+        data: {
+          label: 'redis-0',
+          baseName: 'redis',
+          workloadType: 'StatefulSet',
+          replicaSuffix: '0',
+          replicas: 3,
+        },
+      },
+    ];
+
+    expect(getPodNames(nodes)).toEqual(['redis-0', 'redis-1', 'redis-2']);
+  });
+
+  it('derives stacked deployment base name and hash from the label when data fields are missing', () => {
+    const nodes: any[] = [
+      {
+        id: 'legacy-stacked-pod',
+        type: 'Pod',
+        data: {
+          label: 'web-abc12-suf01',
+          replicaSuffix: 'suf01',
+          replicaSuffixes: ['suf01', 'suf02'],
+        },
+      },
+    ];
+
+    expect(getPodNames(nodes)).toEqual(['web-abc12-suf01', 'web-abc12-suf02']);
+  });
 });

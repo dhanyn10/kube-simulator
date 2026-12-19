@@ -207,13 +207,14 @@ describe('NodeConfig', () => {
     expect(mockUpdateNodeData).not.toHaveBeenCalled();
   });
 
-  it('renders Randomize Pod Hash button for Pod nodes and renders read-only suffix input', () => {
+  it('renders Randomize Pod Hash button for Pod nodes and renders read-only hash input', () => {
     const podNode = { id: 'p1', type: 'Pod', data: { label: 'nginx-x8k2p', podHash: 'x8k2p' } };
     render(<NodeConfig selectedNode={podNode} />);
 
-    const suffixInput = screen.getByTestId('pod-suffix-input') as HTMLInputElement;
-    expect(suffixInput.readOnly).toBe(true);
-    expect(suffixInput.value).toBe('x8k2p');
+    const hashInput = screen.getByTestId('pod-hash-input') as HTMLInputElement;
+    expect(hashInput.readOnly).toBe(true);
+    expect(hashInput.value).toBe('x8k2p');
+    expect(screen.queryByTestId('pod-suffix-input')).toBeNull();
 
     const randomBtn = screen.getByTestId('randomize-pod-hash-btn');
     expect(randomBtn).toBeDefined();
@@ -223,6 +224,56 @@ describe('NodeConfig', () => {
       label: expect.stringMatching(/^nginx-[a-z0-9]{5}$/),
       podHash: expect.stringMatching(/^[a-z0-9]{5}$/),
     }));
+  });
+
+  it('shows workload hint and combined randomize title for child Pods', () => {
+    const parent = { id: 'dep-1', type: 'Deployment', data: { label: 'web' } };
+    const childPod = {
+      id: 'p-child',
+      type: 'Pod',
+      parentId: 'dep-1',
+      data: { label: 'web-abc12-suf01', baseName: 'web', podHash: 'abc12', replicaSuffix: 'suf01', workloadType: 'Deployment' },
+    };
+    useFlowStore.setState({ nodes: [parent, childPod] as any, updateNodeData: mockUpdateNodeData });
+
+    render(<NodeConfig selectedNode={childPod} />);
+    expect(screen.getByText('Workload Name (Base)')).toBeDefined();
+    expect(screen.getByText('Renames the parent workload and all of its pods.')).toBeDefined();
+    expect(screen.getByTestId('randomize-pod-hash-btn').getAttribute('title'))
+      .toBe('Randomize Pod Hash & Replica Suffixes');
+    expect(screen.queryByTestId('pod-suffix-input')).toBeNull();
+  });
+
+  it('hides pod hash and randomize for StatefulSet Pods', () => {
+    const statefulPod = {
+      id: 'sts-pod',
+      type: 'Pod',
+      parentId: 'sts-1',
+      data: { label: 'redis-0', baseName: 'redis', workloadType: 'StatefulSet', replicaSuffix: '0' },
+    };
+    render(<NodeConfig selectedNode={statefulPod} />);
+
+    expect(screen.queryByTestId('pod-hash-input')).toBeNull();
+    expect(screen.queryByTestId('randomize-pod-hash-btn')).toBeNull();
+    expect(screen.queryByTestId('pod-suffix-input')).toBeNull();
+  });
+
+  it('shows pod hash without replica suffix for stacked Pods', () => {
+    const stackedPod = {
+      id: 'p-stacked',
+      type: 'Pod',
+      data: {
+        label: 'web-abc12',
+        baseName: 'web',
+        podHash: 'abc12',
+        replicaSuffix: 'suf01',
+        replicaSuffixes: ['suf01', 'suf02', ''],
+      },
+    };
+    render(<NodeConfig selectedNode={stackedPod} />);
+
+    expect((screen.getByTestId('pod-hash-input') as HTMLInputElement).value).toBe('abc12');
+    expect(screen.queryByTestId('pod-suffix-input')).toBeNull();
   });
 
   it('toggles visibility and syncs with peer pods and parent', async () => {

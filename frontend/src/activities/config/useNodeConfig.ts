@@ -9,7 +9,7 @@ import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/store/han
 import { isDuplicateResourceName } from '@/store/handlers/nodeUtils';
 import { syncIngressBackendEdges } from '@/store/handlers/ingressEdgeYaml';
 import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
-import { generateRandomHash, sanitizeSlug } from '@/lib/utils';
+import { buildPodLabel, generateRandomHash, resolvePodHash, sanitizeSlug } from '@/lib/utils';
 
 /**
  * Applies a display or YAML settings change to every peer Pod of the selected
@@ -141,12 +141,7 @@ export const useNodeConfigHandler = (selectedNode: any) => {
 
   const isStateful = selectedNode.type === 'StatefulSet' || data.workloadType === 'StatefulSet';
 
-  let fallbackHash = '';
-  if (data.label?.includes('-')) {
-    fallbackHash = data.label.split('-').pop() || '';
-  }
-  const defaultHash = data.podHash || fallbackHash || generateRandomHash(5);
-  const podHash = isStateful ? '' : defaultHash;
+  const podHash = resolvePodHash(data, isStateful);
   const podBaseName = data.baseName || extractPodBaseName(data);
 
   const updatePodBaseName = (newBase: string) => {
@@ -159,21 +154,23 @@ export const useNodeConfigHandler = (selectedNode: any) => {
 
     if (deploymentNode) {
       if (isDuplicateResourceName(cleanBase, deploymentNode.type, deploymentNode.parentId, state.nodes, deploymentNode.id)) {
+        state.addLog?.('warn', `[Validation] Cannot rename: ${deploymentNode.type} '${cleanBase}' already exists in this namespace.`, 'UI');
         return;
       }
       state.updateNodeData(deploymentNode.id, { label: cleanBase });
-    } else {
-      if (isDuplicateResourceName(cleanBase, 'Pod', selectedNode.parentId, state.nodes, selectedNode.id)) {
-        return;
-      }
-      const currentSuffix = data.replicaSuffix ? `-${data.replicaSuffix}` : '';
-      const newLabel = `${cleanBase}-${podHash}${currentSuffix}`;
-      updateNodeData(selectedNode.id, {
-        baseName: cleanBase,
-        label: newLabel,
-        podHash,
-      });
+      return;
     }
+
+    if (isDuplicateResourceName(cleanBase, 'Pod', selectedNode.parentId, state.nodes, selectedNode.id)) {
+      state.addLog?.('warn', `[Validation] Cannot rename: Pod '${cleanBase}' already exists in this namespace.`, 'UI');
+      return;
+    }
+    const newLabel = buildPodLabel(cleanBase, podHash, data.replicaSuffix);
+    updateNodeData(selectedNode.id, {
+      baseName: cleanBase,
+      label: newLabel,
+      podHash,
+    });
   };
 
   const randomizePodHash = () => {
@@ -188,16 +185,17 @@ export const useNodeConfigHandler = (selectedNode: any) => {
       const others = state.nodes.filter((n: any) => n.id !== deploymentNode.id && n.parentId !== deploymentNode.id);
       const nextNodes = sortNodes([...others, updatedDeployment, ...laidOut]);
       state.setNodes(nextNodes);
-    } else {
-      const newHash = generateRandomHash(5);
-      const cleanBase = sanitizeSlug(podBaseName) || 'pod';
-      const newLabel = `${cleanBase}-${newHash}`;
-      updateNodeData(selectedNode.id, {
-        baseName: cleanBase,
-        label: newLabel,
-        podHash: newHash,
-      });
+      return;
     }
+
+    const newHash = generateRandomHash(5);
+    const cleanBase = sanitizeSlug(podBaseName) || 'pod';
+    const newLabel = buildPodLabel(cleanBase, newHash, data.replicaSuffix);
+    updateNodeData(selectedNode.id, {
+      baseName: cleanBase,
+      label: newLabel,
+      podHash: newHash,
+    });
   };
 
   return {

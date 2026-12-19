@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import yaml from 'js-yaml';
 import { generateYamlClientSide } from './manifestGenerator';
+import type { K8sNodeData } from '@/types';
 
 /**
  * Merges and resolves Tailwind CSS class names cleanly using `clsx` and `tailwind-merge`.
@@ -217,6 +218,49 @@ export const formatPodName = (baseName: string, podHash?: string, replicaSuffix?
   if (replicaSuffix) parts.push(replicaSuffix);
   return parts.join('-');
 };
+
+const POD_HASH_LENGTH = 5;
+
+/**
+ * Extracts a Kubernetes pod template hash from a pod label,
+ * ignoring the trailing replica suffix when present.
+ */
+export const parsePodHashFromLabel = (label?: string, replicaSuffix?: string): string => {
+  if (!label) return '';
+  const segments = label.split('-').filter(Boolean);
+  if (segments.length === 0) return '';
+
+  const lastSegment = segments.at(-1) ?? '';
+  if (replicaSuffix && lastSegment === replicaSuffix && segments.length >= 2) {
+    return segments.at(-2) ?? '';
+  }
+
+  if (segments.length >= 3) {
+    const hashSegment = segments.at(-2) ?? '';
+    if (lastSegment.length === POD_HASH_LENGTH && hashSegment.length === POD_HASH_LENGTH) {
+      return hashSegment;
+    }
+  }
+
+  return lastSegment.length === POD_HASH_LENGTH ? lastSegment : '';
+};
+
+/** Resolves the effective pod template hash for a Pod or workload node. */
+export const resolvePodHash = (
+  data: Partial<K8sNodeData>,
+  isStateful: boolean
+): string => {
+  if (isStateful) return '';
+  if (data.podHash) return data.podHash;
+  return parsePodHashFromLabel(data.label, data.replicaSuffix) || generateRandomHash(POD_HASH_LENGTH);
+};
+
+/** Builds a consistent pod label from base name, template hash, and replica suffix. */
+export const buildPodLabel = (
+  baseName: string,
+  podHash?: string,
+  replicaSuffix?: string
+): string => formatPodName(baseName, podHash, replicaSuffix);
 
 /**
  * Parses a Kubernetes CPU limit or request specification into millicores (`m`).
