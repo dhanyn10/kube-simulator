@@ -97,22 +97,25 @@ export const getNodeCenterOffset = (nodeType?: string): { x: number; y: number }
   return { x: dimensions.width / 2, y: dimensions.height / 2 };
 };
 
+const resolvePositiveDimension = (
+  measured: number | null | undefined,
+  declared: number | null | undefined,
+  fallback: number
+): number => {
+  if (isPositiveFinite(measured)) return measured;
+  if (isPositiveFinite(declared)) return declared;
+  return fallback;
+};
+
 /** Resolves node dimensions preferring measured size, declared size, then type defaults. */
 export const getNodeSize = (
   node: Pick<LayoutNodeLike, 'type' | 'width' | 'height' | 'measured'>
 ): { width: number; height: number } => {
   const fallback = getDefaultNodeDimensions(node.type);
-  const width = isPositiveFinite(node.measured?.width)
-    ? node.measured.width
-    : isPositiveFinite(node.width)
-      ? node.width
-      : fallback.width;
-  const height = isPositiveFinite(node.measured?.height)
-    ? node.measured.height
-    : isPositiveFinite(node.height)
-      ? node.height
-      : fallback.height;
-  return { width, height };
+  return {
+    width: resolvePositiveDimension(node.measured?.width, node.width, fallback.width),
+    height: resolvePositiveDimension(node.measured?.height, node.height, fallback.height),
+  };
 };
 
 /** Builds an id lookup map for nodes that have an id. */

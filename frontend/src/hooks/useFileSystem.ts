@@ -22,7 +22,10 @@ export const MAX_INFRA_EDGES = 10000;
 const parseSchemaVersion = (rawVersion: unknown): number => {
   if (rawVersion === undefined || rawVersion === null) return 0;
   const version = typeof rawVersion === 'number' ? rawVersion : Number(rawVersion);
-  if (!Number.isInteger(version) || version < 0) {
+  if (!Number.isInteger(version)) {
+    throw new TypeError('Invalid project schema version');
+  }
+  if (version < 0) {
     throw new Error('Invalid project schema version');
   }
   if (version > CURRENT_INFRA_SCHEMA_VERSION) {
@@ -36,7 +39,7 @@ const parseSchemaVersion = (rawVersion: unknown): number => {
 const validateProjectName = (rawName: unknown): string => {
   if (rawName === undefined || rawName === null) return 'Imported Architecture';
   if (typeof rawName !== 'string') {
-    throw new Error('Project name must be a string');
+    throw new TypeError('Project name must be a string');
   }
   const trimmed = rawName.trim();
   if (!trimmed) return 'Imported Architecture';
@@ -54,13 +57,13 @@ const validateProjectName = (rawName: unknown): string => {
 
 const validateCanvasPayload = (canvasRaw: any): CanvasPayload => {
   if (!canvasRaw || typeof canvasRaw !== 'object') {
-    throw new Error('Canvas payload must be an object');
+    throw new TypeError('Canvas payload must be an object');
   }
   if (canvasRaw.nodes !== undefined && !Array.isArray(canvasRaw.nodes)) {
-    throw new Error('Canvas nodes must be an array');
+    throw new TypeError('Canvas nodes must be an array');
   }
   if (canvasRaw.edges !== undefined && !Array.isArray(canvasRaw.edges)) {
-    throw new Error('Canvas edges must be an array');
+    throw new TypeError('Canvas edges must be an array');
   }
   if (Array.isArray(canvasRaw.nodes) && canvasRaw.nodes.length > MAX_INFRA_NODES) {
     throw new Error(`Canvas exceeds maximum of ${MAX_INFRA_NODES} nodes`);
@@ -81,13 +84,13 @@ const extractCanvasData = (canvasField: any): CanvasPayload => {
   if (typeof canvasField === 'object') {
     return validateCanvasPayload(canvasField);
   }
-  throw new Error('Invalid canvas format: expected JSON string or object');
+  throw new TypeError('Invalid canvas format: expected JSON string or object');
 };
 
 const mapNodesWithStrings = (nodes: any[] = []): any[] => {
   return nodes.map((n: any) => {
     if (!n || typeof n !== 'object') {
-      throw new Error('Canvas node must be an object');
+      throw new TypeError('Canvas node must be an object');
     }
     if (n.id === undefined || n.id === null || String(n.id).trim() === '') {
       throw new Error('Canvas node is missing an id');
@@ -103,7 +106,7 @@ const mapNodesWithStrings = (nodes: any[] = []): any[] => {
 const mapEdgesWithStrings = (edges: any[] = []): any[] => {
   return edges.map((e: any) => {
     if (!e || typeof e !== 'object') {
-      throw new Error('Canvas edge must be an object');
+      throw new TypeError('Canvas edge must be an object');
     }
     if (e.source === undefined || e.source === null || String(e.source).trim() === '') {
       throw new Error('Canvas edge is missing a source');
@@ -134,7 +137,7 @@ export const parseAndHydrateProject = (json: string): boolean => {
   try {
     const data = JSON.parse(json);
     if (!data || typeof data !== 'object') {
-      throw new Error('Invalid project file format: root object expected');
+      throw new TypeError('Invalid project file format: root object expected');
     }
 
     parseSchemaVersion(data.schemaVersion);

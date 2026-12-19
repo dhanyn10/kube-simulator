@@ -108,9 +108,10 @@ export const CanvasControlsPanel: React.FC = () => {
             const Icon = CONTROL_ICONS[definition.id];
             const isAutofocusControl = definition.id === 'autofocus';
             const isDisabled = definition.id === 'focus-selection' && !hasSelection;
-            const title = isAutofocusControl
-              ? (isAutofocusEnabled ? 'Disable Autofocus' : 'Enable Autofocus')
-              : definition.title;
+            let title = definition.title;
+            if (isAutofocusControl) {
+              title = isAutofocusEnabled ? 'Disable Autofocus' : 'Enable Autofocus';
+            }
 
             return (
               <button
