@@ -10,7 +10,7 @@
  * @param totalItems - Total count of items in the dropdown
  */
 export const centerDropdownItem = (
-  container: HTMLDivElement | null,
+  container: HTMLElement | null,
   selectedIndex: number,
   totalItems: number
 ): void => {
@@ -40,4 +40,48 @@ export const centerDropdownItem = (
   } else {
     container.scrollTop = targetTop;
   }
+};
+
+export interface PopupLayoutInput {
+  containerRect: { top: number; bottom: number; width: number };
+  popupHeight: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  preferredWidth?: number;
+}
+
+export interface PopupLayout {
+  placement: 'above' | 'below';
+  width: number;
+}
+
+/**
+ * Resolves adaptive placement and width for the terminal autocomplete popup.
+ * Prefers above the input, flips below when above lacks room and below has more
+ * space, and clamps width to the container and viewport.
+ */
+export const resolvePopupLayout = ({
+  containerRect,
+  popupHeight,
+  viewportWidth,
+  viewportHeight,
+  preferredWidth = 420,
+}: PopupLayoutInput): PopupLayout => {
+  const gap = 8;
+  const horizontalMargin = 16;
+  const viewportMargin = 32;
+
+  const spaceAbove = containerRect.top - gap;
+  const spaceBelow = viewportHeight - containerRect.bottom - gap;
+  const placement: PopupLayout['placement'] = spaceAbove >= popupHeight || spaceAbove >= spaceBelow
+    ? 'above'
+    : 'below';
+
+  const containerAvailable = containerRect.width > 0
+    ? containerRect.width - horizontalMargin
+    : preferredWidth;
+  const viewportAvailable = Math.max(0, viewportWidth - viewportMargin);
+  const width = Math.max(0, Math.min(preferredWidth, containerAvailable, viewportAvailable));
+
+  return { placement, width };
 };

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { centerDropdownItem } from '@/lib/autocompleteUtils';
+import { centerDropdownItem, resolvePopupLayout } from '@/lib/autocompleteUtils';
 
 describe('autocompleteUtils centerDropdownItem', () => {
   let container: HTMLDivElement;
@@ -77,5 +77,44 @@ describe('autocompleteUtils centerDropdownItem', () => {
 
     // Target item element missing in container
     expect(() => centerDropdownItem(container, 99, 100)).not.toThrow();
+  });
+});
+
+describe('autocompleteUtils resolvePopupLayout', () => {
+  it('prefers above when there is enough room and clamps width to the viewport/container', () => {
+    const layout = resolvePopupLayout({
+      containerRect: { top: 700, bottom: 740, width: 300 },
+      popupHeight: 240,
+      viewportWidth: 800,
+      viewportHeight: 768,
+    });
+    expect(layout).toEqual({ placement: 'above', width: 284 });
+  });
+
+  it('flips below when above lacks room and below has more space', () => {
+    const layout = resolvePopupLayout({
+      containerRect: { top: 100, bottom: 140, width: 800 },
+      popupHeight: 240,
+      viewportWidth: 800,
+      viewportHeight: 768,
+    });
+    expect(layout).toEqual({ placement: 'below', width: 420 });
+  });
+
+  it('never exceeds viewport width or preferred width', () => {
+    expect(resolvePopupLayout({
+      containerRect: { top: 400, bottom: 440, width: 1000 },
+      popupHeight: 240,
+      viewportWidth: 300,
+      viewportHeight: 768,
+    }).width).toBe(268);
+
+    expect(resolvePopupLayout({
+      containerRect: { top: 400, bottom: 440, width: 0 },
+      popupHeight: 240,
+      viewportWidth: 1024,
+      viewportHeight: 768,
+      preferredWidth: 360,
+    })).toEqual({ placement: 'above', width: 360 });
   });
 });

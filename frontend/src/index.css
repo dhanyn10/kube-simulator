@@ -236,7 +236,7 @@
   }
 
   .terminal-autocomplete-popup {
-    @apply absolute bottom-full left-4 mb-1 w-[420px] max-h-60 overflow-y-auto rounded-md shadow-2xl border font-mono text-[11px] z-40 divide-y;
+    @apply max-h-60 overflow-y-auto rounded-md shadow-2xl border font-mono text-[11px] z-40 divide-y;
   }
 
   /* RightSidebar Component Styles */
