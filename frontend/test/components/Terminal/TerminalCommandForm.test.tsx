@@ -258,4 +258,99 @@ describe('TerminalCommandForm', () => {
 
     expect(screen.getByTestId('terminal-inline-completion')).toHaveTextContent(' svc');
   });
+
+  it('hides ghost completion during IME composition and when caret is not collapsed at the end', () => {
+    render(
+      <TerminalCommandForm
+        {...defaultProps}
+        commandInput="kubectl get"
+        isDropdownOpen={true}
+        suggestions={[{ value: 'kubectl get pods', category: 'Command', label: 'get pods' }] as SuggestionItem[]}
+      />
+    );
+    const input = screen.getByTestId('terminal-cli-input') as HTMLInputElement;
+    expect(screen.getByTestId('terminal-inline-completion')).toBeInTheDocument();
+
+    fireEvent.compositionStart(input);
+    expect(screen.queryByTestId('terminal-inline-completion')).toBeNull();
+
+    input.setSelectionRange(input.value.length, input.value.length);
+    fireEvent.compositionEnd(input);
+    expect(screen.getByTestId('terminal-inline-completion')).toBeInTheDocument();
+
+    input.setSelectionRange(0, 0);
+    fireEvent.select(input);
+    expect(screen.queryByTestId('terminal-inline-completion')).toBeNull();
+
+    input.setSelectionRange(input.value.length, input.value.length);
+    fireEvent.select(input);
+    expect(screen.getByTestId('terminal-inline-completion')).toBeInTheDocument();
+
+    input.setSelectionRange(0, input.value.length);
+    fireEvent.select(input);
+    expect(screen.queryByTestId('terminal-inline-completion')).toBeNull();
+  });
+
+  it('offsets ghost completion by input horizontal scroll', () => {
+    render(
+      <TerminalCommandForm
+        {...defaultProps}
+        commandInput="kubectl get"
+        isDropdownOpen={true}
+        suggestions={[{ value: 'kubectl get pods', category: 'Command', label: 'get pods' }] as SuggestionItem[]}
+      />
+    );
+    const input = screen.getByTestId('terminal-cli-input') as HTMLInputElement;
+    input.scrollLeft = 24;
+    fireEvent.scroll(input);
+
+    expect(screen.getByTestId('terminal-inline-completion')).toHaveStyle({
+      transform: 'translateX(-24px)',
+    });
+  });
+
+  it('recalculates popup placement when ResizeObserver fires', () => {
+    let resizeCallback: (() => void) | undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) {
+        resizeCallback = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    });
+
+    try {
+      const { container } = render(
+        <TerminalCommandForm
+          {...defaultProps}
+          isDropdownOpen={true}
+        />
+      );
+      const root = container.firstChild as HTMLElement;
+      const getRect = vi.spyOn(root, 'getBoundingClientRect');
+      getRect.mockReturnValue({
+        top: 700, bottom: 740, left: 0, right: 300, width: 300, height: 40,
+        x: 0, y: 700, toJSON: () => ({}),
+      });
+      act(() => {
+        resizeCallback?.();
+      });
+      const popup = screen.getByTestId('terminal-autocomplete-popup');
+      expect(popup.className).toContain('bottom-full');
+      expect(observe).toHaveBeenCalledTimes(2);
+
+      getRect.mockReturnValue({
+        top: 100, bottom: 140, left: 0, right: 300, width: 300, height: 40,
+        x: 0, y: 100, toJSON: () => ({}),
+      });
+      act(() => {
+        resizeCallback?.();
+      });
+      expect(popup.className).toContain('top-full');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

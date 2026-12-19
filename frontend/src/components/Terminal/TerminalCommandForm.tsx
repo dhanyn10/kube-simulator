@@ -23,6 +23,19 @@ export interface TerminalCommandFormProps {
   inputRef?: React.RefObject<HTMLInputElement>;
 }
 
+const measurePopupLayout = (
+  container: HTMLDivElement | null,
+  popup: HTMLDivElement | null
+): PopupLayout | null => {
+  if (!container) return null;
+  return resolvePopupLayout({
+    containerRect: container.getBoundingClientRect(),
+    popupHeight: popup?.offsetHeight || 240,
+    viewportWidth: globalThis.innerWidth || 1024,
+    viewportHeight: globalThis.innerHeight || 768,
+  });
+};
+
 export const TerminalCommandForm = ({
   onSubmit,
   commandInput,
@@ -45,8 +58,13 @@ export const TerminalCommandForm = ({
   const setHoveredAutocompletePodName = useFlowStore((state) => state.setHoveredAutocompletePodName);
   const containerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const internalInputRef = useRef<HTMLInputElement>(null);
+  const inputRefToUse = inputRef ?? internalInputRef;
   const listboxId = useId();
   const [popupLayout, setPopupLayout] = useState<PopupLayout>({ placement: 'above', width: 420 });
+  const [isComposing, setIsComposing] = useState(false);
+  const [hasCollapsedCaretAtEnd, setHasCollapsedCaretAtEnd] = useState(true);
+  const [inputScrollLeft, setInputScrollLeft] = useState(0);
   const activeSuggestionIndex = hasActiveSelection ? selectedIndex : undefined;
   let inlineCompletion = '';
   if (isDropdownOpen && !isAwaitingAdminPassword) {
@@ -57,6 +75,19 @@ export const TerminalCommandForm = ({
   const activeOptionId = showPopup && selectedIndex >= 0 && suggestions[selectedIndex]
     ? `${listboxId}-option-${selectedIndex}`
     : undefined;
+  const ghostCompletion = inlineCompletion && !isComposing && hasCollapsedCaretAtEnd
+    ? inlineCompletion
+    : '';
+
+  const syncInputState = (input: HTMLInputElement) => {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const collapsedAtEnd = start === null || end === null
+      ? true
+      : start === end && start === input.value.length;
+    setHasCollapsedCaretAtEnd(collapsedAtEnd);
+    setInputScrollLeft(input.scrollLeft || 0);
+  };
 
   useEffect(() => {
     if (isDropdownOpen && popupRef.current) {
@@ -67,19 +98,24 @@ export const TerminalCommandForm = ({
   useEffect(() => {
     if (!showPopup) return;
     const updateLayout = () => {
-      const container = containerRef.current;
-      if (!container) return;
-      const popupHeight = popupRef.current?.offsetHeight || 240;
-      setPopupLayout(resolvePopupLayout({
-        containerRect: container.getBoundingClientRect(),
-        popupHeight,
-        viewportWidth: globalThis.innerWidth || 1024,
-        viewportHeight: globalThis.innerHeight || 768,
-      }));
+      const layout = measurePopupLayout(containerRef.current, popupRef.current);
+      if (!layout) return;
+      setPopupLayout(prev => (
+        prev.placement === layout.placement && prev.width === layout.width ? prev : layout
+      ));
     };
     updateLayout();
     globalThis.addEventListener('resize', updateLayout);
-    return () => globalThis.removeEventListener('resize', updateLayout);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof globalThis.ResizeObserver !== 'undefined') {
+      resizeObserver = new globalThis.ResizeObserver(updateLayout);
+      if (popupRef.current) resizeObserver.observe(popupRef.current);
+      if (containerRef.current) resizeObserver.observe(containerRef.current);
+    }
+    return () => {
+      resizeObserver?.disconnect();
+      globalThis.removeEventListener('resize', updateLayout);
+    };
   }, [showPopup, suggestions.length]);
 
   return (
@@ -140,7 +176,7 @@ export const TerminalCommandForm = ({
         <span className={cn("font-bold select-none", isDark ? "text-cyan-400" : "text-cyan-600")}>$</span>
         <div className="relative flex-1 min-w-0 overflow-hidden">
           <input
-            ref={inputRef}
+            ref={inputRefToUse}
             type={isAwaitingAdminPassword ? "password" : "text"}
             role="combobox"
             aria-label={isAwaitingAdminPassword ? "Admin password" : "Kube Console command input"}
@@ -149,8 +185,18 @@ export const TerminalCommandForm = ({
             aria-activedescendant={activeOptionId}
             aria-autocomplete="list"
             value={commandInput}
-            onChange={(e) => onInputChange(e.target.value)}
+            onChange={(e) => {
+              onInputChange(e.target.value);
+              syncInputState(e.target);
+            }}
             onKeyDown={onKeyDown}
+            onSelect={(e) => syncInputState(e.currentTarget)}
+            onScroll={(e) => setInputScrollLeft(e.currentTarget.scrollLeft || 0)}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={(e) => {
+              setIsComposing(false);
+              syncInputState(e.currentTarget);
+            }}
             spellCheck="false"
             autoComplete="off"
             autoCorrect="off"
@@ -162,17 +208,18 @@ export const TerminalCommandForm = ({
             )}
             data-testid="terminal-cli-input"
           />
-          {inlineCompletion && (
+          {ghostCompletion && (
             <span
               data-testid="terminal-inline-completion"
               aria-hidden="true"
+              style={{ transform: `translateX(-${inputScrollLeft}px)` }}
               className={cn(
                 "pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-pre select-none font-mono text-[11px]",
                 isDark ? "text-slate-600" : "text-slate-400"
               )}
             >
               <span className="invisible">{commandInput}</span>
-              <span>{inlineCompletion}</span>
+              <span>{ghostCompletion}</span>
             </span>
           )}
         </div>
