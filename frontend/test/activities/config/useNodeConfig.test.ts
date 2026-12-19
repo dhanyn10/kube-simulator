@@ -831,4 +831,71 @@ describe('useNodeConfig', () => {
 
     expect(setNodes).toHaveBeenCalled();
   });
+
+  it('parses podHash from a label with replica suffix and preserves suffix on rename/randomize', () => {
+    const pod = {
+      id: 'pod-parse',
+      type: 'Pod',
+      data: { baseName: 'mybase', replicaSuffix: 'xyz34', label: 'mybase-abc12-xyz34' },
+    };
+    useFlowStore.setState({ nodes: [pod] as any, updateNodeData: mockUpdateNodeData });
+
+    const { result } = renderHook(() => useNodeConfigHandler(pod));
+    expect(result.current.podHash).toBe('abc12');
+
+    mockUpdateNodeData.mockClear();
+    act(() => {
+      result.current.updatePodBaseName('renamed');
+    });
+    expect(mockUpdateNodeData).toHaveBeenCalledWith('pod-parse', {
+      baseName: 'renamed',
+      label: 'renamed-abc12-xyz34',
+      podHash: 'abc12',
+    });
+
+    mockUpdateNodeData.mockClear();
+    act(() => {
+      result.current.randomizePodHash();
+    });
+    expect(mockUpdateNodeData).toHaveBeenCalledWith('pod-parse', expect.objectContaining({
+      baseName: 'mybase',
+      label: expect.stringMatching(/^mybase-[a-z0-9]{5}-xyz34$/),
+    }));
+  });
+
+  it('uses single separator for StatefulSet pod base rename and warns on duplicate names', () => {
+    const statefulPod = {
+      id: 'sts-pod',
+      type: 'Pod',
+      data: { baseName: 'redis', workloadType: 'StatefulSet', replicaSuffix: '0', label: 'redis-0' },
+    };
+    const existingPod = { id: 'existing-pod', type: 'Pod', data: { label: 'taken-name' } };
+    useFlowStore.setState({ nodes: [statefulPod, existingPod] as any, updateNodeData: mockUpdateNodeData });
+
+    const { result } = renderHook(() => useNodeConfigHandler(statefulPod));
+    expect(result.current.podHash).toBe('');
+
+    mockUpdateNodeData.mockClear();
+    act(() => {
+      result.current.updatePodBaseName('cache');
+    });
+    expect(mockUpdateNodeData).toHaveBeenCalledWith('sts-pod', {
+      baseName: 'cache',
+      label: 'cache-0',
+      podHash: '',
+    });
+
+    const addLog = vi.fn();
+    useFlowStore.setState({ addLog });
+    mockUpdateNodeData.mockClear();
+    act(() => {
+      result.current.updatePodBaseName('taken-name');
+    });
+    expect(mockUpdateNodeData).not.toHaveBeenCalled();
+    expect(addLog).toHaveBeenCalledWith(
+      'warn',
+      expect.stringContaining("Cannot rename: Pod 'taken-name' already exists"),
+      'UI'
+    );
+  });
 });
