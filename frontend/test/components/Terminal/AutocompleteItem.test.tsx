@@ -81,6 +81,24 @@ describe('AutocompleteItem', () => {
     expect(onSelectSuggestion).not.toHaveBeenCalled();
   });
 
+  it('renders preview selection subtly when not actively selected', () => {
+    const { container } = render(
+      <AutocompleteItem
+        item={sampleItemWithDesc}
+        index={0}
+        isSelected={true}
+        isActiveSelection={false}
+        isDark={true}
+        selectedSubIndex={0}
+        onSelectSuggestion={vi.fn()}
+      />
+    );
+
+    const itemWrapper = container.firstChild as HTMLElement;
+    expect(itemWrapper.className).toContain('bg-slate-800/50');
+    expect(itemWrapper.className).not.toContain('border-blue-600/80');
+  });
+
   it('renders disabled item in light mode with appropriate theme classes', () => {
     const onSelectSuggestion = vi.fn();
     const { container } = render(

@@ -963,3 +963,31 @@ export const getAutocompleteSuggestions = (
 
   return sortDisabledLast(uniqueSuggestions).slice(0, 10);
 };
+
+/**
+ * Computes the inline ghost completion suffix for the current command input.
+ * Only returns a suffix when the active/first actionable suggestion extends
+ * the typed input and does not require choosing a sub-item.
+ */
+export const resolveInlineCompletion = (
+  input: string,
+  suggestions: SuggestionItem[],
+  activeIndex?: number
+): string => {
+  if (!input || input.includes('\n') || suggestions.length === 0) return '';
+  const normalizedInput = input.toLowerCase();
+
+  const isInlineCandidate = (item: SuggestionItem): boolean => {
+    if (!item || item.disabled) return false;
+    if (item.subItems && item.subItems.length > 0) return false;
+    if (item.value.length <= input.length) return false;
+    return item.value.toLowerCase().startsWith(normalizedInput);
+  };
+
+  const candidate = activeIndex !== undefined && activeIndex >= 0
+    ? suggestions[activeIndex]
+    : suggestions.find(isInlineCandidate);
+
+  if (!candidate || !isInlineCandidate(candidate)) return '';
+  return candidate.value.slice(input.length);
+};

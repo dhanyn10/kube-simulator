@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
-import { SuggestionItem } from '@/activities/terminal';
+import { resolveInlineCompletion, SuggestionItem } from '@/activities/terminal';
 import { AutocompleteItem } from './AutocompleteItem';
 import { centerDropdownItem } from '@/lib/autocompleteUtils';
 
@@ -17,6 +17,7 @@ export interface TerminalCommandFormProps {
   isDropdownOpen: boolean;
   selectedIndex: number;
   selectedSubIndex: number;
+  hasActiveSelection?: boolean;
   onSelectSuggestion: (item: SuggestionItem, podName?: string) => void;
   onHoverIndex?: (index: number) => void;
   inputRef?: React.RefObject<HTMLInputElement>;
@@ -34,6 +35,7 @@ export const TerminalCommandForm = ({
   isDropdownOpen,
   selectedIndex,
   selectedSubIndex,
+  hasActiveSelection = true,
   onSelectSuggestion,
   onHoverIndex,
   inputRef,
@@ -42,6 +44,11 @@ export const TerminalCommandForm = ({
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
   const setHoveredAutocompletePodName = useFlowStore((state) => state.setHoveredAutocompletePodName);
   const popupRef = useRef<HTMLDivElement>(null);
+  const activeSuggestionIndex = hasActiveSelection ? selectedIndex : undefined;
+  let inlineCompletion = '';
+  if (isDropdownOpen && !isAwaitingAdminPassword) {
+    inlineCompletion = resolveInlineCompletion(commandInput, suggestions, activeSuggestionIndex);
+  }
 
   useEffect(() => {
     if (isDropdownOpen && popupRef.current) {
@@ -72,6 +79,7 @@ export const TerminalCommandForm = ({
                 item={item}
                 index={index}
                 isSelected={isSelected}
+                isActiveSelection={hasActiveSelection}
                 isDark={isDark}
                 selectedSubIndex={selectedSubIndex}
                 onSelectSuggestion={onSelectSuggestion}
@@ -87,23 +95,38 @@ export const TerminalCommandForm = ({
         isDark ? "text-slate-300" : "text-slate-700"
       )}>
         <span className={cn("font-bold select-none", isDark ? "text-cyan-400" : "text-cyan-600")}>$</span>
-        <input
-          ref={inputRef}
-          type={isAwaitingAdminPassword ? "password" : "text"}
-          value={commandInput}
-          onChange={(e) => onInputChange(e.target.value)}
-          onKeyDown={onKeyDown}
-          spellCheck="false"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          placeholder={isAwaitingAdminPassword ? "Enter admin password (input hidden)..." : "Type kubectl command (e.g. 'help', 'kubectl get pods')..."}
-          className={cn(
-            "flex-1 bg-transparent outline-none border-none font-mono text-[11px] p-0 focus:ring-0",
-            isDark ? "text-slate-200 placeholder-slate-700" : "text-slate-800 placeholder-slate-300"
+        <div className="relative flex-1 min-w-0 overflow-hidden">
+          <input
+            ref={inputRef}
+            type={isAwaitingAdminPassword ? "password" : "text"}
+            value={commandInput}
+            onChange={(e) => onInputChange(e.target.value)}
+            onKeyDown={onKeyDown}
+            spellCheck="false"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            placeholder={isAwaitingAdminPassword ? "Enter admin password (input hidden)..." : "Type kubectl command (e.g. 'help', 'kubectl get pods')..."}
+            className={cn(
+              "w-full bg-transparent outline-none border-none font-mono text-[11px] p-0 focus:ring-0",
+              isDark ? "text-slate-200 placeholder-slate-700" : "text-slate-800 placeholder-slate-300"
+            )}
+            data-testid="terminal-cli-input"
+          />
+          {inlineCompletion && (
+            <span
+              data-testid="terminal-inline-completion"
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-pre select-none font-mono text-[11px]",
+                isDark ? "text-slate-600" : "text-slate-400"
+              )}
+            >
+              <span className="invisible">{commandInput}</span>
+              <span>{inlineCompletion}</span>
+            </span>
           )}
-          data-testid="terminal-cli-input"
-        />
+        </div>
       </form>
       <label className={cn(
         "flex items-center gap-1.5 cursor-pointer text-[10px] uppercase font-bold select-none shrink-0 hover:opacity-80",
