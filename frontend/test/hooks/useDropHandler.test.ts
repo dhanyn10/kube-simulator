@@ -748,7 +748,7 @@ describe('useDropHandler', () => {
       expect(useFlowStore.getState().roleModalTargetNode?.id).toBe('d1');
     });
 
-    it('isPositionInsideNode falls back to default 320x160 for Deployment and 600x400 for non-Deployment when dimensions are missing', () => {
+    it('isPositionInsideNode falls back to type-based defaults when dimensions are missing', () => {
       const depWithoutDim = {
         id: 'dep-nodim',
         type: 'Deployment',
@@ -782,11 +782,11 @@ describe('useDropHandler', () => {
 
       expect(useFlowStore.getState().roleModalTargetNode?.id).toBe('dep-nodim');
 
-      // Point (800, 300) is inside svcWithoutDim (default 600x400 starting at x=500 -> 500 to 1100)
+      // Point (600, 60) is inside svcWithoutDim (type default 180x120 at x=500)
       const svcDropEvent = {
         preventDefault: vi.fn(),
-        clientX: 800,
-        clientY: 300,
+        clientX: 600,
+        clientY: 60,
         dataTransfer: { getData: () => 'Role' }
       } as any;
 

@@ -1,5 +1,4 @@
 import { StateCreator } from 'zustand';
-import dagre from 'dagre';
 import {
   Connection,
   Edge,
@@ -33,6 +32,7 @@ import {
   pruneConflictingServiceWorkloadEdges,
   resolveServiceWorkloadAttachment,
 } from '@/lib/serviceSelectorResolver';
+import { computeAutoLayout } from '@/lib/autoLayout';
 
 export type { QuickConnectDirection };
 /** Layout directions supported by automatic graph layout. */
@@ -324,43 +324,6 @@ export interface FlowSlice {
   onQuickConnect: (nodeId: string, direction: QuickConnectDirection) => void;
   autoLayout: (direction?: LayoutDirection) => void;
 }
-
-const computeAutoLayout = (nodes: Node[], edges: Edge[], direction: LayoutDirection): Node[] => {
-  const dagreGraph = new dagre.graphlib.Graph();
-  dagreGraph.setDefaultEdgeLabel(() => ({}));
-  dagreGraph.setGraph({ rankdir: direction, nodesep: 100, ranksep: 200 });
-
-  const topLevelNodes = nodes.filter((n) => !n.parentId);
-
-  topLevelNodes.forEach((node) => {
-    const width = node.measured?.width || node.width || 150;
-    const height = node.measured?.height || node.height || 100;
-    dagreGraph.setNode(node.id, { width, height });
-  });
-
-  edges.forEach((edge) => {
-    if (topLevelNodes.some((n) => n.id === edge.source) && topLevelNodes.some((n) => n.id === edge.target)) {
-      dagreGraph.setEdge(edge.source, edge.target);
-    }
-  });
-
-  dagre.layout(dagreGraph);
-
-  return nodes.map((node) => {
-    if (node.parentId) return node;
-    const nodeWithPosition = dagreGraph.node(node.id);
-    const width = node.measured?.width || node.width || 150;
-    const height = node.measured?.height || node.height || 100;
-
-    return {
-      ...node,
-      position: {
-        x: nodeWithPosition.x - width / 2,
-        y: nodeWithPosition.y - height / 2,
-      },
-    };
-  });
-};
 
 const collectGroupMemberMoves = (
   groupId: string,

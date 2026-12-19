@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -14,20 +15,97 @@ import (
 )
 
 const (
-	appDirName    = "kube-simulator"
-	maxLogBackups = 3
+	appDirName           = "kube-simulator"
+	logFileExtension     = ".jsonl"
+	appLogsFileName      = "app_logs" + logFileExtension
+	envMaxLogSizeBytes   = "KUBE_SIM_LOG_MAX_SIZE_BYTES"
+	envMaxLogBackups     = "KUBE_SIM_LOG_MAX_BACKUPS"
+	envLogRetentionDays  = "KUBE_SIM_LOG_RETENTION_DAYS"
+	defaultMaxLogBackups = 3
 )
 
-var maxLogFileSizeBytes int64 = 5 * 1024 * 1024
+var (
+	maxLogFileSizeBytes = int64(5 * 1024 * 1024)
+	maxLogBackups       = defaultMaxLogBackups
+	logRetentionMaxAge  = 14 * 24 * time.Hour
+	logCleanupInterval  = 6 * time.Hour
+	logCleanupNow       = time.Now
+)
 
 var (
 	appCtx      context.Context
 	mu          sync.Mutex
 	isTest      bool
 	logFilePath string
+
+	logFileMutex      sync.Mutex
+	logCleanupMutex   sync.Mutex
+	logCleanupLastRun = make(map[string]time.Time)
+	logFileSizes      = make(map[string]int64)
+
+	renameLogFile    = os.Rename
+	truncateLogFile  = os.Truncate
+	logEntryFileInfo = func(entry os.DirEntry) (os.FileInfo, error) {
+		return entry.Info()
+	}
 )
 
 var resolveLogFileForAppend = GetLogFilePath
+
+// envPositiveInt64 parses a base-10 environment variable as a positive int64.
+// It returns (0, false) when the variable is unset, blank, invalid, or <= 0.
+func envPositiveInt64(name string) (int64, bool) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || value <= 0 {
+		return 0, false
+	}
+	return value, true
+}
+
+// envPositiveInt parses a base-10 environment variable as a positive int.
+// It returns (0, false) when the variable is unset, blank, invalid, or <= 0.
+func envPositiveInt(name string) (int, bool) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return 0, false
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value <= 0 {
+		return 0, false
+	}
+	return value, true
+}
+
+// configuredMaxLogFileSizeBytes returns the positive byte threshold from
+// KUBE_SIM_LOG_MAX_SIZE_BYTES when valid, otherwise the package default.
+func configuredMaxLogFileSizeBytes() int64 {
+	if value, ok := envPositiveInt64(envMaxLogSizeBytes); ok {
+		return value
+	}
+	return maxLogFileSizeBytes
+}
+
+// configuredMaxLogBackups returns the positive backup count from
+// KUBE_SIM_LOG_MAX_BACKUPS when valid, otherwise the package default.
+func configuredMaxLogBackups() int {
+	if value, ok := envPositiveInt(envMaxLogBackups); ok {
+		return value
+	}
+	return maxLogBackups
+}
+
+// configuredLogRetentionMaxAge returns the log retention duration derived from
+// KUBE_SIM_LOG_RETENTION_DAYS when valid, otherwise the package default.
+func configuredLogRetentionMaxAge() time.Duration {
+	if days, ok := envPositiveInt(envLogRetentionDays); ok {
+		return time.Duration(days) * 24 * time.Hour
+	}
+	return logRetentionMaxAge
+}
 
 // GetLogFilePath returns the path to the physical app_logs.jsonl file
 func GetLogFilePath() string {
@@ -42,8 +120,8 @@ func GetLogFilePath() string {
 		configDir = os.TempDir()
 	}
 	dir := filepath.Join(configDir, appDirName)
-	_ = os.MkdirAll(dir, 0755)
-	logFilePath = filepath.Join(dir, "app_logs.jsonl")
+	_ = os.MkdirAll(dir, 0700)
+	logFilePath = filepath.Join(dir, appLogsFileName)
 	return logFilePath
 }
 
@@ -54,39 +132,168 @@ func SetLogFilePath(path string) {
 	logFilePath = path
 }
 
-func rotateLogIfNeeded(path string) {
-	info, err := os.Stat(path)
-	if err != nil || info.IsDir() || info.Size() < maxLogFileSizeBytes {
+// isBackupSuffix reports whether suffix is a rotation backup suffix: a dot
+// followed by one or more ASCII digits (for example ".1" or ".12").
+func isBackupSuffix(suffix string) bool {
+	if len(suffix) < 2 || suffix[0] != '.' {
+		return false
+	}
+	for _, char := range suffix[1:] {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// isManagedLogFileName reports whether name is a log file managed by rotation
+// and cleanup: app_logs.jsonl or an app-, history-, kubeconsole-, or report-
+// categorized log, optionally followed by a numeric backup suffix.
+func isManagedLogFileName(name string) bool {
+	index := strings.LastIndex(name, logFileExtension)
+	if index < 0 {
+		return false
+	}
+	baseName := name[:index+len(logFileExtension)]
+	suffix := name[index+len(logFileExtension):]
+	if suffix != "" && !isBackupSuffix(suffix) {
+		return false
+	}
+	if baseName == appLogsFileName {
+		return true
+	}
+	for _, prefix := range []string{"app-", "history-", "kubeconsole-", "report-"} {
+		if strings.HasPrefix(baseName, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// cleanupExpiredLogFiles deletes managed log files in dir whose modification
+// time is older than the configured retention age, and removes their cached
+// sizes. Read and removal errors are ignored.
+func cleanupExpiredLogFiles(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
 		return
 	}
 
-	for index := maxLogBackups - 1; index >= 1; index-- {
+	cutoff := logCleanupNow().Add(-configuredLogRetentionMaxAge())
+	for _, entry := range entries {
+		if entry.IsDir() || !isManagedLogFileName(entry.Name()) {
+			continue
+		}
+		info, errInfo := logEntryFileInfo(entry)
+		if errInfo != nil {
+			continue
+		}
+		if info.ModTime().Before(cutoff) {
+			fullPath := filepath.Join(dir, entry.Name())
+			_ = os.Remove(fullPath)
+			delete(logFileSizes, fullPath)
+		}
+	}
+}
+
+// cleanupExpiredLogFilesIfDue runs cleanupExpiredLogFiles for dir at most once
+// per logCleanupInterval, tracking the last run time per directory.
+func cleanupExpiredLogFilesIfDue(dir string) {
+	now := logCleanupNow()
+	logCleanupMutex.Lock()
+	lastRun, found := logCleanupLastRun[dir]
+	if found && now.Sub(lastRun) < logCleanupInterval {
+		logCleanupMutex.Unlock()
+		return
+	}
+	logCleanupLastRun[dir] = now
+	logCleanupMutex.Unlock()
+
+	cleanupExpiredLogFiles(dir)
+}
+
+// shiftLogBackups shifts numbered backups of path upward (path.N to path.N+1) up
+// to the configured backup limit and renames path to path.1. It returns the
+// first rename or remove error encountered.
+func shiftLogBackups(path string) error {
+	for index := configuredMaxLogBackups() - 1; index >= 1; index-- {
 		olderPath := fmt.Sprintf("%s.%d", path, index)
+		if _, err := os.Stat(olderPath); err != nil {
+			continue
+		}
 		newerPath := fmt.Sprintf("%s.%d", path, index+1)
-		_ = os.Remove(newerPath)
-		_ = os.Rename(olderPath, newerPath)
+		if err := os.Remove(newerPath); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if err := renameLogFile(olderPath, newerPath); err != nil {
+			return err
+		}
+	}
+	return renameLogFile(path, path+".1")
+}
+
+// rotateLogIfNeeded checks path and updates the cached file size. When path is a
+// regular file at or above the configured size limit it shifts backups; if
+// shifting fails it falls back to truncating the file, reporting failures to
+// stderr.
+func rotateLogIfNeeded(path string) {
+	info, err := os.Stat(path)
+	if err != nil {
+		logFileSizes[path] = 0
+		return
+	}
+	if info.IsDir() {
+		delete(logFileSizes, path)
+		return
+	}
+	if info.Size() < configuredMaxLogFileSizeBytes() {
+		logFileSizes[path] = info.Size()
+		return
 	}
 
-	_ = os.Remove(path + ".1")
-	_ = os.Rename(path, path+".1")
+	if err := shiftLogBackups(path); err != nil {
+		fmt.Fprintf(os.Stderr, "log rotation failed for %s: %v\n", path, err)
+		if truncateErr := truncateLogFile(path, 0); truncateErr != nil {
+			fmt.Fprintf(os.Stderr, "log truncate fallback failed for %s: %v\n", path, truncateErr)
+			delete(logFileSizes, path)
+		} else {
+			logFileSizes[path] = 0
+		}
+		return
+	}
+	logFileSizes[path] = 0
 }
 
-func openLogFileForAppend(path string) (*os.File, error) {
-	rotateLogIfNeeded(path)
-	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+// writeLogLine serializes log writes and appends line plus a newline to path
+// after triggering scheduled cleanup and rotation when needed. It maintains the
+// cached size map and silently drops the entry when the file cannot be opened.
+func writeLogLine(path, line string) {
+	logFileMutex.Lock()
+	defer logFileMutex.Unlock()
+
+	cleanupExpiredLogFilesIfDue(filepath.Dir(path))
+	if size, ok := logFileSizes[path]; !ok || size >= configuredMaxLogFileSizeBytes() {
+		rotateLogIfNeeded(path)
+	}
+
+	logFile, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		delete(logFileSizes, path)
+		return
+	}
+	defer logFile.Close()
+	written, _ := logFile.WriteString(line + "\n")
+	logFileSizes[path] += int64(written)
 }
 
+// appendToLogFile resolves the active log file path and appends line to it,
+// returning immediately when no path is configured.
 func appendToLogFile(line string) {
 	path := resolveLogFileForAppend()
 	if path == "" {
 		return
 	}
-	logFile, err := openLogFileForAppend(path)
-	if err != nil {
-		return
-	}
-	defer logFile.Close()
-	_, _ = logFile.WriteString(line + "\n")
+	writeLogLine(path, line)
 }
 
 // AppendCategorizedLog writes a log entry into a category-specific log file (app-*, history-*, report-*)
@@ -103,19 +310,19 @@ func AppendCategorizedLog(category, level, message string) {
 		configDir = os.TempDir()
 	}
 	dir := filepath.Join(configDir, appDirName)
-	_ = os.MkdirAll(dir, 0755)
+	_ = os.MkdirAll(dir, 0700)
 
 	cleanCat := strings.ToLower(strings.TrimSpace(category))
 	var filename string
 	switch cleanCat {
 	case "canvas", "history":
-		filename = fmt.Sprintf("history-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("history-%s%s", dateSuffix, logFileExtension)
 	case "kubeconsole", "terminal", "console":
-		filename = fmt.Sprintf("kubeconsole-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("kubeconsole-%s%s", dateSuffix, logFileExtension)
 	case "report", "simulation":
-		filename = fmt.Sprintf("report-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("report-%s%s", dateSuffix, logFileExtension)
 	default:
-		filename = fmt.Sprintf("app-%s.jsonl", dateSuffix)
+		filename = fmt.Sprintf("app-%s%s", dateSuffix, logFileExtension)
 	}
 
 	jsonEntry, err := json.Marshal(map[string]string{
@@ -125,14 +332,8 @@ func AppendCategorizedLog(category, level, message string) {
 		"message":   message,
 	})
 	if err == nil {
-		jsonLine := string(jsonEntry) + "\n"
-
 		targetPath := filepath.Join(dir, filename)
-		catFile, err := openLogFileForAppend(targetPath)
-		if err == nil {
-			_, _ = catFile.WriteString(jsonLine)
-			catFile.Close()
-		}
+		writeLogLine(targetPath, string(jsonEntry))
 
 		path := logFilePath
 		if path == "" {
@@ -140,13 +341,9 @@ func AppendCategorizedLog(category, level, message string) {
 			if err != nil || configDir == "" {
 				configDir = os.TempDir()
 			}
-			path = filepath.Join(configDir, appDirName, "app_logs.jsonl")
+			path = filepath.Join(configDir, appDirName, appLogsFileName)
 		}
-		appFile, err := openLogFileForAppend(path)
-		if err == nil {
-			_, _ = appFile.WriteString(jsonLine)
-			appFile.Close()
-		}
+		writeLogLine(path, string(jsonEntry))
 	}
 }
 
@@ -177,6 +374,9 @@ func Fatal(format string, args ...interface{}) {
 	emit("fatal", format, args...)
 }
 
+// emit formats a timestamped log message, writes it to stdout, appends a JSON
+// record to the main app log file, and emits a "backend-log" Wails event unless
+// the logger is in testing mode or no event bus is available.
 func emit(level, format string, args ...interface{}) {
 	mu.Lock()
 	testingMode := isTest
@@ -215,6 +415,9 @@ type WailsWriter struct {
 	Level string
 }
 
+// Write implements io.Writer by emitting each chunk as a log message at the
+// writer's configured level. It always reports all bytes as written with a nil
+// error.
 func (w *WailsWriter) Write(data []byte) (bytesWritten int, err error) {
 	emit(w.Level, "%s", string(data))
 	return len(data), nil

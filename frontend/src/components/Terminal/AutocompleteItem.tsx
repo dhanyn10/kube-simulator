@@ -7,16 +7,26 @@ import { useFlowStore } from '@/store';
 export interface AutocompleteItemProps {
   item: SuggestionItem;
   index: number;
+  optionId?: string;
   isSelected: boolean;
+  isActiveSelection?: boolean;
   isDark: boolean;
   selectedSubIndex: number;
   onSelectSuggestion: (item: SuggestionItem, podName?: string) => void;
   onHoverIndex?: (index: number) => void;
 }
 
-const getAutocompleteItemClass = (isSelected: boolean, isDark: boolean, isDisabled: boolean): string => {
+const getAutocompleteItemClass = (
+  isSelected: boolean,
+  isDark: boolean,
+  isDisabled: boolean,
+  isActiveSelection = true
+): string => {
   if (isDisabled) {
     return isDark ? "opacity-50 text-slate-500 border-slate-800/60 cursor-not-allowed" : "opacity-50 text-slate-400 border-slate-100 cursor-not-allowed";
+  }
+  if (isSelected && !isActiveSelection) {
+    return isDark ? "bg-slate-800/50 text-slate-200 border-slate-800/60" : "bg-slate-50 text-slate-700 border-slate-100";
   }
   if (isSelected) {
     return "bg-slate-800 text-white border-blue-600/80";
@@ -61,7 +71,9 @@ const getSubItemClass = (isSubSelected: boolean, isDark: boolean): string => {
 export const AutocompleteItem = ({
   item,
   index,
+  optionId,
   isSelected,
+  isActiveSelection = true,
   isDark,
   selectedSubIndex,
   onSelectSuggestion,
@@ -72,10 +84,11 @@ export const AutocompleteItem = ({
   const setHoveredAutocompletePodName = useFlowStore((state) => state.setHoveredAutocompletePodName);
 
   const isDisabled = Boolean(item.disabled);
-  const containerClass = getAutocompleteItemClass(isSelected, isDark, isDisabled);
-  const categoryBadgeClass = getCategoryBadgeClass(isSelected, isDark, isDisabled);
-  const infoBtnClass = getInfoBtnClass(isSelected, isDark);
-  const accordionClass = getAccordionClass(isSelected, isDark);
+  const isActiveSelected = isSelected && isActiveSelection;
+  const containerClass = getAutocompleteItemClass(isSelected, isDark, isDisabled, isActiveSelection);
+  const categoryBadgeClass = getCategoryBadgeClass(isActiveSelected, isDark, isDisabled);
+  const infoBtnClass = getInfoBtnClass(isActiveSelected, isDark);
+  const accordionClass = getAccordionClass(isActiveSelected, isDark);
 
   const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
   const targetPodName = item.category === 'Pod' ? item.label : null;
@@ -98,7 +111,8 @@ export const AutocompleteItem = ({
   }
 
   return (
-    <div
+    <li
+      id={optionId}
       data-item-index={index}
       onMouseEnter={() => {
         setIsHovered(true);
@@ -224,6 +238,6 @@ export const AutocompleteItem = ({
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 };

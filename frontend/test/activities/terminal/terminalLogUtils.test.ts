@@ -414,5 +414,27 @@ describe('terminalLogUtils', () => {
       expect(logs).toContain('HOSTNAME=node-no-data');
       expect(logs).toContain('IMAGE=nginx:latest');
     });
+
+    it('matches any replica name of a stacked StatefulSet pod card', () => {
+      const nodes: Node[] = [
+        {
+          id: 'sts-pod-stacked',
+          type: 'Pod',
+          position: { x: 0, y: 0 },
+          data: {
+            label: 'redis-0',
+            baseName: 'redis',
+            workloadType: 'StatefulSet',
+            replicaSuffix: '0',
+            replicas: 3,
+          },
+        } as any,
+      ];
+
+      expect(findNodeByTargetName(nodes, 'redis-0')).toEqual(nodes[0]);
+      expect(findNodeByTargetName(nodes, 'redis-1')).toEqual(nodes[0]);
+      expect(findNodeByTargetName(nodes, 'redis-2')).toEqual(nodes[0]);
+      expect(findNodeByTargetName(nodes, 'redis-3')).toBeUndefined();
+    });
   });
 });

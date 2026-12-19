@@ -150,12 +150,12 @@ const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => {
   const activeItem = suggestions[activeIndex];
   const subCount = activeItem?.subItems?.length || 0;
 
-  if (e.key === 'ArrowLeft' && subCount > 0) {
+  if (e.altKey && e.key === 'ArrowLeft' && subCount > 0) {
     e.preventDefault();
     setSelectedSubIndex(prev => (prev <= 0 ? subCount - 1 : prev - 1));
     return true;
   }
-  if (e.key === 'ArrowRight' && subCount > 0) {
+  if (e.altKey && e.key === 'ArrowRight' && subCount > 0) {
     e.preventDefault();
     setSelectedSubIndex(prev => (prev >= subCount - 1 ? 0 : prev + 1));
     return true;

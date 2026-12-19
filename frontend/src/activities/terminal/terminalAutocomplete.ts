@@ -1,5 +1,5 @@
 import { Node } from '@xyflow/react';
-import { formatPodName } from '@/lib/utils';
+import { formatPodName, parsePodHashFromLabel } from '@/lib/utils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 
 const NEXT_MINOR_VERSION = getNextMinorVersion(APP_VERSION);
@@ -123,20 +123,44 @@ export const getDeploymentNames = (nodes: Node[]): string[] => {
  * @param nodes - Array of active canvas nodes.
  * @returns Array of formatted full pod name strings.
  */
+const resolvePodBaseNameForAutocomplete = (data: any, fallback: string): string => {
+  if (typeof data?.baseName === 'string' && data.baseName) return data.baseName;
+  const label = typeof data?.label === 'string' ? data.label : '';
+  const suffix = typeof data?.replicaSuffix === 'string' ? data.replicaSuffix : '';
+  const hash = (typeof data?.podHash === 'string' && data.podHash) || parsePodHashFromLabel(label, suffix);
+  let base = label;
+  if (base && suffix && base.endsWith(`-${suffix}`)) base = base.slice(0, -(suffix.length + 1));
+  if (base && hash && base.endsWith(`-${hash}`)) base = base.slice(0, -(hash.length + 1));
+  return base || fallback;
+};
+
 export const getPodNames = (nodes: Node[]): string[] => {
   const podNames: string[] = [];
   nodes.filter(n => n.type === 'Pod').forEach(p => {
-    const data = p.data as any;
-    if (data?.replicaSuffixes && Array.isArray(data.replicaSuffixes) && data.replicaSuffixes.length > 1) {
-      const baseName = data.baseName || 'pod';
-      const podHash = data.podHash || '';
-      const isStatefulSet = data.workloadType === 'StatefulSet' || data.type === 'StatefulSet';
-      data.replicaSuffixes.forEach((suf: string) => {
+    const data = (p.data || {}) as any;
+    const isStatefulSet = data.workloadType === 'StatefulSet' || data.type === 'StatefulSet';
+    const suffixes = Array.isArray(data.replicaSuffixes)
+      ? data.replicaSuffixes.filter((suf: unknown): suf is string => typeof suf === 'string' && suf.length > 0)
+      : [];
+    if (suffixes.length > 1) {
+      const baseName = resolvePodBaseNameForAutocomplete(data, 'pod');
+      const podHash = data.podHash || parsePodHashFromLabel(data.label, data.replicaSuffix);
+      suffixes.forEach((suf: string) => {
         podNames.push(isStatefulSet ? `${baseName}-${suf}` : formatPodName(baseName, podHash, suf));
       });
-    } else {
-      podNames.push(String(data?.label ?? p.id));
+      return;
     }
+    const replicas = Number(data.replicas);
+    if (isStatefulSet && Number.isFinite(replicas) && replicas > 1) {
+      const baseName = resolvePodBaseNameForAutocomplete(data, 'pod');
+      const startOrdinal = Number.parseInt(String(data.replicaSuffix ?? '0'), 10);
+      const start = Number.isFinite(startOrdinal) ? startOrdinal : 0;
+      for (let offset = 0; offset < replicas; offset++) {
+        podNames.push(`${baseName}-${start + offset}`);
+      }
+      return;
+    }
+    podNames.push(String(data?.label ?? p.id));
   });
   return podNames;
 };
@@ -869,6 +893,90 @@ export const trimSuggestionLabel = (item: SuggestionItem, input: string): Sugges
 const sortDisabledLast = (items: SuggestionItem[]): SuggestionItem[] =>
   [...items].sort((a, b) => Number(Boolean(a.disabled)) - Number(Boolean(b.disabled)));
 
+const splitSearchTokens = (value: string): string[] =>
+  value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+const matchesWordPrefixSequence = (text: string, queryTokens: string[]): boolean => {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (queryTokens.length === 0 || queryTokens.length > words.length) return false;
+  return queryTokens.every((token, index) => words[index].startsWith(token));
+};
+
+const startsAnyWordWith = (text: string, token: string): boolean => {
+  if (!token) return false;
+  return text.split(/\s+/).some(word => word.startsWith(token));
+};
+
+const isSubsequence = (needle: string, haystack: string): boolean => {
+  if (!needle) return false;
+  let needleIndex = 0;
+  for (const char of haystack) {
+    if (needleIndex < needle.length && char === needle[needleIndex]) {
+      needleIndex++;
+    }
+  }
+  return needleIndex === needle.length;
+};
+
+const rankTextMatch = (
+  text: string,
+  query: string,
+  queryTokens: string[],
+  lastToken: string
+): number | null => {
+  if (text === query) return 0;
+  if (text.startsWith(query)) return 1;
+  if (matchesWordPrefixSequence(text, queryTokens)) return 2;
+  if (startsAnyWordWith(text, lastToken)) return 3;
+  if (isSubsequence(query, text)) return 4;
+  if (text.includes(query)) return 5;
+  if (lastToken && text.includes(lastToken)) return 6;
+  return null;
+};
+
+const scoreSuggestion = (
+  item: SuggestionItem,
+  query: string,
+  queryTokens: string[],
+  lastToken: string
+): number | null => {
+  const valueRank = rankTextMatch(item.value.toLowerCase(), query, queryTokens, lastToken);
+  const labelRank = rankTextMatch(item.label.toLowerCase(), query, queryTokens, lastToken);
+  const weightedLabelRank = labelRank === null ? null : labelRank + 2;
+  if (valueRank === null) return weightedLabelRank;
+  if (weightedLabelRank === null) return valueRank;
+  return Math.min(valueRank, weightedLabelRank);
+};
+
+const selectRankedSuggestions = (
+  candidates: SuggestionItem[],
+  input: string,
+  limit = 10
+): SuggestionItem[] => {
+  const query = input.trim().toLowerCase();
+  const queryTokens = splitSearchTokens(query);
+  const lastToken = queryTokens.at(-1) ?? '';
+
+  const ranked = candidates
+    .map((item, index) => ({
+      item,
+      index,
+      rank: scoreSuggestion(item, query, queryTokens, lastToken) ?? Number.POSITIVE_INFINITY,
+    }))
+    .filter(entry => Number.isFinite(entry.rank))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index);
+
+  const seenValues = new Set<string>();
+  const uniqueSuggestions: SuggestionItem[] = [];
+  for (const entry of ranked) {
+    if (seenValues.has(entry.item.value)) continue;
+    seenValues.add(entry.item.value);
+    uniqueSuggestions.push(trimSuggestionLabel(entry.item, input));
+  }
+
+  return sortDisabledLast(uniqueSuggestions).slice(0, limit);
+};
+
 /**
  * Computes the filtered + trimmed suggestion list for the terminal input.
  *
@@ -894,11 +1002,7 @@ export const getAutocompleteSuggestions = (
   if (isAwaitingAdminPassword || !input?.trim()) return [];
 
   if (isAdminAuthenticated) {
-    const inputLower = input.trim().toLowerCase();
-    return sortDisabledLast(ADMIN_SUGGESTIONS.filter(item =>
-      item.value.toLowerCase().includes(inputLower) ||
-      item.label.toLowerCase().includes(inputLower)
-    )).map(item => trimSuggestionLabel(item, input));
+    return selectRankedSuggestions(ADMIN_SUGGESTIONS, input);
   }
 
   const norm = input.toLowerCase();
@@ -922,20 +1026,33 @@ export const getAutocompleteSuggestions = (
     candidates = [...UTILITY_COMMANDS, ...KUBECTL_TOP_COMMANDS];
   }
 
-  const matched = candidates.filter(item =>
-    item.value.toLowerCase().includes(trimmedLower) ||
-    item.label.toLowerCase().includes(trimmedLower)
-  );
+  return selectRankedSuggestions(candidates, input);
+};
 
-  const seen = new Set<string>();
-  const uniqueSuggestions: SuggestionItem[] = [];
+/**
+ * Computes the inline ghost completion suffix for the current command input.
+ * Only returns a suffix when the active/first actionable suggestion extends
+ * the typed input and does not require choosing a sub-item.
+ */
+export const resolveInlineCompletion = (
+  input: string,
+  suggestions: SuggestionItem[],
+  activeIndex?: number
+): string => {
+  if (!input || input.includes('\n') || suggestions.length === 0) return '';
+  const normalizedInput = input.toLowerCase();
 
-  matched.forEach(item => {
-    if (!seen.has(item.value)) {
-      seen.add(item.value);
-      uniqueSuggestions.push(trimSuggestionLabel(item, input));
-    }
-  });
+  const isInlineCandidate = (item: SuggestionItem): boolean => {
+    if (!item || item.disabled) return false;
+    if (item.subItems && item.subItems.length > 0) return false;
+    if (item.value.length <= input.length) return false;
+    return item.value.toLowerCase().startsWith(normalizedInput);
+  };
 
-  return sortDisabledLast(uniqueSuggestions).slice(0, 10);
+  const candidate = activeIndex !== undefined && activeIndex >= 0
+    ? suggestions[activeIndex]
+    : suggestions.find(isInlineCandidate);
+
+  if (!candidate || !isInlineCandidate(candidate)) return '';
+  return candidate.value.slice(input.length);
 };

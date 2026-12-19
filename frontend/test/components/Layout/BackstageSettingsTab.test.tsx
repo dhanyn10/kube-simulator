@@ -62,7 +62,7 @@ describe('BackstageSettingsTab', () => {
     fireEvent.click(componentsCheckbox);
     expect(setSidebarVisible).toHaveBeenCalledWith(false);
 
-    const utilitiesCheckbox = screen.getByLabelText('Utilities Sidebar');
+    const utilitiesCheckbox = screen.getByLabelText('Configuration Sidebar');
     fireEvent.click(utilitiesCheckbox);
     expect(setRightSidebarVisible).toHaveBeenCalledWith(true);
 
@@ -109,7 +109,7 @@ describe('BackstageSettingsTab', () => {
     );
 
     expect(screen.getByText('Canvas Grid Customization')).toBeInTheDocument();
-    expect(screen.queryByText('Reset Color')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reset to Default')).not.toBeInTheDocument();
 
     const dotsButton = screen.getByRole('button', { name: 'Dots Pattern' });
     const linesButton = screen.getByRole('button', { name: 'Lines Grid' });
@@ -138,10 +138,55 @@ describe('BackstageSettingsTab', () => {
       />
     );
 
-    const resetButton = screen.getByRole('button', { name: /Reset Color/i });
+    const resetButton = screen.getByRole('button', { name: /Reset to Default/i });
     expect(resetButton).toBeInTheDocument();
 
     fireEvent.click(resetButton);
     expect(setCanvasBgColor).toHaveBeenCalledWith('default');
+  });
+
+  it('renders and updates grid snap size when provided', () => {
+    const setCanvasGridSize = vi.fn();
+
+    render(
+      <BackstageSettingsTab
+        {...defaultProps}
+        activeTab="settings-canvas"
+        canvasGridSize={32}
+        setCanvasGridSize={setCanvasGridSize}
+      />
+    );
+
+    expect(screen.getByText('Grid Snap Size')).toBeInTheDocument();
+    expect(screen.getByText('32px')).toBeInTheDocument();
+
+    const gridSlider = screen.getByLabelText('Grid Snap Size');
+    fireEvent.change(gridSlider, { target: { value: '40' } });
+    expect(setCanvasGridSize).toHaveBeenCalledWith(40);
+  });
+
+  it('renders canvas controls management when visibility state is provided', () => {
+    const setCanvasControlVisible = vi.fn();
+    const resetCanvasControlsVisibility = vi.fn();
+
+    render(
+      <BackstageSettingsTab
+        {...defaultProps}
+        activeTab="settings-view"
+        canvasControlVisibility={{ autofocus: false }}
+        setCanvasControlVisible={setCanvasControlVisible}
+        resetCanvasControlsVisibility={resetCanvasControlsVisibility}
+      />
+    );
+
+    expect(screen.getByText('Canvas Controls')).toBeInTheDocument();
+    const autofocusCheckbox = screen.getByLabelText('Show Autofocus');
+    expect(autofocusCheckbox).not.toBeChecked();
+
+    fireEvent.click(screen.getByLabelText('Show Fit View'));
+    expect(setCanvasControlVisible).toHaveBeenCalledWith('fit-view', false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Controls' }));
+    expect(resetCanvasControlsVisibility).toHaveBeenCalled();
   });
 });

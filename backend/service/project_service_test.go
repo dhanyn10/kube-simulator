@@ -1,10 +1,13 @@
 package service
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"build-wails/backend/domain"
@@ -378,4 +381,166 @@ func TestCoverage_ProjectService_GetManagerAndMarshalError(t *testing.T) {
 	if err := svc.ExportProjectFile(filepath.Join(t.TempDir(), "out.infra"), "n", "{}", "yaml"); err == nil {
 		t.Error("Expected ExportProjectFile to return marshal error")
 	}
+}
+
+func TestCoverage_ProjectFileSchemaVersioning(t *testing.T) {
+	svc := NewProjectService(nil)
+	exportPath := filepath.Join(t.TempDir(), "schema.infra")
+
+	if err := svc.ExportProjectFile(exportPath, "Schema Project", `{"nodes":[]}`, "kind: Pod\n"); err != nil {
+		t.Fatalf("ExportProjectFile failed: %v", err)
+	}
+
+	raw, err := os.ReadFile(exportPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["schemaVersion"] != float64(InfraSchemaVersion) {
+		t.Errorf("Expected schemaVersion %d, got %v", InfraSchemaVersion, payload["schemaVersion"])
+	}
+	if payload["name"] != "Schema Project" || payload["canvas"] != `{"nodes":[]}` {
+		t.Errorf("Unexpected exported payload: %+v", payload)
+	}
+
+	imported, err := svc.ImportProjectFile(exportPath)
+	if err != nil {
+		t.Fatalf("ImportProjectFile failed: %v", err)
+	}
+	if imported != string(raw) {
+		t.Error("Expected imported content to match exported file")
+	}
+}
+
+func TestCoverage_ImportProjectFile_ValidationErrors(t *testing.T) {
+	svc := NewProjectService(nil)
+	tmpDir := t.TempDir()
+	cases := []struct {
+		name    string
+		content string
+	}{
+		{"empty file", ""},
+		{"invalid json", "{not-json"},
+		{"null root", "null"},
+		{"invalid schema version type", `{"schemaVersion":"abc","canvas":"{}"}`},
+		{"negative schema version", `{"schemaVersion":-1,"canvas":"{}"}`},
+		{"future schema version", `{"schemaVersion":2,"canvas":"{}"}`},
+		{"missing canvas", `{"name":"x"}`},
+		{"null canvas", `{"canvas":null}`},
+		{"empty canvas string", `{"canvas":""}`},
+		{"invalid canvas json", `{"canvas":"not-json"}`},
+		{"nodes wrong type", `{"canvas":"{\"nodes\":\"no\"}"}`},
+		{"edges wrong type", `{"canvas":{"nodes":[],"edges":42}}`},
+	}
+
+	for index, tc := range cases {
+		path := filepath.Join(tmpDir, fmt.Sprintf("case-%d.infra", index))
+		if err := os.WriteFile(path, []byte(tc.content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.ImportProjectFile(path); err == nil {
+			t.Errorf("Expected error for case %q", tc.name)
+		}
+	}
+}
+
+func TestCoverage_ImportProjectFile_LegacyAndLimits(t *testing.T) {
+	svc := NewProjectService(nil)
+	tmpDir := t.TempDir()
+
+	legacyObject := filepath.Join(tmpDir, "legacy-object.infra")
+	if err := os.WriteFile(legacyObject, []byte(`{"name":"Legacy","canvas":{"nodes":[],"edges":[]}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ImportProjectFile(legacyObject); err != nil {
+		t.Errorf("Expected legacy object canvas to import: %v", err)
+	}
+
+	legacyString := filepath.Join(tmpDir, "legacy-string.infra")
+	if err := os.WriteFile(legacyString, []byte(`{"name":"Legacy","canvas":"{\"nodes\":[]}"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ImportProjectFile(legacyString); err != nil {
+		t.Errorf("Expected legacy string canvas to import: %v", err)
+	}
+
+	originalNodes := maxProjectNodes
+	maxProjectNodes = 1
+	defer func() { maxProjectNodes = originalNodes }()
+	tooManyNodes := filepath.Join(tmpDir, "too-many-nodes.infra")
+	if err := os.WriteFile(tooManyNodes, []byte(`{"canvas":{"nodes":[{},{}]}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ImportProjectFile(tooManyNodes); err == nil {
+		t.Error("Expected error when node limit is exceeded")
+	}
+
+	originalEdges := maxProjectEdges
+	maxProjectEdges = 1
+	defer func() { maxProjectEdges = originalEdges }()
+	tooManyEdges := filepath.Join(tmpDir, "too-many-edges.infra")
+	if err := os.WriteFile(tooManyEdges, []byte(`{"canvas":{"edges":[{},{}]}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ImportProjectFile(tooManyEdges); err == nil {
+		t.Error("Expected error when edge limit is exceeded")
+	}
+}
+
+func TestCoverage_ProjectFile_HardeningErrors(t *testing.T) {
+	svc := NewProjectService(nil)
+	tmpDir := t.TempDir()
+
+	if err := svc.ExportProjectFile("", "Name", "{}", "yaml"); err == nil {
+		t.Error("Expected error for empty export path")
+	}
+	if err := svc.ExportProjectFile(filepath.Join(tmpDir, "long-name.infra"), strings.Repeat("a", 121), "{}", "yaml"); err == nil {
+		t.Error("Expected error for overly long project name")
+	}
+	if err := svc.ExportProjectFile(filepath.Join(tmpDir, "control-name.infra"), "bad\nname", "{}", "yaml"); err == nil {
+		t.Error("Expected error for control characters in project name")
+	}
+
+	originalSize := maxProjectFileSizeBytes
+	maxProjectFileSizeBytes = 20
+	defer func() { maxProjectFileSizeBytes = originalSize }()
+	if err := svc.ExportProjectFile(filepath.Join(tmpDir, "oversized.infra"), "Name", "{}", "yaml"); err == nil {
+		t.Error("Expected error for oversized export")
+	}
+
+	if _, err := svc.ImportProjectFile(""); err == nil {
+		t.Error("Expected error for empty import path")
+	}
+	if _, err := svc.ImportProjectFile(tmpDir); err == nil {
+		t.Error("Expected error for importing a directory")
+	}
+
+	oversized := filepath.Join(tmpDir, "oversized-import.infra")
+	if err := os.WriteFile(oversized, []byte(strings.Repeat("x", 64)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ImportProjectFile(oversized); err == nil {
+		t.Error("Expected error for oversized import file")
+	}
+
+	originalStat := statProjectImportFile
+	statProjectImportFile = func(_ *os.File) (os.FileInfo, error) {
+		return nil, errors.New("stat failed")
+	}
+	if _, err := svc.ImportProjectFile(oversized); err == nil {
+		t.Error("Expected error when stat fails")
+	}
+	statProjectImportFile = originalStat
+
+	originalRead := readProjectImportFile
+	readProjectImportFile = func(_ *os.File) ([]byte, error) {
+		return nil, errors.New("read failed")
+	}
+	if _, err := svc.ImportProjectFile(oversized); err == nil {
+		t.Error("Expected error when read fails")
+	}
+	readProjectImportFile = originalRead
 }

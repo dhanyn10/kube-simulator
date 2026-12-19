@@ -161,6 +161,186 @@ interface NodeConfigProps {
   selectedNode: any;
 }
 
+const WORKLOAD_NODE_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
+const CONTROLLER_NODE_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+const READY_NODE_TYPES = new Set([
+  'Deployment', 'StatefulSet', 'Service', 'Ingress', 'HPA', 'VPA',
+  'Internet', 'Namespace', 'PVC', 'ConfigMap', 'Secret', 'Role',
+]);
+
+const resolveNodeConfigFlags = (selectedNode: any, data: any, nodes: any[]) => {
+  const isWorkload = WORKLOAD_NODE_TYPES.has(selectedNode.type);
+  const isConfiguredWorkload = !isWorkload || (data.status === 'ready' && Boolean(data.image));
+  const isReady = isConfiguredWorkload && (data.status === 'ready' || READY_NODE_TYPES.has(selectedNode.type));
+
+  const parentNode = selectedNode.parentId
+    ? nodes.find((node: any) => node.id === selectedNode.parentId)
+    : undefined;
+  const parentWorkloadType = parentNode?.type || (selectedNode.parentId ? data.workloadType : undefined);
+  const isChildWorkload = CONTROLLER_NODE_TYPES.has(parentWorkloadType || '');
+  const isStatefulPod = selectedNode.type === 'StatefulSet'
+    || data.workloadType === 'StatefulSet'
+    || parentWorkloadType === 'StatefulSet';
+
+  return { isReady, isChildWorkload, isStatefulPod };
+};
+
+const randomizePodTitle = (isChildWorkload: boolean): string => {
+  return isChildWorkload ? 'Randomize Pod Hash & Replica Suffixes' : 'Randomize Pod Hash';
+};
+
+const randomizePodButtonClass = (colorMode: string): string => cn(
+  "p-2 rounded border transition-colors flex items-center justify-center shrink-0",
+  colorMode === 'dark'
+    ? "bg-slate-800 border-slate-700 text-cyan-400 hover:bg-slate-700 hover:text-cyan-300"
+    : "bg-slate-100 border-slate-200 text-cyan-600 hover:bg-slate-200 hover:text-cyan-700"
+);
+
+const PodBaseNameField = ({
+  selectedNode,
+  podBaseName,
+  colorMode,
+  isChildWorkload,
+  onUpdate,
+}: {
+  selectedNode: any;
+  podBaseName: string;
+  colorMode: string;
+  isChildWorkload: boolean;
+  onUpdate: (value: string) => void;
+}) => (
+  <div className="space-y-1.5">
+    <ConfigLabel>
+      <Type size={10} /> {isChildWorkload ? 'Workload Name (Base)' : 'Name (Base)'}
+    </ConfigLabel>
+    <NodeNameInput
+      nodeId={selectedNode.id}
+      value={podBaseName}
+      placeholder="pod-name"
+      colorMode={colorMode}
+      className="font-mono w-full"
+      onUpdate={onUpdate}
+    />
+    {isChildWorkload && (
+      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+        Renames the parent workload and all of its pods.
+      </p>
+    )}
+  </div>
+);
+
+const PodHashField = ({
+  podHash,
+  colorMode,
+  isChildWorkload,
+  onRandomize,
+}: {
+  podHash: string;
+  colorMode: string;
+  isChildWorkload: boolean;
+  onRandomize: () => void;
+}) => {
+  const title = randomizePodTitle(isChildWorkload);
+  return (
+    <div className="space-y-1.5">
+      <ConfigLabel>
+        <Shuffle size={10} /> Pod Template Hash (Read-Only)
+      </ConfigLabel>
+      <div className="flex items-center gap-1.5">
+        <ConfigInput
+          value={podHash}
+          readOnly
+          placeholder="hash"
+          colorMode={colorMode}
+          className="font-mono flex-1 min-w-0 opacity-80 cursor-not-allowed"
+          data-testid="pod-hash-input"
+        />
+        <button
+          type="button"
+          title={title}
+          aria-label={title}
+          data-testid="randomize-pod-hash-btn"
+          onClick={onRandomize}
+          className={randomizePodButtonClass(colorMode)}
+        >
+          <Shuffle size={13} />
+        </button>
+      </div>
+      {isChildWorkload && (
+        <p className="text-[10px] text-slate-500 dark:text-slate-400">
+          Also refreshes replica suffixes for this workload.
+        </p>
+      )}
+    </div>
+  );
+};
+
+const PodBasicFields = ({
+  selectedNode,
+  podBaseName,
+  podHash,
+  colorMode,
+  isChildWorkload,
+  isStatefulPod,
+  onUpdateBaseName,
+  onRandomizeHash,
+}: {
+  selectedNode: any;
+  podBaseName: string;
+  podHash: string;
+  colorMode: string;
+  isChildWorkload: boolean;
+  isStatefulPod: boolean;
+  onUpdateBaseName: (value: string) => void;
+  onRandomizeHash: () => void;
+}) => (
+  <div className="space-y-3">
+    <PodBaseNameField
+      selectedNode={selectedNode}
+      podBaseName={podBaseName}
+      colorMode={colorMode}
+      isChildWorkload={isChildWorkload}
+      onUpdate={onUpdateBaseName}
+    />
+    {!isStatefulPod && (
+      <PodHashField
+        podHash={podHash}
+        colorMode={colorMode}
+        isChildWorkload={isChildWorkload}
+        onRandomize={onRandomizeHash}
+      />
+    )}
+  </div>
+);
+
+const StandardNameField = ({
+  selectedNode,
+  value,
+  colorMode,
+  onUpdate,
+}: {
+  selectedNode: any;
+  value: string;
+  colorMode: string;
+  onUpdate: (value: string) => void;
+}) => (
+  <div className="space-y-1.5">
+    <ConfigLabel>
+      <Type size={10} /> Name
+    </ConfigLabel>
+    <div className="flex items-center gap-1.5">
+      <NodeNameInput
+        nodeId={selectedNode.id}
+        value={value}
+        placeholder="node-name"
+        colorMode={colorMode}
+        className="font-mono flex-1 min-w-0"
+        onUpdate={onUpdate}
+      />
+    </div>
+  </div>
+);
+
 /**
  * Main node configuration panel: dispatches per-type settings sections (deployment,
  * service, workload, HPA, resource limit, IAM, etc.) via `useNodeConfigHandler`.
@@ -171,6 +351,7 @@ interface NodeConfigProps {
 export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
   const updateNodeData = useFlowStore((state) => state.updateNodeData);
   const colorMode = useFlowStore((state) => state.colorMode);
+  const nodes = useFlowStore((state) => state.nodes);
 
   const {
     data,
@@ -213,81 +394,29 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
     }
   };
 
-  const isWorkload = selectedNode.type === 'Pod' || selectedNode.type === 'Deployment' || selectedNode.type === 'StatefulSet' || selectedNode.type === 'ReplicaSet';
-  const isConfiguredWorkload = isWorkload
-    ? data.status === 'ready' && !!data.image
-    : true;
-
-  const isReady = isConfiguredWorkload && (
-    data.status === 'ready' ||
-    ['Deployment', 'StatefulSet', 'Service', 'Ingress', 'HPA', 'VPA', 'Internet', 'Namespace', 'PVC', 'ConfigMap', 'Secret', 'Role'].includes(selectedNode.type)
-  );
+  const { isReady, isChildWorkload, isStatefulPod } = resolveNodeConfigFlags(selectedNode, data, nodes);
 
   return (
     <div className="space-y-4">
       {/* Basic Node Configuration */}
       {selectedNode.type === 'Pod' ? (
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <ConfigLabel>
-              <Type size={10} /> Name (Base)
-            </ConfigLabel>
-            <NodeNameInput
-              nodeId={selectedNode.id}
-              value={podBaseName}
-              placeholder="pod-name"
-              colorMode={colorMode}
-              className="font-mono w-full"
-              onUpdate={updatePodBaseName}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <ConfigLabel>
-              <Shuffle size={10} /> Suffix (Read-Only)
-            </ConfigLabel>
-            <div className="flex items-center gap-1.5">
-              <ConfigInput
-                value={podHash}
-                readOnly
-                placeholder="suffix"
-                colorMode={colorMode}
-                className="font-mono flex-1 min-w-0 opacity-80 cursor-not-allowed"
-                data-testid="pod-suffix-input"
-              />
-              <button
-                type="button"
-                title="Randomize Pod Hash"
-                data-testid="randomize-pod-hash-btn"
-                onClick={randomizePodHash}
-                className={cn(
-                  "p-2 rounded border transition-colors flex items-center justify-center shrink-0",
-                  colorMode === 'dark'
-                    ? "bg-slate-800 border-slate-700 text-cyan-400 hover:bg-slate-700 hover:text-cyan-300"
-                    : "bg-slate-100 border-slate-200 text-cyan-600 hover:bg-slate-200 hover:text-cyan-700"
-                )}
-              >
-                <Shuffle size={13} />
-              </button>
-            </div>
-          </div>
-        </div>
+        <PodBasicFields
+          selectedNode={selectedNode}
+          podBaseName={podBaseName}
+          podHash={podHash}
+          colorMode={colorMode}
+          isChildWorkload={isChildWorkload}
+          isStatefulPod={isStatefulPod}
+          onUpdateBaseName={updatePodBaseName}
+          onRandomizeHash={randomizePodHash}
+        />
       ) : (
-        <div className="space-y-1.5">
-          <ConfigLabel>
-            <Type size={10} /> Name
-          </ConfigLabel>
-          <div className="flex items-center gap-1.5">
-            <NodeNameInput
-              nodeId={selectedNode.id}
-              value={data.label || ''}
-              placeholder="node-name"
-              colorMode={colorMode}
-              className="font-mono flex-1 min-w-0"
-              onUpdate={(newLabel) => updateNodeData(selectedNode.id, { label: newLabel })}
-            />
-          </div>
-        </div>
+        <StandardNameField
+          selectedNode={selectedNode}
+          value={data.label || ''}
+          colorMode={colorMode}
+          onUpdate={(newLabel) => updateNodeData(selectedNode.id, { label: newLabel })}
+        />
       )}
 
       {renderConfig()}

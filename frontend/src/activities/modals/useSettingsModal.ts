@@ -1,7 +1,7 @@
-import { useState, ChangeEvent } from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
 import { useFlowStore } from '@/store';
 
-export type SettingsTab = 'view' | 'canvas';
+export type SettingsTab = 'view' | 'canvas' | 'utilities';
 
 /**
  * Hook that manages the settings modal tabs and the sidebar, monitoring, autofocus,
@@ -13,9 +13,13 @@ export type SettingsTab = 'view' | 'canvas';
  * @remarks Reads and writes settings through the flow store so changes apply immediately;
  * `handleOpacityChange` parses the slider value to a float.
  */
-export const useSettingsModal = () => {
+export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
   const colorMode = useFlowStore((state) => state.colorMode);
-  const [activeTab, setActiveTab] = useState<SettingsTab>('view');
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const isSidebarVisible = useFlowStore((state) => state.isSidebarVisible);
   const isRightSidebarVisible = useFlowStore((state) => state.isRightSidebarVisible);
@@ -32,10 +36,15 @@ export const useSettingsModal = () => {
   const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
   const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
   const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
+  const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
+  const canvasControlVisibility = useFlowStore((state) => state.canvasControlVisibility);
 
   const setCanvasBgVariant = useFlowStore((state) => state.setCanvasBgVariant);
   const setCanvasBgColor = useFlowStore((state) => state.setCanvasBgColor);
   const setCanvasBgOpacity = useFlowStore((state) => state.setCanvasBgOpacity);
+  const setCanvasGridSize = useFlowStore((state) => state.setCanvasGridSize);
+  const setCanvasControlVisible = useFlowStore((state) => state.setCanvasControlVisible);
+  const resetCanvasControlsVisibility = useFlowStore((state) => state.resetCanvasControlsVisibility);
 
   const resetCanvasBgColor = () => {
     setCanvasBgColor('default');
@@ -84,6 +93,12 @@ export const useSettingsModal = () => {
     canvasBgColor,
     setCanvasBgColor,
     canvasBgOpacity,
+    setCanvasBgOpacity,
+    canvasGridSize,
+    setCanvasGridSize,
+    canvasControlVisibility,
+    setCanvasControlVisible,
+    resetCanvasControlsVisibility,
     resetCanvasBgColor,
     handleOpacityChange,
     activeBtnClass,

@@ -32,6 +32,9 @@ type releaseCacheEntry struct {
 	fetchedAt time.Time
 }
 
+// cachedReleases returns the cached GitHub release list for baseURL. It reports
+// a miss when no entry exists or, unless allowStale is true, when the entry is
+// older than releaseCacheTTL.
 func cachedReleases(baseURL string, allowStale bool) ([]GitHubRelease, bool) {
 	releaseCacheMutex.Lock()
 	defer releaseCacheMutex.Unlock()
@@ -46,6 +49,8 @@ func cachedReleases(baseURL string, allowStale bool) ([]GitHubRelease, bool) {
 	return entry.releases, true
 }
 
+// storeCachedReleases stores releases for baseURL stamped with the current
+// update clock time.
 func storeCachedReleases(baseURL string, releases []GitHubRelease) {
 	releaseCacheMutex.Lock()
 	defer releaseCacheMutex.Unlock()
@@ -135,6 +140,10 @@ func CheckForUpdates(currentVersion string) (*UpdateInfo, error) {
 	return buildUpdateInfo(currentVersion, releases), nil
 }
 
+// buildUpdateInfo builds an UpdateInfo from the first non-draft release in
+// releases. It strips a leading "v" from version tags and reports an update when
+// currentVersion is empty or older than the latest version; when no release is
+// usable it returns only the current version with UpdateAvailable false.
 func buildUpdateInfo(currentVersion string, releases []GitHubRelease) *UpdateInfo {
 	latest, found := findLatestRelease(releases)
 	if !found {

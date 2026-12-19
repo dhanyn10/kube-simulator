@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, generateYaml, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
+import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, generateYaml, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, parsePodHashFromLabel, resolvePodHash, buildPodLabel, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
 
 describe('utils', () => {
   describe('trimDashes', () => {
@@ -333,6 +333,35 @@ describe('utils', () => {
 
     it('handles single segment with no slashes by returning it unchanged', () => {
       expect(toWindowsDisplayPath('hosts')).toBe('hosts');
+    });
+  });
+
+  describe('pod label helpers', () => {
+    it('parses pod hash from labels with or without replica suffix', () => {
+      expect(parsePodHashFromLabel()).toBe('');
+      expect(parsePodHashFromLabel('')).toBe('');
+      expect(parsePodHashFromLabel('mybase-abc12')).toBe('abc12');
+      expect(parsePodHashFromLabel('mybase-abc12-x9y8z')).toBe('abc12');
+      expect(parsePodHashFromLabel('mybase-abc12-xyz34', 'xyz34')).toBe('abc12');
+      expect(parsePodHashFromLabel('mybase-abc12-xyz34')).toBe('abc12');
+      expect(parsePodHashFromLabel('my-app-abc12')).toBe('abc12');
+      expect(parsePodHashFromLabel('my-app-')).toBe('');
+      expect(parsePodHashFromLabel('my-app')).toBe('');
+    });
+
+    it('resolves pod hash for workloads and falls back to a random hash', () => {
+      expect(resolvePodHash({ podHash: 'explicit' }, true)).toBe('');
+      expect(resolvePodHash({ podHash: 'explicit' }, false)).toBe('explicit');
+      expect(resolvePodHash({ label: 'mybase-abc12-xyz34', replicaSuffix: 'xyz34' }, false)).toBe('abc12');
+
+      const generated = resolvePodHash({ label: 'no-hash-here' }, false);
+      expect(generated).toMatch(/^[a-z0-9]{5}$/);
+    });
+
+    it('builds pod labels from base, hash, and replica suffix', () => {
+      expect(buildPodLabel('mybase', 'abc12', 'xyz34')).toBe('mybase-abc12-xyz34');
+      expect(buildPodLabel('My Base', 'abc12', 'xyz34')).toBe('my-base-abc12-xyz34');
+      expect(buildPodLabel('mybase', 'abc12')).toBe('mybase-abc12');
     });
   });
 });

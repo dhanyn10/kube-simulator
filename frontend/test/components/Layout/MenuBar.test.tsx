@@ -236,7 +236,7 @@ describe('MenuBar', () => {
     expect(setMonitoringDetached).toHaveBeenCalledTimes(2);
   });
 
-  it('handles View > Utilities menu item when history view is open or closed', async () => {
+  it('handles View > Configuration Sidebar menu item when history view is open or closed', async () => {
     const setHistoryViewOpen = vi.spyOn(useFlowStore.getState(), 'setHistoryViewOpen');
     const setRightSidebarVisible = vi.spyOn(useFlowStore.getState(), 'setRightSidebarVisible');
 
@@ -246,7 +246,7 @@ describe('MenuBar', () => {
     const { rerender } = render(<MenuBar {...defaultProps} />);
 
     fireEvent.click(screen.getByText('View'));
-    fireEvent.click(screen.getByText('Utilities'));
+    fireEvent.click(screen.getByText('Configuration Sidebar'));
     expect(setHistoryViewOpen).toHaveBeenCalledWith(false);
 
     await act(async () => {
@@ -255,7 +255,7 @@ describe('MenuBar', () => {
     rerender(<MenuBar {...defaultProps} />);
 
     // Menu dropdown is still open
-    fireEvent.click(screen.getByText('Utilities'));
+    fireEvent.click(screen.getByText('Configuration Sidebar'));
     expect(setRightSidebarVisible).toHaveBeenCalledWith(false);
   });
 
@@ -340,10 +340,9 @@ describe('MenuBar', () => {
     expect(screen.getByText('Resource Manager')).toBeInTheDocument();
   });
 
-  it('toggles theme mode, sidebar, and autofocus', () => {
+  it('toggles theme mode, sidebar, and resets layout', () => {
     const toggleColorMode = vi.spyOn(useFlowStore.getState(), 'toggleColorMode');
     const setSidebarVisible = vi.spyOn(useFlowStore.getState(), 'setSidebarVisible');
-    const toggleAutofocus = vi.spyOn(useFlowStore.getState(), 'toggleAutofocus');
 
     render(<MenuBar {...defaultProps} />);
 
@@ -355,7 +354,7 @@ describe('MenuBar', () => {
     fireEvent.click(screen.getByText('Components'));
     expect(setSidebarVisible).toHaveBeenCalledWith(false);
 
-    fireEvent.click(screen.getByText('Autofocus'));
-    expect(toggleAutofocus).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Reset Layout'));
+    expect(useFlowStore.getState().isSidebarVisible).toBe(true);
   });
 });

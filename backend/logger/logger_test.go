@@ -2,6 +2,7 @@ package logger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -305,5 +306,306 @@ func TestCoverage_LogRotation_CategorizedLogs(t *testing.T) {
 		if _, err := os.Stat(path + ".1"); err != nil {
 			t.Errorf("Expected rotated backup for %s: %v", path, err)
 		}
+	}
+}
+
+func TestCoverage_LogFileNameHelpers(t *testing.T) {
+	backupCases := []struct {
+		input string
+		want  bool
+	}{
+		{"", false},
+		{".", false},
+		{".1", true},
+		{".12", true},
+		{"1", false},
+		{".a", false},
+		{".1a", false},
+	}
+	for _, tc := range backupCases {
+		if got := isBackupSuffix(tc.input); got != tc.want {
+			t.Errorf("isBackupSuffix(%q) = %v, want %v", tc.input, got, tc.want)
+		}
+	}
+
+	managedCases := []struct {
+		name string
+		want bool
+	}{
+		{"app_logs.jsonl", true},
+		{"app_logs.jsonl.1", true},
+		{"app-20250101.jsonl", true},
+		{"app-20250101.jsonl.2", true},
+		{"history-20250101.jsonl.1", true},
+		{"kubeconsole-20250101.jsonl", true},
+		{"report-20250101.jsonl", true},
+		{"notes.txt", false},
+		{"data.jsonl", false},
+		{"app-20250101.jsonl.bad", false},
+		{"history-20250101.log", false},
+	}
+	for _, tc := range managedCases {
+		if got := isManagedLogFileName(tc.name); got != tc.want {
+			t.Errorf("isManagedLogFileName(%q) = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestCoverage_CleanupExpiredLogFiles(t *testing.T) {
+	cleanupExpiredLogFiles(filepath.Join(t.TempDir(), "missing"))
+
+	tmpDir := t.TempDir()
+	oldTime := time.Now().Add(-(logRetentionMaxAge + 24*time.Hour))
+	recentTime := time.Now()
+
+	oldLog := filepath.Join(tmpDir, "app-20240101.jsonl")
+	recentLog := filepath.Join(tmpDir, "history-20250101.jsonl")
+	oldNonLog := filepath.Join(tmpDir, "readme.txt")
+	subDir := filepath.Join(tmpDir, "app-dir.jsonl")
+
+	for _, path := range []string{oldLog, recentLog, oldNonLog} {
+		if err := os.WriteFile(path, []byte("{}"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(subDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Chtimes(oldLog, oldTime, oldTime)
+	_ = os.Chtimes(oldNonLog, oldTime, oldTime)
+	_ = os.Chtimes(recentLog, recentTime, recentTime)
+
+	cleanupExpiredLogFiles(tmpDir)
+
+	if _, err := os.Stat(oldLog); !os.IsNotExist(err) {
+		t.Error("Expected expired managed log to be removed")
+	}
+	if _, err := os.Stat(recentLog); err != nil {
+		t.Errorf("Expected recent managed log to remain: %v", err)
+	}
+	if _, err := os.Stat(oldNonLog); err != nil {
+		t.Errorf("Expected non-log file to remain: %v", err)
+	}
+	if _, err := os.Stat(subDir); err != nil {
+		t.Errorf("Expected directory to remain: %v", err)
+	}
+}
+
+func TestCoverage_CleanupExpiredLogFiles_EntryInfoError(t *testing.T) {
+	tmpDir := t.TempDir()
+	logPath := filepath.Join(tmpDir, "app-20240101.jsonl")
+	if err := os.WriteFile(logPath, []byte("{}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	original := logEntryFileInfo
+	logEntryFileInfo = func(_ os.DirEntry) (os.FileInfo, error) {
+		return nil, errors.New("info failed")
+	}
+	defer func() { logEntryFileInfo = original }()
+
+	cleanupExpiredLogFiles(tmpDir)
+
+	if _, err := os.Stat(logPath); err != nil {
+		t.Errorf("Expected log file to remain when entry info fails: %v", err)
+	}
+}
+
+func TestCoverage_CleanupExpiredLogFilesIfDue(t *testing.T) {
+	tmpDir := t.TempDir()
+	now := time.Now()
+	originalNow := logCleanupNow
+	logCleanupNow = func() time.Time { return now }
+	defer func() { logCleanupNow = originalNow }()
+
+	cleanupExpiredLogFilesIfDue(tmpDir)
+
+	oldLog := filepath.Join(tmpDir, "app-20240101.jsonl")
+	if err := os.WriteFile(oldLog, []byte("{}"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	oldTime := now.Add(-(logRetentionMaxAge + time.Hour))
+	_ = os.Chtimes(oldLog, oldTime, oldTime)
+
+	cleanupExpiredLogFilesIfDue(tmpDir)
+	if _, err := os.Stat(oldLog); err != nil {
+		t.Errorf("Expected cleanup to be skipped before interval elapsed: %v", err)
+	}
+
+	now = now.Add(logCleanupInterval + time.Minute)
+	cleanupExpiredLogFilesIfDue(tmpDir)
+	if _, err := os.Stat(oldLog); !os.IsNotExist(err) {
+		t.Error("Expected expired log to be removed after cleanup interval elapsed")
+	}
+}
+
+func TestCoverage_RotationFailure_RemoveBackupError(t *testing.T) {
+	tmpDir := t.TempDir()
+	logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+	if err := os.WriteFile(logPath, []byte(strings.Repeat("x", 32)), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, suffix := range []string{".1", ".2"} {
+		if err := os.WriteFile(logPath+suffix, []byte("backup"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	blockingDir := logPath + ".3"
+	if err := os.MkdirAll(blockingDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blockingDir, "nested.txt"), []byte("x"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	setSmallLogLimit(t, 16)
+	rotateLogIfNeeded(logPath)
+
+	info, err := os.Stat(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Size() != 0 {
+		t.Errorf("Expected fallback truncate to reset active log, got size %d", info.Size())
+	}
+}
+
+func TestCoverage_RotationFailure_RenameErrors(t *testing.T) {
+	originalRename := renameLogFile
+	renameLogFile = func(_, _ string) error {
+		return errors.New("rename failed")
+	}
+	defer func() { renameLogFile = originalRename }()
+	setSmallLogLimit(t, 16)
+
+	t.Run("rename existing backup fails and active log truncates", func(t *testing.T) {
+		tmpDir := t.TempDir()
+		logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+		if err := os.WriteFile(logPath, []byte(strings.Repeat("x", 32)), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(logPath+".1", []byte("backup"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		rotateLogIfNeeded(logPath)
+
+		info, err := os.Stat(logPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Size() != 0 {
+			t.Errorf("Expected truncated active log, got size %d", info.Size())
+		}
+	})
+
+	t.Run("rename active log fails and truncate fallback fails", func(t *testing.T) {
+		tmpDir := t.TempDir()
+		logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+		content := strings.Repeat("x", 32)
+		if err := os.WriteFile(logPath, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		originalTruncate := truncateLogFile
+		truncateLogFile = func(_ string, _ int64) error {
+			return errors.New("truncate failed")
+		}
+		defer func() { truncateLogFile = originalTruncate }()
+
+		rotateLogIfNeeded(logPath)
+
+		info, err := os.Stat(logPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Size() != int64(len(content)) {
+			t.Errorf("Expected active log unchanged after failed truncate, got size %d", info.Size())
+		}
+	})
+}
+
+func assertLogConfig(
+	t *testing.T,
+	wantSize int64,
+	wantBackups int,
+	wantRetention time.Duration,
+) {
+	t.Helper()
+	if got := configuredMaxLogFileSizeBytes(); got != wantSize {
+		t.Errorf("unexpected max size: %d", got)
+	}
+	if got := configuredMaxLogBackups(); got != wantBackups {
+		t.Errorf("unexpected max backups: %d", got)
+	}
+	if got := configuredLogRetentionMaxAge(); got != wantRetention {
+		t.Errorf("unexpected retention: %v", got)
+	}
+}
+
+func TestCoverage_LogConfigFromEnv(t *testing.T) {
+	t.Run("empty values use defaults", func(t *testing.T) {
+		t.Setenv(envMaxLogSizeBytes, "")
+		t.Setenv(envMaxLogBackups, "")
+		t.Setenv(envLogRetentionDays, "")
+		assertLogConfig(t, maxLogFileSizeBytes, maxLogBackups, logRetentionMaxAge)
+	})
+
+	t.Run("valid values override defaults", func(t *testing.T) {
+		t.Setenv(envMaxLogSizeBytes, "1024")
+		t.Setenv(envMaxLogBackups, "5")
+		t.Setenv(envLogRetentionDays, "3")
+		assertLogConfig(t, 1024, 5, 3*24*time.Hour)
+	})
+
+	t.Run("invalid values use defaults", func(t *testing.T) {
+		t.Setenv(envMaxLogSizeBytes, "invalid")
+		t.Setenv(envMaxLogBackups, "0")
+		t.Setenv(envLogRetentionDays, "-2")
+		assertLogConfig(t, maxLogFileSizeBytes, maxLogBackups, logRetentionMaxAge)
+	})
+}
+
+func TestCoverage_EnvOverrideRotation(t *testing.T) {
+	t.Setenv(envMaxLogSizeBytes, "16")
+	t.Setenv(envMaxLogBackups, "2")
+
+	tmpDir := t.TempDir()
+	logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+	if err := os.WriteFile(logPath, []byte("current-large-content"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(logPath+".1", []byte("backup-one"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	rotateLogIfNeeded(logPath)
+
+	if data, err := os.ReadFile(logPath + ".1"); err != nil || string(data) != "current-large-content" {
+		t.Fatalf("unexpected .1 content: %q (err: %v)", string(data), err)
+	}
+	if data, err := os.ReadFile(logPath + ".2"); err != nil || string(data) != "backup-one" {
+		t.Fatalf("unexpected .2 content: %q (err: %v)", string(data), err)
+	}
+	if _, err := os.Stat(logPath + ".3"); !os.IsNotExist(err) {
+		t.Error("Expected only 2 backups configured by env")
+	}
+}
+
+func TestCoverage_RotateLogIfNeeded_BelowLimit(t *testing.T) {
+	tmpDir := t.TempDir()
+	logPath := filepath.Join(tmpDir, "app_logs.jsonl")
+	if err := os.WriteFile(logPath, []byte("small"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	setSmallLogLimit(t, 1024)
+
+	rotateLogIfNeeded(logPath)
+
+	if _, err := os.Stat(logPath + ".1"); !os.IsNotExist(err) {
+		t.Error("Expected no rotation when file size is below limit")
+	}
+	if size, ok := logFileSizes[logPath]; !ok || size != 5 {
+		t.Errorf("Expected cached file size 5, got %d (ok: %v)", size, ok)
 	}
 }

@@ -267,7 +267,7 @@ export const dragHandlers = (set: any, get: () => FlowState) => ({
     
     const nodeAbs = getAbsPos(node.id, nodes, node, nodeMap);
     const { hoveredId, detachingId } = findHoveredContainer(node, nodeAbs, nodes, nodeMap);
-    const guides = calculateAlignmentGuides(node, nodes, 8);
+    const guides = calculateAlignmentGuides(node, nodes, 8, store.canvasGridSize);
 
     const hasContainerStateChanged =
       hoveredId !== hoveredDeploymentId || detachingId !== detachingDeploymentId;

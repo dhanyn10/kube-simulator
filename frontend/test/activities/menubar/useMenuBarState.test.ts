@@ -55,12 +55,26 @@ describe('useMenuBarState', () => {
 
     const { result, rerender } = renderHook(() => useMenuBarState(defaultProps));
 
-    expect(result.current.menuItems).toHaveLength(4);
+    expect(result.current.menuItems).toHaveLength(5);
     expect(result.current.hasInternet).toBe(true);
+
+    // Settings menu opens application settings on the selected tab
+    const settingsMenu = result.current.menuItems.find((m) => m.label === 'Settings');
+    const settingsViewItem = settingsMenu?.items.find((i) => i.label === 'View');
+    const settingsCanvasItem = settingsMenu?.items.find((i) => i.label === 'Canvas');
+    const settingsUtilitiesItem = settingsMenu?.items.find((i) => i.label === 'Utilities');
+    act(() => {
+      settingsViewItem?.onClick?.();
+      settingsCanvasItem?.onClick?.();
+      settingsUtilitiesItem?.onClick?.();
+    });
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('view');
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('canvas');
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('utilities');
 
     // Test Resource menu "Save" item for existing project
     let resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource');
-    let saveItem = resourceMenu?.items.find((i) => i.label === 'Save');
+    let saveItem = resourceMenu?.items.find((i) => i.label === 'Save Resource Layout');
     await act(async () => {
       await saveItem?.onClick?.();
     });
@@ -82,7 +96,7 @@ describe('useMenuBarState', () => {
 
     rerender();
     viewMenu = result.current.menuItems.find((m) => m.label === 'View');
-    let utilitiesItem = viewMenu?.items.find((i) => i.label === 'Utilities');
+    let utilitiesItem = viewMenu?.items.find((i) => i.label === 'Configuration Sidebar');
     act(() => {
       utilitiesItem?.onClick?.();
     });
@@ -90,7 +104,7 @@ describe('useMenuBarState', () => {
 
     rerender();
     viewMenu = result.current.menuItems.find((m) => m.label === 'View');
-    utilitiesItem = viewMenu?.items.find((i) => i.label === 'Utilities');
+    utilitiesItem = viewMenu?.items.find((i) => i.label === 'Configuration Sidebar');
 
     // Click Utilities when isHistoryViewOpen is false (toggles right sidebar visibility from false to true)
     act(() => {
@@ -100,7 +114,7 @@ describe('useMenuBarState', () => {
 
     rerender();
     viewMenu = result.current.menuItems.find((m) => m.label === 'View');
-    utilitiesItem = viewMenu?.items.find((i) => i.label === 'Utilities');
+    utilitiesItem = viewMenu?.items.find((i) => i.label === 'Configuration Sidebar');
 
     // Click Utilities again to toggle right sidebar visibility from true to false
     act(() => {
@@ -110,21 +124,19 @@ describe('useMenuBarState', () => {
 
     let simulationItem = viewMenu?.items.find((i) => i.label === 'System Monitor');
     let componentsItem = viewMenu?.items.find((i) => i.label === 'Components');
-    let autofocusItem = viewMenu?.items.find((i) => i.label === 'Autofocus');
-    let autoOpenTerminalItem = viewMenu?.items.find((i) => i.label === 'Auto-open Terminal on Play');
     let logsItem = viewMenu?.items.find((i) => i.label === 'Logs');
     let terminalItem = viewMenu?.items.find((i) => i.label === 'Terminal');
+
+    expect(viewMenu?.items.find((i) => i.label === 'Autofocus')).toBeUndefined();
+    expect(viewMenu?.items.find((i) => i.label === 'Auto-open Terminal on Play')).toBeUndefined();
 
     act(() => {
       simulationItem?.onClick?.();
       componentsItem?.onClick?.();
-      autofocusItem?.onClick?.();
-      autoOpenTerminalItem?.onClick?.();
       logsItem?.onClick?.();
       terminalItem?.onClick?.();
     });
     expect(useFlowStore.getState().isMonitoringOpen).toBe(true);
-    expect(useFlowStore.getState().isTerminalAutoOpenOnPlay).toBe(true);
     expect(useFlowStore.getState().isLogModalOpen).toBe(true);
     expect(useFlowStore.getState().isTerminalOpen).toBe(true);
 
@@ -300,7 +312,7 @@ describe('useMenuBarState', () => {
     const { result, rerender } = renderHook(() => useMenuBarState(defaultProps));
 
     let resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource');
-    let saveItem = resourceMenu?.items.find((i) => i.label === 'Save');
+    let saveItem = resourceMenu?.items.find((i) => i.label === 'Save Resource Layout');
 
     await act(async () => {
       await saveItem?.onClick?.();
@@ -312,7 +324,7 @@ describe('useMenuBarState', () => {
     rerender();
 
     resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource');
-    saveItem = resourceMenu?.items.find((i) => i.label === 'Save');
+    saveItem = resourceMenu?.items.find((i) => i.label === 'Save Resource Layout');
 
     await act(async () => {
       await saveItem?.onClick?.();
@@ -331,7 +343,7 @@ describe('useMenuBarState', () => {
     rerender();
 
     resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource');
-    saveItem = resourceMenu?.items.find((i) => i.label === 'Save');
+    saveItem = resourceMenu?.items.find((i) => i.label === 'Save Resource Layout');
 
     await act(async () => {
       await saveItem?.onClick?.();
@@ -526,7 +538,7 @@ describe('useMenuBarState', () => {
 
     const { result: saveHook } = renderHook(() => useMenuBarState(defaultProps));
     const resourceMenu = saveHook.current.menuItems.find((m) => m.label === 'Resource');
-    const saveItem = resourceMenu?.items.find((i) => i.label === 'Save');
+    const saveItem = resourceMenu?.items.find((i) => i.label === 'Save Resource Layout');
 
     await act(async () => {
       saveItem?.onClick?.();
@@ -706,7 +718,7 @@ describe('useMenuBarState', () => {
 
     const { result, rerender } = renderHook(() => useMenuBarState(defaultProps));
     const resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource')!;
-    const saveItem = resourceMenu.items.find((i) => i.label === 'Save')!;
+    const saveItem = resourceMenu.items.find((i) => i.label === 'Save Resource Layout')!;
 
     await act(async () => {
       await saveItem.onClick?.();

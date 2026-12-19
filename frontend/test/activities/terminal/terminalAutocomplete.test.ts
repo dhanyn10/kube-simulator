@@ -16,6 +16,7 @@ import {
   GET_SUBCOMMANDS,
   UTILITY_COMMANDS,
   getKubectlSubcommandCandidates,
+  resolveInlineCompletion,
 } from '@/activities/terminal/terminalAutocomplete';
 import { Node } from '@xyflow/react';
 
@@ -627,5 +628,70 @@ describe('terminalAutocomplete', () => {
 
     expect(disabledCount).toBeGreaterThan(0);
     expect(suggestions.slice(-disabledCount).every(s => s.disabled)).toBe(true);
+  });
+
+  describe('resolveInlineCompletion', () => {
+    const getPodsItem = { value: 'kubectl get pods', label: 'get pods', category: 'Command' as const };
+    const logsItem = {
+      value: 'kubectl logs',
+      label: 'kubectl logs',
+      category: 'Subcommand' as const,
+      subItems: ['pod-alpha', 'pod-beta'],
+    };
+
+    it('returns the remaining suffix when the top suggestion extends the input', () => {
+      expect(resolveInlineCompletion('kubectl get', [getPodsItem])).toBe(' pods');
+      expect(resolveInlineCompletion('kubectl get po', [getPodsItem])).toBe('ds');
+      expect(resolveInlineCompletion('Kubectl get', [getPodsItem])).toBe(' pods');
+    });
+
+    it('returns empty for blank input, exact matches, non-prefix items, disabled items, and sub-item suggestions', () => {
+      expect(resolveInlineCompletion('', [getPodsItem])).toBe('');
+      expect(resolveInlineCompletion('kubectl get\n', [getPodsItem])).toBe('');
+      expect(resolveInlineCompletion('kubectl get pods', [getPodsItem])).toBe('');
+      expect(resolveInlineCompletion('kubectl ge', [{ ...getPodsItem, value: 'kubectl describe' }])).toBe('');
+      expect(resolveInlineCompletion('kubectl get', [{ ...getPodsItem, disabled: true }])).toBe('');
+      expect(resolveInlineCompletion('kubectl log', [logsItem])).toBe('');
+      expect(resolveInlineCompletion('kubectl get', [])).toBe('');
+    });
+
+    it('uses the active suggestion index when provided', () => {
+      const svcItem = { value: 'kubectl get svc', label: 'get svc', category: 'Command' as const };
+      expect(resolveInlineCompletion('kubectl get', [getPodsItem, svcItem], 1)).toBe(' svc');
+      expect(resolveInlineCompletion('kubectl get', [getPodsItem, svcItem], 0)).toBe(' pods');
+      expect(resolveInlineCompletion('kubectl get', [getPodsItem, svcItem], 99)).toBe('');
+      expect(resolveInlineCompletion('kubectl get', [getPodsItem, svcItem], -1)).toBe(' pods');
+    });
+  });
+
+  describe('suggestion ranking', () => {
+    it('ranks word-prefix matches above fuzzy/substring matches', () => {
+      const suggestions = getAutocompleteSuggestions('s', []);
+      expect(suggestions[0].value).toBe('kubectl scale');
+      expect(suggestions[1].value).toBe('kubectl set image');
+      const historyIndex = suggestions.findIndex(item => item.value === 'history');
+      expect(historyIndex).toBeGreaterThan(0);
+    });
+
+    it('supports fuzzy subsequence matches for typo-like input', () => {
+      const suggestions = getAutocompleteSuggestions('ktl', []);
+      expect(suggestions.length).toBeGreaterThan(0);
+      expect(suggestions[0].value).toBe('kubectl get');
+    });
+
+    it('ranks prefix matches before lower-tier token matches', () => {
+      const suggestions = getAutocompleteSuggestions('kubectl get s', []);
+      expect(suggestions[0].value).toBe('kubectl get services');
+      const servicesIndex = suggestions.findIndex(item => item.value === 'kubectl get services');
+      const podsIndex = suggestions.findIndex(item => item.value === 'kubectl get pods');
+      if (podsIndex !== -1) {
+        expect(servicesIndex).toBeLessThan(podsIndex);
+      }
+    });
+
+    it('ranks exact admin matches first', () => {
+      const suggestions = getAutocompleteSuggestions('try clear', [], true);
+      expect(suggestions[0].value).toBe('try clear');
+    });
   });
 });
