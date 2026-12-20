@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -161,5 +162,103 @@ func TestGetLogStorageInfoAndPurge(t *testing.T) {
 	}
 	if after := logDirUsage(dir); after != 0 {
 		t.Errorf("expected zero managed bytes after purge, got %d", after)
+	}
+}
+
+func TestEnforceLogTotalQuota_NonPositiveLimitIsNoop(t *testing.T) {
+	restoreRetentionState(t)
+	dir := t.TempDir()
+	logFilePath = filepath.Join(dir, "app_logs.jsonl")
+
+	logPath := filepath.Join(dir, "app-20240101.jsonl")
+	if err := os.WriteFile(logPath, make([]byte, 64), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	// A zero limit disables enforcement entirely.
+	maxLogTotalBytes.Store(0)
+	enforceLogTotalQuota(dir)
+
+	if _, err := os.Stat(logPath); err != nil {
+		t.Errorf("expected log file to survive a disabled quota: %v", err)
+	}
+}
+
+func TestEnforceLogTotalQuota_MissingDirectoryIsNoop(t *testing.T) {
+	restoreRetentionState(t)
+	maxLogTotalBytes.Store(1)
+	// Must not panic or loop when the directory does not exist.
+	enforceLogTotalQuota(filepath.Join(t.TempDir(), "does-not-exist"))
+}
+
+func TestLogDirUsage_MissingDirectoryReturnsZero(t *testing.T) {
+	if got := logDirUsage(filepath.Join(t.TempDir(), "nope")); got != 0 {
+		t.Errorf("expected 0 for a missing directory, got %d", got)
+	}
+}
+
+func TestOldestManagedLogFile_MissingDirectory(t *testing.T) {
+	if _, ok := oldestManagedLogFile(filepath.Join(t.TempDir(), "nope")); ok {
+		t.Error("expected no result for a missing directory")
+	}
+}
+
+func TestOldestManagedLogFile_IgnoresUnmanagedFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "readme.txt"), []byte("x"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := oldestManagedLogFile(dir); ok {
+		t.Error("expected no managed file to be found")
+	}
+}
+
+func TestPurgeAllLogs_MissingDirectory(t *testing.T) {
+	restoreRetentionState(t)
+	logFilePath = filepath.Join(t.TempDir(), "missing", "app_logs.jsonl")
+	if removed := PurgeAllLogs(); removed != 0 {
+		t.Errorf("expected 0 removals for a missing directory, got %d", removed)
+	}
+}
+
+func TestLogDirUsage_SkipsUnreadableEntries(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "app-20240101.jsonl"), []byte("x"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	original := logEntryFileInfo
+	logEntryFileInfo = func(_ os.DirEntry) (os.FileInfo, error) {
+		return nil, errors.New("stat failed")
+	}
+	defer func() { logEntryFileInfo = original }()
+
+	if got := logDirUsage(dir); got != 0 {
+		t.Errorf("expected unreadable entries to be skipped, got %d", got)
+	}
+	if _, ok := oldestManagedLogFile(dir); ok {
+		t.Error("expected unreadable entries to be skipped by oldestManagedLogFile")
+	}
+}
+
+func TestEnforceLogTotalQuota_EvictsSingleOversizedLogWithoutLooping(t *testing.T) {
+	restoreRetentionState(t)
+	dir := t.TempDir()
+	logFilePath = filepath.Join(dir, "app_logs.jsonl")
+	logPath := filepath.Join(dir, "app-20240101.jsonl")
+	if err := os.WriteFile(logPath, make([]byte, 64), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	maxLogTotalBytes.Store(1)
+	// A single oversized log must be evicted once and the loop must terminate
+	// (no infinite loop when nothing else can be removed).
+	enforceLogTotalQuota(dir)
+
+	if _, err := os.Stat(logPath); !os.IsNotExist(err) {
+		t.Error("expected the oversized log to be evicted")
+	}
+	if after := logDirUsage(dir); after != 0 {
+		t.Errorf("expected zero managed bytes after eviction, got %d", after)
 	}
 }

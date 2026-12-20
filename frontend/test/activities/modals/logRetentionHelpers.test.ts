@@ -21,6 +21,8 @@ describe('logRetentionHelpers', () => {
     expect(formatBytes(512)).toBe('512 B');
     expect(formatBytes(1024)).toBe('1.00 KB');
     expect(formatBytes(1536)).toBe('1.50 KB');
+    expect(formatBytes(20 * 1024)).toBe('20.0 KB'); // 10-99 range -> 1 decimal
+    expect(formatBytes(200 * 1024)).toBe('200 KB'); // >=100 -> 0 decimals
     expect(formatBytes(1024 * 1024 * 1024)).toBe('1.00 GB');
   });
 
@@ -39,6 +41,9 @@ describe('logRetentionHelpers', () => {
     expect(clampStorageBytes(500, 1024)).toBe(500);
     expect(clampStorageBytes(9999, 1024)).toBe(1024);
     expect(clampStorageBytes(1024 * 1024 * 500)).toBe(1024 * 1024 * 500);
+    // A non-positive ceiling falls back to the built-in ceiling, so a small
+    // positive request is accepted unchanged.
+    expect(clampStorageBytes(500, 0)).toBe(500);
   });
 
   it('converts between megabytes and bytes', () => {

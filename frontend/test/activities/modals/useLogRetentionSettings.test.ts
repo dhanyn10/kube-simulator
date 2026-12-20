@@ -86,4 +86,91 @@ describe('useLogRetentionSettings', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(info).not.toHaveBeenCalled();
   });
+
+  it('sets an error when storage info cannot be loaded', async () => {
+    vi.spyOn(gateway, 'getLogStorageInfo').mockRejectedValue(new Error('read-fail'));
+
+    const { result } = renderHook(() => useLogRetentionSettings(true));
+
+    await waitFor(() => expect(result.current.error).toContain('Could not read log storage'));
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.storageInfo).toBeNull();
+  });
+
+  it('falls back to defaults when the backend returns no info', async () => {
+    vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue(null as any);
+
+    const { result } = renderHook(() => useLogRetentionSettings(true));
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    // No info applied, so the draft values stay at their defaults.
+    expect(result.current.storageInfo).toBeNull();
+    expect(result.current.retentionDays).toBe(14);
+    expect(result.current.maxTotalBytes).toBe(LOG_STORAGE_CEILING_BYTES);
+  });
+
+  it('clamps via setMaxTotalBytes and reports save failures', async () => {
+    vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue({
+      retainedBytes: 0,
+      maxTotalBytes: LOG_STORAGE_CEILING_BYTES,
+      ceilingBytes: LOG_STORAGE_CEILING_BYTES,
+      retentionDays: 14,
+      logDirectory: '/tmp/logs',
+    });
+    vi.spyOn(gateway, 'setLogRetentionDays').mockRejectedValue(new Error('save-fail'));
+
+    const { result } = renderHook(() => useLogRetentionSettings(true));
+    await waitFor(() => expect(result.current.storageInfo).not.toBeNull());
+
+    // Direct byte setter still clamps to the ceiling.
+    act(() => result.current.setMaxTotalBytes(LOG_STORAGE_CEILING_BYTES * 4));
+    expect(result.current.maxTotalBytes).toBe(LOG_STORAGE_CEILING_BYTES);
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(result.current.error).toContain('Could not save');
+    expect(result.current.isSaving).toBe(false);
+  });
+
+  it('applies a fallback ceiling when the backend reports zero ceilingBytes', async () => {
+    vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue({
+      retainedBytes: 0,
+      maxTotalBytes: 0,
+      ceilingBytes: 0,
+      retentionDays: 0,
+      logDirectory: '/tmp/logs',
+    });
+
+    const { result } = renderHook(() => useLogRetentionSettings(true));
+
+    await waitFor(() => expect(result.current.storageInfo).not.toBeNull());
+    expect(result.current.ceilingBytes).toBe(LOG_STORAGE_CEILING_BYTES);
+    // retentionDays clamp keeps the minimum of 1 day.
+    expect(result.current.retentionDays).toBe(1);
+    // maxTotalBytes of 0 clamps up to the ceiling.
+    expect(result.current.maxTotalBytes).toBe(LOG_STORAGE_CEILING_BYTES);
+  });
+
+  it('reports purge failures', async () => {
+    vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue({
+      retainedBytes: 0,
+      maxTotalBytes: LOG_STORAGE_CEILING_BYTES,
+      ceilingBytes: LOG_STORAGE_CEILING_BYTES,
+      retentionDays: 14,
+      logDirectory: '/tmp/logs',
+    });
+    vi.spyOn(gateway, 'purgeAllLogs').mockRejectedValue(new Error('purge-fail'));
+
+    const { result } = renderHook(() => useLogRetentionSettings(true));
+    await waitFor(() => expect(result.current.storageInfo).not.toBeNull());
+
+    await act(async () => {
+      await result.current.purge();
+    });
+
+    expect(result.current.error).toContain('Could not clear the log files');
+    expect(result.current.isSaving).toBe(false);
+  });
 });
