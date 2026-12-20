@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { NodeProps, NodeResizer, Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { useReplicaSetNodeHandler } from '@/activities/nodes';
+import { useReplicaSetNodeHandler } from './useReplicaSetNode';
 import { useFlowStore } from '@/store';
 import {
   getContainerChildren,

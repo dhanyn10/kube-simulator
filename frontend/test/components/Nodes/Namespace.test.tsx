@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { NamespaceNode } from '@/components/Nodes/Namespace';
+import { NamespaceNode } from '@/features/nodes/Namespace';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 
@@ -28,7 +28,7 @@ vi.mock('@/hooks/useNodeStyles', () => ({
 }));
 
 // Mock child components
-vi.mock('@/components/Nodes/NodeUI', () => ({
+vi.mock('@/features/nodes/NodeUI', () => ({
   NodeActionButtons: () => <div data-testid="action-buttons">ActionButtons</div>,
   NodeRenameInput: ({ label }: any) => <div data-testid="rename-input">{label}</div>
 }));

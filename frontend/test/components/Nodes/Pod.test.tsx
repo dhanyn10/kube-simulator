@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { PodNode } from '@/components/Nodes/Pod';
+import { PodNode } from '@/features/nodes/Pod';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 
 // Mock BaseNode since it's complex and uses many ReactFlow hooks
-vi.mock('@/components/Nodes/BaseNode', () => ({
+vi.mock('@/features/nodes/BaseNode', () => ({
   BaseNode: ({ children, title }: any) => (
     <div data-testid="base-node">
       <span>{title}</span>

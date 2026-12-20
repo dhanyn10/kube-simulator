@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { BaseNode } from '@/components/Nodes/BaseNode';
+import { BaseNode } from '@/features/nodes/BaseNode';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 import { Box } from 'lucide-react';

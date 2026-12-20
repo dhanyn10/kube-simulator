@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { HPANode } from '@/components/Nodes/HPA';
+import { HPANode } from '@/features/nodes/HPA';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/lib/simulationTraffic';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 
 // Mock BaseNode
-vi.mock('@/components/Nodes/BaseNode', () => ({
+vi.mock('@/features/nodes/BaseNode', () => ({
   BaseNode: ({ children, title }: any) => (
     <div data-testid="base-node">
       <span>{title}</span>

@@ -1,6 +1,6 @@
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useQuickConnect } from '@/activities/nodes';
+import { useQuickConnect } from './useQuickConnect';
 
 interface QuickConnectArrowsProps {
   nodeId: string;

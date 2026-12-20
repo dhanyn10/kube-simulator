@@ -26,12 +26,18 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Terminal / Kube Console | `src/features/terminal/` | `@/features/terminal` |
 | Edge rendering + edge behaviour | `src/features/edges/` | `@/features/edges` |
 | Workload frameworks & resource profiles | `src/features/workload/` | `@/features/workload` |
+| Canvas nodes (behaviour + components) | `src/features/nodes/` | `@/features/nodes` |
 
 Legacy paths (`@/activities/terminal`, `@/components/Terminal`, `@/activities/edges`,
-`@/components/Edges`, `@/activities/workload`, `@/components/Workload`) have been
-**deleted**. Their guard entries assert the directories stay gone, so no one can
-re-introduce a one-line shim folder. The guard test
+`@/components/Edges`, `@/activities/workload`, `@/components/Workload`,
+`@/activities/nodes`, `@/components/Nodes`) have been **deleted**. Their guard
+entries assert the directories stay gone, so no one can re-introduce a one-line
+shim folder. The guard test
 `test/architecture/featureBoundaries.test.ts` enforces both rules.
+
+Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`,
+`@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` — those modules stay in
+`lib/` and keep their own dedicated test paths.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

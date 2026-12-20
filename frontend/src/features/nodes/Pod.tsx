@@ -8,7 +8,7 @@ import { PodConfigMapVars } from './PodConfigMapVars';
 import { getAssignedWorker, WORKER_NODES } from '@/lib/workerNodeHelpers';
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
 import { cn } from '@/lib/utils';
-import { usePodOverlapAutoCorrection } from '@/activities/nodes';
+import { usePodOverlapAutoCorrection } from './podSelfLayoutHelpers';
 
 /**
  * Pod node card: shows worker node assignment (when not stacked), image, restart policy,

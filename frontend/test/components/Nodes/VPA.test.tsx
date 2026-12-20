@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { VPANode } from '@/components/Nodes/VPA';
+import { VPANode } from '@/features/nodes/VPA';
 import { useFlowStore } from '@/store';
 
-vi.mock('@/components/Nodes/BaseNode', () => ({
+vi.mock('@/features/nodes/BaseNode', () => ({
   BaseNode: ({ children, title }: any) => (
     <div data-testid="base-node">
       <span>{title}</span>

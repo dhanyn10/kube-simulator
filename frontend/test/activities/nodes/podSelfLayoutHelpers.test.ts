@@ -8,7 +8,7 @@ import {
   checkPodOverlapWithSiblings,
   autoAdjustWorkloadPodLayout,
   usePodOverlapAutoCorrection,
-} from '@/activities/nodes/podSelfLayoutHelpers';
+} from '@/features/nodes/podSelfLayoutHelpers';
 
 describe('podSelfLayoutHelpers', () => {
   beforeEach(() => {

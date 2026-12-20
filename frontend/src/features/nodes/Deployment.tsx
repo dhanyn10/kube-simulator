@@ -13,7 +13,7 @@ import { QuickConnectArrows } from './QuickConnectArrows';
 import { NodeHandles } from './NodeHandles';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
-import { checkShowHPAWarning } from '@/activities/nodes';
+import { checkShowHPAWarning } from './deploymentNodeHelpers';
 import { NodeActionButtons, NodeRenameInput, WorkloadPodLayoutToggle } from './NodeUI';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 

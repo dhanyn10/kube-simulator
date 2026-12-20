@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { NodeHandles } from '@/components/Nodes/NodeHandles';
+import { NodeHandles } from '@/features/nodes/NodeHandles';
 import { ReactFlowProvider } from '@xyflow/react';
 
 describe('NodeHandles', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useQuickConnect } from '@/activities/nodes/useQuickConnect';
+import { useQuickConnect } from '@/features/nodes/useQuickConnect';
 import { useFlowStore } from '@/store';
 
 describe('useQuickConnect', () => {

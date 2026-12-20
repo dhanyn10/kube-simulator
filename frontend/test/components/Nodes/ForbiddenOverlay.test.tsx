@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ForbiddenOverlay } from '@/components/Nodes/ForbiddenOverlay';
+import { ForbiddenOverlay } from '@/features/nodes/ForbiddenOverlay';
 import { useFlowStore } from '@/store';
 import { KubeIAMUser } from '@/types';
 

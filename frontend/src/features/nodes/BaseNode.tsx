@@ -9,7 +9,8 @@ import { NodeHandles } from './NodeHandles';
 import { NodeActionButtons, NodeRenameInput } from './NodeUI';
 import { NodePodBadges } from './NodePodBadges';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
-import { useBaseNodeHandler, getActiveBarClass, getSegmentClass } from '@/activities/nodes';
+import { useBaseNodeHandler } from './useBaseNode';
+import { getActiveBarClass, getSegmentClass } from './nodeProgressHelpers';
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
 
 /**

@@ -11,7 +11,7 @@ import { saveVpaItem } from '@/activities/config/vpaItemActions';
 import { loadVpaHistory } from '@/lib/vpaHistoryStorage';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';
-import { extractPodBaseName } from '@/activities/nodes/useBaseNode';
+import { extractPodBaseName } from '@/features/nodes/useBaseNode';
 import {
   emitLiveRoleCommand,
   emitLiveSecretCommand,

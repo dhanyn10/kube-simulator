@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { PodConfigMapVars } from '@/components/Nodes/PodConfigMapVars';
+import { PodConfigMapVars } from '@/features/nodes/PodConfigMapVars';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 

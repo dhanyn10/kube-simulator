@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import {
   ReactFlow,
   Background,
@@ -50,7 +50,7 @@ import {
   PVCNode,
   ReplicaSetNode,
   RoleNode,
-} from './components/Nodes';
+} from '@/features/nodes';
 import { CustomEdge } from '@/features/edges';
 import { cn } from './lib/utils';
 import { useFlowStore, flushAutosave } from './store';
@@ -62,7 +62,7 @@ import { useFileSystem } from './hooks/useFileSystem';
 import { useThemeSync } from './hooks/useThemeSync';
 import { useCanvasHandlers } from './hooks/useCanvasHandlers';
 import { useAppInit, useAttachmentHandlers } from './hooks/useAppHelpers';
-import { useCanvasNodes } from './activities/nodes';
+import { useCanvasNodes } from '@/features/nodes';
 import { useGlobalContextMenu } from './activities/ui';
 import { getBackendGateway } from './gateway';
 

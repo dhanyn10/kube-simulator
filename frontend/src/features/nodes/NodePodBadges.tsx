@@ -1,4 +1,4 @@
-import { getPodBadgeVisibility } from '@/activities/nodes';
+import { getPodBadgeVisibility } from './nodeBadgeHelpers';
 import { getAssignedWorker, WORKER_NODES } from '@/lib/workerNodeHelpers';
 import { cn } from '@/lib/utils';
 

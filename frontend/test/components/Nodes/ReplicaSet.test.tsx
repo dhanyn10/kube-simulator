@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ReplicaSetNode } from '@/components/Nodes/ReplicaSet';
+import { ReplicaSetNode } from '@/features/nodes/ReplicaSet';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

@@ -3,7 +3,7 @@ import { NodeProps } from '@xyflow/react';
 import { Gauge, AlertTriangle } from 'lucide-react';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { cn, parseCPU, parseMemory } from '@/lib/utils';
-import { useResourceLimitNode } from '@/activities/nodes';
+import { useResourceLimitNode } from './useResourceLimitNode';
 
 /**
  * ResourceLimit node card: displays CPU/memory requests/limits with validation errors
