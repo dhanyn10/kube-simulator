@@ -9,7 +9,7 @@ const { deleteHpaLibraryItem, duplicateHpaLibraryItem } = vi.hoisted(() => ({
   duplicateHpaLibraryItem: vi.fn(),
 }));
 
-vi.mock('@/activities/config/hpaItemActions', () => ({
+vi.mock('@/features/config/hpaItemActions', () => ({
   deleteHpaLibraryItem,
   duplicateHpaLibraryItem,
 }));

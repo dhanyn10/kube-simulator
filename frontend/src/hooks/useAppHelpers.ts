@@ -5,9 +5,9 @@ import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K
 import { logger } from '@/lib/logger';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { persistSecretItem } from '@/storage/secretStorage';
-import { saveResourceLimitItem } from '@/activities/config/resourceLimitItemActions';
-import { saveHpaItem } from '@/activities/config/hpaItemActions';
-import { saveVpaItem } from '@/activities/config/vpaItemActions';
+import { saveResourceLimitItem } from '@/features/config/resourceLimitItemActions';
+import { saveHpaItem } from '@/features/config/hpaItemActions';
+import { saveVpaItem } from '@/features/config/vpaItemActions';
 import { loadVpaHistory } from '@/lib/vpaHistoryStorage';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';

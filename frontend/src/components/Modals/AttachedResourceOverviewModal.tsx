@@ -13,7 +13,7 @@ import {
 } from '@/activities/modals/attachedResourceOverviewHelpers';
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
-import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/activities/config/resourceLimitItemActions';
+import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/features/config/resourceLimitItemActions';
 
 export interface AttachedResourceOverviewModalProps {
   readonly type: K8sResourceType | null;

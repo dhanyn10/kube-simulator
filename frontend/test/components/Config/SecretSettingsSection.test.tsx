@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { SecretSettingsSection } from '@/components/Config/SecretSettingsSection';
+import { SecretSettingsSection } from '@/features/config/SecretSettingsSection';
 import { useFlowStore } from '@/store';
 import { K8sNodeData } from '@/types';
 

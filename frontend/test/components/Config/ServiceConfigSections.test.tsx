@@ -6,7 +6,7 @@ import {
   ServiceNodePortSection,
   ServiceHeadlessSection,
   ServiceExposureSection,
-} from '@/components/Config/ServiceConfigSections';
+} from '@/features/config/ServiceConfigSections';
 import { useFlowStore } from '@/store';
 
 describe('ServiceConfigSections edge cases', () => {

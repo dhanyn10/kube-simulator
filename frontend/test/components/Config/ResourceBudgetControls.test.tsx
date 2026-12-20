@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { ResourceBudgetControls } from '@/components/Config/ResourceBudgetControls';
+import { ResourceBudgetControls } from '@/features/config/ResourceBudgetControls';
 import '@testing-library/jest-dom';
 
 describe('ResourceBudgetControls', () => {

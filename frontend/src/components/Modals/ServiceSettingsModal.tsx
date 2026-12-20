@@ -4,7 +4,7 @@ import {
   ServiceGeneralSection,
   ServiceExposureSection,
   type ServiceSectionProps,
-} from '@/components/Config/ServiceConfigSections';
+} from '@/features/config/ServiceConfigSections';
 
 export type ServiceSettingsTab = 'general' | 'exposure';
 

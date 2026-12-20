@@ -18,7 +18,7 @@ import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { ConfigSection, NumberStepper, ConfigLabel } from '@/components/UI/ConfigUI';
-import { NodeNameInput } from '@/components/Config/NodeConfig';
+import { NodeNameInput } from '@/features/config/NodeConfig';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
 import { ImageDropdown } from '@/components/UI/ImageDropdown';
 import {
@@ -29,7 +29,7 @@ import {
   WorkloadPodItem,
   WorkerDistributionCount,
 } from '@/activities/modals/workloadPodsModalHelpers';
-import { useWorkloadConfigHandler } from '@/activities/config';
+import { useWorkloadConfigHandler } from '@/features/config';
 
 export interface WorkloadPodsModalProps {
   readonly isOpen: boolean;

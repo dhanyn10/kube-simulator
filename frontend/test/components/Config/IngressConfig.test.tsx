@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { IngressConfig } from '@/components/Config/IngressConfig';
-import { IngressValidationSummary } from '@/components/Config/IngressConfigSections';
+import { IngressConfig } from '@/features/config/IngressConfig';
+import { IngressValidationSummary } from '@/features/config/IngressConfigSections';
 import { useFlowStore } from '@/store';
 
 describe('IngressConfig', () => {

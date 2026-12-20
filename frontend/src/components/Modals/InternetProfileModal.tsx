@@ -7,7 +7,7 @@ import {
   HOURS_OF_DAY,
   ECOMMERCE_PROFILE
 } from '@/activities/modals';
-import { isInternetConnectionRed } from '@/activities/config';
+import { isInternetConnectionRed } from '@/features/config';
 import { useFlowStore } from '@/store/useFlowStore';
 import { MiniCurvePreview, InteractiveTrafficChart } from '@/components/UI/ProfileChart';
 

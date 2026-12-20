@@ -23,7 +23,7 @@ import {
   duplicateHpaLibraryItem,
   registerEmbeddedHpaItems,
   saveHpaItem,
-} from '@/activities/config/hpaItemActions';
+} from '@/features/config/hpaItemActions';
 
 const standard: K8sHpaItem = {
   id: 'hpa-1',

@@ -24,7 +24,7 @@ import {
   registerEmbeddedResourceLimitItems,
   saveResourceLimitItem,
   saveResourceLimitOverride,
-} from '@/activities/config/resourceLimitItemActions';
+} from '@/features/config/resourceLimitItemActions';
 import { resolveResourceLimitItem } from '@/lib/resourceLimitItems';
 
 const standard: K8sResourceLimitItem = {

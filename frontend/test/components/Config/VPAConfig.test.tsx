@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { VPAConfig } from '@/components/Config/VPAConfig';
+import { VPAConfig } from '@/features/config/VPAConfig';
 import { useFlowStore } from '@/store';
 
 const vpaNode = {

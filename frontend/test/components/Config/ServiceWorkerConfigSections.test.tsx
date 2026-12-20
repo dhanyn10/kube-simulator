@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import {
   ExternalTrafficPolicySection,
   EntryNodeSection,
-} from '@/components/Config/ServiceWorkerConfigSections';
+} from '@/features/config/ServiceWorkerConfigSections';
 import '@testing-library/jest-dom';
 
 describe('ServiceWorkerConfigSections', () => {

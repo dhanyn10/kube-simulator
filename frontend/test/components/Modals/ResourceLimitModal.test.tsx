@@ -8,7 +8,7 @@ const { deleteResourceLimitLibraryItem, duplicateResourceLimitLibraryItem } = vi
   duplicateResourceLimitLibraryItem: vi.fn(),
 }));
 
-vi.mock('@/activities/config/resourceLimitItemActions', () => ({
+vi.mock('@/features/config/resourceLimitItemActions', () => ({
   deleteResourceLimitLibraryItem,
   duplicateResourceLimitLibraryItem,
 }));

@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { NodeConfig } from '@/components/Config/NodeConfig';
+import { NodeConfig } from '@/features/config/NodeConfig';
 import { useFlowStore } from '@/store';
 
-// Mock child components to simplify testing the dispatcher logic
-vi.mock('@/components/Config/', () => ({
+// Mock child components to simplify testing the dispatcher logic.
+// NodeConfig imports each panel directly, so each module needs its own mock.
+vi.mock('@/features/config/WorkloadConfig', () => ({
   WorkloadConfig: ({ toggleVisibility, performUpdate, toggleYaml }: any) => (
     <div data-testid="workload-config">
         <button onClick={() => toggleVisibility('resources')} data-testid="toggle-resources">Toggle Vis</button>
@@ -12,15 +13,15 @@ vi.mock('@/components/Config/', () => ({
         <button onClick={() => performUpdate({ cpuLimit: '500m' })} data-testid="perform-update">Update</button>
     </div>
   ),
-  ServiceConfig: () => <div data-testid="service-config">ServiceConfig</div>,
-  IngressConfig: () => <div data-testid="ingress-config">IngressConfig</div>,
-  HPAConfig: () => <div data-testid="hpa-config">HPAConfig</div>,
-  VPAConfig: () => <div data-testid="vpa-config">VPAConfig</div>,
-  InternetConfig: () => <div data-testid="internet-config">InternetConfig</div>,
-  PVCConfig: () => <div data-testid="pvc-config">PVCConfig</div>,
-  DataResourceConfig: () => <div data-testid="data-resource-config">DataResourceConfig</div>,
-  RoleConfig: () => <div data-testid="role-config">RoleConfig</div>,
 }));
+vi.mock('@/features/config/ServiceConfig', () => ({ ServiceConfig: () => <div data-testid="service-config">ServiceConfig</div> }));
+vi.mock('@/features/config/IngressConfig', () => ({ IngressConfig: () => <div data-testid="ingress-config">IngressConfig</div> }));
+vi.mock('@/features/config/HPAConfig', () => ({ HPAConfig: () => <div data-testid="hpa-config">HPAConfig</div> }));
+vi.mock('@/features/config/VPAConfig', () => ({ VPAConfig: () => <div data-testid="vpa-config">VPAConfig</div> }));
+vi.mock('@/features/config/InternetConfig', () => ({ InternetConfig: () => <div data-testid="internet-config">InternetConfig</div> }));
+vi.mock('@/features/config/PVCConfig', () => ({ PVCConfig: () => <div data-testid="pvc-config">PVCConfig</div> }));
+vi.mock('@/features/config/DataResourceConfig', () => ({ DataResourceConfig: () => <div data-testid="data-resource-config">DataResourceConfig</div> }));
+vi.mock('@/features/config/RoleConfig', () => ({ RoleConfig: () => <div data-testid="role-config">RoleConfig</div> }));
 
 describe('NodeConfig', () => {
   const mockUpdateNodeData = vi.fn();

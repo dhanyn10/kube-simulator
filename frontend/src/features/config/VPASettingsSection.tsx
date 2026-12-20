@@ -4,7 +4,7 @@ import { K8sNodeData, K8sVpaItem } from '@/types';
 import { VPAModal } from '@/components/Modals/VPAModal';
 import { VPAListModal } from '@/components/Modals/VPAListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
-import { detachVpaItem, saveVpaItem } from '@/activities/config/vpaItemActions';
+import { detachVpaItem, saveVpaItem } from './vpaItemActions';
 
 interface VPASettingsSectionProps {
   data: K8sNodeData;

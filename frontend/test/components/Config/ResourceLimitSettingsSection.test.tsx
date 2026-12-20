@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ResourceLimitSettingsSection } from '@/components/Config/ResourceLimitSettingsSection';
+import { ResourceLimitSettingsSection } from '@/features/config/ResourceLimitSettingsSection';
 import { useFlowStore } from '@/store';
 import { K8sNodeData } from '@/types';
 

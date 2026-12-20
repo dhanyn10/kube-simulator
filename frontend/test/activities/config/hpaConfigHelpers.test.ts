@@ -6,7 +6,7 @@ import {
   HPA_TARGET_MAX_PERCENT,
   HPA_TARGET_MIN_PERCENT,
   resolveMissingLimits,
-} from '@/activities/config/hpaConfigHelpers';
+} from '@/features/config/hpaConfigHelpers';
 
 describe('hpaConfigHelpers', () => {
   describe('clampReplicaRange', () => {

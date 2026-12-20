@@ -11,7 +11,7 @@ import {
   IngressClassSection,
   IngressPathSection,
   type IngressSectionProps,
-} from '@/components/Config/IngressConfigSections';
+} from './IngressConfigSections';
 
 type IngressConfigProps = IngressSectionProps;
 

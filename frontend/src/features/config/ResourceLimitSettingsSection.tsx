@@ -7,7 +7,7 @@ import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSecti
 import {
   detachResourceLimitItem,
   saveResourceLimitItem,
-} from '@/activities/config/resourceLimitItemActions';
+} from './resourceLimitItemActions';
 
 interface ResourceLimitSettingsSectionProps {
   data: K8sNodeData;

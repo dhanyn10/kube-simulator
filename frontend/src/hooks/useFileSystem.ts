@@ -5,8 +5,8 @@ import { useFlowStore } from '@/store';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { Node, Edge } from '@xyflow/react';
 import { getBackendGateway } from '@/gateway';
-import { registerEmbeddedResourceLimitItems } from '@/activities/config/resourceLimitItemActions';
-import { registerEmbeddedHpaItems } from '@/activities/config/hpaItemActions';
+import { registerEmbeddedResourceLimitItems } from '@/features/config/resourceLimitItemActions';
+import { registerEmbeddedHpaItems } from '@/features/config/hpaItemActions';
 
 interface CanvasPayload {
   nodes?: any[];

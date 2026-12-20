@@ -9,7 +9,7 @@ import {
   HPA_TARGET_MAX_PERCENT,
   HPA_TARGET_MIN_PERCENT,
   resolveMissingLimits,
-} from '@/activities/config/hpaConfigHelpers';
+} from './hpaConfigHelpers';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/lib/hpaConfig';
 import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
 import { ConfigSection, ConfigLabel, NumberStepper, RangeInput, AdvancedSection } from '@/components/UI/ConfigUI';

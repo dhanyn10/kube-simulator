@@ -21,7 +21,7 @@ import { SecretSettingsSection } from './SecretSettingsSection';
 import { HPASettingsSection } from './HPASettingsSection';
 import { VPASettingsSection } from './VPASettingsSection';
 import { ResourceLimitSettingsSection } from './ResourceLimitSettingsSection';
-import { useNodeConfigHandler } from '@/activities/config';
+import { useNodeConfigHandler } from './index';
 
 interface NodeNameInputProps {
   nodeId: string;
