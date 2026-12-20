@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useFlowStore } from '@/store/useFlowStore';
+import { MockBackendGateway, setBackendGateway } from '@/gateway';
 
 describe('useFlowStore - Terminal Slice', () => {
+  let gateway: MockBackendGateway;
+
   beforeEach(() => {
+    gateway = new MockBackendGateway();
+    setBackendGateway(gateway);
     const state = useFlowStore.getState();
     state.clearTerminalLogs();
     state.setTerminalOpen(false);
@@ -61,5 +66,36 @@ describe('useFlowStore - Terminal Slice', () => {
 
     useFlowStore.getState().addTerminalLog('pod-1', 'Traffic incoming');
     expect(useFlowStore.getState().terminalLogs['pod-1']).toEqual(['Server started', 'Traffic incoming']);
+  });
+
+  it('audits each terminal log with resource id, actor, and a unique event id', () => {
+    useFlowStore.setState({ activeIdentity: 'budi' });
+    const write = vi.spyOn(gateway, 'writeLogFields');
+
+    useFlowStore.getState().addTerminalLog('pod-1', 'Server started');
+    useFlowStore.getState().addTerminalLog('pod-1', 'Traffic incoming');
+
+    expect(write).toHaveBeenCalledTimes(2);
+    const first = write.mock.calls[0][3];
+    const second = write.mock.calls[1][3];
+    expect(first).toEqual(expect.objectContaining({ actor: 'budi', resourceId: 'pod-1' }));
+    expect(second).toEqual(expect.objectContaining({ actor: 'budi', resourceId: 'pod-1' }));
+    expect(first.id).toBeTruthy();
+    expect(first.id).not.toBe(second.id);
+  });
+
+  it('audits activity logs with actor and a unique event id', () => {
+    useFlowStore.setState({ activeIdentity: 'sari' });
+    const write = vi.spyOn(gateway, 'writeLogFields');
+
+    useFlowStore.getState().addActivityLog('Running kubectl get pods');
+
+    expect(write).toHaveBeenCalledTimes(1);
+    const [category, level, message, fields] = write.mock.calls[0];
+    expect(category).toBe('history');
+    expect(level).toBe('info');
+    expect(message).toBe('Running kubectl get pods');
+    expect(fields).toEqual(expect.objectContaining({ actor: 'sari' }));
+    expect(fields.id).toBeTruthy();
   });
 });
