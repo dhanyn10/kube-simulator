@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Node } from '@xyflow/react';
+import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
 
 export interface UseTerminalLogsOptions {
   terminalActiveTab: 'activity' | 'logs';
@@ -39,8 +40,9 @@ export const getTabClass = (
  * React hook that derives the terminal's visible log lines and pagination state.
  *
  * Selects the activity stream or the selected resource's logs, applies the
- * search filter, and paginates only in the `logs` tab. Side effects: auto-selects
- * the first loggable resource when none is selected, and resets the page to 1
+ * search filter, and paginates only in the `logs` tab. Side effects: reconciles
+ * the selected resource against the current loggable set (falling back to the
+ * first loggable resource, or `null` when none remain), and resets the page to 1
  * whenever the tab, selected resource or search query changes.
  *
  * @param options - Stream data and controls (see `UseTerminalLogsOptions`).
@@ -61,15 +63,24 @@ export const useTerminalLogs = ({
 
   // Filter workloads that can produce logs
   const loggableResources = useMemo(() => {
-    return nodes.filter(n => ['Pod', 'Deployment', 'ReplicaSet', 'Service'].includes(n.type));
+    return nodes.filter(n => TERMINAL_LOGGABLE_TYPES.has(n.type));
   }, [nodes]);
 
-  // Automatically select a resource if none is selected and one is available
+  const selectedResourceIsValid = useMemo(
+    () => terminalSelectedResourceId !== null
+      && loggableResources.some((node) => node.id === terminalSelectedResourceId),
+    [loggableResources, terminalSelectedResourceId]
+  );
+
+  // Keep the selection in sync: pick the first loggable resource when nothing
+  // (valid) is selected, and clear it when no loggable resources remain.
   useEffect(() => {
-    if (!terminalSelectedResourceId && loggableResources.length > 0) {
-      setTerminalSelectedResourceId(loggableResources[0].id);
+    if (selectedResourceIsValid) return;
+    const fallbackId = loggableResources[0]?.id ?? null;
+    if (fallbackId !== terminalSelectedResourceId) {
+      setTerminalSelectedResourceId(fallbackId);
     }
-  }, [loggableResources, terminalSelectedResourceId, setTerminalSelectedResourceId]);
+  }, [selectedResourceIsValid, loggableResources, terminalSelectedResourceId, setTerminalSelectedResourceId]);
 
   // Reset page when tab, resource, or query changes
   useEffect(() => {

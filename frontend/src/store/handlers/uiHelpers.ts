@@ -5,6 +5,7 @@ import { safeRandom } from '@/lib/utils';
 import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/lib/workerNodeHelpers';
 import { normalizeCanvasGridSize } from '@/lib/layoutGeometry';
 import { normalizeCanvasControlVisibility } from '@/lib/canvasControls';
+import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
 
 /**
  * Parses settings JSON string and applies valid fields to state.
@@ -306,7 +307,7 @@ export const simulateAllResourceLogs = (
     return;
   }
 
-  const loggableNodes = nodes.filter(n => ['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet', 'Service'].includes(n.type));
+  const loggableNodes = nodes.filter(n => TERMINAL_LOGGABLE_TYPES.has(n.type));
   if (loggableNodes.length === 0) return;
 
   const newLogEntries: Record<string, string[]> = {};
