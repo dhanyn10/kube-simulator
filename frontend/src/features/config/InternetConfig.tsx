@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Network, Sparkles, Activity } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfigSection } from '@/features/ui/ConfigUI';
-import { InternetProfileModal } from '@/components/Modals/InternetProfileModal';
-import { calculateMinutePoint, calculateMinuteIndexFromX, calculateProfileHoverData, computeChartLayout, detectProfileInterval, ProfileHoverData } from '@/activities/modals';
+import { InternetProfileModal } from '@/features/modals/InternetProfileModal';
+import { calculateMinutePoint, calculateMinuteIndexFromX, calculateProfileHoverData, computeChartLayout, detectProfileInterval, ProfileHoverData } from '@/features/modals';
 import { useFlowStore } from '@/store/useFlowStore';
 import { isDetachedRightWindow, useSidebarSync } from '@/features/layout';
 import {

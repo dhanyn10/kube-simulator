@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFlowStore } from '@/store';
-import { useIAMUserEdit } from '@/activities/modals/useIAMUserEdit';
+import { useIAMUserEdit } from '@/features/modals/useIAMUserEdit';
 import { KubeIAMUser } from '@/types';
 
 describe('useIAMUserEdit', () => {

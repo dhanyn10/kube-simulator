@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { ConfigMapListView, getInitialColumnVisibility } from '@/components/Modals/ConfigMapListView';
-import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
+import { ConfigMapListView, getInitialColumnVisibility } from '@/features/modals/ConfigMapListView';
+import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
 
 describe('ConfigMapListView', () => {
   const mockOnSearchChange = vi.fn();

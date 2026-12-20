@@ -3,7 +3,7 @@ import {
   RESOURCE_TYPE_KEY_MAP,
   extractAllOverviewItems,
   getResourceOverviewMeta,
-} from '@/activities/modals/attachedResourceOverviewHelpers';
+} from '@/features/modals/attachedResourceOverviewHelpers';
 
 describe('attachedResourceOverviewHelpers — VPA', () => {
   it('maps the VPA type to the vpas node key', () => {

@@ -1,8 +1,8 @@
 import React, { useCallback } from 'react';
 import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { K8sNodeData, K8sVpaItem } from '@/types';
-import { VPAModal } from '@/components/Modals/VPAModal';
-import { VPAListModal } from '@/components/Modals/VPAListModal';
+import { VPAModal } from '@/features/modals/VPAModal';
+import { VPAListModal } from '@/features/modals/VPAListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
 import { detachVpaItem, saveVpaItem } from './vpaItemActions';
 

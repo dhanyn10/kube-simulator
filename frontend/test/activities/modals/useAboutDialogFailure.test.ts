@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
-vi.mock('@/activities/modals/aboutDialogHelpers', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/activities/modals/aboutDialogHelpers')>();
+vi.mock('@/features/modals/aboutDialogHelpers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/modals/aboutDialogHelpers')>();
   return {
     ...actual,
     fetchAboutData: vi.fn().mockRejectedValue(new Error('fetch failed')),
@@ -21,7 +21,7 @@ vi.mock('@/lib/logger', async (importOriginal) => {
   };
 });
 
-import { useAboutDialog } from '@/activities/modals/useAboutDialog';
+import { useAboutDialog } from '@/features/modals/useAboutDialog';
 import { logger } from '@/lib/logger';
 
 describe('useAboutDialog fetch failure', () => {

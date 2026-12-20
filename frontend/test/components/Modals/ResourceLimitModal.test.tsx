@@ -13,7 +13,7 @@ vi.mock('@/features/config/resourceLimitItemActions', () => ({
   duplicateResourceLimitLibraryItem,
 }));
 
-import { ResourceLimitModal } from '@/components/Modals/ResourceLimitModal';
+import { ResourceLimitModal } from '@/features/modals/ResourceLimitModal';
 
 const recordedProfile = {
   id: 'rl-shared',

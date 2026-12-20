@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fetchAboutData, formatAboutCopyText, SystemInfo, UpdateInfo } from '@/activities/modals/aboutDialogHelpers';
+import { fetchAboutData, formatAboutCopyText, SystemInfo, UpdateInfo } from '@/features/modals/aboutDialogHelpers';
 
 describe('aboutDialogHelpers', () => {
   it('formats copy text correctly', () => {

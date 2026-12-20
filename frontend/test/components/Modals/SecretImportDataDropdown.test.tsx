@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { SecretImportDataDropdown } from '@/components/Modals/SecretImportDataDropdown';
+import { SecretImportDataDropdown } from '@/features/modals/SecretImportDataDropdown';
 
 describe('SecretImportDataDropdown', () => {
   const dummyRef = { current: null };

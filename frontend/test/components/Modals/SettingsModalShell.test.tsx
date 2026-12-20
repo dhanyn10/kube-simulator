@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, renderHook, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { Settings, Users } from 'lucide-react';
-import { SettingsModalShell, useSettingsTabs } from '@/components/Modals/SettingsModalShell';
+import { SettingsModalShell, useSettingsTabs } from '@/features/modals/SettingsModalShell';
 
 const tabs = [
   { value: 'general', label: 'General', icon: Settings, tabSubtitle: 'General options' },

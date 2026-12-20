@@ -10,7 +10,7 @@ import {
   isUserFullAccess,
   checkPolicyResourceMatch,
   isUserAvailableForRole,
-} from '@/activities/modals/useRoleModal';
+} from '@/features/modals/useRoleModal';
 import { useFlowStore } from '@/store';
 import { Node } from '@xyflow/react';
 import { KubeIAMUser, K8sRoleItem } from '@/types';

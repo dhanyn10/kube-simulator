@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatFullDateTime, formatLogsText } from '@/activities/modals/logExport';
+import { formatFullDateTime, formatLogsText } from '@/features/modals/logExport';
 import { LogEntry } from '@/store/types';
 
 describe('logExport', () => {
@@ -41,7 +41,7 @@ describe('logExport', () => {
       { id: '1', level: 'info', scope: 'Simulation', message: 'Test log', timestamp: Date.now() },
     ];
 
-    const { exportLogsToFile } = await import('@/activities/modals/logExport');
+    const { exportLogsToFile } = await import('@/features/modals/logExport');
     const result = await exportLogsToFile(logs);
 
     expect(result).toBe(true);
@@ -69,7 +69,7 @@ describe('logExport', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 
-    const { exportLogsToFile } = await import('@/activities/modals/logExport');
+    const { exportLogsToFile } = await import('@/features/modals/logExport');
 
     // Case 1: OpenLogFile returns false and logs is empty -> returns false
     const resultEmpty = await exportLogsToFile([]);
@@ -109,7 +109,7 @@ describe('logExport', () => {
       { id: '1', level: 'info', scope: 'Simulation', message: 'Error fallback log', timestamp: Date.now() },
     ];
 
-    const { exportLogsToFile } = await import('@/activities/modals/logExport');
+    const { exportLogsToFile } = await import('@/features/modals/logExport');
     const result = await exportLogsToFile(logs);
 
     expect(result).toBe(true);

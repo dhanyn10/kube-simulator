@@ -6,7 +6,7 @@ import {
   getStepsByStage,
   analyzeLocalTestReadiness,
   YamlRunbookStep,
-} from '@/activities/modals/yamlRunbookHelpers';
+} from '@/features/modals/yamlRunbookHelpers';
 
 const stepById = (steps: ReturnType<typeof buildYamlRunbook>, id: string) =>
   steps.find((step) => step.id === id);

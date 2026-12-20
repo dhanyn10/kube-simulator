@@ -1,8 +1,8 @@
 import React, { useCallback } from 'react';
 import { Gauge } from 'lucide-react';
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
-import { ResourceLimitModal } from '@/components/Modals/ResourceLimitModal';
-import { ResourceLimitListModal } from '@/components/Modals/ResourceLimitListModal';
+import { ResourceLimitModal } from '@/features/modals/ResourceLimitModal';
+import { ResourceLimitListModal } from '@/features/modals/ResourceLimitListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
 import {
   detachResourceLimitItem,

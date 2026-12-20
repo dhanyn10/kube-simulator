@@ -1,8 +1,8 @@
 import React from 'react';
 import { Lock } from 'lucide-react';
 import { K8sNodeData, K8sSecretItem } from '@/types';
-import { SecretModal } from '@/components/Modals/SecretModal';
-import { SecretListModal } from '@/components/Modals/SecretListModal';
+import { SecretModal } from '@/features/modals/SecretModal';
+import { SecretListModal } from '@/features/modals/SecretListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
 
 interface SecretSettingsSectionProps {

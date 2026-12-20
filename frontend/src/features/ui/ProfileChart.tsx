@@ -14,7 +14,7 @@ import {
   resampleProfileHourly,
   PROFILE_INTERVAL_OPTIONS,
   ProfileHoverData
-} from '@/activities/modals';
+} from '@/features/modals';
 import {
   getMiniHoverDotClass,
   getGuideLineStroke,

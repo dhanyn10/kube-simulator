@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import React from 'react';
-import { InternetProfileModal } from '@/components/Modals/InternetProfileModal';
-import { ECOMMERCE_PROFILE } from '@/activities/modals';
+import { InternetProfileModal } from '@/features/modals/InternetProfileModal';
+import { ECOMMERCE_PROFILE } from '@/features/modals';
 import { HOURS_OF_DAY } from '@/lib/kubechart';
 import { useFlowStore } from '@/store/useFlowStore';
 import * as kubechart from '@/lib/kubechart';

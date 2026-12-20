@@ -1,8 +1,8 @@
 import React, { useCallback } from 'react';
 import { Activity } from 'lucide-react';
 import { K8sNodeData, K8sHpaItem } from '@/types';
-import { HPAModal } from '@/components/Modals/HPAModal';
-import { HPAListModal } from '@/components/Modals/HPAListModal';
+import { HPAModal } from '@/features/modals/HPAModal';
+import { HPAListModal } from '@/features/modals/HPAListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
 import { detachHpaItem, saveHpaItem } from './hpaItemActions';
 

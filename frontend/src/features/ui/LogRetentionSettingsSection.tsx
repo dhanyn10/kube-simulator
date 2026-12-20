@@ -8,7 +8,7 @@ import {
   formatBytes,
   getLogUsageBarClass,
   useLogRetentionSettings,
-} from '@/activities/modals';
+} from '@/features/modals';
 import { DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
 
 export interface LogRetentionSettingsSectionProps {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { VPAModal } from '@/components/Modals/VPAModal';
+import { VPAModal } from '@/features/modals/VPAModal';
 import { useFlowStore } from '@/store';
 
 const standard = { id: 'vpa-1', name: 'standard-vpa', updateMode: 'Off' as const };

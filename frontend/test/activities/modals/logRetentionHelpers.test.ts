@@ -11,7 +11,7 @@ import {
   getLogUsageBarClass,
   getLogUsagePercent,
   megabytesToBytes,
-} from '@/activities/modals/logRetentionHelpers';
+} from '@/features/modals/logRetentionHelpers';
 
 describe('logRetentionHelpers', () => {
   it('formatBytes renders binary units and handles invalid input', () => {

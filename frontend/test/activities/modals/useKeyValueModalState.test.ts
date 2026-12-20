@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useKeyValueModalState } from '@/activities/modals/useKeyValueModalState';
+import { useKeyValueModalState } from '@/features/modals/useKeyValueModalState';
 
 describe('useKeyValueModalState', () => {
   it('initializes with default key-value pairs', () => {

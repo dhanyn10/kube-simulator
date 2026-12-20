@@ -4,7 +4,7 @@ import {
   extractAllOverviewItems,
   filterOverviewItems,
   getResourceOverviewMeta,
-} from '@/activities/modals/attachedResourceOverviewHelpers';
+} from '@/features/modals/attachedResourceOverviewHelpers';
 
 describe('attachedResourceOverviewHelpers', () => {
   const mockNodes: Node[] = [

@@ -19,7 +19,7 @@ const SRC = join(__dirname, '../../src');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
-  'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam',
+  'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -33,6 +33,7 @@ const LEGACY_PATHS: Record<string, string> = {
   config: '@/activities/config|@/components/Config',
   ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
   iam: '@/components/IAM|@/components/Role',
+  modals: '@/activities/modals|@/components/Modals',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);

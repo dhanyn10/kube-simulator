@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShieldCheck, CheckCircle2, UserCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getAdminCardBgClass } from '@/activities/modals';
+import { getAdminCardBgClass } from '@/features/modals';
 
 export interface IAMSystemAdminCardProps {
   readonly isActive: boolean;

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { LogModal } from '@/components/Modals/LogModal';
+import { LogModal } from '@/features/modals/LogModal';
 import { useFlowStore } from '@/store';
 
 // Mock useFlowStore

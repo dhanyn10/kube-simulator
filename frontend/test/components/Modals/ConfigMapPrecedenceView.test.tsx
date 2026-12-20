@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { ConfigMapPrecedenceView } from '@/components/Modals/ConfigMapPrecedenceView';
-import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
+import { ConfigMapPrecedenceView } from '@/features/modals/ConfigMapPrecedenceView';
+import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
 
 describe('ConfigMapPrecedenceView', () => {

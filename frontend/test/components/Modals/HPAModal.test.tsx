@@ -14,7 +14,7 @@ vi.mock('@/features/config/hpaItemActions', () => ({
   duplicateHpaLibraryItem,
 }));
 
-import { HPAModal } from '@/components/Modals/HPAModal';
+import { HPAModal } from '@/features/modals/HPAModal';
 
 const recordedProfile: K8sHpaItem = {
   id: 'hpa-shared',

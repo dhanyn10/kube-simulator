@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useAutocompletePortal } from '@/activities/modals/useAutocompletePortal';
+import { useAutocompletePortal } from '@/features/modals/useAutocompletePortal';
 
 describe('useAutocompletePortal hook', () => {
   beforeEach(() => {

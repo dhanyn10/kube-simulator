@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MiniCurvePreview, InteractiveTrafficChart, ResampleWarningOverlay } from '@/features/ui/ProfileChart';
-import { InternetProfileItem } from '@/activities/modals';
+import { InternetProfileItem } from '@/features/modals';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

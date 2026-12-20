@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { TerminalCommandTreeModal } from '@/components/Modals/TerminalCommandTreeModal';
-import * as modalsActivity from '@/activities/modals';
+import { TerminalCommandTreeModal } from '@/features/modals/TerminalCommandTreeModal';
+import * as modalsActivity from '@/features/modals';
 import { useFlowStore } from '@/store';
 
 describe('TerminalCommandTreeModal', () => {

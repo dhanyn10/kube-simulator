@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { AttachedResourceOverviewModal } from '@/components/Modals/AttachedResourceOverviewModal';
-import { RESOURCE_TYPE_KEY_MAP } from '@/activities/modals/attachedResourceOverviewHelpers';
+import { AttachedResourceOverviewModal } from '@/features/modals/AttachedResourceOverviewModal';
+import { RESOURCE_TYPE_KEY_MAP } from '@/features/modals/attachedResourceOverviewHelpers';
 import { useFlowStore } from '@/store';
 import { Node } from '@xyflow/react';
 

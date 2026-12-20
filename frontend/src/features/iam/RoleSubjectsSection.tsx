@@ -3,7 +3,7 @@ import { User, ExternalLink, X } from 'lucide-react';
 import { KubeIAMUser } from '@/types';
 import { cn } from '@/lib/utils';
 import { RoleUserOptionRow } from './RoleUserOptionRow';
-import { isUserFullAccess } from '@/activities/modals';
+import { isUserFullAccess } from '@/features/modals';
 import { getContainerFocusBorderClass } from './roleModalHelpers';
 
 /**

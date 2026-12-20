@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSecretModal } from '@/activities/modals/useSecretModal';
-import { useHpaModal } from '@/activities/modals/useHpaModal';
+import { useSecretModal } from '@/features/modals/useSecretModal';
+import { useHpaModal } from '@/features/modals/useHpaModal';
 
 describe('useSecretModal and useHpaModal', () => {
   it('manages Secret modal state and invokes onSave with sanitized values', () => {

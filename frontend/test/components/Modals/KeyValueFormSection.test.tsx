@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { KeyValueFormSection, KeyValueItem } from '@/components/Modals/KeyValueFormSection';
+import { KeyValueFormSection, KeyValueItem } from '@/features/modals/KeyValueFormSection';
 
 describe('KeyValueFormSection', () => {
   const defaultItems: KeyValueItem[] = [

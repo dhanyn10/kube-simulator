@@ -4,8 +4,8 @@ import '@testing-library/jest-dom';
 import {
   SecretListView,
   getInitialSecretColumnVisibility,
-} from '@/components/Modals/SecretListView';
-import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
+} from '@/features/modals/SecretListView';
+import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
 
 describe('SecretListView', () => {
   const mockOnSearchChange = vi.fn();

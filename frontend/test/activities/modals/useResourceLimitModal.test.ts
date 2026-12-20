@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useResourceLimitModal } from '@/activities/modals/useResourceLimitModal';
+import { useResourceLimitModal } from '@/features/modals/useResourceLimitModal';
 import { useFlowStore } from '@/store';
 
 describe('useResourceLimitModal', () => {

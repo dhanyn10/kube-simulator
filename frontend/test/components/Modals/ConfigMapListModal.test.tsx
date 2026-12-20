@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ConfigMapListModal } from '@/components/Modals/ConfigMapListModal';
+import { ConfigMapListModal } from '@/features/modals/ConfigMapListModal';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { SecretListModal } from '@/components/Modals/SecretListModal';
+import { SecretListModal } from '@/features/modals/SecretListModal';
 import { useFlowStore } from '@/store';
 import { K8sSecretItem } from '@/types';
 

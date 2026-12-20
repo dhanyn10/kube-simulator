@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import AboutDialog from '@/components/Modals/AboutDialog';
+import AboutDialog from '@/features/modals/AboutDialog';
 import { useFlowStore } from '@/store';
 
 // Mock ResizeObserver for Headless UI Dialog

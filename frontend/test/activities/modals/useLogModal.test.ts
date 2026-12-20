@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useLogModal } from '@/activities/modals/useLogModal';
+import { useLogModal } from '@/features/modals/useLogModal';
 import { useFlowStore } from '@/store';
 import { LogEntry } from '@/store/types';
 

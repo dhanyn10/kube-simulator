@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import { HPAListModal } from '@/components/Modals/HPAListModal';
+import { HPAListModal } from '@/features/modals/HPAListModal';
 import { useFlowStore } from '@/store';
 import { K8sHpaItem } from '@/types';
 

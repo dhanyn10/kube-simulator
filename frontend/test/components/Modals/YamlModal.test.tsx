@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
-import { YamlModal } from '@/components/Modals/YamlModal';
+import { YamlModal } from '@/features/modals/YamlModal';
 import '@testing-library/jest-dom';
 
 describe('YamlModal', () => {

@@ -33,7 +33,7 @@ import {
   AttachedResourceOverviewModal,
   InternetProfileModal,
   ResourceManager,
-} from './components/Modals';
+} from '@/features/modals';
 import {
   PodNode,
   ServiceNode,

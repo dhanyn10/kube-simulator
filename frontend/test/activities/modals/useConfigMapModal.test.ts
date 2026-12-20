@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useConfigMapModal } from '@/activities/modals/useConfigMapModal';
+import { useConfigMapModal } from '@/features/modals/useConfigMapModal';
 import { useFlowStore } from '@/store';
 import {
   findActiveKeyInfo,
   filterKeysByQuery,
   filterValuesByQuery,
-} from '@/activities/modals/configMapModalHelpers';
+} from '@/features/modals/configMapModalHelpers';
 
 describe('configMapModalHelpers direct logic', () => {
   it('findActiveKeyInfo, filterKeysByQuery, filterValuesByQuery edge cases', () => {

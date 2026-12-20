@@ -4,7 +4,7 @@ import {
   reorderItems,
   syncConfigMapPrecedenceOrder,
   syncSecretPrecedenceOrder,
-} from '@/components/Modals/configMapPrecedenceHelpers';
+} from '@/features/modals/configMapPrecedenceHelpers';
 import * as storageHelpers from '@/storage/configMapStorage';
 
 vi.mock('@/storage/configMapStorage', () => ({

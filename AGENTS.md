@@ -31,9 +31,12 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Monitoring dashboards + charts | `src/features/monitoring/` | `@/features/monitoring` |
 | Shared UI primitives, Log + Settings sections | `src/features/ui/` | `@/features/ui` |
 | IAM users + RBAC roles | `src/features/iam/` | `@/features/iam` |
+| Application dialogs + modal state | `src/features/modals/` | `@/features/modals` |
 
-`components/` now only holds `Modals`; `activities/` only holds `modals` — both are
-slated for the final migration wave.
+**Migration complete.** `src/features/` now holds every product feature; the
+former `src/activities/` and `src/components/` trees are gone. Shared platform
+code (`store`, `lib`, `gateway`, `domain`, `hooks`, `constants`, `storage`,
+`types`) stays at the top level by design.
 
 Legacy paths for all migrated features have been **deleted**. The guard entries
 assert the directories stay gone, so no one can re-introduce a one-line shim

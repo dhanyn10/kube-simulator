@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { ScenarioModal } from '@/components/Modals/ScenarioModal';
+import { ScenarioModal } from '@/features/modals/ScenarioModal';
 import { useFlowStore } from '@/store';
 import { scenarios } from '@/scenarios';
 

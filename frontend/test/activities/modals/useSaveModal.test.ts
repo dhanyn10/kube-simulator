@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFlowStore } from '@/store';
-import { useSaveModal } from '@/activities/modals/useSaveModal';
+import { useSaveModal } from '@/features/modals/useSaveModal';
 import * as fileBackstageHelpers from '@/features/layout/fileBackstageHelpers';
 
 vi.mock('@/hooks/useFitView', () => ({

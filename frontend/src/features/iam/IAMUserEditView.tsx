@@ -2,7 +2,7 @@ import React from 'react';
 import { Edit3, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { KubeIAMPolicy, KubeIAMUser } from '@/types';
-import { useIAMUserEdit } from '@/activities/modals/useIAMUserEdit';
+import { useIAMUserEdit } from '@/features/modals/useIAMUserEdit';
 import {
   IAMStepper,
   IAMStep1Details,

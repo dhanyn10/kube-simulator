@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { SaveModal } from '@/components/Modals/SaveModal';
+import { SaveModal } from '@/features/modals/SaveModal';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 
@@ -12,8 +12,8 @@ vi.mock('@/hooks/useFitView', () => ({
 let customContextMenu: { x: number; y: number; item: any } | null = null;
 let customOverrides: Record<string, any> = {};
 
-vi.mock('@/activities/modals/useSaveModal', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/activities/modals/useSaveModal')>();
+vi.mock('@/features/modals/useSaveModal', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/modals/useSaveModal')>();
   return {
     ...actual,
     useSaveModal: (params: any) => {
