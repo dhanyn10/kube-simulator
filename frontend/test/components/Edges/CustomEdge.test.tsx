@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import CustomEdge from '@/components/Edges/CustomEdge';
+import CustomEdge from '@/features/edges/CustomEdge';
 import { useFlowStore } from '@/store';
 
 // Mock React Flow
@@ -271,7 +271,7 @@ describe('CustomEdge', () => {
   });
 
   it('covers getSettingsButtonClass in configuring vs non-configuring for dark and light modes', async () => {
-    const { getSettingsButtonClass } = await import('@/components/Edges/CustomEdge');
+    const { getSettingsButtonClass } = await import('@/features/edges/CustomEdge');
 
     expect(getSettingsButtonClass(true, true)).toContain('bg-blue-900');
     expect(getSettingsButtonClass(true, false)).toContain('bg-blue-100');

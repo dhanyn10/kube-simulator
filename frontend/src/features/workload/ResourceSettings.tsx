@@ -1,8 +1,8 @@
-import { Layers } from 'lucide-react';
+﻿import { Layers } from 'lucide-react';
 import { cn, parseCPU, parseMemory, getPodQoSClass } from '@/lib/utils';
 import { ConfigLabel } from '@/components/UI/ConfigUI';
 import { SelectorGroup } from '@/components/UI/SelectorGroup';
-import { getResourceSettingItems } from '@/activities/workload';
+import { getResourceSettingItems } from './resourceSettingsHelpers';
 
 interface ResourceSettingsProps {
   data: any;

@@ -24,11 +24,14 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Feature | Location | Import as |
 | --- | --- | --- |
 | Terminal / Kube Console | `src/features/terminal/` | `@/features/terminal` |
+| Edge rendering + edge behaviour | `src/features/edges/` | `@/features/edges` |
+| Workload frameworks & resource profiles | `src/features/workload/` | `@/features/workload` |
 
-Legacy paths `@/activities/terminal` and `@/components/Terminal` are kept as
-re-export shims only. **Never add a new import through them**; the guard test
-`test/architecture/featureBoundaries.test.ts` fails otherwise. Delete the shims
-once no importer remains.
+Legacy paths (`@/activities/terminal`, `@/components/Terminal`, `@/activities/edges`,
+`@/components/Edges`, `@/activities/workload`, `@/components/Workload`) have been
+**deleted**. Their guard entries assert the directories stay gone, so no one can
+re-introduce a one-line shim folder. The guard test
+`test/architecture/featureBoundaries.test.ts` enforces both rules.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

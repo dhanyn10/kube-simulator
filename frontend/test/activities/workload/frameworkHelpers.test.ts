@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import {
   getFrameworksForRuntime,
   getFrameworkButtonClass,
-} from '@/activities/workload/frameworkHelpers';
+} from '@/features/workload/frameworkHelpers';
 
 describe('frameworkHelpers', () => {
   it('getFrameworksForRuntime returns frameworks list for valid runtime', () => {

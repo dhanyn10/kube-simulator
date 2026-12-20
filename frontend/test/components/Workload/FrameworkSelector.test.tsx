@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { FrameworkSelector } from '@/components/Workload/FrameworkSelector';
+import { FrameworkSelector } from '@/features/workload/FrameworkSelector';
 
 describe('FrameworkSelector', () => {
   const mockPerformUpdate = vi.fn();

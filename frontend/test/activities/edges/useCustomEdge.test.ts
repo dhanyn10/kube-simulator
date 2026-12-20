@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
   checkNodeUnready,
@@ -6,7 +6,7 @@ import {
   findDownstreamUnreadyNode,
   getTargetLoggableNode,
   useCustomEdge,
-} from '@/activities/edges/useCustomEdge';
+} from '@/features/edges/useCustomEdge';
 import { useFlowStore } from '@/store';
 
 vi.mock('@xyflow/react', () => ({

@@ -1,7 +1,7 @@
-import { Box } from 'lucide-react';
+﻿import { Box } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfigSection } from '@/components/UI/ConfigUI';
-import { getFrameworksForRuntime, getFrameworkButtonClass } from '@/activities/workload';
+import { getFrameworksForRuntime, getFrameworkButtonClass } from './frameworkHelpers';
 
 interface FrameworkSelectorProps {
   runtime: string;

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { getResourceSettingItems } from '@/activities/workload/resourceSettingsHelpers';
+﻿import { describe, it, expect } from 'vitest';
+import { getResourceSettingItems } from '@/features/workload/resourceSettingsHelpers';
 
 describe('resourceSettingsHelpers', () => {
   it('returns resource setting items in correct order', () => {

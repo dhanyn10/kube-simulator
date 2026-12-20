@@ -1,15 +1,15 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { BaseEdge, EdgeLabelRenderer, EdgeProps } from '@xyflow/react';
 import { Settings, Trash2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useCustomEdge } from '@/activities/edges';
+import { useCustomEdge } from './useCustomEdge';
 
 export {
   checkNodeUnready,
   checkDownstreamErrorState,
   findDownstreamUnreadyNode,
   getTargetLoggableNode,
-} from '@/activities/edges';
+} from './useCustomEdge';
 
 /**
  * Computes the tailwind classes for the CustomEdge settings button: highlighted when the

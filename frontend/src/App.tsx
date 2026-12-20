@@ -51,7 +51,7 @@ import {
   ReplicaSetNode,
   RoleNode,
 } from './components/Nodes';
-import { CustomEdge } from './components/Edges';
+import { CustomEdge } from '@/features/edges';
 import { cn } from './lib/utils';
 import { useFlowStore, flushAutosave } from './store';
 import { useHistory } from './hooks/useHistory';
