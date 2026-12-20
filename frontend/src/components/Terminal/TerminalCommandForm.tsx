@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { memo, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { resolveInlineCompletion, SuggestionItem } from '@/activities/terminal';
@@ -302,7 +302,7 @@ const TerminalCommandInput = ({
   );
 };
 
-export const TerminalCommandForm = ({
+export const TerminalCommandForm = memo(({
   onSubmit,
   commandInput,
   onInputChange,
@@ -390,4 +390,5 @@ export const TerminalCommandForm = ({
       </label>
     </div>
   );
-};
+});
+TerminalCommandForm.displayName = 'TerminalCommandForm';

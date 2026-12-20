@@ -58,7 +58,6 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
   const terminalCommandHistory = useFlowStore((state) => state.terminalCommandHistory);
   const isSimulating = useFlowStore((state) => state.isSimulating);
   const startSimulation = useFlowStore((state) => state.startSimulation);
-  const currentProject = useFlowStore((state) => state.currentProject);
   const nodes = useFlowStore((state) => state.nodes);
   const colorMode = useFlowStore((state) => state.colorMode);
   const terminalShowAuth = useFlowStore((state) => state.terminalShowAuth);
@@ -165,12 +164,19 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
   );
 
   /** Exports the currently active log lines to a client-side file download. */
-  const handleExportLogs = () => {
-    const selectedNode = nodes.find(n => n.id === terminalSelectedResourceId);
+  const handleExportLogs = useCallback(() => {
+    const state = useFlowStore.getState();
+    const activeTab = state.terminalActiveTab;
+    const selectedNode = state.nodes.find(n => n.id === state.terminalSelectedResourceId);
     const resourceLabel = selectedNode ? ((selectedNode.data?.label as string) || selectedNode.id) : undefined;
-    const filename = generateLogFilename(currentProject?.name, terminalActiveTab, resourceLabel);
-    exportLogFile(activeLogs, filename);
-  };
+    const filename = generateLogFilename(state.currentProject?.name, activeTab, resourceLabel);
+    const logsToExport = activeTab === 'activity'
+      ? state.activityLogs
+      : state.terminalSelectedResourceId
+        ? state.terminalLogs[state.terminalSelectedResourceId] || []
+        : [];
+    exportLogFile(logsToExport, filename);
+  }, []);
 
   const isAdminAuthenticated = useFlowStore((state) => state.isAdminAuthenticated);
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
@@ -201,13 +207,13 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
   }, [commandInput, suggestions]);
 
   /** Handles raw text input changes and unsuppresses autocomplete menus. */
-  const handleInputChange = (val: string) => {
+  const handleInputChange = useCallback((val: string) => {
     suppressAutocompleteRef.current = false;
     setHasSuggestionFocus(false);
     setSelectedIndex(0);
     setSelectedSubIndex(0);
     setCommandInput(val);
-  };
+  }, [setCommandInput]);
 
   const activityTabClass = useMemo(() => getTabClass('activity', terminalActiveTab, colorMode), [terminalActiveTab, colorMode]);
   const logsTabClass = useMemo(() => getTabClass('logs', terminalActiveTab, colorMode), [terminalActiveTab, colorMode]);
@@ -267,7 +273,7 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
   }, [isDropdownOpen, setDropdownOpenCustom]);
 
   /** Handles keydown keyboard events for navigation, autocomplete cycling, and history traversal. */
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     handleTerminalKeyDown({
       e,
       commandHistory,
@@ -286,29 +292,45 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
       onFocusInput: focusCommandInput,
       acceptSuggestionOnEnter: hasSuggestionFocus,
     });
-  };
+  }, [
+    commandHistory,
+    historyIndex,
+    setHistoryIndex,
+    setCommandInput,
+    suggestions,
+    selectedIndex,
+    focusSuggestion,
+    selectedSubIndex,
+    setSelectedSubIndex,
+    isDropdownOpen,
+    setDropdownOpenCustom,
+    setIsNavigatingHistory,
+    isAwaitingAdminPassword,
+    focusCommandInput,
+    hasSuggestionFocus,
+  ]);
 
   /** Handles terminal form submission on Enter key or button press. */
-  const handleCommandSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleCommandSubmit = useCallback((e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setHasSuggestionFocus(false);
     processCommandSubmit(commandInput, setDropdownOpenCustom, setIsNavigatingHistory);
-  };
+  }, [commandInput, processCommandSubmit, setDropdownOpenCustom, setIsNavigatingHistory]);
 
   /** Clears logs in the owning window when detached. */
-  const handleClearTerminalLogs = () => {
+  const handleClearTerminalLogs = useCallback(() => {
     if (isDetached) {
       syncActions?.broadcastTerminalClear();
       return;
     }
     clearTerminalLogs();
-  };
+  }, [isDetached, syncActions, clearTerminalLogs]);
 
   /** Opens a separate terminal window from the main canvas. */
-  const handleDetachTerminal = () => {
+  const handleDetachTerminal = useCallback(() => {
     setTerminalDetached(true);
     void getBackendGateway().openTerminalWindow();
-  };
+  }, [setTerminalDetached]);
 
   if (!isTerminalOpen && !isDetached) {
     return null;

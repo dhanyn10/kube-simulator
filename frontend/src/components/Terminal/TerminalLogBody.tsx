@@ -70,7 +70,7 @@ const TerminalLogLine = memo(({
 });
 TerminalLogLine.displayName = 'TerminalLogLine';
 
-export const TerminalLogBody = ({
+export const TerminalLogBody = memo(({
   isSimulating,
   terminalActiveTab,
   activeLogs,
@@ -163,4 +163,5 @@ export const TerminalLogBody = ({
       })}
     </>
   );
-};
+});
+TerminalLogBody.displayName = 'TerminalLogBody';

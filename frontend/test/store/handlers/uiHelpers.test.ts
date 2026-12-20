@@ -510,8 +510,8 @@ describe('uiHelpers', () => {
       expect(set).not.toHaveBeenCalled();
     });
 
-    it('covers simulateAllResourceLogs activity log filtering with Service packet drop or node hop, sample tick, and non-crucial skip', () => {
-      let state: any = { terminalLogs: {}, activityLogs: [] };
+    it('writes simulated Service logs only to terminalLogs and keeps activityLogs untouched', () => {
+      let state: any = { terminalLogs: {}, activityLogs: ['existing activity event'] };
       const set = (updater: any) => {
         state = { ...state, ...updater(state) };
       };
@@ -530,9 +530,10 @@ describe('uiHelpers', () => {
         data: { serviceType: 'NodePort', selector: 'app', entryNode: 'worker-1', externalTrafficPolicy: 'Local' },
       };
 
-      // 1. Crucial log: Packet dropped (with ticks = 10 so allowAccessLogs is true)
+      // 1. Crucial log: Packet dropped
       simulateAllResourceLogs([droppedSvc, droppedPod], {}, set, { ticks: 10 });
-      expect(state.activityLogs.some((l: string) => l.includes('Packet dropped'))).toBe(true);
+      expect(state.terminalLogs['s-drop'].some((l: string) => l.includes('Packet dropped'))).toBe(true);
+      expect(state.activityLogs).toEqual(['existing activity event']);
 
       // 2. Crucial log: Node Hop
       const hopSvc: Node = {
@@ -542,9 +543,10 @@ describe('uiHelpers', () => {
         data: { serviceType: 'NodePort', selector: 'app', entryNode: 'worker-1', externalTrafficPolicy: 'Cluster' },
       };
       simulateAllResourceLogs([hopSvc, droppedPod], {}, set, { ticks: 10 });
-      expect(state.activityLogs.some((l: string) => l.includes('[Node Hop]'))).toBe(true);
+      expect(state.terminalLogs['s-hop'].some((l: string) => l.includes('[Node Hop]'))).toBe(true);
+      expect(state.activityLogs).toEqual(['existing activity event']);
 
-      // 3. Direct local routing: not crucial
+      // 3. Direct local routing: still appears in Logs tab, never in Activity
       const localPod: Node = {
         id: 'p-local',
         type: 'Pod',
@@ -557,19 +559,12 @@ describe('uiHelpers', () => {
         position: { x: 0, y: 0 },
         data: { serviceType: 'NodePort', selector: 'app-local', entryNode: 'worker-1' },
       };
-
-      // 3a. Sample tick where ticks % 20 === 0 -> activity log added
       simulateAllResourceLogs([localSvc, localPod], {}, set, { ticks: 20 });
-      expect(state.activityLogs.some((l: string) => l.includes('Direct local routing'))).toBe(true);
+      expect(state.terminalLogs['s-local'].some((l: string) => l.includes('Direct local routing'))).toBe(true);
 
-      // 3b. Non-sample tick (ticks = 10) -> not crucial and not sample tick -> svcActivity is null
-      let state2: any = { terminalLogs: {}, activityLogs: [] };
-      const set2 = (updater: any) => {
-        state2 = { ...state2, ...updater(state2) };
-      };
-      simulateAllResourceLogs([localSvc, localPod], {}, set2, { ticks: 10 });
-      expect(state2.terminalLogs['s-local']).toBeDefined();
-      expect(state2.activityLogs).toHaveLength(0);
+      simulateAllResourceLogs([localSvc, localPod], {}, set, { ticks: 10 });
+      expect(state.terminalLogs['s-local']).toBeDefined();
+      expect(state.activityLogs).toEqual(['existing activity event']);
     });
   });
 });

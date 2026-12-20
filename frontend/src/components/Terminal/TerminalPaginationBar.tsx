@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface TerminalPaginationBarProps {
@@ -12,7 +12,7 @@ export interface TerminalPaginationBarProps {
   onToggleAutoscroll: (val: boolean) => void;
 }
 
-export const TerminalPaginationBar = ({
+export const TerminalPaginationBar = memo(({
   filteredLogsLength,
   currentPage,
   pageSize,
@@ -77,4 +77,5 @@ export const TerminalPaginationBar = ({
       </div>
     </div>
   );
-};
+});
+TerminalPaginationBar.displayName = 'TerminalPaginationBar';
