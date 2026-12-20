@@ -1,21 +1,28 @@
 import React from 'react';
-import { RightSidebar } from '@/components/Layout/RightSidebar';
-import { useSidebarSync } from '@/activities/layout';
+import { Sidebar } from './Sidebar';
+import { useSidebarSync } from './index';
+import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { ArrowDownLeft, X } from 'lucide-react';
+import { K8sResourceType } from '@/types';
 
 /**
- * DetachedRightSidebar represents the Configuration & Inspector sidebar in an isolated Wails window.
+ * DetachedLeftSidebar represents the Components sidebar in an isolated Wails native window.
  * It provides a window title bar with drag handle and "Attach back to Main Window" control.
  */
-export const DetachedRightSidebar: React.FC = () => {
-  const { broadcastAttachSidebar } = useSidebarSync();
+export const DetachedLeftSidebar: React.FC = () => {
+  const { broadcastAddNode, broadcastAttachSidebar } = useSidebarSync();
   const colorMode = useFlowStore((state) => state.colorMode);
   const isDark = colorMode === 'dark';
 
+  const handleAddNode = (type: K8sResourceType) => {
+    broadcastAddNode(type);
+  };
+
   const handleAttachBack = () => {
-    broadcastAttachSidebar('right');
+    broadcastAttachSidebar('left');
+    getBackendGateway().emitEvent('sidebar-attach-request', 'left');
   };
 
   return (
@@ -33,14 +40,14 @@ export const DetachedRightSidebar: React.FC = () => {
           isDark ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-white border-slate-200 text-slate-700'
         )}
       >
-        <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-emerald-500">
-          Configuration & Inspector
+        <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500">
+          Components Palette
         </span>
         <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-1">
           <button
             type="button"
             onClick={handleAttachBack}
-            data-testid="attach-right-sidebar-btn"
+            data-testid="attach-left-sidebar-btn"
             title="Attach to Main Window"
             aria-label="Attach to Main Window"
             className={cn(
@@ -54,7 +61,7 @@ export const DetachedRightSidebar: React.FC = () => {
           <button
             type="button"
             onClick={handleAttachBack}
-            data-testid="close-right-sidebar-window-btn"
+            data-testid="close-left-sidebar-window-btn"
             title="Close / Re-attach"
             aria-label="Close / Re-attach"
             className={cn(
@@ -67,9 +74,9 @@ export const DetachedRightSidebar: React.FC = () => {
         </div>
       </header>
 
-      {/* Main RightSidebar View */}
+      {/* Main Sidebar View */}
       <main className="flex-1 overflow-hidden relative">
-        <RightSidebar onExportYaml={() => {}} isDetached />
+        <Sidebar onAddNode={handleAddNode} isDetached />
       </main>
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCanvasMiniMap } from '@/activities/layout/useCanvasMiniMap';
+import { useCanvasMiniMap } from '@/features/layout/useCanvasMiniMap';
 import { useFlowStore } from '@/store';
 
 describe('useCanvasMiniMap hook', () => {

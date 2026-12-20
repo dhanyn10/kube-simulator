@@ -23,7 +23,7 @@ import {
   getRightSidebarTabClass,
   getRightSidebarDropdownToggleClass,
   useRightSidebar,
-} from '@/activities/layout';
+} from './index';
 
 interface CanvasWidgetsPanelProps {
   nodes: any[];

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { Sidebar } from '@/components/Layout/Sidebar';
+import { Sidebar } from '@/features/layout/Sidebar';
 import { useFlowStore } from '@/store';
 
 describe('Sidebar', () => {
@@ -271,7 +271,7 @@ describe('Sidebar', () => {
       useFlowStore.setState({ colorMode: 'light', isTerminalOpen: true });
     });
 
-    const sidebarHelpers = await import('@/activities/layout/sidebarHelpers');
+    const sidebarHelpers = await import('@/features/layout/sidebarHelpers');
     const origStyle = sidebarHelpers.ITEM_STYLES.Pod;
     delete (sidebarHelpers.ITEM_STYLES as any).Pod;
 

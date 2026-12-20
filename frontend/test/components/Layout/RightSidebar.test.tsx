@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { RightSidebar, SettingsPanel } from '@/components/Layout/RightSidebar';
+import { RightSidebar, SettingsPanel } from '@/features/layout/RightSidebar';
 import { useFlowStore } from '@/store';
 
 // Mock Config components to avoid deep rendering issues

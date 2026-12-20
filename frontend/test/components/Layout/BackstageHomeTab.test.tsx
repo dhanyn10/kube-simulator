@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { BackstageHomeTab, BackstageHomeTabProps } from '@/components/Layout/BackstageHomeTab';
-import { RecentFileItem } from '@/activities/layout/fileBackstageHelpers';
+import { BackstageHomeTab, BackstageHomeTabProps } from '@/features/layout/BackstageHomeTab';
+import { RecentFileItem } from '@/features/layout/fileBackstageHelpers';
 
 describe('BackstageHomeTab', () => {
   const dummyFiles: RecentFileItem[] = [

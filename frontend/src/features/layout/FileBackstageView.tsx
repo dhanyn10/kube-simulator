@@ -1,11 +1,11 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { WindowControls } from '@/components/Layout/WindowControls';
-import { BackstageSidebar } from '@/components/Layout/BackstageSidebar';
-import { BackstageHomeTab } from '@/components/Layout/BackstageHomeTab';
-import { BackstageSettingsTab } from '@/components/Layout/BackstageSettingsTab';
-import { BackstageContextMenu } from '@/components/Layout/BackstageContextMenu';
-import { useFileBackstageView } from '@/activities/layout/useFileBackstageView';
+import { WindowControls } from './WindowControls';
+import { BackstageSidebar } from './BackstageSidebar';
+import { BackstageHomeTab } from './BackstageHomeTab';
+import { BackstageSettingsTab } from './BackstageSettingsTab';
+import { BackstageContextMenu } from './BackstageContextMenu';
+import { useFileBackstageView } from './useFileBackstageView';
 
 export interface FileBackstageViewProps {
   readonly isOpen: boolean;

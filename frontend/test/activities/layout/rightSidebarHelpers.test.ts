@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getRightSidebarTabClass, getRightSidebarDropdownToggleClass } from '@/activities/layout/rightSidebarHelpers';
+import { getRightSidebarTabClass, getRightSidebarDropdownToggleClass } from '@/features/layout/rightSidebarHelpers';
 
 describe('rightSidebarHelpers', () => {
   it('computes correct tab classes for dark and light active/inactive states', () => {

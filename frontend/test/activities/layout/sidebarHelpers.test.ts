@@ -7,7 +7,7 @@ import {
   executeSidebarAddNode,
   handleSidebarDragStart,
   handleSidebarDragEnd
-} from '@/activities/layout/sidebarHelpers';
+} from '@/features/layout/sidebarHelpers';
 
 describe('sidebarHelpers', () => {
   it('toggles sidebar accordion section correctly', () => {

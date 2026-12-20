@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getFinalCanvasBgColor } from '@/activities/layout/canvasBgHelpers';
+import { getFinalCanvasBgColor } from '@/features/layout/canvasBgHelpers';
 
 describe('canvasBgHelpers', () => {
   it('returns dark mode default background color when canvasBgColor is default in dark mode', () => {

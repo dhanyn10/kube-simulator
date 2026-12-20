@@ -12,7 +12,7 @@ import {
   handleDeleteDocumentClick,
   handleOpenFolderClick,
   handleExitClick,
-} from '@/activities/layout/backstageContextMenuHelpers';
+} from '@/features/layout/backstageContextMenuHelpers';
 
 describe('backstageContextMenuHelpers', () => {
   it('returns container class for dark and light modes', () => {

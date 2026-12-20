@@ -5,7 +5,7 @@ import {
   RecentFileItem,
   getSaveRowBgClass,
   parseNodesFromContent,
-} from '@/activities/layout/fileBackstageHelpers';
+} from './fileBackstageHelpers';
 import { detectScenarioResources, ResourceBadgeList } from '@/scenarios';
 
 /**

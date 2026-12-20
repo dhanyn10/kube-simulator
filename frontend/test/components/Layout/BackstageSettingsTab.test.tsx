@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { BackstageSettingsTab, BackstageSettingsTabProps } from '@/components/Layout/BackstageSettingsTab';
+import { BackstageSettingsTab, BackstageSettingsTabProps } from '@/features/layout/BackstageSettingsTab';
 
 describe('BackstageSettingsTab', () => {
   const defaultProps: BackstageSettingsTabProps = {

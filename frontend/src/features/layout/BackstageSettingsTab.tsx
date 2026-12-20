@@ -1,6 +1,6 @@
 import React from 'react';
 import { Eye, Grid } from 'lucide-react';
-import { BackstageTab } from '@/activities/layout/fileBackstageHelpers';
+import { BackstageTab } from './fileBackstageHelpers';
 import { ViewLayoutSettingsSection } from '@/components/Settings/ViewLayoutSettingsSection';
 import { CanvasAppearanceSettingsSection } from '@/components/Settings/CanvasAppearanceSettingsSection';
 import { CanvasControlsSettingsSection } from '@/components/Settings/CanvasControlsSettingsSection';

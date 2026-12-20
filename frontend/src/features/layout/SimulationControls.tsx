@@ -1,8 +1,8 @@
-import { Play, Pause, Square } from 'lucide-react';
+﻿import { Play, Pause, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useSimulationControls } from '@/activities/layout';
+import { useSimulationControls } from './useSimulationControls';
 
-export { getSimulationButtonTitle, getSimulationButtonClass, getStopButtonClass } from '@/activities/layout';
+export { getSimulationButtonTitle, getSimulationButtonClass, getStopButtonClass } from './useSimulationControls';
 
 interface SimulationControlsProps {
   readonly isSimulating: boolean;

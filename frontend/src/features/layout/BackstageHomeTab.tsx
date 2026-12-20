@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, Home, Save, FilePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { RecentFileItem, getAutosaveSwitchBgClass } from '@/activities/layout/fileBackstageHelpers';
+import { RecentFileItem, getAutosaveSwitchBgClass } from './fileBackstageHelpers';
 import { renderRecentProjectsBody } from './RecentProjectsRow';
 
 export interface BackstageHomeTabProps {

@@ -24,7 +24,7 @@ import {
   getSettingsButtonClass,
   getSubmenuItemClass,
   getThemeToggleClass,
-} from '@/activities/layout/fileBackstageHelpers';
+} from './fileBackstageHelpers';
 
 export interface BackstageSidebarProps {
   readonly colorMode: 'dark' | 'light';

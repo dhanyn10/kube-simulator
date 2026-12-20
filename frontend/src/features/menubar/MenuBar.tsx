@@ -1,7 +1,7 @@
 ﻿import { Sun, Moon, Bell, Download, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { WindowControls } from '@/components/Layout/WindowControls';
-import { SimulationControls } from '@/components/Layout/SimulationControls';
+import { WindowControls } from '@/features/layout/WindowControls';
+import { SimulationControls } from '@/features/layout/SimulationControls';
 import { MenuBarDropdown } from './MenuBarDropdown';
 import { useMenuBarState, type SettingsTabTarget } from './index';
 

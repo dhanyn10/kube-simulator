@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
 import { generateTimestampedProjectName } from '@/lib/projectMapping';
 import { useFitView } from '@/hooks/useFitView';
-import { restoreRecentFile, deleteRecentFile, openRecentFileFolder, clearAllAutosaves } from '@/activities/layout/fileBackstageHelpers';
-import { useRecentFilesState } from '@/activities/layout/useRecentFilesState';
+import { restoreRecentFile, deleteRecentFile, openRecentFileFolder, clearAllAutosaves } from '@/features/layout/fileBackstageHelpers';
+import { useRecentFilesState } from '@/features/layout/useRecentFilesState';
 import { getBackendGateway } from '@/gateway';
 
 export interface UseSaveModalParams {

@@ -1,6 +1,6 @@
 import { Minus, Square, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useWindowControls } from '@/activities/layout';
+import { useWindowControls } from './index';
 
 interface WindowControlsProps {
   colorMode: string;

@@ -5,7 +5,7 @@ import { ConfigSection } from '@/components/UI/ConfigUI';
 import { InternetProfileModal } from '@/components/Modals/InternetProfileModal';
 import { calculateMinutePoint, calculateMinuteIndexFromX, calculateProfileHoverData, computeChartLayout, detectProfileInterval, ProfileHoverData } from '@/activities/modals';
 import { useFlowStore } from '@/store/useFlowStore';
-import { isDetachedRightWindow, useSidebarSync } from '@/activities/layout';
+import { isDetachedRightWindow, useSidebarSync } from '@/features/layout';
 import {
   calculateMaxTrafficRange,
   generateTrafficRulerTicks,

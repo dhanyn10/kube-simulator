@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { CanvasProfilePopover } from '@/components/Layout/CanvasProfilePopover';
+import { CanvasProfilePopover } from '@/features/layout/CanvasProfilePopover';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

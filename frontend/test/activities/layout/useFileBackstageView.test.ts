@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFlowStore } from '@/store';
-import { useFileBackstageView } from '@/activities/layout/useFileBackstageView';
-import * as fileBackstageHelpers from '@/activities/layout/fileBackstageHelpers';
+import { useFileBackstageView } from '@/features/layout/useFileBackstageView';
+import * as fileBackstageHelpers from '@/features/layout/fileBackstageHelpers';
 
 vi.mock('@/hooks/useFitView', () => ({
   useFitView: () => vi.fn(),
 }));
 
-vi.mock('@/activities/layout/fileBackstageHelpers', async (importOriginal) => {
+vi.mock('@/features/layout/fileBackstageHelpers', async (importOriginal) => {
   const actual = await importOriginal<typeof fileBackstageHelpers>();
   return {
     ...actual,

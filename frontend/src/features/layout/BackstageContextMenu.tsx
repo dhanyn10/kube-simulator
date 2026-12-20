@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sun, Moon, PackageOpen, FolderOpen, Trash2, X } from 'lucide-react';
-import { RecentFileItem } from '@/activities/layout/fileBackstageHelpers';
+import { RecentFileItem } from './fileBackstageHelpers';
 import { useContextMenuPosition } from '@/lib/contextMenuUtils';
 import {
   getContextMenuContainerClass,
@@ -15,7 +15,7 @@ import {
   handleOpenFolderClick,
   handleDeleteDocumentClick,
   handleExitClick,
-} from '@/activities/layout/backstageContextMenuHelpers';
+} from './backstageContextMenuHelpers';
 
 export interface BackstageContextMenuProps {
   readonly contextMenu: { readonly x: number; readonly y: number; readonly item: RecentFileItem | null } | null;

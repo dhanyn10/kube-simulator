@@ -5,7 +5,7 @@ import {
   isDetachedRightWindow,
   SIDEBAR_CHANNEL_NAME,
   SidebarSyncMessage,
-} from '@/activities/layout/useSidebarSync';
+} from '@/features/layout/useSidebarSync';
 import { useFlowStore } from '@/store';
 import { getBackendGateway, setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/gateway';
 

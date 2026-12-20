@@ -15,7 +15,7 @@ import {
   handleSidebarDragStart,
   handleSidebarDragEnd,
   useSidebarSync,
-} from '@/activities/layout';
+} from './index';
 
 interface SidebarProps {
   readonly onAddNode: (type: K8sResourceType, position?: { x: number; y: number }) => void;

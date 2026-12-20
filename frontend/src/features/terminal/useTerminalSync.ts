@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import type { CommandHistoryEntry } from '@/types';
-import { sanitizeForBroadcast } from '@/activities/layout/useSidebarSync';
+import { sanitizeForBroadcast } from '@/features/layout/useSidebarSync';
 import { executeTerminalCommandFromStore } from './useTerminalCommandSubmit';
 import { getAutocompleteNodesSignature } from './terminalAutocomplete';
 

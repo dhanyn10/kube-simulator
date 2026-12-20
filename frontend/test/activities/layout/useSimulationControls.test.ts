@@ -4,7 +4,7 @@ import {
   getSimulationButtonTitle,
   getSimulationButtonClass,
   useSimulationControls,
-} from '@/activities/layout/useSimulationControls';
+} from '@/features/layout/useSimulationControls';
 import { useFlowStore } from '@/store';
 
 describe('useSimulationControls & helpers', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isAnyModalOverlayOpen } from '@/activities/layout/useModalOverlayState';
+import { isAnyModalOverlayOpen } from '@/features/layout/useModalOverlayState';
 
 describe('useModalOverlayState', () => {
   it('returns false when all modal overlay flags are closed / null', () => {

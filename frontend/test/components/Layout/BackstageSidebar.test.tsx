@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { BackstageSidebar, BackstageSidebarProps } from '@/components/Layout/BackstageSidebar';
+import { BackstageSidebar, BackstageSidebarProps } from '@/features/layout/BackstageSidebar';
 
 describe('BackstageSidebar', () => {
   const defaultProps: BackstageSidebarProps = {

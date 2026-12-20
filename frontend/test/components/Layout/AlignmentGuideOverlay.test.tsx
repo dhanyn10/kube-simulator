@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { AlignmentGuideOverlay } from '@/components/Layout/AlignmentGuideOverlay';
+import { AlignmentGuideOverlay } from '@/features/layout/AlignmentGuideOverlay';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 

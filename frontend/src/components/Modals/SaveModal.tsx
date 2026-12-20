@@ -8,8 +8,8 @@ import {
   formatDateModified,
   getHeaderProfileName,
   RecentFileItem as RecentProjectItem,
-} from '@/activities/layout/fileBackstageHelpers';
-import { renderRecentProjectsBody } from '@/components/Layout/RecentProjectsRow';
+} from '@/features/layout/fileBackstageHelpers';
+import { renderRecentProjectsBody } from '@/features/layout/RecentProjectsRow';
 import { detectScenarioResources, ResourceBadgeList, DetectedResource } from '@/scenarios';
 
 export interface SaveModalProps {

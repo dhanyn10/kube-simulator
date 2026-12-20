@@ -9,12 +9,13 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import { logger } from './lib/logger';
-import { Sidebar, RightSidebar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, DetachedTerminal } from './components/Layout';
+import { Sidebar, RightSidebar, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar } from '@/features/layout';
+import { TerminalPanel, DetachedTerminal } from '@/features/terminal';
 import { MenuBar } from '@/features/menubar';
 import { ContextMenu, SidebarContextMenu } from './components/UI';
 import { DetachedMonitoring, LogToast, useSimulationSync } from '@/features/monitoring';
 import { useTerminalSync } from '@/features/terminal';
-import { useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from './activities/layout';
+import { useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from '@/features/layout';
 import {
   YamlModal,
   ScenarioModal,
