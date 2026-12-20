@@ -13,7 +13,7 @@ import { Sidebar, RightSidebar, MenuBar, TerminalPanel, FileBackstageView, Canva
 import { ContextMenu, SidebarContextMenu } from './components/UI';
 import { DetachedMonitoring, LogToast } from './components/Monitoring';
 import { useSimulationSync } from './activities/monitoring';
-import { useTerminalSync } from './activities/terminal';
+import { useTerminalSync } from '@/features/terminal';
 import { useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from './activities/layout';
 import {
   YamlModal,

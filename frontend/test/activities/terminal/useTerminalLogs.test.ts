@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useTerminalLogs, getTabClass } from '@/activities/terminal/useTerminalLogs';
+import { useTerminalLogs, getTabClass } from '@/features/terminal/useTerminalLogs';
 describe('useTerminalLogs extra branch conditions', () => {
   it('covers getTabClass light mode non-active tab styling branch', () => {
     const activeClass = getTabClass('activity', 'activity', 'light');

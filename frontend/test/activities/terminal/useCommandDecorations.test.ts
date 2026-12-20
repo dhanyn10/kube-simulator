@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCommandDecorations } from '@/activities/terminal/useCommandDecorations';
+import { useCommandDecorations } from '@/features/terminal/useCommandDecorations';
 
 const createContainer = (): HTMLDivElement => {
   const container = document.createElement('div');

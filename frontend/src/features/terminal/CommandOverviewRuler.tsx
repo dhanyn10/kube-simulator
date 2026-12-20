@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { cn } from '@/lib/utils';
-import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
+import type { CommandDecoration } from './useCommandDecorations';
 
 /** Props for the terminal command overview ruler. */
 export interface CommandOverviewRulerProps {

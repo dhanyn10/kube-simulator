@@ -15,7 +15,7 @@ import {
   deriveCommandMarkers,
   detectCommandStatus,
   toHistoryCommands,
-} from '@/activities/terminal/terminalLogUtils';
+} from '@/features/terminal/terminalLogUtils';
 import { Node } from '@xyflow/react';
 
 describe('terminalLogUtils', () => {

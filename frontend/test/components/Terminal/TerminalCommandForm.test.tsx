@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import { TerminalCommandForm } from '@/components/Terminal/TerminalCommandForm';
+import { TerminalCommandForm } from '@/features/terminal/TerminalCommandForm';
 import { useFlowStore } from '@/store';
-import { SuggestionItem } from '@/activities/terminal';
+import { SuggestionItem } from '@/features/terminal';
 
 describe('TerminalCommandForm', () => {
   const defaultProps = {

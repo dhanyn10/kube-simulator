@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { DetachedTerminal } from '@/components/Terminal/DetachedTerminal';
+import { DetachedTerminal } from '@/features/terminal/DetachedTerminal';
 import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 
-vi.mock('@/components/Terminal/TerminalPanel', () => ({
+vi.mock('@/features/terminal/TerminalPanel', () => ({
   TerminalPanel: ({ isDetached, onAttachTerminal }: any) => (
     <div data-testid="mock-terminal-panel" data-detached={String(isDetached)}>
       <button type="button" data-testid="panel-attach" onClick={onAttachTerminal}>

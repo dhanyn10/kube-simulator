@@ -5,7 +5,7 @@ import {
   TERMINAL_CHANNEL_NAME,
   TERMINAL_SYNC_DEBOUNCE_MS,
   TerminalSyncMessage,
-} from '@/activities/terminal/useTerminalSync';
+} from '@/features/terminal/useTerminalSync';
 import { useFlowStore } from '@/store';
 import { setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/gateway';
 

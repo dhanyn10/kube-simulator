@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatLiveSyncAck } from '@/activities/terminal/liveSyncAck';
+import { formatLiveSyncAck } from '@/features/terminal/liveSyncAck';
 
 describe('formatLiveSyncAck', () => {
   it('formats create commands with kubectl resource display names', () => {

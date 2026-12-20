@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { TerminalPanel } from '@/components/Terminal/TerminalPanel';
+import { TerminalPanel } from '@/features/terminal/TerminalPanel';
 import { useFlowStore } from '@/store/useFlowStore';
 
 describe('Terminal CLI & Canvas Store Integration Tests', () => {

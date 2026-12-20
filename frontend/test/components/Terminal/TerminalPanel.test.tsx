@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
-import { TerminalPanel } from '@/components/Terminal/TerminalPanel';
-import * as terminalActivities from '@/activities/terminal';
+import { TerminalPanel } from '@/features/terminal/TerminalPanel';
+import * as terminalActivities from '@/features/terminal';
 import {
   handleGetPods,
   handleGetDeployments,
@@ -13,7 +13,7 @@ import {
   handleHistoryCommand,
   formatCommandTimestamp,
   CommandHistoryEntry,
-} from '@/activities/terminal';
+} from '@/features/terminal';
 import { useFlowStore } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
 import '@testing-library/jest-dom';

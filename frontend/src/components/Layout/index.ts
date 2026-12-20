@@ -1,4 +1,4 @@
-export * from './FileBackstageView';
+﻿export * from './FileBackstageView';
 export * from './MenuBar';
 export * from './MenuBarDropdown';
 export * from './RightSidebar';
@@ -12,4 +12,4 @@ export * from './CanvasProfilePopover';
 export * from './CanvasMiniMap';
 export * from './AlignmentGuideOverlay';
 export * from './RecentProjectsRow';
-export * from '../Terminal';
+export * from '@/features/terminal';

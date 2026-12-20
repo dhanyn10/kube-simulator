@@ -17,7 +17,7 @@ import {
   emitLiveSecretCommand,
   emitLiveConfigMapCommand,
   emitLiveHpaCommand,
-} from '@/activities/terminal/liveUpdateCommands';
+} from '@/features/terminal';
 
 /** Initializes app-wide state and side effects on mount. */
 export function useAppInit(

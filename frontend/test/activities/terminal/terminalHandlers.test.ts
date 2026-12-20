@@ -12,7 +12,7 @@ import {
   handleHistoryCommand,
   handleHelpCommand,
   handleDescribeCommand,
-} from '@/activities/terminal/terminalHandlers';
+} from '@/features/terminal/terminalHandlers';
 
 describe('terminalHandlers', () => {
   describe('handleGetPods', () => {

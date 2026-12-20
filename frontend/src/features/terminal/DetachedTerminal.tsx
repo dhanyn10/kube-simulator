@@ -3,7 +3,7 @@ import { ArrowDownLeft, X, Terminal as TerminalIcon } from 'lucide-react';
 import { getBackendGateway } from '@/gateway';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
-import type { TerminalSyncActions } from '@/activities/terminal/useTerminalSync';
+import type { TerminalSyncActions } from './useTerminalSync';
 import { TerminalPanel } from './TerminalPanel';
 
 /** Props for the detached terminal window shell. */

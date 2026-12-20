@@ -2,9 +2,9 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
-import type { TerminalSyncActions } from '@/activities/terminal/useTerminalSync';
-import { useCommandDecorations } from '@/activities/terminal/useCommandDecorations';
-import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
+import type { TerminalSyncActions } from './useTerminalSync';
+import { useCommandDecorations } from './useCommandDecorations';
+import type { CommandDecoration } from './useCommandDecorations';
 import {
   getAutocompleteSuggestions,
   getAutocompleteNodesSignature,
@@ -16,7 +16,7 @@ import {
   useTerminalScroll,
   generateLogFilename,
   exportLogFile,
-} from '@/activities/terminal';
+} from './index';
 import { TerminalLogBody } from './TerminalLogBody';
 import { TerminalPaginationBar } from './TerminalPaginationBar';
 import { TerminalCommandForm } from './TerminalCommandForm';

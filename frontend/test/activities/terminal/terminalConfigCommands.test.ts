@@ -4,8 +4,8 @@ import {
   deriveVerbAndResource,
   handleKubectlConfigCommand,
   evaluateRbacForCommand,
-} from '@/activities/terminal/terminalConfigCommands';
-import { CommandContext } from '@/activities/terminal/terminalCommands';
+} from '@/features/terminal/terminalConfigCommands';
+import { CommandContext } from '@/features/terminal/terminalCommands';
 
 describe('terminalConfigCommands', () => {
   let mockCtx: CommandContext;

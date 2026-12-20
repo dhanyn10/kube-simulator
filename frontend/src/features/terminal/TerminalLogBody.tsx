@@ -2,8 +2,8 @@ import { memo, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { Box, CheckCircle2, Layers, Play, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { compileLogHighlightPattern, formatLogLineContent } from '@/activities/terminal';
-import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
+import { compileLogHighlightPattern, formatLogLineContent } from './index';
+import type { CommandDecoration } from './useCommandDecorations';
 
 export interface TerminalLogBodyProps {
   isSimulating: boolean;

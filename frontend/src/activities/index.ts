@@ -5,6 +5,5 @@ export * from './menubar';
 export * from './modals';
 export * from './monitoring';
 export * from './nodes';
-export * from './terminal';
 export * from './ui';
 export * from './workload';

@@ -17,8 +17,8 @@ import {
   beginSharedCommandRecord,
   executeKubectlCommand,
   finishSharedCommandRecord,
-} from '@/activities/terminal/useTerminalCommandSubmit';
-import { CommandContext } from '@/activities/terminal/terminalCommands';
+} from './useTerminalCommandSubmit';
+import { CommandContext } from './terminalCommands';
 
 // Flag to prevent recursive dispatch loops when terminal commands themselves modify store
 let isDispatchingLiveCommand = false;
