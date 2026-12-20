@@ -1,6 +1,5 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { Search, Link2, Pencil, Copy, Trash2 } from 'lucide-react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
+import { Search, Link2, Pencil, Copy, Trash2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
 

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import type React from 'react';
+import { useEffect, useRef, useState, type default as React } from 'react';
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Box, Check, ChevronDown, Network, Server } from 'lucide-react';
 import { ConfigSection } from '@/components/UI/ConfigUI';

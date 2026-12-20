@@ -79,4 +79,24 @@ describe('architecture guard: migrated features', () => {
       expect(statSync(barrel).isFile()).toBe(true);
     }
   });
+
+  it('does not import the same module twice in one file (e.g. App.tsx)', () => {
+    const offenders: string[] = [];
+
+    for (const file of listSourceFiles(SRC)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      const content = readFileSync(file, 'utf8');
+      // Only count import statements; `export ... from` re-exports are fine to repeat.
+      const imports = [...content.matchAll(/^\s*import\b[\s\S]*?\bfrom\s+'([^']+)'/gm)].map((m) => m[1]);
+      const seen = new Set<string>();
+      const dupes = new Set<string>();
+      for (const spec of imports) {
+        if (seen.has(spec)) dupes.add(spec);
+        seen.add(spec);
+      }
+      if (dupes.size > 0) offenders.push(`${rel} -> ${[...dupes].join(', ')}`);
+    }
+
+    expect(offenders, `Merge duplicated imports:\n${offenders.join('\n')}`).toEqual([]);
+  });
 });

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import type React from 'react';
+import { useEffect, useState, type default as React } from 'react';
 import { cn } from '@/lib/utils';
 import { Modal } from '@/components/Modals/Modal';
 
