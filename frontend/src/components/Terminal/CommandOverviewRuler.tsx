@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { cn } from '@/lib/utils';
 import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
 
@@ -23,7 +24,7 @@ const getTickClass = (isFailure: boolean, isDark: boolean): string => {
  * overview ruler. Successful commands use a cool/success colour; failed
  * commands are red. Clicking a tick jumps to the corresponding command line.
  */
-export const CommandOverviewRuler = ({
+export const CommandOverviewRuler = memo(({
   decorations,
   onSelect,
   colorMode,
@@ -55,4 +56,5 @@ export const CommandOverviewRuler = ({
       );
     })}
   </div>
-);
+));
+CommandOverviewRuler.displayName = 'CommandOverviewRuler';

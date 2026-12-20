@@ -402,23 +402,42 @@ export const getLogLineColorClass = (line: string, colorMode: 'dark' | 'light'):
 };
 
 /**
+ * Compiles a case-insensitive literal search pattern once so every log row can
+ * reuse it instead of rebuilding a RegExp on each render.
+ *
+ * @param searchQuery - Raw user search text.
+ * @returns A global, case-insensitive RegExp, or null when the query is empty.
+ */
+export const compileLogHighlightPattern = (searchQuery: string): RegExp | null => {
+  if (!searchQuery) return null;
+  const escapedSearch = searchQuery.replace(/[-/\\^$*+?.()|[\]{}]/g, String.raw`\$&`);
+  return new RegExp(`(${escapedSearch})`, 'gi');
+};
+
+/**
  * Formats a log line content element, applying search term highlighting when a query is provided.
  *
  * @param line - Raw log message string.
  * @param colorMode - Active color mode ('dark' or 'light').
  * @param searchQuery - Search highlight string.
+ * @param compiledPattern - Optional pattern precompiled by `compileLogHighlightPattern`.
  * @returns Renderable React node element with highlighted search matches.
  */
-export const formatLogLineContent = (line: string, colorMode: 'dark' | 'light', searchQuery: string): React.ReactNode => {
+export const formatLogLineContent = (
+  line: string,
+  colorMode: 'dark' | 'light',
+  searchQuery: string,
+  compiledPattern?: RegExp | null
+): React.ReactNode => {
   const textClass = getLogLineColorClass(line, colorMode);
+  const pattern = compiledPattern === undefined ? compileLogHighlightPattern(searchQuery) : compiledPattern;
 
-  if (!searchQuery) {
+  if (!pattern) {
     return React.createElement('span', { className: textClass }, line);
   }
 
   const q = searchQuery.toLowerCase();
-  const escapedSearch = searchQuery.replace(/[-/\\^$*+?.()|[\]{}]/g, String.raw`\$&`);
-  const parts = line.split(new RegExp(`(${escapedSearch})`, 'gi'));
+  const parts = line.split(pattern);
   const partsWithObjects = parts.map((part, index) => ({
     key: `highlight-part-${index}-${part}`,
     text: part,

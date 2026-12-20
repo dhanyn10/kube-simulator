@@ -282,15 +282,12 @@ export const createLogLineForResource = (
   return null;
 };
 
-const collectServiceActivityLog = (node: Node, logLine: string, ticks?: number): string | null => {
-  if (node.type !== 'Service') return null;
-  const isCrucial = logLine.includes('Packet dropped') || logLine.includes('Node Hop');
-  const isSampleTick = ticks === undefined || ticks % 20 === 0;
-  return isCrucial || isSampleTick ? logLine : null;
-};
-
 /**
  * Simulates real-time continuous log streams for all loggable resources on each tick.
+ *
+ * Container, workload, and kube-proxy logs are written only to `terminalLogs`
+ * (the Logs tab). `activityLogs` is reserved for command history and cluster
+ * action events, so logs are never duplicated into the Activity tab.
  *
  * @param nodes Current nodes
  * @param metrics Current simulation metrics
@@ -313,7 +310,6 @@ export const simulateAllResourceLogs = (
   if (loggableNodes.length === 0) return;
 
   const newLogEntries: Record<string, string[]> = {};
-  const newActivityLines: string[] = [];
   const hasActiveInternet = options?.hasActiveInternetTraffic ?? true;
 
   for (const node of loggableNodes) {
@@ -329,24 +325,17 @@ export const simulateAllResourceLogs = (
 
     if (logLine) {
       newLogEntries[node.id] = [logLine];
-      const svcActivity = collectServiceActivityLog(node, logLine, options?.ticks);
-      if (svcActivity) newActivityLines.push(svcActivity);
     }
   }
 
-  if (Object.keys(newLogEntries).length > 0 || newActivityLines.length > 0) {
+  if (Object.keys(newLogEntries).length > 0) {
     set((state) => {
       const updatedTerminalLogs = { ...state.terminalLogs };
       for (const [id, lines] of Object.entries(newLogEntries)) {
         const existing = updatedTerminalLogs[id] || [];
         updatedTerminalLogs[id] = deduplicateOrAppendLogLines(existing, lines).slice(-150);
       }
-      return {
-        terminalLogs: updatedTerminalLogs,
-        ...(newActivityLines.length > 0
-          ? { activityLogs: deduplicateOrAppendLogLines(state.activityLogs, newActivityLines).slice(-200) }
-          : {}),
-      };
+      return { terminalLogs: updatedTerminalLogs };
     });
   }
 };

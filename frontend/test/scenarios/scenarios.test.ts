@@ -1,6 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
 import { scenarios } from '@/scenarios';
 import { useFlowStore } from '@/store';
+import { isServiceSelectorMatching } from '@/lib/simulationReachability';
+
+const WORKLOAD_TYPES = ['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet'];
+
+const buildEdgeMap = (edges: any[]): Map<string, any[]> => {
+  const edgeMap = new Map<string, any[]>();
+  for (const edge of edges) {
+    const outgoing = edgeMap.get(edge.source) || [];
+    outgoing.push(edge);
+    edgeMap.set(edge.source, outgoing);
+  }
+  return edgeMap;
+};
 
 describe('Scenarios', () => {
   it('should have scenarios defined', () => {
@@ -105,6 +118,64 @@ describe('Scenarios', () => {
     expect(assignedNodes).toContain('worker-1');
     expect(assignedNodes).toContain('worker-2');
     expect(assignedNodes).toContain('worker-3');
+
+    // NodePort service must select both worker-2 and worker-3 replicas
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+    const edgeMap = buildEdgeMap(workerScenario!.data.edges);
+    const nodePortService = services.find(s => s.data.serviceType === 'NodePort')!;
+    const podW2 = nodeMap.get('pod-w2');
+    const podW3 = nodeMap.get('pod-w3');
+    expect(podW2?.parentId).toBe('dep-worker-pods');
+    expect(podW3?.parentId).toBe('dep-worker-pods');
+    expect(isServiceSelectorMatching(nodePortService, podW2, nodes, edgeMap)).toBe(true);
+    expect(isServiceSelectorMatching(nodePortService, podW3, nodes, edgeMap)).toBe(true);
+  });
+
+  it('routes advanced-scaling LoadBalancer to Ingress via selector and ingressTargets', () => {
+    const scenario = scenarios.find(s => s.id === 'advanced-scaling');
+    expect(scenario).toBeDefined();
+
+    const nodes = scenario!.data.nodes;
+    const edges = scenario!.data.edges;
+    const lbService = nodes.find(n => n.id === 'lb-service-adv');
+    const ingress = nodes.find(n => n.id === 'ingress-adv');
+
+    expect(lbService?.data.serviceType).toBe('LoadBalancer');
+    expect(lbService?.data.selector).toBe('prod-ingress');
+    expect(lbService?.data.ingressTargets).toEqual(['prod-ingress']);
+    expect(ingress).toBeDefined();
+    expect(edges.find(e => e.source === 'lb-service-adv' && e.target === 'ingress-adv')).toBeDefined();
+  });
+
+  it('has a matching Service selector for every Service-to-workload edge', () => {
+    scenarios.forEach((scenario) => {
+      const nodes = scenario.data.nodes;
+      const edges = scenario.data.edges;
+      const nodeMap = new Map(nodes.map(n => [n.id, n]));
+      const edgeMap = buildEdgeMap(edges);
+
+      edges.forEach((edge) => {
+        const source = nodeMap.get(edge.source);
+        const target = nodeMap.get(edge.target);
+        let serviceNode: any;
+        let workloadNode: any;
+
+        if (source?.type === 'Service' && WORKLOAD_TYPES.includes(target?.type)) {
+          serviceNode = source;
+          workloadNode = target;
+        } else if (target?.type === 'Service' && WORKLOAD_TYPES.includes(source?.type)) {
+          serviceNode = target;
+          workloadNode = source;
+        } else {
+          return;
+        }
+
+        expect(
+          isServiceSelectorMatching(serviceNode, workloadNode, nodes, edgeMap),
+          `${scenario.id} edge ${edge.id}: ${serviceNode.id} -> ${workloadNode.id}`
+        ).toBe(true);
+      });
+    });
   });
 
   it('includes multi-worker replica spread scenario with deployment replicas on all 3 workers', () => {

@@ -977,6 +977,49 @@ const selectRankedSuggestions = (
   return sortDisabledLast(uniqueSuggestions).slice(0, limit);
 };
 
+const toSignatureText = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+};
+
+/**
+ * Builds a stable signature of every node field that affects autocomplete results
+ * (identity, type, naming, replica data and attached resource names). Position and
+ * other rendering-only changes are ignored so suggestions are not recomputed on drag.
+ *
+ * @param nodes - Array of active canvas nodes.
+ * @returns Serialized signature string.
+ */
+export const getAutocompleteNodesSignature = (nodes: Node[]): string => {
+  return nodes.map((node) => {
+    const data = (node.data || {}) as Record<string, any>;
+    const itemNames = (key: string): string => {
+      const list = data[key];
+      if (!Array.isArray(list)) return '';
+      return list.map((item: any) => toSignatureText(item?.name)).filter(Boolean).join(',');
+    };
+    const suffixes = Array.isArray(data.replicaSuffixes)
+      ? data.replicaSuffixes.map(toSignatureText).filter(Boolean).join(',')
+      : '';
+    return [
+      toSignatureText(node.id),
+      toSignatureText(node.type),
+      toSignatureText(data.type),
+      toSignatureText(data.label),
+      toSignatureText(data.baseName),
+      toSignatureText(data.workloadType),
+      toSignatureText(data.podHash),
+      toSignatureText(data.replicaSuffix),
+      suffixes,
+      toSignatureText(data.replicas),
+      itemNames('roles'),
+      itemNames('configMaps'),
+      itemNames('secrets'),
+    ].join('|');
+  }).join('\n');
+};
+
 /**
  * Computes the filtered + trimmed suggestion list for the terminal input.
  *

@@ -86,11 +86,16 @@ export const useTerminalLogs = ({
     return [];
   }, [terminalActiveTab, terminalSelectedResourceId, activityLogs, terminalLogs]);
 
+  const normalizedLogs = useMemo(
+    () => activeLogs.map((line) => line.toLowerCase()),
+    [activeLogs]
+  );
+
   const filteredLogs = useMemo(() => {
     if (!searchQuery) return activeLogs;
     const q = searchQuery.toLowerCase();
-    return activeLogs.filter(line => line.toLowerCase().includes(q));
-  }, [activeLogs, searchQuery]);
+    return activeLogs.filter((_, index) => normalizedLogs[index].includes(q));
+  }, [activeLogs, normalizedLogs, searchQuery]);
 
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filteredLogs.length / pageSize));

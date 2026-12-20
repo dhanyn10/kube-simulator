@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { Node } from '@xyflow/react';
 import { Terminal, Search, Download, Trash2, X, ShieldCheck, ExternalLink } from 'lucide-react';
 import { useFlowStore } from '@/store';
@@ -69,7 +69,7 @@ const TerminalResourceSelect = ({
   </div>
 );
 
-export const TerminalToolbar = ({
+export const TerminalToolbar = memo(({
   terminalActiveTab,
   setTerminalActiveTab,
   activityTabClass,
@@ -326,4 +326,5 @@ export const TerminalToolbar = ({
       )}
     </div>
   );
-};
+});
+TerminalToolbar.displayName = 'TerminalToolbar';

@@ -17,6 +17,7 @@ import {
   UTILITY_COMMANDS,
   getKubectlSubcommandCandidates,
   resolveInlineCompletion,
+  getAutocompleteNodesSignature,
 } from '@/activities/terminal/terminalAutocomplete';
 import { Node } from '@xyflow/react';
 
@@ -692,6 +693,50 @@ describe('terminalAutocomplete', () => {
     it('ranks exact admin matches first', () => {
       const suggestions = getAutocompleteSuggestions('try clear', [], true);
       expect(suggestions[0].value).toBe('try clear');
+    });
+  });
+
+  describe('getAutocompleteNodesSignature', () => {
+    const baseNode = (overrides: Partial<Node> = {}): Node => ({
+      id: 'pod-1',
+      type: 'Pod',
+      position: { x: 0, y: 0 },
+      data: { label: 'web-pod', type: 'Pod' },
+      ...overrides,
+    });
+
+    it('ignores position changes while keeping data changes observable', () => {
+      const first = getAutocompleteNodesSignature([baseNode({ position: { x: 0, y: 0 } })]);
+      const moved = getAutocompleteNodesSignature([baseNode({ position: { x: 120, y: 80 } })]);
+      expect(moved).toBe(first);
+
+      const renamed = getAutocompleteNodesSignature([baseNode({ data: { label: 'api-pod', type: 'Pod' } })]);
+      expect(renamed).not.toBe(first);
+
+      const retyped = getAutocompleteNodesSignature([baseNode({ type: 'Deployment', data: { label: 'web-pod' } })]);
+      expect(retyped).not.toBe(first);
+    });
+
+    it('tracks attached resource names and pod replica metadata', () => {
+      const base = getAutocompleteNodesSignature([baseNode()]);
+
+      const withConfigMap = getAutocompleteNodesSignature([
+        baseNode({ data: { label: 'web-pod', type: 'Pod', configMaps: [{ name: 'app-config' }] } }),
+      ]);
+      const withSecret = getAutocompleteNodesSignature([
+        baseNode({ data: { label: 'web-pod', type: 'Pod', secrets: [{ name: 'db-secret' }] } }),
+      ]);
+      const withRole = getAutocompleteNodesSignature([
+        baseNode({ data: { label: 'web-pod', type: 'Pod', roles: [{ name: 'pod-reader' }] } }),
+      ]);
+      const withSuffixes = getAutocompleteNodesSignature([
+        baseNode({ data: { label: 'web-pod', type: 'Pod', replicaSuffixes: ['0', '1'], replicas: 2 } }),
+      ]);
+
+      expect(withConfigMap).not.toBe(base);
+      expect(withSecret).not.toBe(base);
+      expect(withRole).not.toBe(base);
+      expect(withSuffixes).not.toBe(base);
     });
   });
 });

@@ -335,6 +335,68 @@ describe('useTerminalSync', () => {
     unmount();
   });
 
+  it('skips position-only node updates in detached broadcasts and sends partial node payloads for relevant changes', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    const baseNode = {
+      id: 'n1',
+      type: 'Pod',
+      position: { x: 0, y: 0 },
+      data: { label: 'web-pod', type: 'Pod' },
+    };
+    useFlowStore.setState({
+      isTerminalDetached: true,
+      nodes: [baseNode],
+      activityLogs: ['existing'],
+    });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({ nodes: [{ ...baseNode, position: { x: 50, y: 10 } }] });
+      await waitForMessages();
+    });
+    expect(received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE')).toHaveLength(0);
+
+    await act(async () => {
+      useFlowStore.setState({
+        nodes: [{ ...baseNode, position: { x: 50, y: 10 }, data: { label: 'api-pod', type: 'Pod' } }],
+      });
+      await waitForMessages();
+    });
+    const updates = received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE');
+    expect(updates).toHaveLength(1);
+    expect(updates[0].state?.nodes?.[0]?.data?.label).toBe('api-pod');
+    expect(updates[0].state?.activityLogs).toBeUndefined();
+
+    channel.close();
+    unmount();
+  });
+
+  it('broadcasts only the changed fields when logs update', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    useFlowStore.setState({
+      isTerminalDetached: true,
+      nodes: [{ id: 'n1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'web-pod', type: 'Pod' } }],
+      activityLogs: [],
+    });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({ activityLogs: ['$ help'] });
+      await waitForMessages();
+    });
+
+    const updates = received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE');
+    expect(updates).toHaveLength(1);
+    expect(updates[0].state?.activityLogs).toEqual(['$ help']);
+    expect(updates[0].state?.nodes).toBeUndefined();
+    expect(updates[0].state?.terminalLogs).toBeUndefined();
+
+    channel.close();
+    unmount();
+  });
+
   it('skips rebroadcast when the serialized snapshot is unchanged', async () => {
     setLocationSearch('');
     const { channel, received } = createObserver();
