@@ -29,6 +29,11 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Canvas nodes (behaviour + components) | `src/features/nodes/` | `@/features/nodes` |
 | Menubar + dropdowns | `src/features/menubar/` | `@/features/menubar` |
 | Monitoring dashboards + charts | `src/features/monitoring/` | `@/features/monitoring` |
+| Shared UI primitives, Log + Settings sections | `src/features/ui/` | `@/features/ui` |
+| IAM users + RBAC roles | `src/features/iam/` | `@/features/iam` |
+
+`components/` now only holds `Modals`; `activities/` only holds `modals` — both are
+slated for the final migration wave.
 
 Legacy paths for all migrated features have been **deleted**. The guard entries
 assert the directories stay gone, so no one can re-introduce a one-line shim

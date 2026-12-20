@@ -17,7 +17,7 @@ import { HistoryPanel } from '@/features/monitoring/HistoryPanel';
 import { cn } from '@/lib/utils';
 import { NodeConfig, EdgeConfig } from '@/features/config';
 import { ResourceBudget } from '@/features/monitoring';
-import { SidebarContextMenu } from '@/components/UI/SidebarContextMenu';
+import { SidebarContextMenu } from '@/features/ui/SidebarContextMenu';
 import {
   TabType,
   getRightSidebarTabClass,

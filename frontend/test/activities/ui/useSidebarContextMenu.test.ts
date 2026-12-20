@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSidebarContextMenu } from '@/activities/ui/useSidebarContextMenu';
+import { useSidebarContextMenu } from '@/features/ui/useSidebarContextMenu';
 
 describe('useSidebarContextMenu', () => {
   it('opens and closes context menu correctly', () => {

@@ -12,7 +12,7 @@ import { logger } from './lib/logger';
 import { Sidebar, RightSidebar, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from '@/features/layout';
 import { TerminalPanel, DetachedTerminal, useTerminalSync } from '@/features/terminal';
 import { MenuBar } from '@/features/menubar';
-import { ContextMenu, SidebarContextMenu } from './components/UI';
+import { ContextMenu, SidebarContextMenu, useGlobalContextMenu } from '@/features/ui';
 import { DetachedMonitoring, LogToast, useSimulationSync } from '@/features/monitoring';
 import {
   YamlModal,
@@ -62,7 +62,7 @@ import { useFileSystem } from './hooks/useFileSystem';
 import { useThemeSync } from './hooks/useThemeSync';
 import { useCanvasHandlers } from './hooks/useCanvasHandlers';
 import { useAppInit, useAttachmentHandlers } from './hooks/useAppHelpers';
-import { useGlobalContextMenu } from './activities/ui';
+
 import { getBackendGateway } from './gateway';
 
 const nodeTypes = {

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type default as React } from 'react';
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Box, Check, ChevronDown, Network, Server } from 'lucide-react';
-import { ConfigSection } from '@/components/UI/ConfigUI';
-import { ValidationSummary } from '@/components/UI/ValidationSummary';
+import { ConfigSection } from '@/features/ui/ConfigUI';
+import { ValidationSummary } from '@/features/ui/ValidationSummary';
 import { cn } from '@/lib/utils';
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';
 import { ExternalTrafficPolicySection, EntryNodeSection } from './ServiceWorkerConfigSections';

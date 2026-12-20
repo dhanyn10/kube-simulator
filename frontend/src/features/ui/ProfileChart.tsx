@@ -19,7 +19,7 @@ import {
   getMiniHoverDotClass,
   getGuideLineStroke,
   getPointFillClass,
-} from '@/activities/ui';
+} from './index';
 
 export interface MiniCurvePreviewProps {
   readonly profile: InternetProfileItem;

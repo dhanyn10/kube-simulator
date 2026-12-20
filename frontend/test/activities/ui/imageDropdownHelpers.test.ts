@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getOptionClasses, filterImageOptions } from '@/activities/ui/imageDropdownHelpers';
+import { getOptionClasses, filterImageOptions } from '@/features/ui/imageDropdownHelpers';
 import { DEFAULT_REGISTRY_IMAGES } from '@/constants/config';
 
 describe('imageDropdownHelpers', () => {

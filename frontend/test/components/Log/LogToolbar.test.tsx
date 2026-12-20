@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { LogToolbar } from '@/components/Log/LogToolbar';
+import { LogToolbar } from '@/features/ui/LogToolbar';
 import '@testing-library/jest-dom';
 
 describe('LogToolbar', () => {

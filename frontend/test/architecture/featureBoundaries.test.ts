@@ -18,7 +18,9 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
 const SRC = join(__dirname, '../../src');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
-const MIGRATED_FEATURES = ['terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config'] as const;
+const MIGRATED_FEATURES = [
+  'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam',
+] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
   terminal: '@/activities/terminal|@/components/Terminal',
@@ -29,6 +31,8 @@ const LEGACY_PATHS: Record<string, string> = {
   monitoring: '@/activities/monitoring|@/components/Monitoring',
   layout: '@/activities/layout|@/components/Layout',
   config: '@/activities/config|@/components/Config',
+  ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
+  iam: '@/components/IAM|@/components/Role',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);

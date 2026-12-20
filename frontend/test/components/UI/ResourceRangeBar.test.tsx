@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ResourceRangeBar } from '@/components/UI/ResourceRangeBar';
+import { ResourceRangeBar } from '@/features/ui/ResourceRangeBar';
 import '@testing-library/jest-dom';
 
 describe('ResourceRangeBar', () => {

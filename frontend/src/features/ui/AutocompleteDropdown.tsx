@@ -8,8 +8,8 @@ import {
   getItemRowBgClass,
   getInfoBtnClass,
   getSubItemClass,
-  useAutocompleteDropdown,
-} from '@/activities/ui';
+} from './autocompleteDropdownHelpers';
+import { useAutocompleteDropdown } from './useAutocompleteDropdown';
 
 export type { AutocompleteSuggestion };
 

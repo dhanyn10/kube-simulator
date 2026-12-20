@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { RuleCardRow } from '@/components/Role/RuleCardRow';
+import { RuleCardRow } from '@/features/iam/RuleCardRow';
 import { K8sRoleRule } from '@/types';
 
 describe('RuleCardRow', () => {

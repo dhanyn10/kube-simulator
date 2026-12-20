@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { LogRow } from '@/components/Log/LogRow';
+import { LogRow } from '@/features/ui/LogRow';
 import { LogEntry } from '@/store/types';
 import '@testing-library/jest-dom';
 

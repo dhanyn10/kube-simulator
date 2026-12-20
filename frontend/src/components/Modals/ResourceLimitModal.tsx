@@ -7,8 +7,8 @@ import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { cn, getPodQoSClass } from '@/lib/utils';
 import { normalizeResourceLimitItem } from '@/lib/resourceLimitItems';
-import { SelectorGroup } from '@/components/UI/SelectorGroup';
-import { ResourceRangeBar } from '@/components/UI/ResourceRangeBar';
+import { SelectorGroup } from '@/features/ui/SelectorGroup';
+import { ResourceRangeBar } from '@/features/ui/ResourceRangeBar';
 import { useResourceLimitModal } from '@/activities/modals/useResourceLimitModal';
 import { extractAllOverviewItems } from '@/activities/modals/attachedResourceOverviewHelpers';
 import {

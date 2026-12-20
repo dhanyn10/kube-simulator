@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useFlowStore } from '@/store';
-import { ImageDropdown as TargetImageDropdown } from '@/components/UI/ImageDropdown';
+import { ImageDropdown as TargetImageDropdown } from '@/features/ui/ImageDropdown';
 
 describe('ImageDropdown', () => {
   beforeEach(() => {
@@ -52,7 +52,7 @@ describe('ImageDropdown', () => {
   });
 
   it('renders empty message when no image options are registered and search is empty', async () => {
-    const helpers = await import('@/activities/ui/imageDropdownHelpers');
+    const helpers = await import('@/features/ui/imageDropdownHelpers');
     const spy = vi.spyOn(helpers, 'filterImageOptions').mockReturnValue({ dockerHub: [], local: [] });
 
     const onChange = vi.fn();

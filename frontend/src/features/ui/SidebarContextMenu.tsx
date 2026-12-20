@@ -1,9 +1,9 @@
-import { useRef } from 'react';
+﻿import { useRef } from 'react';
 import { Sun, Moon, X, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useContextMenuPosition } from '@/lib/contextMenuUtils';
 
-export { useSidebarContextMenu } from '@/activities/ui';
+export { useSidebarContextMenu } from './useSidebarContextMenu';
 
 interface SidebarContextMenuProps {
   readonly x: number;

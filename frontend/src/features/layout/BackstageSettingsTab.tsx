@@ -1,9 +1,9 @@
 import React from 'react';
 import { Eye, Grid } from 'lucide-react';
 import { BackstageTab } from './fileBackstageHelpers';
-import { ViewLayoutSettingsSection } from '@/components/Settings/ViewLayoutSettingsSection';
-import { CanvasAppearanceSettingsSection } from '@/components/Settings/CanvasAppearanceSettingsSection';
-import { CanvasControlsSettingsSection } from '@/components/Settings/CanvasControlsSettingsSection';
+import { ViewLayoutSettingsSection } from '@/features/ui/ViewLayoutSettingsSection';
+import { CanvasAppearanceSettingsSection } from '@/features/ui/CanvasAppearanceSettingsSection';
+import { CanvasControlsSettingsSection } from '@/features/ui/CanvasControlsSettingsSection';
 
 export interface BackstageSettingsTabProps {
   readonly activeTab: BackstageTab;

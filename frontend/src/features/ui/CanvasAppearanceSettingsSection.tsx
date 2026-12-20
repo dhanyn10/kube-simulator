@@ -1,7 +1,7 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ColorPalette } from '@/components/UI/ColorPalette';
+import { ColorPalette } from '@/features/ui/ColorPalette';
 
 export interface CanvasAppearanceSettingsSectionProps {
   readonly colorMode: 'dark' | 'light';

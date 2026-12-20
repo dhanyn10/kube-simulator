@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SelectorGroup } from '@/components/UI/SelectorGroup';
+import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import '@testing-library/jest-dom';
 
 describe('SelectorGroup', () => {

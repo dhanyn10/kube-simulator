@@ -5,7 +5,7 @@ import {
   getItemRowBgClass,
   getInfoBtnClass,
   getSubItemClass,
-} from '@/activities/ui/autocompleteDropdownHelpers';
+} from '@/features/ui/autocompleteDropdownHelpers';
 
 describe('autocompleteDropdownHelpers', () => {
   it('checks if description is meaningful', () => {

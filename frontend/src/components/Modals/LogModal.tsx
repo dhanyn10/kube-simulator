@@ -1,9 +1,9 @@
 import React from 'react';
 import { Modal } from './Modal';
 import { Bell, Trash2 } from 'lucide-react';
-import { LogToolbar } from '@/components/Log/LogToolbar';
-import { LogRow } from '@/components/Log/LogRow';
-import { LogPagination } from '@/components/Log/LogPagination';
+import { LogToolbar } from '@/features/ui/LogToolbar';
+import { LogRow } from '@/features/ui/LogRow';
+import { LogPagination } from '@/features/ui/LogPagination';
 import { useLogModal } from '@/activities/modals';
 
 /**

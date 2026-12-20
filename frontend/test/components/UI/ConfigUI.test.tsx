@@ -10,7 +10,7 @@ import {
   AdvancedSection,
   NumberStepper,
   RangeInput,
-} from '@/components/UI/ConfigUI';
+} from '@/features/ui/ConfigUI';
 
 describe('ConfigUI uncovered conditions', () => {
   it('covers YamlToggle disabled, enabled, and disabled=false/isEnabled=false states', () => {

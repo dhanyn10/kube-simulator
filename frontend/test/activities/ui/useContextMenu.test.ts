@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useContextMenuHandler } from '@/activities/ui/useContextMenu';
+import { useContextMenuHandler } from '@/features/ui/useContextMenu';
 import { useFlowStore } from '@/store';
 
 describe('useContextMenuHandler', () => {

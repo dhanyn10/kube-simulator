@@ -2,10 +2,10 @@ import { Sliders, Eye, Grid, LayoutGrid, ScrollText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Modal } from './Modal';
 import { useSettingsModal, type SettingsTab } from '@/activities/modals';
-import { ViewLayoutSettingsSection } from '@/components/Settings/ViewLayoutSettingsSection';
-import { CanvasAppearanceSettingsSection } from '@/components/Settings/CanvasAppearanceSettingsSection';
-import { CanvasControlsSettingsSection } from '@/components/Settings/CanvasControlsSettingsSection';
-import { LogRetentionSettingsSection } from '@/components/Settings/LogRetentionSettingsSection';
+import { ViewLayoutSettingsSection } from '@/features/ui/ViewLayoutSettingsSection';
+import { CanvasAppearanceSettingsSection } from '@/features/ui/CanvasAppearanceSettingsSection';
+import { CanvasControlsSettingsSection } from '@/features/ui/CanvasControlsSettingsSection';
+import { LogRetentionSettingsSection } from '@/features/ui/LogRetentionSettingsSection';
 
 interface SettingsModalProps {
   isOpen: boolean;

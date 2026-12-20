@@ -3,7 +3,7 @@ import { useFlowStore } from '@/store';
 import { cn, sanitizeSlug } from '@/lib/utils';
 import { isDuplicateResourceName, resolveTargetInfo } from '@/store/handlers/nodeUtils';
 import { Type, Terminal, Shuffle, AlertCircle } from 'lucide-react';
-import { ConfigInput, ConfigLabel } from '@/components/UI/ConfigUI';
+import { ConfigInput, ConfigLabel } from '@/features/ui/ConfigUI';
 import {
   WorkloadConfig,
   ServiceConfig,

@@ -9,7 +9,7 @@ import {
 } from '@/activities/modals';
 import { isInternetConnectionRed } from '@/features/config';
 import { useFlowStore } from '@/store/useFlowStore';
-import { MiniCurvePreview, InteractiveTrafficChart } from '@/components/UI/ProfileChart';
+import { MiniCurvePreview, InteractiveTrafficChart } from '@/features/ui/ProfileChart';
 
 interface InternetProfileModalProps {
   readonly isOpen: boolean;

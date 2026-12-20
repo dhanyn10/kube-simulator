@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { HardDrive, ShieldCheck, AlertTriangle } from 'lucide-react';
-import { SelectorGroup } from '@/components/UI/SelectorGroup';
-import { AdvancedSection, ConfigSection, ConfigInput } from '@/components/UI/ConfigUI';
+import { SelectorGroup } from '@/features/ui/SelectorGroup';
+import { AdvancedSection, ConfigSection, ConfigInput } from '@/features/ui/ConfigUI';
 import { analyzePvcWorkloadConnections } from '@/lib/pvcAnalysis';
 
 interface PVCConfigProps {

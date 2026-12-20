@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { K8sResourceType } from '@/types';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { AutocompleteDropdown, AutocompleteSuggestion } from '@/components/UI/AutocompleteDropdown';
+import { AutocompleteDropdown, AutocompleteSuggestion } from '@/features/ui/AutocompleteDropdown';
 import { getContainerFocusBorderClass } from './roleModalHelpers';
 
 /**

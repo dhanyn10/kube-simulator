@@ -5,7 +5,7 @@ import { K8sResourceType } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
-import { SidebarContextMenu, useSidebarContextMenu } from '@/components/UI/SidebarContextMenu';
+import { SidebarContextMenu, useSidebarContextMenu } from '@/features/ui/SidebarContextMenu';
 import {
   ITEM_STYLES,
   SIDEBAR_SECTIONS,

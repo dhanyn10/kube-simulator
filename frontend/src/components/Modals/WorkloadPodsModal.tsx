@@ -17,10 +17,10 @@ import {
 import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { ConfigSection, NumberStepper, ConfigLabel } from '@/components/UI/ConfigUI';
+import { ConfigSection, NumberStepper, ConfigLabel } from '@/features/ui/ConfigUI';
 import { NodeNameInput } from '@/features/config/NodeConfig';
-import { SelectorGroup } from '@/components/UI/SelectorGroup';
-import { ImageDropdown } from '@/components/UI/ImageDropdown';
+import { SelectorGroup } from '@/features/ui/SelectorGroup';
+import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import {
   buildWorkloadPodList,
   filterWorkloadPods,

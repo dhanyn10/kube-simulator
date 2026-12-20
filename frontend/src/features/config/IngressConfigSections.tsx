@@ -8,8 +8,8 @@ import {
   getIngressPortError,
   resolveIngressClusterIpServices,
 } from '@/lib/ingressPaths';
-import { ConfigInput, ConfigSection } from '@/components/UI/ConfigUI';
-import { ValidationSummary } from '@/components/UI/ValidationSummary';
+import { ConfigInput, ConfigSection } from '@/features/ui/ConfigUI';
+import { ValidationSummary } from '@/features/ui/ValidationSummary';
 import {
   cn,
   DEFAULT_CLOUD_INGRESS_HOST,

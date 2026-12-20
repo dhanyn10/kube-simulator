@@ -1,8 +1,8 @@
 import React from 'react';
 import { Network, Server, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ConfigSection } from '@/components/UI/ConfigUI';
-import { SelectorGroup } from '@/components/UI/SelectorGroup';
+import { ConfigSection } from '@/features/ui/ConfigUI';
+import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { WORKER_NODE_OPTIONS } from '@/lib/workerNodeHelpers';
 
 interface ExternalTrafficPolicySectionProps {

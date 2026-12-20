@@ -5,7 +5,7 @@ import {
   getOptionClasses,
   useImageDropdown,
   ImageOption,
-} from '@/activities/ui';
+} from './index';
 
 interface ImageDropdownProps {
   value: string;

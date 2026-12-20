@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useImageDropdown } from '@/activities/ui/useImageDropdown';
+import { useImageDropdown } from '@/features/ui/useImageDropdown';
 import { useFlowStore } from '@/store';
 
 describe('useImageDropdown', () => {
