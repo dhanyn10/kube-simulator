@@ -4,6 +4,7 @@ import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { deduplicateOrAppendLogLine } from '@/store/handlers/uiHelpers';
+import { resetSyntheticLogThrottle } from '@/store/handlers/logThrottle';
 import type { UiSlice } from './uiSliceTypes';
 
 type Picked = Pick<UiSlice,
@@ -55,7 +56,10 @@ export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (s
       .catch(() => {});
     set((state) => ({ activityLogs: deduplicateOrAppendLogLine(state.activityLogs, line).slice(-200) }));
   },
-  clearTerminalLogs: () => set({ terminalLogs: {}, activityLogs: [] }),
+  clearTerminalLogs: () => {
+    resetSyntheticLogThrottle();
+    set({ terminalLogs: {}, activityLogs: [] });
+  },
   addTerminalCommandHistoryEntry: (entry) => set((state) => ({
     terminalCommandHistory: [...state.terminalCommandHistory, entry].slice(-200),
   })),
