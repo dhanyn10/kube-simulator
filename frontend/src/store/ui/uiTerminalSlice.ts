@@ -31,10 +31,15 @@ export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (s
   setTerminalSelectedResourceId: (id) => set({ terminalSelectedResourceId: id }),
   setHoveredAutocompletePodName: (name) => set({ hoveredAutocompletePodName: name }),
   setQuickConnectTargetNodeId: (id) => set({ quickConnectTargetNodeId: id }),
-  addTerminalLog: (resourceId, line) => set((state) => {
-    const logs = state.terminalLogs[resourceId] || [];
-    return { terminalLogs: { ...state.terminalLogs, [resourceId]: deduplicateOrAppendLogLine(logs, line).slice(-200) } };
-  }),
+  addTerminalLog: (resourceId, line) => {
+    // Every per-resource log line is also persisted to the backend audit trail;
+    // the in-memory copy below stays compact (deduplicated and capped) for the UI.
+    getBackendGateway().writeLog('terminal', 'info', line).catch(() => {});
+    set((state) => {
+      const logs = state.terminalLogs[resourceId] || [];
+      return { terminalLogs: { ...state.terminalLogs, [resourceId]: deduplicateOrAppendLogLine(logs, line).slice(-200) } };
+    });
+  },
   addActivityLog: (line) => {
     getBackendGateway().writeLog('history', 'info', line).catch(() => {});
     set((state) => ({ activityLogs: deduplicateOrAppendLogLine(state.activityLogs, line).slice(-200) }));

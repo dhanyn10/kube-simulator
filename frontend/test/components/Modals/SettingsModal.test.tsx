@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SettingsModal } from '@/components/Modals/SettingsModal';
 import { useFlowStore } from '@/store';
+import { setBackendGateway, MockBackendGateway } from '@/gateway';
 
 // Mock ResizeObserver for Headless UI Dialog
 global.ResizeObserver = class ResizeObserver {
@@ -177,5 +178,31 @@ describe('SettingsModal', () => {
   it('opens on the requested initial tab', () => {
     render(<SettingsModal isOpen={true} initialTab="utilities" onClose={() => {}} />);
     expect(screen.getByText('Canvas Button Options')).toBeDefined();
+  });
+
+  it('renders the Logs retention tab with usage and clamped controls', async () => {
+    const gateway = new MockBackendGateway();
+    vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue({
+      retainedBytes: 256 * 1024 * 1024,
+      maxTotalBytes: 1024 * 1024 * 1024,
+      ceilingBytes: 1024 * 1024 * 1024,
+      retentionDays: 14,
+      logDirectory: '/tmp/logs',
+    });
+    setBackendGateway(gateway);
+
+    render(<SettingsModal isOpen={true} onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Logs' }));
+
+    expect(screen.getByText('Log Retention')).toBeDefined();
+    await waitFor(() => expect(screen.getByTestId('log-directory').textContent).toBe('/tmp/logs'));
+    expect(screen.getByTestId('log-retention-days-value').textContent).toBe('14 days');
+    // 1 GiB cap renders as 1024 MB on the size slider.
+    expect(screen.getByTestId('log-size-cap-value').textContent).toBe('1024 MB');
+
+    // The size slider is bounded by the 1 GiB ceiling.
+    const capSlider = screen.getByTestId('log-size-cap-slider') as HTMLInputElement;
+    expect(capSlider.max).toBe('1024');
   });
 });

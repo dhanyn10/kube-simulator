@@ -1,10 +1,11 @@
-import { Sliders, Eye, Grid, LayoutGrid } from 'lucide-react';
+import { Sliders, Eye, Grid, LayoutGrid, ScrollText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Modal } from './Modal';
 import { useSettingsModal, type SettingsTab } from '@/activities/modals';
 import { ViewLayoutSettingsSection } from '@/components/Settings/ViewLayoutSettingsSection';
 import { CanvasAppearanceSettingsSection } from '@/components/Settings/CanvasAppearanceSettingsSection';
 import { CanvasControlsSettingsSection } from '@/components/Settings/CanvasControlsSettingsSection';
+import { LogRetentionSettingsSection } from '@/components/Settings/LogRetentionSettingsSection';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -100,6 +101,19 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
             <LayoutGrid size={15} />
             <span>Utilities</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('logs')}
+            className={cn(
+              "w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
+              getTabClass('logs')
+            )}
+            data-testid="settings-tab-logs"
+          >
+            <ScrollText size={15} />
+            <span>Logs</span>
+          </button>
         </div>
 
         {/* Right Active Panel */}
@@ -163,6 +177,19 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
                 setCanvasControlVisible={setCanvasControlVisible}
                 resetCanvasControlsVisibility={resetCanvasControlsVisibility}
               />
+            </div>
+          )}
+
+          {activeTab === 'logs' && (
+            <div className="space-y-4 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2 pb-2 border-b border-dashed border-slate-700/30">
+                <ScrollText size={16} className="text-blue-500" />
+                <h3 className="font-bold text-sm tracking-tight">Log Retention</h3>
+              </div>
+              <p className="text-[11px] opacity-60">
+                Control how long application logs are kept and the maximum disk space they may use.
+              </p>
+              <LogRetentionSettingsSection colorMode={colorMode} isActive={isOpen && activeTab === 'logs'} />
             </div>
           )}
         </div>

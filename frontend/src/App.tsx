@@ -162,7 +162,7 @@ export default function App() {
   const [isScenarioOpen, setIsScenarioOpen] = useState(false);
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [settingsInitialTab, setSettingsInitialTab] = useState<'view' | 'canvas' | 'utilities'>('view');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'view' | 'canvas' | 'utilities' | 'logs'>('view');
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
 
   const isTerminalOpen = useFlowStore((state) => state.isTerminalOpen);

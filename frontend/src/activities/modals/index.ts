@@ -17,6 +17,8 @@ export * from './terminalCommandTreeHelpers';
 export * from './aboutDialogHelpers';
 export * from './useAboutDialog';
 export * from './useSettingsModal';
+export * from './logRetentionHelpers';
+export * from './useLogRetentionSettings';
 export * from './attachedResourceOverviewHelpers';
 export * from '@/storage/configMapStorage';
 export * from '@/storage/secretStorage';

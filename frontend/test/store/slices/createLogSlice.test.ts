@@ -120,6 +120,28 @@ describe('createLogSlice', () => {
     expect(storeState.logs[0].message).toBe('[12:00:10] Repeated network pulse (x3)');
   });
 
+  it('forwards every repeated event to the backend audit log while collapsing repeats only in the UI', () => {
+    const mockWriteLog = vi.fn().mockResolvedValue(true);
+    (globalThis as any).go = { main: { App: { WriteLog: mockWriteLog } } };
+
+    const slice = createLogSlice(setStore as any, getStore as any, {} as any);
+    storeState = { ...storeState, ...slice };
+
+    storeState.addLog('info', '[12:00:00] Repeated network pulse', 'Simulation');
+    storeState.addLog('info', '[12:00:05] Repeated network pulse', 'Simulation');
+    storeState.addLog('info', '[12:00:10] Repeated network pulse', 'Simulation');
+
+    // UI still shows a single deduplicated row...
+    expect(storeState.logs).toHaveLength(1);
+    expect(storeState.logs[0].message).toBe('[12:00:10] Repeated network pulse (x3)');
+
+    // ...but the backend received every event (append-only, lossless audit trail).
+    expect(mockWriteLog).toHaveBeenCalledTimes(3);
+    expect(mockWriteLog).toHaveBeenNthCalledWith(1, 'Simulation', 'info', '[12:00:00] Repeated network pulse');
+    expect(mockWriteLog).toHaveBeenNthCalledWith(2, 'Simulation', 'info', '[12:00:05] Repeated network pulse');
+    expect(mockWriteLog).toHaveBeenNthCalledWith(3, 'Simulation', 'info', '[12:00:10] Repeated network pulse');
+  });
+
   it('addLog defaults scope to System and app for Wails backend when scope is omitted', () => {
     const mockWriteLog = vi.fn().mockRejectedValue(new Error('Write fail'));
     (globalThis as any).go = {

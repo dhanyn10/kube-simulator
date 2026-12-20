@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -21,7 +22,17 @@ const (
 	envMaxLogSizeBytes   = "KUBE_SIM_LOG_MAX_SIZE_BYTES"
 	envMaxLogBackups     = "KUBE_SIM_LOG_MAX_BACKUPS"
 	envLogRetentionDays  = "KUBE_SIM_LOG_RETENTION_DAYS"
+	envMaxLogTotalBytes  = "KUBE_SIM_LOG_MAX_TOTAL_BYTES"
 	defaultMaxLogBackups = 3
+
+	// MaxLogTotalBytesCeiling is the hard upper bound for the combined size of
+	// all managed log files. User-configured retention values are clamped to it.
+	MaxLogTotalBytesCeiling = int64(1024 * 1024 * 1024) // 1 GiB
+
+	// MaxLogRetentionDaysCeiling is the hard upper bound for the retention
+	// window. Configurations above it are clamped so logs cannot pile up
+	// indefinitely, regardless of the UI or environment overrides.
+	MaxLogRetentionDaysCeiling = 30
 )
 
 var (
@@ -30,7 +41,16 @@ var (
 	logRetentionMaxAge  = 14 * 24 * time.Hour
 	logCleanupInterval  = 6 * time.Hour
 	logCleanupNow       = time.Now
+
+	// maxLogTotalBytes caps the combined size of every managed log file. It is
+	// accessed atomically because it is read from writeLogLine, which may run
+	// while the package mutex (mu) is already held by AppendCategorizedLog.
+	maxLogTotalBytes atomic.Int64
 )
+
+func init() {
+	maxLogTotalBytes.Store(MaxLogTotalBytesCeiling)
+}
 
 var (
 	appCtx      context.Context
@@ -99,12 +119,96 @@ func configuredMaxLogBackups() int {
 }
 
 // configuredLogRetentionMaxAge returns the log retention duration derived from
-// KUBE_SIM_LOG_RETENTION_DAYS when valid, otherwise the package default.
+// KUBE_SIM_LOG_RETENTION_DAYS when valid, otherwise the package default. The
+// result is always clamped to MaxLogRetentionDaysCeiling.
 func configuredLogRetentionMaxAge() time.Duration {
 	if days, ok := envPositiveInt(envLogRetentionDays); ok {
+		if days > MaxLogRetentionDaysCeiling {
+			days = MaxLogRetentionDaysCeiling
+		}
 		return time.Duration(days) * 24 * time.Hour
 	}
 	return logRetentionMaxAge
+}
+
+// configuredMaxLogTotalBytes returns the combined-log-size cap from
+// KUBE_SIM_LOG_MAX_TOTAL_BYTES when valid, otherwise the current runtime value.
+// The result is always clamped to MaxLogTotalBytesCeiling.
+func configuredMaxLogTotalBytes() int64 {
+	if value, ok := envPositiveInt64(envMaxLogTotalBytes); ok {
+		if value > MaxLogTotalBytesCeiling {
+			return MaxLogTotalBytesCeiling
+		}
+		return value
+	}
+	return maxLogTotalBytes.Load()
+}
+
+// LogConfig is the mutable runtime retention configuration for managed logs.
+// Values are expressed in the units exposed by the Settings > Logs UI.
+type LogConfig struct {
+	// RetentionDays is the maximum age of a managed log file in days.
+	RetentionDays int `json:"retentionDays"`
+	// MaxTotalBytes is the combined size cap across all managed logs, in bytes.
+	MaxTotalBytes int64 `json:"maxTotalBytes"`
+	// CeilingBytes is the hard maximum a user may configure for MaxTotalBytes.
+	CeilingBytes int64 `json:"ceilingBytes"`
+}
+
+// GetLogConfig returns the currently effective retention configuration.
+func GetLogConfig() LogConfig {
+	mu.Lock()
+	days := int(logRetentionMaxAge / (24 * time.Hour))
+	mu.Unlock()
+	if days < 1 {
+		days = 1
+	}
+	return LogConfig{
+		RetentionDays: days,
+		MaxTotalBytes: configuredMaxLogTotalBytes(),
+		CeilingBytes:  MaxLogTotalBytesCeiling,
+	}
+}
+
+// SetLogRetentionDays updates the retention window at runtime. Non-positive
+// values are ignored and values above MaxLogRetentionDaysCeiling are clamped, so
+// a bad UI value can never disable or over-extend retention.
+func SetLogRetentionDays(days int) {
+	if days < 1 {
+		return
+	}
+	if days > MaxLogRetentionDaysCeiling {
+		days = MaxLogRetentionDaysCeiling
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	logRetentionMaxAge = time.Duration(days) * 24 * time.Hour
+}
+
+// SetLogMaxTotalBytes updates the combined-size cap at runtime. The value is
+// clamped to (0, MaxLogTotalBytesCeiling] and applies to subsequent writes.
+func SetLogMaxTotalBytes(bytes int64) {
+	if bytes <= 0 {
+		return
+	}
+	if bytes > MaxLogTotalBytesCeiling {
+		bytes = MaxLogTotalBytesCeiling
+	}
+	maxLogTotalBytes.Store(bytes)
+}
+
+// LogStorageInfo describes disk usage of the managed log directory for the UI.
+type LogStorageInfo struct {
+	// RetainedBytes is the current combined size of all managed log files.
+	RetainedBytes int64 `json:"retainedBytes"`
+	// MaxTotalBytes is the active combined-size cap, in bytes.
+	MaxTotalBytes int64 `json:"maxTotalBytes"`
+	// CeilingBytes is the hard maximum a user may configure, in bytes.
+	CeilingBytes int64 `json:"ceilingBytes"`
+	// RetentionDays is the active retention window, in days.
+	RetentionDays int `json:"retentionDays"`
+	// LogDirectory is the absolute directory holding the managed log files.
+	LogDirectory string `json:"logDirectory"`
 }
 
 // GetLogFilePath returns the path to the physical app_logs.jsonl file
@@ -264,6 +368,111 @@ func rotateLogIfNeeded(path string) {
 	logFileSizes[path] = 0
 }
 
+// logDirUsage returns the combined size of every managed log file in dir.
+func logDirUsage(dir string) int64 {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+	var total int64
+	for _, entry := range entries {
+		if entry.IsDir() || !isManagedLogFileName(entry.Name()) {
+			continue
+		}
+		info, errInfo := logEntryFileInfo(entry)
+		if errInfo != nil {
+			continue
+		}
+		total += info.Size()
+	}
+	return total
+}
+
+// oldestManagedLogFile returns the managed log file in dir with the oldest
+// modification time. Backups (".N") are always preferred over their live file
+// so that an active log being written is evicted last.
+func oldestManagedLogFile(dir string) (string, bool) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", false
+	}
+	var oldestName string
+	var oldestTime time.Time
+	for _, entry := range entries {
+		if entry.IsDir() || !isManagedLogFileName(entry.Name()) {
+			continue
+		}
+		info, errInfo := logEntryFileInfo(entry)
+		if errInfo != nil {
+			continue
+		}
+		if oldestName == "" || info.ModTime().Before(oldestTime) {
+			oldestName = entry.Name()
+			oldestTime = info.ModTime()
+		}
+	}
+	if oldestName == "" {
+		return "", false
+	}
+	return filepath.Join(dir, oldestName), true
+}
+
+// enforceLogTotalQuota evicts the oldest managed log files in dir until the
+// combined size is at or below the configured total cap. It stops as soon as no
+// further file can be removed, so a single oversized active log cannot loop.
+func enforceLogTotalQuota(dir string) {
+	limit := configuredMaxLogTotalBytes()
+	if limit <= 0 {
+		return
+	}
+	for logDirUsage(dir) > limit {
+		victim, ok := oldestManagedLogFile(dir)
+		if !ok {
+			return
+		}
+		if err := os.Remove(victim); err != nil {
+			return
+		}
+		delete(logFileSizes, victim)
+	}
+}
+
+// GetLogStorageInfo reports current disk usage and the active retention limits.
+func GetLogStorageInfo() LogStorageInfo {
+	path := GetLogFilePath()
+	dir := filepath.Dir(path)
+	config := GetLogConfig()
+	return LogStorageInfo{
+		RetainedBytes: logDirUsage(dir),
+		MaxTotalBytes: config.MaxTotalBytes,
+		CeilingBytes:  config.CeilingBytes,
+		RetentionDays: config.RetentionDays,
+		LogDirectory:  dir,
+	}
+}
+
+// PurgeAllLogs deletes every managed log file in the log directory and resets
+// the cached size map, returning the number of files removed.
+func PurgeAllLogs() int {
+	dir := filepath.Dir(GetLogFilePath())
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+	removed := 0
+	for _, entry := range entries {
+		if entry.IsDir() || !isManagedLogFileName(entry.Name()) {
+			continue
+		}
+		fullPath := filepath.Join(dir, entry.Name())
+		if err := os.Remove(fullPath); err == nil {
+			removed++
+		}
+		delete(logFileSizes, fullPath)
+	}
+	return removed
+}
+
 // writeLogLine serializes log writes and appends line plus a newline to path
 // after triggering scheduled cleanup and rotation when needed. It maintains the
 // cached size map and silently drops the entry when the file cannot be opened.
@@ -284,6 +493,10 @@ func writeLogLine(path, line string) {
 	defer logFile.Close()
 	written, _ := logFile.WriteString(line + "\n")
 	logFileSizes[path] += int64(written)
+
+	// Enforce the combined-size cap after the write so the newest entry is
+	// always persisted before the oldest files are evicted.
+	enforceLogTotalQuota(filepath.Dir(path))
 }
 
 // appendToLogFile resolves the active log file path and appends line to it,
@@ -302,7 +515,7 @@ func AppendCategorizedLog(category, level, message string) {
 	defer mu.Unlock()
 
 	message = strings.TrimRight(message, "\n")
-	dateTime := time.Now().Format("2006-01-02 15:04:05")
+	dateTime := time.Now().Format("2006-01-02 15:04:05.000")
 	dateSuffix := time.Now().Format("20060102")
 
 	configDir, err := os.UserConfigDir()

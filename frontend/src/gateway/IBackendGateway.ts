@@ -38,6 +38,15 @@ export interface SystemResourceInfo {
   [key: string]: any;
 }
 
+/** Disk usage and retention limits for managed log files. */
+export interface LogStorageInfo {
+  retainedBytes: number;
+  maxTotalBytes: number;
+  ceilingBytes: number;
+  retentionDays: number;
+  logDirectory: string;
+}
+
 /** System and runtime information reported by the backend. */
 export interface SystemInfoData {
   os: string;
@@ -122,6 +131,10 @@ export interface IBackendGateway {
   // Logging & diagnostics
   writeLog(category: string, level: string, message: string): Promise<boolean>;
   openLogFile(filePath?: string): Promise<boolean>;
+  getLogStorageInfo(): Promise<LogStorageInfo>;
+  setLogRetentionDays(days: number): Promise<boolean>;
+  setLogMaxTotalBytes(bytes: number): Promise<boolean>;
+  purgeAllLogs(): Promise<number>;
 
   // System & Updates
   getSystemInfo(): Promise<SystemInfoData>;
@@ -192,4 +205,8 @@ export interface IBackendGateway {
   Undo(): Promise<string | null>;
   UpdateProject(id: number, content: string): Promise<boolean>;
   WriteLog(category: string, level: string, message: string): Promise<boolean>;
+  GetLogStorageInfo(): Promise<LogStorageInfo>;
+  SetLogRetentionDays(days: number): Promise<boolean>;
+  SetLogMaxTotalBytes(bytes: number): Promise<boolean>;
+  PurgeAllLogs(): Promise<number>;
 }

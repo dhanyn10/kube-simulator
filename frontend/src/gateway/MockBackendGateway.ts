@@ -6,9 +6,13 @@ import {
   SystemInfoData,
   SystemResourceInfo,
   UpdateInfoData,
+  LogStorageInfo,
 } from './IBackendGateway';
 import { BaseBackendGateway } from './BaseBackendGateway';
 import { APP_VERSION } from '@/constants/config';
+
+/** Default ceiling (1 GiB) mirrored from the backend for mock log storage info. */
+const LogMockCeiling = 1024 * 1024 * 1024;
 
 /**
  * In-memory Mock Adapter for IBackendGateway.
@@ -283,6 +287,28 @@ export class MockBackendGateway extends BaseBackendGateway {
 
   async openLogFile(_filePath?: string): Promise<boolean> {
     return true;
+  }
+
+  async getLogStorageInfo(): Promise<LogStorageInfo> {
+    return {
+      retainedBytes: 0,
+      maxTotalBytes: LogMockCeiling,
+      ceilingBytes: LogMockCeiling,
+      retentionDays: 14,
+      logDirectory: '~/mock/kube-simulator',
+    };
+  }
+
+  async setLogRetentionDays(_days: number): Promise<boolean> {
+    return true;
+  }
+
+  async setLogMaxTotalBytes(_bytes: number): Promise<boolean> {
+    return true;
+  }
+
+  async purgeAllLogs(): Promise<number> {
+    return 0;
   }
 
   // --- System & Updates ---

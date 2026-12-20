@@ -1,7 +1,7 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useFlowStore } from '@/store';
 
-export type SettingsTab = 'view' | 'canvas' | 'utilities';
+export type SettingsTab = 'view' | 'canvas' | 'utilities' | 'logs';
 
 /**
  * Hook that manages the settings modal tabs and the sidebar, monitoring, autofocus,

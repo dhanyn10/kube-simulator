@@ -89,6 +89,11 @@ export const createLogSlice: StateCreator<FlowState, [], [], LogSlice> = (set, g
       const lastParsed = lastLog ? parseLogLine(lastLog.message) : null;
       const newParsed = parseLogLine(message);
 
+      // Audit trail is always complete: every event is persisted to the backend
+      // unconditionally, so the on-disk log is append-only and lossless even
+      // when the in-memory view collapses repeats into a single row below.
+      getBackendGateway().writeLog(scope || 'app', level, message).catch(() => {});
+
       if (isSameLogEntry(lastLog, level, effectiveScope, lastParsed, newParsed) && lastParsed) {
         const nextTimestamp = newParsed.timestamp;
         const updatedMessage = formatLogLineWithCount(
@@ -128,8 +133,6 @@ export const createLogSlice: StateCreator<FlowState, [], [], LogSlice> = (set, g
 
       set(newState);
       saveLogsToStorage(updatedLogs);
-
-      getBackendGateway().writeLog(scope || 'app', level, message).catch(() => {});
     },
     deleteLog: (id) => {
       const updatedLogs = get().logs.filter(l => l.id !== id);

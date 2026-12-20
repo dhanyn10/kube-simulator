@@ -6,6 +6,7 @@ import {
   SystemInfoData,
   SystemResourceInfo,
   UpdateInfoData,
+  LogStorageInfo,
 } from './IBackendGateway';
 import { BaseBackendGateway } from './BaseBackendGateway';
 import * as wailsApp from '@wailsjs/go/main/App.js';
@@ -628,6 +629,35 @@ export class WailsBackendGateway extends BaseBackendGateway {
       return this.app.OpenLogFile(filePath);
     }
     return false;
+  }
+
+  async getLogStorageInfo(): Promise<LogStorageInfo> {
+    if (typeof this.app?.GetLogStorageInfo === 'function') {
+      const info = await this.app.GetLogStorageInfo();
+      if (info) return info;
+    }
+    return { retainedBytes: 0, maxTotalBytes: 0, ceilingBytes: 0, retentionDays: 0, logDirectory: '' };
+  }
+
+  async setLogRetentionDays(days: number): Promise<boolean> {
+    if (typeof this.app?.SetLogRetentionDays === 'function') {
+      return this.app.SetLogRetentionDays(days);
+    }
+    return true;
+  }
+
+  async setLogMaxTotalBytes(bytes: number): Promise<boolean> {
+    if (typeof this.app?.SetLogMaxTotalBytes === 'function') {
+      return this.app.SetLogMaxTotalBytes(bytes);
+    }
+    return true;
+  }
+
+  async purgeAllLogs(): Promise<number> {
+    if (typeof this.app?.PurgeAllLogs === 'function') {
+      return this.app.PurgeAllLogs();
+    }
+    return 0;
   }
 
   // --- System & Updates ---

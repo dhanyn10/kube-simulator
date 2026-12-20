@@ -160,6 +160,16 @@ export const initWailsMocks = () => {
                 },
                 WriteLog: (_category: string, _level: string, _message: string) => Promise.resolve(true),
                 OpenLogFile: () => Promise.resolve(true),
+                GetLogStorageInfo: () => Promise.resolve({
+                    retainedBytes: 0,
+                    maxTotalBytes: 1024 * 1024 * 1024,
+                    ceilingBytes: 1024 * 1024 * 1024,
+                    retentionDays: 14,
+                    logDirectory: '~/mock/kube-simulator'
+                }),
+                SetLogRetentionDays: (_days: number) => Promise.resolve(true),
+                SetLogMaxTotalBytes: (_bytes: number) => Promise.resolve(true),
+                PurgeAllLogs: () => Promise.resolve(0),
                 CheckForUpdates: (currentVersion: string) => Promise.resolve({
                     updateAvailable: false,
                     currentVersion,
