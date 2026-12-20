@@ -45,4 +45,22 @@ describe('useTerminalLogs extra branch conditions', () => {
 
     expect(result.current.activeLogs).toEqual([]);
   });
+
+  it('filters active logs case-insensitively across query changes', () => {
+    const { result } = renderHook(() =>
+      useTerminalLogs({
+        terminalActiveTab: 'activity',
+        terminalSelectedResourceId: null,
+        setTerminalSelectedResourceId: vi.fn(),
+        nodes: [],
+        activityLogs: ['Alpha event', 'beta event', 'ALPINE event'],
+        terminalLogs: {},
+        searchQuery: 'alp',
+        pageSize: 10,
+      })
+    );
+
+    expect(result.current.filteredLogs).toEqual(['Alpha event', 'ALPINE event']);
+    expect(result.current.totalPages).toBe(1);
+  });
 });

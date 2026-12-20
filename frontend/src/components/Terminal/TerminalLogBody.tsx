@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { Box, CheckCircle2, Layers, Play, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatLogLineContent } from '@/activities/terminal';
+import { compileLogHighlightPattern, formatLogLineContent } from '@/activities/terminal';
 import type { CommandDecoration } from '@/activities/terminal/useCommandDecorations';
 
 export interface TerminalLogBodyProps {
@@ -26,6 +26,7 @@ interface TerminalLogLineProps {
   decorationStatus?: CommandDecoration['status'];
   colorMode: 'dark' | 'light';
   searchQuery: string;
+  searchPattern?: RegExp | null;
   registerLineRef?: (lineIndex: number, element: HTMLDivElement | null) => void;
 }
 
@@ -35,6 +36,7 @@ const TerminalLogLine = memo(({
   decorationStatus,
   colorMode,
   searchQuery,
+  searchPattern,
   registerLineRef,
 }: TerminalLogLineProps) => {
   const setLineRef = useCallback((element: HTMLDivElement | null) => {
@@ -42,8 +44,8 @@ const TerminalLogLine = memo(({
   }, [registerLineRef, lineIndex]);
 
   const content = useMemo(
-    () => formatLogLineContent(line, colorMode, searchQuery),
-    [line, colorMode, searchQuery]
+    () => formatLogLineContent(line, colorMode, searchQuery, searchPattern),
+    [line, colorMode, searchQuery, searchPattern]
   );
 
   return (
@@ -89,6 +91,11 @@ export const TerminalLogBody = memo(({
       commandDecorations.map((decoration) => [decoration.lineIndex, decoration] as const)
     ),
     [commandDecorations]
+  );
+
+  const searchPattern = useMemo(
+    () => compileLogHighlightPattern(searchQuery),
+    [searchQuery]
   );
 
   if (!isSimulating && terminalActiveTab === 'activity' && activeLogs.length === 0) {
@@ -147,7 +154,7 @@ export const TerminalLogBody = memo(({
         const actualIndex = terminalActiveTab === 'logs'
           ? (currentPage - 1) * pageSize + index
           : index;
-        const key = `log-${terminalActiveTab}-${actualIndex}-${line}`;
+        const key = `log-${terminalActiveTab}-${actualIndex}`;
         const decoration = decorationByLine.get(actualIndex);
         return (
           <TerminalLogLine
@@ -157,6 +164,7 @@ export const TerminalLogBody = memo(({
             decorationStatus={decoration?.status}
             colorMode={colorMode}
             searchQuery={searchQuery}
+            searchPattern={searchPattern}
             registerLineRef={registerLineRef}
           />
         );

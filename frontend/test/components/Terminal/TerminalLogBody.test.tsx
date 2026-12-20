@@ -145,6 +145,34 @@ describe('TerminalLogBody', () => {
     expect(screen.getByText('No Loggable Resources')).toBeInTheDocument();
   });
 
+  it('keeps the same row mounted when a log line content updates in place', () => {
+    const registerLineRef = vi.fn();
+    const mockResource = [{ id: 'pod-1', type: 'Pod' }] as any;
+    const renderBody = (line: string) => (
+      <TerminalLogBody
+        isSimulating={true}
+        terminalActiveTab="logs"
+        activeLogs={[line]}
+        loggableResources={mockResource}
+        paginatedLogs={[line]}
+        searchQuery=""
+        colorMode="dark"
+        startSimulation={vi.fn()}
+        currentPage={1}
+        pageSize={25}
+        registerLineRef={registerLineRef}
+      />
+    );
+
+    const { rerender } = render(renderBody('GET /api (x1)'));
+    expect(registerLineRef).toHaveBeenCalledTimes(1);
+
+    rerender(renderBody('GET /api (x2)'));
+
+    expect(screen.getByText('GET /api (x2)')).toBeInTheDocument();
+    expect(registerLineRef).toHaveBeenCalledTimes(1);
+  });
+
   it('calculates actualIndex correctly when terminalActiveTab is logs', () => {
     const mockResource = [{ id: 'pod-1', type: 'Pod' }] as any;
     render(

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   getLogLineColorClass,
   formatLogLineContent,
+  compileLogHighlightPattern,
   getPodDisplayStatus,
   formatCommandTimestamp,
   makeDivider,
@@ -188,6 +189,19 @@ describe('terminalLogUtils', () => {
       const el = formatLogLineContent('test [log] line', 'dark', '[log]') as React.ReactElement;
       expect(el.type).toBe('span');
       expect(el.props.children).toHaveLength(3);
+    });
+
+    it('compiles one reusable search pattern and formats rows with it', () => {
+      expect(compileLogHighlightPattern('')).toBeNull();
+
+      const pattern = compileLogHighlightPattern('[log]');
+      expect(pattern).toBeInstanceOf(RegExp);
+      expect(pattern?.flags).toContain('gi');
+
+      const first = formatLogLineContent('test [log] line', 'dark', '[log]', pattern) as React.ReactElement;
+      const second = formatLogLineContent('another [log] entry', 'dark', '[log]', pattern) as React.ReactElement;
+      expect(first.props.children).toHaveLength(3);
+      expect(second.props.children).toHaveLength(3);
     });
   });
 
