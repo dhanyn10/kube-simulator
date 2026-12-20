@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { useRecentFilesState } from '@/activities/layout/useRecentFilesState';
-import * as fileBackstageHelpers from '@/activities/layout/fileBackstageHelpers';
+import { useRecentFilesState } from '@/features/layout/useRecentFilesState';
+import * as fileBackstageHelpers from '@/features/layout/fileBackstageHelpers';
 
 describe('useRecentFilesState', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useWindowControls } from '@/activities/layout/useWindowControls';
+import { useWindowControls } from '@/features/layout/useWindowControls';
 import { setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/gateway';
 
 describe('useWindowControls', () => {

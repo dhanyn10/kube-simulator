@@ -6,7 +6,7 @@ import {
   useEdgeConfigHandler,
   DEFAULT_RUNNING_COLOR,
   DEFAULT_ERROR_COLOR,
-} from '@/activities/config/useEdgeConfig';
+} from '@/features/config/useEdgeConfig';
 
 describe('useEdgeConfig', () => {
   beforeEach(() => {

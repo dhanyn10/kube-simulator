@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { WorkloadConfig, isControllerPodNode, WorkloadRestartPolicySection } from '@/components/Config/WorkloadConfig';
+import { WorkloadConfig, isControllerPodNode, WorkloadRestartPolicySection } from '@/features/config/WorkloadConfig';
 import { useFlowStore } from '@/store';
 
 describe('WorkloadConfig', () => {

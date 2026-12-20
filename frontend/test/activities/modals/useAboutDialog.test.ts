@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useAboutDialog } from '@/activities/modals/useAboutDialog';
+import { useAboutDialog } from '@/features/modals/useAboutDialog';
 import { useFlowStore } from '@/store';
 
 describe('useAboutDialog', () => {

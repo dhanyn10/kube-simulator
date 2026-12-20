@@ -8,7 +8,7 @@ import {
   getAdminCardBgClass,
   formatDateWithSeconds,
   getAttachedRolesForUser,
-} from '@/activities/modals/kubeIamHelpers';
+} from '@/features/modals/kubeIamHelpers';
 
 describe('kubeIamHelpers', () => {
   it('computes step badge class correctly for active, completed, dark, and light states', () => {

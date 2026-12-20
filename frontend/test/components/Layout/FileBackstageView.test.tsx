@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { FileBackstageView } from '@/components/Layout/FileBackstageView';
+import { FileBackstageView } from '@/features/layout/FileBackstageView';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

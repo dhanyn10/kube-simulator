@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { DataResourceConfig } from '@/components/Config/DataResourceConfig';
+import { DataResourceConfig } from '@/features/config/DataResourceConfig';
 import { useFlowStore } from '@/store';
 
 describe('DataResourceConfig', () => {

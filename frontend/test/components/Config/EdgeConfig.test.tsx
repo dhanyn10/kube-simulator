@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { EdgeConfig } from '@/components/Config/EdgeConfig';
+import { EdgeConfig } from '@/features/config/EdgeConfig';
 import { useFlowStore } from '@/store';
 
 describe('EdgeConfig', () => {

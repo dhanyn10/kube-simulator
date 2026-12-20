@@ -3,7 +3,7 @@ import { Node, Edge } from '@xyflow/react';
 import {
   checkWorkloadConnectedPvc,
   checkWorkloadHpaStatus,
-} from '@/activities/config/workloadConfigHelpers';
+} from '@/features/config/workloadConfigHelpers';
 
 describe('workloadConfigHelpers', () => {
   describe('checkWorkloadConnectedPvc', () => {

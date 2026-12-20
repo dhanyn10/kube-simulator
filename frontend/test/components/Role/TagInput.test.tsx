@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { TagInput } from '@/components/Role/TagInput';
+import { TagInput } from '@/features/iam/TagInput';
 import { useFlowStore } from '@/store';
 
 describe('TagInput', () => {

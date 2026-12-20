@@ -20,7 +20,7 @@ import {
   getSaveRowBgClass,
   getHeaderProfileName,
   RecentFileItem,
-} from '@/activities/layout/fileBackstageHelpers';
+} from '@/features/layout/fileBackstageHelpers';
 
 describe('fileBackstageHelpers', () => {
   beforeEach(() => {

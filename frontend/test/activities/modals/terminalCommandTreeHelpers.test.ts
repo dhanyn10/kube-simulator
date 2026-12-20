@@ -4,7 +4,7 @@ import {
   filterCommandTree,
   getAllNodeIds,
   makeLeaf
-} from '@/activities/modals/terminalCommandTreeHelpers';
+} from '@/features/modals/terminalCommandTreeHelpers';
 
 describe('terminalCommandTreeHelpers', () => {
   it('returns all nodes when search query is empty', () => {

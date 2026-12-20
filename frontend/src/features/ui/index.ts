@@ -1,0 +1,31 @@
+/**
+ * UI feature — shared primitives (dropdowns, context menus, charts, validation).
+ */
+export * from './autocompleteDropdownHelpers';
+export * from './imageDropdownHelpers';
+export * from './profileChartHelpers';
+export * from './mainLogger';
+export * from './useAutocompleteDropdown';
+export * from './useContextMenu';
+export * from './useGlobalContextMenu';
+export * from './useImageDropdown';
+export * from './useSidebarContextMenu';
+export * from './AutocompleteDropdown';
+export * from './ColorPalette';
+export * from './ConfigUI';
+export * from './ContextMenu';
+export * from './ImageDropdown';
+export * from './ProfileChart';
+export * from './ResourceRangeBar';
+export * from './SelectorGroup';
+export * from './SidebarContextMenu';
+export * from './ValidationSummary';
+
+export * from './LogPagination';
+export * from './LogRow';
+export * from './LogToolbar';
+
+export * from './CanvasAppearanceSettingsSection';
+export * from './CanvasControlsSettingsSection';
+export * from './LogRetentionSettingsSection';
+export * from './ViewLayoutSettingsSection';

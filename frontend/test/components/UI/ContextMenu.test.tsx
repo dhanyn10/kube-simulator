@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ContextMenu } from '@/components/UI/ContextMenu';
+import { ContextMenu } from '@/features/ui/ContextMenu';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

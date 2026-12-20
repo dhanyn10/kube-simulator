@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { IAMUserCard } from '@/components/IAM/IAMUserCard';
+import { IAMUserCard } from '@/features/iam/IAMUserCard';
 import { KubeIAMUser } from '@/types';
 
 describe('IAMUserCard', () => {

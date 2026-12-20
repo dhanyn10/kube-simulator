@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useAutocompleteDropdown } from '@/activities/ui/useAutocompleteDropdown';
+import { useAutocompleteDropdown } from '@/features/ui/useAutocompleteDropdown';
 
 describe('useAutocompleteDropdown', () => {
   it('manages active info index', () => {

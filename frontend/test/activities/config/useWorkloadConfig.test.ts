@@ -4,8 +4,8 @@ import {
   getReplicaValue,
   getUpdateReplicasTargetId,
   useWorkloadConfigHandler,
-} from '@/activities/config/useWorkloadConfig';
-import { checkWorkloadConnectedPvc, checkWorkloadHpaStatus } from '@/activities/config/workloadConfigHelpers';
+} from '@/features/config/useWorkloadConfig';
+import { checkWorkloadConnectedPvc, checkWorkloadHpaStatus } from '@/features/config/workloadConfigHelpers';
 import { useFlowStore } from '@/store';
 
 describe('useWorkloadConfig', () => {

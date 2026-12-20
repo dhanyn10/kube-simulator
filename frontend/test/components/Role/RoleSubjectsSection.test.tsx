@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { RoleSubjectsSection } from '@/components/Role/RoleSubjectsSection';
+import { RoleSubjectsSection } from '@/features/iam/RoleSubjectsSection';
 import { KubeIAMUser } from '@/types';
 import '@testing-library/jest-dom';
 

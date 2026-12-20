@@ -10,8 +10,8 @@ import {
   getRowHighlightClass,
   getProjectIconBadgeClass,
   ProjectFileIcon,
-} from '@/components/Layout/RecentProjectsRow';
-import { RecentFileItem } from '@/activities/layout/fileBackstageHelpers';
+} from '@/features/layout/RecentProjectsRow';
+import { RecentFileItem } from '@/features/layout/fileBackstageHelpers';
 
 describe('RecentProjectsRow components & helpers', () => {
   const dummyFile: RecentFileItem = {

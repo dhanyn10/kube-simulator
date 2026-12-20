@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { SettingsModal } from '@/components/Modals/SettingsModal';
+import { SettingsModal } from '@/features/modals/SettingsModal';
 import { useFlowStore } from '@/store';
 import { setBackendGateway, MockBackendGateway } from '@/gateway';
 

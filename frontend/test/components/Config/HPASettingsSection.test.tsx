@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import '@testing-library/jest-dom';
-import { HPASettingsSection } from '@/components/Config/HPASettingsSection';
+import { HPASettingsSection } from '@/features/config/HPASettingsSection';
 
 describe('HPASettingsSection', () => {
   it('returns null if node has no attached hpas', () => {

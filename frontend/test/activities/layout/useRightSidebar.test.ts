@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useRightSidebar } from '@/activities/layout/useRightSidebar';
+import { useRightSidebar } from '@/features/layout/useRightSidebar';
 import { useFlowStore } from '@/store';
 
 describe('useRightSidebar', () => {

@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { BackstageContextMenu, BackstageContextMenuProps } from '@/components/Layout/BackstageContextMenu';
-import { RecentFileItem } from '@/activities/layout/fileBackstageHelpers';
+import { BackstageContextMenu, BackstageContextMenuProps } from '@/features/layout/BackstageContextMenu';
+import { RecentFileItem } from '@/features/layout/fileBackstageHelpers';
 
 describe('BackstageContextMenu', () => {
   const dummyFileItem: RecentFileItem = {

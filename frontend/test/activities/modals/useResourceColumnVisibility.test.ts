@@ -4,7 +4,7 @@ import {
   useResourceColumnVisibility,
   getInitialResourceColumnVisibility,
   saveResourceColumnVisibility,
-} from '@/activities/modals/useResourceColumnVisibility';
+} from '@/features/modals/useResourceColumnVisibility';
 
 describe('useResourceColumnVisibility', () => {
   const mockStorageKey = 'test_col_key';

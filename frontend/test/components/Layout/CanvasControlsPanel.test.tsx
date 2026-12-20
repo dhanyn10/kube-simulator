@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { CanvasControlsPanel } from '@/components/Layout/CanvasControlsPanel';
+import { CanvasControlsPanel } from '@/features/layout/CanvasControlsPanel';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 import '@testing-library/jest-dom';

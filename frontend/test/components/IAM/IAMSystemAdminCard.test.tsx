@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { IAMSystemAdminCard } from '@/components/IAM/IAMSystemAdminCard';
+import { IAMSystemAdminCard } from '@/features/iam/IAMSystemAdminCard';
 
 describe('IAMSystemAdminCard', () => {
   it('renders active system admin card with disabled active indicator', () => {

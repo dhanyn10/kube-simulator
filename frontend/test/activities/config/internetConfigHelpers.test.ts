@@ -4,7 +4,7 @@ import {
   calculateMaxTrafficRange,
   generateTrafficRulerTicks,
   isInternetConnectionRed
-} from '@/activities/config/internetConfigHelpers';
+} from '@/features/config/internetConfigHelpers';
 
 describe('internetConfigHelpers', () => {
   it('formats compact numbers properly including decimals', () => {

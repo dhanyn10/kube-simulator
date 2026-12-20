@@ -4,9 +4,9 @@ import '@testing-library/jest-dom';
 import React, { useRef } from 'react';
 import {
   ResourceModalFooter,
-} from '@/components/Modals/ResourceModalFooter';
+} from '@/features/modals/ResourceModalFooter';
 import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';
-import { getInitialResourceColumnVisibility } from '@/components/Modals/ResourceListView';
+import { getInitialResourceColumnVisibility } from '@/features/modals/ResourceListView';
 
 const HookTestComponent: React.FC<{
   active: boolean;

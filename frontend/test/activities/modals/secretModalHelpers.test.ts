@@ -10,9 +10,9 @@ import {
   attachSecretComponent,
   getSecretModalTitle,
   getSecretModalSubtitle,
-} from '@/activities/modals/secretModalHelpers';
+} from '@/features/modals/secretModalHelpers';
 import { K8sSecretItem } from '@/types';
-import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
 
 describe('secretModalHelpers', () => {
   describe('resolveTargetOptionLabel', () => {

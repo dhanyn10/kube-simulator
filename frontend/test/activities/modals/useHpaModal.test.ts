@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useHpaModal } from '@/activities/modals/useHpaModal';
+import { useHpaModal } from '@/features/modals/useHpaModal';
 import { K8sHpaItem } from '@/types';
 
 describe('useHpaModal', () => {

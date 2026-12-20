@@ -8,12 +8,12 @@ const { deleteResourceLimitLibraryItem, duplicateResourceLimitLibraryItem } = vi
   duplicateResourceLimitLibraryItem: vi.fn(),
 }));
 
-vi.mock('@/activities/config/resourceLimitItemActions', () => ({
+vi.mock('@/features/config/resourceLimitItemActions', () => ({
   deleteResourceLimitLibraryItem,
   duplicateResourceLimitLibraryItem,
 }));
 
-import { ResourceLimitModal } from '@/components/Modals/ResourceLimitModal';
+import { ResourceLimitModal } from '@/features/modals/ResourceLimitModal';
 
 const recordedProfile = {
   id: 'rl-shared',

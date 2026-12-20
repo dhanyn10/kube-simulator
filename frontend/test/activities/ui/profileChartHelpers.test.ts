@@ -3,7 +3,7 @@ import {
   getMiniHoverDotClass,
   getGuideLineStroke,
   getPointFillClass,
-} from '@/activities/ui/profileChartHelpers';
+} from '@/features/ui/profileChartHelpers';
 
 describe('profileChartHelpers', () => {
   it('calculates mini hover dot class correctly', () => {

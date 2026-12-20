@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useAttachedResourceSettings } from '@/activities/config/useAttachedResourceSettings';
+import { useAttachedResourceSettings } from '@/features/config/useAttachedResourceSettings';
 import { useFlowStore } from '@/store';
 
 describe('useAttachedResourceSettings', () => {

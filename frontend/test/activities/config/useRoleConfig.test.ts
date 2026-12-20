@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useRoleConfigHandler, getVerbButtonStyles } from '@/activities/config/useRoleConfig';
+import { useRoleConfigHandler, getVerbButtonStyles } from '@/features/config/useRoleConfig';
 import { useFlowStore } from '@/store';
 import { K8sRoleRule, Node, Edge } from '@/types';
 

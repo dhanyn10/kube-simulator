@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { VPAListModal } from '@/components/Modals/VPAListModal';
+import { VPAListModal } from '@/features/modals/VPAListModal';
 import { useFlowStore } from '@/store';
 
 const vpas = [

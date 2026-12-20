@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { useNodeConfigHandler } from '@/activities/config';
+import { useNodeConfigHandler } from '@/features/config';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Node, Edge } from '@xyflow/react';
 import * as yogaLayout from '@/store/deploymentYogaLayout';

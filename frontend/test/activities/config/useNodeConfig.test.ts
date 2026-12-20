@@ -4,7 +4,7 @@ import {
   syncPeersAndParent,
   syncParentPodUpdates,
   useNodeConfigHandler,
-} from '@/activities/config/useNodeConfig';
+} from '@/features/config/useNodeConfig';
 import { useFlowStore } from '@/store';
 
 describe('useNodeConfig', () => {

@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { ResourcePrecedenceView } from '@/components/Modals/ResourcePrecedenceView';
-import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
+import { ResourcePrecedenceView } from '@/features/modals/ResourcePrecedenceView';
+import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
 
 describe('ResourcePrecedenceView (Secret)', () => {

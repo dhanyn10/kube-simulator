@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { AutocompleteDropdown, AutocompleteSuggestion } from '@/components/UI/AutocompleteDropdown';
+import { AutocompleteDropdown, AutocompleteSuggestion } from '@/features/ui/AutocompleteDropdown';
 import * as autocompleteUtils from '@/lib/autocompleteUtils';
 
 describe('AutocompleteDropdown component', () => {

@@ -23,7 +23,7 @@ import {
   duplicateVpaLibraryItem,
   registerEmbeddedVpaItems,
   saveVpaItem,
-} from '@/activities/config/vpaItemActions';
+} from '@/features/config/vpaItemActions';
 
 const standard: K8sVpaItem = {
   id: 'vpa-1',

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { IngressSettingsModal } from '@/components/Modals/IngressSettingsModal';
+import { IngressSettingsModal } from '@/features/modals/IngressSettingsModal';
 import { useFlowStore } from '@/store';
 import { normalizeIngressPath } from '@/lib/utils';
 

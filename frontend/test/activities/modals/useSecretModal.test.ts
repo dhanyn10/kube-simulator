@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSecretModal, DEFAULT_SECRET_ITEMS } from '@/activities/modals/useSecretModal';
+import { useSecretModal, DEFAULT_SECRET_ITEMS } from '@/features/modals/useSecretModal';
 import { K8sSecretItem } from '@/types';
 
 describe('useSecretModal', () => {

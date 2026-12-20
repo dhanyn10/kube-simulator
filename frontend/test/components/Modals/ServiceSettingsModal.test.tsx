@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ServiceSettingsModal } from '@/components/Modals/ServiceSettingsModal';
+import { ServiceSettingsModal } from '@/features/modals/ServiceSettingsModal';
 import { useFlowStore } from '@/store';
 
 describe('ServiceSettingsModal', () => {

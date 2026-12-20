@@ -9,12 +9,11 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import { logger } from './lib/logger';
-import { Sidebar, RightSidebar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, DetachedTerminal } from './components/Layout';
+import { Sidebar, RightSidebar, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from '@/features/layout';
+import { TerminalPanel, DetachedTerminal, useTerminalSync } from '@/features/terminal';
 import { MenuBar } from '@/features/menubar';
-import { ContextMenu, SidebarContextMenu } from './components/UI';
+import { ContextMenu, SidebarContextMenu, useGlobalContextMenu } from '@/features/ui';
 import { DetachedMonitoring, LogToast, useSimulationSync } from '@/features/monitoring';
-import { useTerminalSync } from '@/features/terminal';
-import { useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from './activities/layout';
 import {
   YamlModal,
   ScenarioModal,
@@ -34,7 +33,7 @@ import {
   AttachedResourceOverviewModal,
   InternetProfileModal,
   ResourceManager,
-} from './components/Modals';
+} from '@/features/modals';
 import {
   PodNode,
   ServiceNode,
@@ -63,7 +62,7 @@ import { useFileSystem } from './hooks/useFileSystem';
 import { useThemeSync } from './hooks/useThemeSync';
 import { useCanvasHandlers } from './hooks/useCanvasHandlers';
 import { useAppInit, useAttachmentHandlers } from './hooks/useAppHelpers';
-import { useGlobalContextMenu } from './activities/ui';
+
 import { getBackendGateway } from './gateway';
 
 const nodeTypes = {

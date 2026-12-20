@@ -11,7 +11,7 @@ import {
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
   extractUniqueRawItems,
-} from '@/activities/modals/configMapModalHelpers';
+} from '@/features/modals/configMapModalHelpers';
 
 describe('configMapModalHelpers', () => {
   it('PREDEFINED_KEYS exports standard configmap keys', () => {

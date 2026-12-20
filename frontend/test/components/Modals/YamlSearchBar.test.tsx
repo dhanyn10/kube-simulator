@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { YamlSearchBar } from '@/components/Modals/YamlSearchBar';
+import { YamlSearchBar } from '@/features/modals/YamlSearchBar';
 
 describe('YamlSearchBar', () => {
   it('renders search input with placeholder and header in dark and light modes', () => {

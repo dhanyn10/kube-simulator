@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { RoleSettingsSection } from '@/components/Config/RoleSettingsSection';
+import { RoleSettingsSection } from '@/features/config/RoleSettingsSection';
 import { useFlowStore } from '@/store';
 import { RoleNode } from '@/features/nodes/Role';
 import { handleGetRolesCommand, handleDescribeRoleCommand } from '@/features/terminal/terminalCommands';

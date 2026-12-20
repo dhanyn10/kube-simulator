@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { NodeConfig } from '@/components/Config/NodeConfig';
+import { NodeConfig } from '@/features/config/NodeConfig';
 import { useFlowStore } from '@/store';
 import type { Node, Edge } from '@xyflow/react';
 

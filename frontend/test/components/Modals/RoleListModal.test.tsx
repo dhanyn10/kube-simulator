@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import { RoleListModal } from '@/components/Modals/RoleListModal';
+import { RoleListModal } from '@/features/modals/RoleListModal';
 import { useFlowStore } from '@/store';
 import { K8sRoleItem } from '@/types';
 

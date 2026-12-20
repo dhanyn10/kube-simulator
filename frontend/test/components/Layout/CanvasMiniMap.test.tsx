@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { CanvasMiniMap, CanvasMiniMapNode, getMiniMapNodeColor } from '@/components/Layout/CanvasMiniMap';
+import { CanvasMiniMap, CanvasMiniMapNode, getMiniMapNodeColor } from '@/features/layout/CanvasMiniMap';
 import { useFlowStore } from '@/store';
 import * as helpers from '@/store/helpers';
 import { ReactFlowProvider } from '@xyflow/react';

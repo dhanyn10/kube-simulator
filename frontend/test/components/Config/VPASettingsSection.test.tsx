@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import '@testing-library/jest-dom';
-import { VPASettingsSection } from '@/components/Config/VPASettingsSection';
+import { VPASettingsSection } from '@/features/config/VPASettingsSection';
 
 describe('VPASettingsSection', () => {
   it('returns null when the node has no attached VPAs', () => {

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { RightSidebar, SettingsPanel } from '@/components/Layout/RightSidebar';
+import { RightSidebar, SettingsPanel } from '@/features/layout/RightSidebar';
 import { useFlowStore } from '@/store';
 
 // Mock Config components to avoid deep rendering issues
-vi.mock('@/components/Config', () => ({
+vi.mock('@/features/config', () => ({
   NodeConfig: () => <div data-testid="node-config">Node Config</div>,
   EdgeConfig: () => <div data-testid="edge-config">Edge Config</div>,
 }));

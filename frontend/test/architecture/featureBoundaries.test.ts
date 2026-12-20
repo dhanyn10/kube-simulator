@@ -18,7 +18,9 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
 const SRC = join(__dirname, '../../src');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
-const MIGRATED_FEATURES = ['terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring'] as const;
+const MIGRATED_FEATURES = [
+  'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
+] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
   terminal: '@/activities/terminal|@/components/Terminal',
@@ -27,6 +29,11 @@ const LEGACY_PATHS: Record<string, string> = {
   nodes: '@/activities/nodes|@/components/Nodes',
   menubar: '@/activities/menubar|@/components/Layout/MenuBar',
   monitoring: '@/activities/monitoring|@/components/Monitoring',
+  layout: '@/activities/layout|@/components/Layout',
+  config: '@/activities/config|@/components/Config',
+  ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
+  iam: '@/components/IAM|@/components/Role',
+  modals: '@/activities/modals|@/components/Modals',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
@@ -77,5 +84,25 @@ describe('architecture guard: migrated features', () => {
       const barrel = join(SRC, 'features', feature, 'index.ts');
       expect(statSync(barrel).isFile()).toBe(true);
     }
+  });
+
+  it('does not import the same module twice in one file (e.g. App.tsx)', () => {
+    const offenders: string[] = [];
+
+    for (const file of listSourceFiles(SRC)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      const content = readFileSync(file, 'utf8');
+      // Only count import statements; `export ... from` re-exports are fine to repeat.
+      const imports = [...content.matchAll(/^\s*import\b[\s\S]*?\bfrom\s+'([^']+)'/gm)].map((m) => m[1]);
+      const seen = new Set<string>();
+      const dupes = new Set<string>();
+      for (const spec of imports) {
+        if (seen.has(spec)) dupes.add(spec);
+        seen.add(spec);
+      }
+      if (dupes.size > 0) offenders.push(`${rel} -> ${[...dupes].join(', ')}`);
+    }
+
+    expect(offenders, `Merge duplicated imports:\n${offenders.join('\n')}`).toEqual([]);
   });
 });

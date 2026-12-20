@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
-import { ServiceConfig, SERVICE_TYPE_OPTIONS } from '@/components/Config/ServiceConfig';
+import { ServiceConfig, SERVICE_TYPE_OPTIONS } from '@/features/config/ServiceConfig';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

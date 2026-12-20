@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { DetachedLeftSidebar } from '@/components/Layout/DetachedLeftSidebar';
-import { DetachedRightSidebar } from '@/components/Layout/DetachedRightSidebar';
+import { DetachedLeftSidebar } from '@/features/layout/DetachedLeftSidebar';
+import { DetachedRightSidebar } from '@/features/layout/DetachedRightSidebar';
 import { useFlowStore } from '@/store';
 
 const mockBroadcastAddNode = vi.fn();
 const mockBroadcastAttachSidebar = vi.fn();
 const mockBroadcastUpdateNodeData = vi.fn();
 
-vi.mock('@/activities/layout/useSidebarSync', () => ({
+vi.mock('@/features/layout/useSidebarSync', () => ({
   useSidebarSync: () => ({
     broadcastAddNode: mockBroadcastAddNode,
     broadcastAttachSidebar: mockBroadcastAttachSidebar,

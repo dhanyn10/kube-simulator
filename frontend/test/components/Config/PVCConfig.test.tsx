@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { PVCConfig } from '@/components/Config/PVCConfig';
+import { PVCConfig } from '@/features/config/PVCConfig';
 import { useFlowStore } from '@/store';
 
 describe('PVCConfig', () => {

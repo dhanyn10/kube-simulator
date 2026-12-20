@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { setBackendGateway, MockBackendGateway } from '@/gateway';
-import { useLogRetentionSettings } from '@/activities/modals/useLogRetentionSettings';
-import { LOG_STORAGE_CEILING_BYTES } from '@/activities/modals/logRetentionHelpers';
+import { useLogRetentionSettings } from '@/features/modals/useLogRetentionSettings';
+import { LOG_STORAGE_CEILING_BYTES } from '@/features/modals/logRetentionHelpers';
 
 describe('useLogRetentionSettings', () => {
   let gateway: MockBackendGateway;

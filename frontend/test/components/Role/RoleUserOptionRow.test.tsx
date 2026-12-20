@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { RoleUserOptionRow, RoleUserOptionRowProps } from '@/components/Role/RoleUserOptionRow';
+import { RoleUserOptionRow, RoleUserOptionRowProps } from '@/features/iam/RoleUserOptionRow';
 import { KubeIAMUser } from '@/types';
 
 describe('RoleUserOptionRow', () => {

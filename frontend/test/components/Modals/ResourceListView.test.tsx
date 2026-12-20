@@ -3,8 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import {
   ResourceListView,
   getInitialResourceColumnVisibility,
-} from '@/components/Modals/ResourceListView';
-import { OverviewItem } from '@/activities/modals/attachedResourceOverviewHelpers';
+} from '@/features/modals/ResourceListView';
+import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
 import { Database } from 'lucide-react';
 
 describe('ResourceListView', () => {

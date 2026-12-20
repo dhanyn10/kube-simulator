@@ -5,7 +5,7 @@ import {
   getPatternButtonClass,
   getSettingLabelClass,
   formatOpacityPercentage,
-} from '@/activities/layout/backstageSettingsHelpers';
+} from '@/features/layout/backstageSettingsHelpers';
 
 describe('backstageSettingsHelpers', () => {
   it('returns active button class', () => {

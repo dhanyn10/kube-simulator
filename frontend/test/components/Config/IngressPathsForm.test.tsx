@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { IngressPathsForm } from '@/components/Config/IngressPathsForm';
+import { IngressPathsForm } from '@/features/config/IngressPathsForm';
 import { useFlowStore } from '@/store';
 
 const service = (id: string, label: string, port?: number) => ({

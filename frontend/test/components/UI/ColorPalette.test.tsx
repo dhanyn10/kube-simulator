@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ColorPalette } from '@/components/UI/ColorPalette';
+import { ColorPalette } from '@/features/ui/ColorPalette';
 import { MATERIAL_COLORS } from '@/lib/colors';
 
 describe('ColorPalette', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { HPAConfig } from '@/components/Config/HPAConfig';
-import * as hpaConfigHelpers from '@/activities/config/hpaConfigHelpers';
+import { HPAConfig } from '@/features/config/HPAConfig';
+import * as hpaConfigHelpers from '@/features/config/hpaConfigHelpers';
 import * as resourceLimitHelpers from '@/lib/resourceLimitHelpers';
 import { useFlowStore } from '@/store';
 

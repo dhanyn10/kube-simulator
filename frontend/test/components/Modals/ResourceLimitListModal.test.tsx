@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ResourceLimitListModal } from '@/components/Modals/ResourceLimitListModal';
+import { ResourceLimitListModal } from '@/features/modals/ResourceLimitListModal';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

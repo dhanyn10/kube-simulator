@@ -9,12 +9,12 @@ const { deleteHpaLibraryItem, duplicateHpaLibraryItem } = vi.hoisted(() => ({
   duplicateHpaLibraryItem: vi.fn(),
 }));
 
-vi.mock('@/activities/config/hpaItemActions', () => ({
+vi.mock('@/features/config/hpaItemActions', () => ({
   deleteHpaLibraryItem,
   duplicateHpaLibraryItem,
 }));
 
-import { HPAModal } from '@/components/Modals/HPAModal';
+import { HPAModal } from '@/features/modals/HPAModal';
 
 const recordedProfile: K8sHpaItem = {
   id: 'hpa-shared',

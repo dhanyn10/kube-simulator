@@ -5,7 +5,7 @@ import {
   setupConsoleOverrides,
   setupBackendLogListener,
   initMainLogger
-} from '@/activities/ui/mainLogger';
+} from '@/features/ui/mainLogger';
 
 let backendLogCallback: ((data: { level: string; message: string }) => void) | null = null;
 vi.mock('@wailsjs/runtime', () => ({
@@ -171,7 +171,7 @@ describe('mainLogger activity', () => {
     delete (globalThis as any)._originalConsoleError;
 
     vi.resetModules();
-    const freshLogger = await import('@/activities/ui/mainLogger');
+    const freshLogger = await import('@/features/ui/mainLogger');
 
     // First call: storedOriginal* is null and _originalConsole* is undefined, so it takes console.*
     expect(() => freshLogger.setupConsoleOverrides()).not.toThrow();

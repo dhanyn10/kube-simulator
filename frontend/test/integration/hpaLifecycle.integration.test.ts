@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useFlowStore } from '@/store';
-import { checkWorkloadHpaStatus } from '@/activities/config/workloadConfigHelpers';
-import { useWorkloadConfigHandler } from '@/activities/config/useWorkloadConfig';
+import { checkWorkloadHpaStatus } from '@/features/config/workloadConfigHelpers';
+import { useWorkloadConfigHandler } from '@/features/config/useWorkloadConfig';
 import { processWorkloadSimulation, SimulationContext } from '@/lib/simulation';
 import { renderHook, act } from '@testing-library/react';
 import type { Node, Edge } from '@xyflow/react';

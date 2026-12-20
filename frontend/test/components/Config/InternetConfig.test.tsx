@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { InternetConfig } from '@/components/Config/InternetConfig';
+import { InternetConfig } from '@/features/config/InternetConfig';
 import { useFlowStore } from '@/store';
 
 describe('InternetConfig', () => {

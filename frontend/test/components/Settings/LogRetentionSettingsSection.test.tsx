@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { setBackendGateway, MockBackendGateway } from '@/gateway';
-import { LogRetentionSettingsSection } from '@/components/Settings/LogRetentionSettingsSection';
+import { LogRetentionSettingsSection } from '@/features/ui/LogRetentionSettingsSection';
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
