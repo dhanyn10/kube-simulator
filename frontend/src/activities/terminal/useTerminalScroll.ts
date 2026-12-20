@@ -94,7 +94,7 @@ export const useTerminalScroll = (
     }
   }, [isAutoscroll]);
 
-  const lastLogLine = filteredLogs.length > 0 ? filteredLogs[filteredLogs.length - 1] : '';
+  const lastLogLine = filteredLogs.at(-1) ?? '';
   const logsVersion = `${filteredLogs.length}:${lastLogLine}`;
 
   useEffect(() => {
