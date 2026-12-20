@@ -4,7 +4,6 @@ import { logger } from '@/lib/logger';
 import {
   DEFAULT_LOG_RETENTION_DAYS,
   LOG_STORAGE_CEILING_BYTES,
-  bytesToMegabytes,
   clampRetentionDays,
   clampStorageBytes,
   getLogUsagePercent,
@@ -57,8 +56,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
   const [storageInfo, setStorageInfo] = useState<LogStorageInfo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [retentionDays, setRetentionDaysState] = useState(DEFAULT_LOG_RETENTION_DAYS);
-  const [maxTotalBytes, setMaxTotalBytesState] = useState(LOG_STORAGE_CEILING_BYTES);
+  const [retentionDaysDraft, setRetentionDaysDraft] = useState(DEFAULT_LOG_RETENTION_DAYS);
+  const [maxTotalBytesDraft, setMaxTotalBytesDraft] = useState(LOG_STORAGE_CEILING_BYTES);
   const [ceilingBytes, setCeilingBytes] = useState(LOG_STORAGE_CEILING_BYTES);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,8 +65,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
     const ceiling = info.ceilingBytes > 0 ? info.ceilingBytes : LOG_STORAGE_CEILING_BYTES;
     setCeilingBytes(ceiling);
     setStorageInfo(info);
-    setRetentionDaysState(clampRetentionDays(info.retentionDays));
-    setMaxTotalBytesState(clampStorageBytes(info.maxTotalBytes, ceiling));
+    setRetentionDaysDraft(clampRetentionDays(info.retentionDays));
+    setMaxTotalBytesDraft(clampStorageBytes(info.maxTotalBytes, ceiling));
   }, []);
 
   const refresh = useCallback(async () => {
@@ -90,15 +89,15 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
   }, [isActive, refresh]);
 
   const setRetentionDays = useCallback((days: number) => {
-    setRetentionDaysState(clampRetentionDays(days));
+    setRetentionDaysDraft(clampRetentionDays(days));
   }, []);
 
   const setMaxTotalBytes = useCallback((bytes: number) => {
-    setMaxTotalBytesState(clampStorageBytes(bytes, ceilingBytes));
+    setMaxTotalBytesDraft(clampStorageBytes(bytes, ceilingBytes));
   }, [ceilingBytes]);
 
   const setMaxTotalMegabytes = useCallback((megabytes: number) => {
-    setMaxTotalBytesState(clampStorageBytes(megabytesToBytes(megabytes), ceilingBytes));
+    setMaxTotalBytesDraft(clampStorageBytes(megabytesToBytes(megabytes), ceilingBytes));
   }, [ceilingBytes]);
 
   const save = useCallback(async () => {
@@ -106,8 +105,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
     setError(null);
     const gateway = getBackendGateway();
     try {
-      await gateway.setLogRetentionDays(retentionDays);
-      await gateway.setLogMaxTotalBytes(maxTotalBytes);
+      await gateway.setLogRetentionDays(retentionDaysDraft);
+      await gateway.setLogMaxTotalBytes(maxTotalBytesDraft);
       await refresh();
     } catch (e) {
       logger.error('[LogRetention] Failed to save log retention settings', e);
@@ -115,7 +114,7 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
     } finally {
       setIsSaving(false);
     }
-  }, [retentionDays, maxTotalBytes, refresh]);
+  }, [retentionDaysDraft, maxTotalBytesDraft, refresh]);
 
   const purge = useCallback(async () => {
     setIsSaving(true);
@@ -135,8 +134,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
     storageInfo,
     isLoading,
     isSaving,
-    retentionDays,
-    maxTotalBytes,
+    retentionDays: retentionDaysDraft,
+    maxTotalBytes: maxTotalBytesDraft,
     ceilingBytes,
     error,
     usagePercent: getLogUsagePercent(storageInfo),
@@ -149,4 +148,4 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
   };
 };
 
-export { bytesToMegabytes };
+export { bytesToMegabytes } from './logRetentionHelpers';

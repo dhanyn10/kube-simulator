@@ -22,6 +22,19 @@ const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
  * @param bytes - Raw byte count; negative or non-finite input yields `0 B`.
  * @returns A compact string such as `512 KB` or `1.00 GB`.
  */
+/** Picks the decimal precision that keeps a formatted byte value readable. */
+const resolveByteDecimals = (value: number, unitIndex: number): number => {
+  if (unitIndex === 0 || value >= 100) return 0;
+  if (value >= 10) return 1;
+  return 2;
+};
+
+/**
+ * Formats a byte count as a human-readable string using binary units.
+ *
+ * @param bytes - Raw byte count; negative or non-finite input yields `0 B`.
+ * @returns A compact string such as `512 KB` or `1.00 GB`.
+ */
 export const formatBytes = (bytes: number): string => {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
   let value = bytes;
@@ -30,7 +43,7 @@ export const formatBytes = (bytes: number): string => {
     value /= 1024;
     unitIndex += 1;
   }
-  const decimals = value >= 100 || unitIndex === 0 ? 0 : value >= 10 ? 1 : 2;
+  const decimals = resolveByteDecimals(value, unitIndex);
   return `${value.toFixed(decimals)} ${BYTE_UNITS[unitIndex]}`;
 };
 

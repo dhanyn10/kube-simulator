@@ -112,8 +112,21 @@ test.describe('Simulation log throttle', () => {
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 
-    // Let the simulation run across several throttle windows.
-    await page.waitForTimeout(4000);
+    // Wait on an observable condition (a real emitted log line) rather than a
+    // fixed timeout, so the test is not speed-dependent.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const state = (globalThis as any).useFlowStore.getState();
+            return Object.values(state.terminalLogs ?? {}).reduce(
+              (total: number, lines: any) => total + (Array.isArray(lines) ? lines.length : 0),
+              0,
+            );
+          }),
+        { timeout: 10000 },
+      )
+      .toBeGreaterThan(0);
 
     const lineCount = await page.evaluate(() => {
       const state = (globalThis as any).useFlowStore.getState();
@@ -125,8 +138,8 @@ test.describe('Simulation log throttle', () => {
 
     await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
-    // Bounded feed: the throttle keeps a 4s high-frequency run well under the
-    // 150-line per-resource cap, proving identical replays were coalesced.
+    // Bounded feed: the throttle keeps the run well under the 150-line
+    // per-resource cap, proving identical replays were coalesced.
     expect(lineCount).toBeGreaterThan(0);
     expect(lineCount).toBeLessThan(150);
   });

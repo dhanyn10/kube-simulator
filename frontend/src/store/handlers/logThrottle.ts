@@ -16,10 +16,13 @@ export const MIN_SYNTHETIC_LOG_THROTTLE_MS = 1000;
 /** Upper bound for the configurable window. */
 export const MAX_SYNTHETIC_LOG_THROTTLE_MS = 5000;
 
-const SEVERITY_TOKEN = /\[(FATAL|ERROR|WARNING|WARN)\]/i;
+const SEVERITY_TOKEN = /\[(?:FATAL|ERROR|WARNING|WARN)\]/i;
 const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
-const LEADING_TIMESTAMP = /^\[[^\]]{1,40}\]\s*/;
-const TRAILING_REPEAT = /\s*\(x\d+\)\s*$/;
+// Bounded, single-character-class body with an explicit terminator keeps this
+// linear: the negated class cannot match ']' and {1,40} is finite, so there is
+// no overlapping alternative for the engine to backtrack into.
+const LEADING_TIMESTAMP = /^\[[^\]]{1,40}\]/;
+const TRAILING_REPEAT = /\(x\d+\)$/;
 
 /** Clamps a requested throttle window into the supported 1-5 s range. */
 export const clampThrottleWindowMs = (ms: number): number => {
@@ -39,7 +42,9 @@ export const isHighSeverityLine = (line: string): boolean => SEVERITY_TOKEN.test
 export const normalizeLogSignature = (line: string): string =>
   line
     .replace(LEADING_TIMESTAMP, '')
+    .trimStart()
     .replace(TRAILING_REPEAT, '')
+    .trimEnd()
     .replace(IPV4, '<ip>')
     .trim();
 
