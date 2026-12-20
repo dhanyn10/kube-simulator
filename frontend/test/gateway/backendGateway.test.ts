@@ -183,6 +183,16 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(mock.loggedMessages).toHaveLength(1);
       expect(await mock.openLogFile()).toBe(true);
 
+      // Structured fields are captured alongside the message.
+      await mock.writeLogFields('kubeconsole', 'info', 'kubectl get pods', {
+        id: 'evt-1', actor: 'budi', resourceId: 'pod-1', status: 'success',
+      });
+      expect(mock.loggedMessages).toHaveLength(2);
+      expect(mock.loggedMessages[1]).toEqual({
+        category: 'kubeconsole', level: 'info', message: 'kubectl get pods',
+        fields: { id: 'evt-1', actor: 'budi', resourceId: 'pod-1', status: 'success' },
+      });
+
       const yaml = await mock.generateYaml('[]', '[]');
       expect(typeof yaml).toBe('string');
 
@@ -301,6 +311,7 @@ describe('Clean Architecture Backend Gateway', () => {
         GetTargetScreen: vi.fn().mockResolvedValue(true),
         GetTargetScreenHeight: vi.fn().mockResolvedValue(1200),
         WriteLog: vi.fn().mockResolvedValue(true),
+        WriteLogFields: vi.fn().mockResolvedValue(true),
         OpenLogFile: vi.fn().mockResolvedValue(true),
         GetSystemInfo: vi.fn().mockResolvedValue({ os: 'windows', version: '1.0' }),
         GetSystemResources: vi.fn().mockResolvedValue({ cpuCores: 16 }),
@@ -351,6 +362,8 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(await gateway.getTargetScreen([])).toBe(true);
       expect(await gateway.getTargetScreenHeight([])).toBe(1200);
       expect(await gateway.writeLog('a', 'b', 'c')).toBe(true);
+      expect(await gateway.writeLogFields('kubeconsole', 'info', 'msg', { id: 'x', actor: 'budi', resourceId: 'pod-1', status: 'success' })).toBe(true);
+      expect(mockApp.WriteLogFields).toHaveBeenCalledWith('kubeconsole', 'info', 'msg', 'x', 'budi', 'pod-1', 'success');
       expect(await gateway.openLogFile()).toBe(true);
       expect((await gateway.getSystemInfo()).os).toBe('windows');
       expect((await gateway.getSystemResources()).cpuCores).toBe(16);

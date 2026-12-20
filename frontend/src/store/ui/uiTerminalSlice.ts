@@ -20,7 +20,7 @@ type Picked = Pick<UiSlice,
 >;
 
 /** Creates terminal tabs, logs, and panel visibility state. */
-export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set) => ({
+export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set, get) => ({
   isTerminalOpen: false, isTerminalDetached: false,
   terminalActiveTab: 'activity', terminalSelectedResourceId: null,
   terminalLogs: {}, activityLogs: [], terminalCommandHistory: [],
@@ -34,14 +34,25 @@ export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (s
   addTerminalLog: (resourceId, line) => {
     // Every per-resource log line is also persisted to the backend audit trail;
     // the in-memory copy below stays compact (deduplicated and capped) for the UI.
-    getBackendGateway().writeLog('terminal', 'info', line).catch(() => {});
+    getBackendGateway()
+      .writeLogFields('terminal', 'info', line, {
+        id: crypto.randomUUID(),
+        actor: get().activeIdentity,
+        resourceId,
+      })
+      .catch(() => {});
     set((state) => {
       const logs = state.terminalLogs[resourceId] || [];
       return { terminalLogs: { ...state.terminalLogs, [resourceId]: deduplicateOrAppendLogLine(logs, line).slice(-200) } };
     });
   },
   addActivityLog: (line) => {
-    getBackendGateway().writeLog('history', 'info', line).catch(() => {});
+    getBackendGateway()
+      .writeLogFields('history', 'info', line, {
+        id: crypto.randomUUID(),
+        actor: get().activeIdentity,
+      })
+      .catch(() => {});
     set((state) => ({ activityLogs: deduplicateOrAppendLogLine(state.activityLogs, line).slice(-200) }));
   },
   clearTerminalLogs: () => set({ terminalLogs: {}, activityLogs: [] }),

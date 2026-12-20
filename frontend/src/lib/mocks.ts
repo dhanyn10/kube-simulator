@@ -159,6 +159,7 @@ export const initWailsMocks = () => {
                     return Promise.resolve(true);
                 },
                 WriteLog: (_category: string, _level: string, _message: string) => Promise.resolve(true),
+                WriteLogFields: (_category: string, _level: string, _message: string, _id: string, _actor: string, _resourceId: string, _status: string) => Promise.resolve(true),
                 OpenLogFile: () => Promise.resolve(true),
                 GetLogStorageInfo: () => Promise.resolve({
                     retainedBytes: 0,

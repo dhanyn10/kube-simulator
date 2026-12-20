@@ -1,9 +1,11 @@
 package logger
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -260,5 +262,91 @@ func TestEnforceLogTotalQuota_EvictsSingleOversizedLogWithoutLooping(t *testing.
 	}
 	if after := logDirUsage(dir); after != 0 {
 		t.Errorf("expected zero managed bytes after eviction, got %d", after)
+	}
+}
+
+func TestAppendCategorizedLogWithFields_EmitsStructuredMetadata(t *testing.T) {
+	restoreRetentionState(t)
+	dir := t.TempDir()
+	logFilePath = filepath.Join(dir, "app_logs.jsonl")
+
+	AppendCategorizedLogWithFields("kubeconsole", "info", "$ kubectl get pods", LogFields{
+		ID:         "evt-1",
+		Actor:      "budi",
+		ResourceID: "pod-1",
+		Status:     "success",
+	})
+
+	data, err := os.ReadFile(logFilePath)
+	if err != nil {
+		t.Fatalf("failed to read log file: %v", err)
+	}
+	var record map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(string(data))), &record); err != nil {
+		t.Fatalf("entry is not valid JSON: %v", err)
+	}
+
+	for key, want := range map[string]string{
+		"id":         "evt-1",
+		"actor":      "budi",
+		"resourceId": "pod-1",
+		"status":     "success",
+		"category":   "kubeconsole",
+		"level":      "INFO",
+		"message":    "$ kubectl get pods",
+	} {
+		if got := record[key]; got != want {
+			t.Errorf("expected %s=%q, got %v", key, want, got)
+		}
+	}
+	if _, ok := record["timestamp"].(string); !ok {
+		t.Error("expected a string timestamp field")
+	}
+}
+
+func TestAppendCategorizedLog_KeepsLegacyShapeWithoutFields(t *testing.T) {
+	restoreRetentionState(t)
+	dir := t.TempDir()
+	logFilePath = filepath.Join(dir, "app_logs.jsonl")
+
+	AppendCategorizedLog("app", "warn", "plain message")
+
+	data, err := os.ReadFile(logFilePath)
+	if err != nil {
+		t.Fatalf("failed to read log file: %v", err)
+	}
+	var record map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(string(data))), &record); err != nil {
+		t.Fatalf("entry is not valid JSON: %v", err)
+	}
+
+	// The legacy four-field schema must be preserved exactly.
+	if len(record) != 4 {
+		t.Errorf("expected 4 fields, got %d: %v", len(record), record)
+	}
+	for _, absent := range []string{"id", "actor", "resourceId", "status"} {
+		if _, ok := record[absent]; ok {
+			t.Errorf("expected %q to be omitted", absent)
+		}
+	}
+}
+
+func TestBuildLogRecord_OmitsEmptyFieldsIndividually(t *testing.T) {
+	record := buildLogRecord("app", "2025-01-01 00:00:00.000", "info", "msg", LogFields{
+		ID:     "only-id",
+		Status: "failure",
+	})
+
+	if record["id"] != "only-id" {
+		t.Errorf("expected id to be set, got %v", record["id"])
+	}
+	if record["status"] != "failure" {
+		t.Errorf("expected status to be set, got %v", record["status"])
+	}
+	if _, ok := record["actor"]; ok {
+		t.Error("expected empty actor to be omitted")
+	}
+	if _, ok := record["resourceId"]; ok {
+		t.Error("expected empty resourceId to be omitted")
 	}
 }

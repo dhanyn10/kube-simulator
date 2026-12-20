@@ -161,6 +161,27 @@ describe('createLogSlice', () => {
     expect(mockWriteLog).toHaveBeenCalledWith('app', 'info', 'System message');
   });
 
+  it('attaches a unique id and the active identity as actor to each audit entry', () => {
+    const mockWriteLogFields = vi.fn().mockResolvedValue(true);
+    (globalThis as any).go = { main: { App: { WriteLogFields: mockWriteLogFields, WriteLog: vi.fn().mockResolvedValue(true) } } };
+
+    const slice = createLogSlice(setStore as any, getStore as any, {} as any);
+    storeState = { ...storeState, ...slice, activeIdentity: 'budi' };
+
+    storeState.addLog('info', 'First event', 'UI');
+    storeState.addLog('warn', 'Second event', 'UI');
+
+    expect(mockWriteLogFields).toHaveBeenCalledTimes(2);
+    // The Wails app binding receives positional args: (category, level, message, id, actor, resourceId, status).
+    const firstCall = mockWriteLogFields.mock.calls[0];
+    const secondCall = mockWriteLogFields.mock.calls[1];
+    expect(firstCall[4]).toBe('budi');   // actor
+    expect(secondCall[4]).toBe('budi');  // actor
+    expect(firstCall[3]).toBeTruthy();   // id
+    expect(secondCall[3]).toBeTruthy();  // id
+    expect(firstCall[3]).not.toBe(secondCall[3]);
+  });
+
 
   it('deleteLog removes log by id and updates sessionStorage', () => {
     const slice = createLogSlice(setStore as any, getStore as any, {} as any);

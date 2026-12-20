@@ -7,6 +7,7 @@ import {
   SystemResourceInfo,
   UpdateInfoData,
   LogStorageInfo,
+  LogFields,
 } from './IBackendGateway';
 import { BaseBackendGateway } from './BaseBackendGateway';
 import { APP_VERSION } from '@/constants/config';
@@ -26,7 +27,7 @@ export class MockBackendGateway extends BaseBackendGateway {
   public readonly historyLogs: HistoryItem[] = [];
   public readonly historySnapshots: string[] = [];
   public currentHistoryIndex: number = -1;
-  public readonly loggedMessages: Array<{ category: string; level: string; message: string }> = [];
+  public readonly loggedMessages: Array<{ category: string; level: string; message: string; fields?: LogFields }> = [];
   public windowState: 'normal' | 'minimized' | 'maximized' | 'closed' = 'normal';
   public initialFile: string = '';
   private readonly eventListeners: Map<string, Set<(...args: any[]) => void>> = new Map();
@@ -282,6 +283,11 @@ export class MockBackendGateway extends BaseBackendGateway {
 
   async writeLog(category: string, level: string, message: string): Promise<boolean> {
     this.loggedMessages.push({ category, level, message });
+    return true;
+  }
+
+  async writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
+    this.loggedMessages.push({ category, level, message, fields });
     return true;
   }
 

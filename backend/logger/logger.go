@@ -509,8 +509,27 @@ func appendToLogFile(line string) {
 	writeLogLine(path, line)
 }
 
+// LogFields carries optional structured audit metadata. Zero-value fields are
+// omitted from the JSONL entry, so existing four-field records are unchanged.
+type LogFields struct {
+	// ID is a stable unique identifier for the event (frontend-generated UUID).
+	ID string
+	// Actor is the identity that triggered the event (e.g. an IAM user).
+	Actor string
+	// ResourceID is the affected canvas node id.
+	ResourceID string
+	// Status is the outcome for command events (e.g. "success" or "failure").
+	Status string
+}
+
 // AppendCategorizedLog writes a log entry into a category-specific log file (app-*, history-*, report-*)
 func AppendCategorizedLog(category, level, message string) {
+	AppendCategorizedLogWithFields(category, level, message, LogFields{})
+}
+
+// AppendCategorizedLogWithFields is AppendCategorizedLog with optional structured
+// audit metadata appended to the JSONL entry.
+func AppendCategorizedLogWithFields(category, level, message string, fields LogFields) {
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -538,12 +557,7 @@ func AppendCategorizedLog(category, level, message string) {
 		filename = fmt.Sprintf("app-%s%s", dateSuffix, logFileExtension)
 	}
 
-	jsonEntry, err := json.Marshal(map[string]string{
-		"category":  cleanCat,
-		"timestamp": dateTime,
-		"level":     strings.ToUpper(level),
-		"message":   message,
-	})
+	jsonEntry, err := json.Marshal(buildLogRecord(cleanCat, dateTime, level, message, fields))
 	if err == nil {
 		targetPath := filepath.Join(dir, filename)
 		writeLogLine(targetPath, string(jsonEntry))
@@ -558,6 +572,30 @@ func AppendCategorizedLog(category, level, message string) {
 		}
 		writeLogLine(path, string(jsonEntry))
 	}
+}
+
+// buildLogRecord assembles the JSONL entry, adding optional structured fields
+// only when present so the legacy four-field shape is preserved.
+func buildLogRecord(category, dateTime, level, message string, fields LogFields) map[string]any {
+	record := map[string]any{
+		"category":  category,
+		"timestamp": dateTime,
+		"level":     strings.ToUpper(level),
+		"message":   message,
+	}
+	if fields.ID != "" {
+		record["id"] = fields.ID
+	}
+	if fields.Actor != "" {
+		record["actor"] = fields.Actor
+	}
+	if fields.ResourceID != "" {
+		record["resourceId"] = fields.ResourceID
+	}
+	if fields.Status != "" {
+		record["status"] = fields.Status
+	}
+	return record
 }
 
 // Init initializes the logger with the application context

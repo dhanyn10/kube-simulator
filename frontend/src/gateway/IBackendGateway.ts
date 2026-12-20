@@ -47,6 +47,18 @@ export interface LogStorageInfo {
   logDirectory: string;
 }
 
+/** Optional structured metadata attached to an audit log entry. */
+export interface LogFields {
+  /** Stable unique identifier for the event. */
+  id?: string;
+  /** Identity that triggered the event. */
+  actor?: string;
+  /** Affected canvas node id. */
+  resourceId?: string;
+  /** Outcome for command events (e.g. "success" or "failure"). */
+  status?: string;
+}
+
 /** System and runtime information reported by the backend. */
 export interface SystemInfoData {
   os: string;
@@ -130,6 +142,7 @@ export interface IBackendGateway {
 
   // Logging & diagnostics
   writeLog(category: string, level: string, message: string): Promise<boolean>;
+  writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean>;
   openLogFile(filePath?: string): Promise<boolean>;
   getLogStorageInfo(): Promise<LogStorageInfo>;
   setLogRetentionDays(days: number): Promise<boolean>;
@@ -205,6 +218,7 @@ export interface IBackendGateway {
   Undo(): Promise<string | null>;
   UpdateProject(id: number, content: string): Promise<boolean>;
   WriteLog(category: string, level: string, message: string): Promise<boolean>;
+  WriteLogFields(category: string, level: string, message: string, id: string, actor: string, resourceId: string, status: string): Promise<boolean>;
   GetLogStorageInfo(): Promise<LogStorageInfo>;
   SetLogRetentionDays(days: number): Promise<boolean>;
   SetLogMaxTotalBytes(bytes: number): Promise<boolean>;

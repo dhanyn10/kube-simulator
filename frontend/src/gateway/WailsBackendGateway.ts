@@ -7,6 +7,7 @@ import {
   SystemResourceInfo,
   UpdateInfoData,
   LogStorageInfo,
+  LogFields,
 } from './IBackendGateway';
 import { BaseBackendGateway } from './BaseBackendGateway';
 import * as wailsApp from '@wailsjs/go/main/App.js';
@@ -622,6 +623,17 @@ export class WailsBackendGateway extends BaseBackendGateway {
       return this.app.WriteLog(category, level, message);
     }
     return true;
+  }
+
+  async writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
+    if (typeof this.app?.WriteLogFields === 'function') {
+      return this.app.WriteLogFields(
+        category, level, message,
+        fields.id ?? '', fields.actor ?? '', fields.resourceId ?? '', fields.status ?? '',
+      );
+    }
+    // Fall back to the legacy three-argument write so a stale binding still logs.
+    return this.writeLog(category, level, message);
   }
 
   async openLogFile(filePath?: string): Promise<boolean> {

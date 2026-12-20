@@ -92,7 +92,10 @@ export const createLogSlice: StateCreator<FlowState, [], [], LogSlice> = (set, g
       // Audit trail is always complete: every event is persisted to the backend
       // unconditionally, so the on-disk log is append-only and lossless even
       // when the in-memory view collapses repeats into a single row below.
-      getBackendGateway().writeLog(scope || 'app', level, message).catch(() => {});
+      getBackendGateway().writeLogFields(scope || 'app', level, message, {
+        id: crypto.randomUUID(),
+        actor: get().activeIdentity,
+      }).catch(() => {});
 
       if (isSameLogEntry(lastLog, level, effectiveScope, lastParsed, newParsed) && lastParsed) {
         const nextTimestamp = newParsed.timestamp;
