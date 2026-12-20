@@ -221,7 +221,7 @@ describe('useTerminalScroll', () => {
     expect(result.current.isAutoscroll).toBe(true);
   });
 
-  it('covers smooth scrolling, clearing an existing timer, and unmount cleanup', () => {
+  it('throttles and coalesces live autoscroll bursts with instant scrolling and cleans up timers', () => {
     const { result, rerender, unmount } = renderHook(
       ({ logs }: { logs: string[] }) => useTerminalScroll(true, 'activity', 1, 1, logs),
       { initialProps: { logs: ['a'] } }
@@ -233,20 +233,29 @@ describe('useTerminalScroll', () => {
     el.scrollTo = scrollTo;
     (result.current.contentAreaRef as any).current = el;
 
-    // New logs while the terminal is open on the activity tab trigger a smooth scroll.
+    // New logs while the terminal is open on the activity tab trigger an instant scroll.
     rerender({ logs: ['a', 'b'] });
-    expect(scrollTo).toHaveBeenCalledWith({ top: 500, behavior: 'smooth' });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 500, behavior: 'auto' });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
 
-    // A second scroll while a timer is pending clears the previous timer.
+    // A rapid second burst is coalesced into a single trailing scroll.
     rerender({ logs: ['a', 'b', 'c'] });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
 
-    // Run the 600ms programmatic-scroll reset callback.
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+
+    // Run the programmatic-scroll reset callback.
     act(() => {
       vi.advanceTimersByTime(650);
     });
 
-    // Leave a pending timer, then unmount so the cleanup effect clears it.
+    // Leave pending timers, then unmount so cleanup clears them.
     rerender({ logs: ['a', 'b', 'c', 'd'] });
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+    rerender({ logs: ['a', 'b', 'c', 'd', 'e'] });
     unmount();
   });
 });
