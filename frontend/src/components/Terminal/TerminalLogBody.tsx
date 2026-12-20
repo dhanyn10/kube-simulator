@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { Box, CheckCircle2, Layers, Play, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,56 @@ export interface TerminalLogBodyProps {
   commandDecorations?: CommandDecoration[];
   registerLineRef?: (lineIndex: number, element: HTMLDivElement | null) => void;
 }
+
+interface TerminalLogLineProps {
+  line: string;
+  lineIndex: number;
+  decorationStatus?: CommandDecoration['status'];
+  colorMode: 'dark' | 'light';
+  searchQuery: string;
+  registerLineRef?: (lineIndex: number, element: HTMLDivElement | null) => void;
+}
+
+const TerminalLogLine = memo(({
+  line,
+  lineIndex,
+  decorationStatus,
+  colorMode,
+  searchQuery,
+  registerLineRef,
+}: TerminalLogLineProps) => {
+  const setLineRef = useCallback((element: HTMLDivElement | null) => {
+    registerLineRef?.(lineIndex, element);
+  }, [registerLineRef, lineIndex]);
+
+  const content = useMemo(
+    () => formatLogLineContent(line, colorMode, searchQuery),
+    [line, colorMode, searchQuery]
+  );
+
+  return (
+    <div
+      ref={setLineRef}
+      className="flex items-start gap-2 whitespace-pre-wrap select-text leading-relaxed"
+    >
+      {decorationStatus && (
+        <span
+          data-testid={`command-status-${lineIndex}`}
+          title={decorationStatus === 'failure' ? 'Command failed' : 'Command succeeded'}
+          aria-label={decorationStatus === 'failure' ? 'Command failed' : 'Command succeeded'}
+          className={cn(
+            'mt-0.5 shrink-0',
+            decorationStatus === 'failure' ? 'text-rose-500' : 'text-emerald-500'
+          )}
+        >
+          {decorationStatus === 'failure' ? <XCircle size={10} /> : <CheckCircle2 size={10} />}
+        </span>
+      )}
+      {content}
+    </div>
+  );
+});
+TerminalLogLine.displayName = 'TerminalLogLine';
 
 export const TerminalLogBody = ({
   isSimulating,
@@ -100,26 +150,15 @@ export const TerminalLogBody = ({
         const key = `log-${terminalActiveTab}-${actualIndex}-${line}`;
         const decoration = decorationByLine.get(actualIndex);
         return (
-          <div
+          <TerminalLogLine
             key={key}
-            ref={decoration ? (element) => registerLineRef?.(actualIndex, element) : undefined}
-            className="flex items-start gap-2 whitespace-pre-wrap select-text leading-relaxed"
-          >
-            {decoration && (
-              <span
-                data-testid={`command-status-${actualIndex}`}
-                title={decoration.status === 'failure' ? 'Command failed' : 'Command succeeded'}
-                aria-label={decoration.status === 'failure' ? 'Command failed' : 'Command succeeded'}
-                className={cn(
-                  'mt-0.5 shrink-0',
-                  decoration.status === 'failure' ? 'text-rose-500' : 'text-emerald-500'
-                )}
-              >
-                {decoration.status === 'failure' ? <XCircle size={10} /> : <CheckCircle2 size={10} />}
-              </span>
-            )}
-            {formatLogLineContent(line, colorMode, searchQuery)}
-          </div>
+            line={line}
+            lineIndex={actualIndex}
+            decorationStatus={decoration?.status}
+            colorMode={colorMode}
+            searchQuery={searchQuery}
+            registerLineRef={registerLineRef}
+          />
         );
       })}
     </>

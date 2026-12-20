@@ -18,10 +18,26 @@ export interface UseCommandDecorationsResult {
   scrollToCommand: (lineIndex: number) => void;
 }
 
+const markersEqual = (a: TerminalCommandMarker[], b: TerminalCommandMarker[]): boolean =>
+  a.length === b.length &&
+  a.every((marker, index) =>
+    marker.lineIndex === b[index].lineIndex && marker.status === b[index].status
+  );
+
+const decorationsEqual = (a: CommandDecoration[], b: CommandDecoration[]): boolean =>
+  a.length === b.length &&
+  a.every((decoration, index) =>
+    decoration.lineIndex === b[index].lineIndex &&
+    decoration.status === b[index].status &&
+    decoration.topPercent === b[index].topPercent
+  );
+
 /**
  * Derives command decorations and maps them to scroll positions for the
  * activity tab. Positions are percentages of the full scroll height, so the
  * overview ruler mirrors the command distribution across the whole history.
+ * Marker and decoration references are preserved when their content is unchanged,
+ * and resize-driven remeasurement is coalesced to one animation frame.
  *
  * @param lines - Currently displayed activity log lines.
  * @param contentAreaRef - Ref of the scrollable terminal log container.
@@ -32,7 +48,16 @@ export const useCommandDecorations = (
   contentAreaRef: RefObject<HTMLDivElement | null>,
   entries: CommandHistoryEntry[] = []
 ): UseCommandDecorationsResult => {
-  const markers = useMemo(() => deriveCommandMarkers(lines, entries), [lines, entries]);
+  const rawMarkers = useMemo(() => deriveCommandMarkers(lines, entries), [lines, entries]);
+  const stableMarkersRef = useRef<TerminalCommandMarker[]>([]);
+  const markers = useMemo(() => {
+    if (markersEqual(stableMarkersRef.current, rawMarkers)) {
+      return stableMarkersRef.current;
+    }
+    stableMarkersRef.current = rawMarkers;
+    return rawMarkers;
+  }, [rawMarkers]);
+
   const lineElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const [decorations, setDecorations] = useState<CommandDecoration[]>([]);
 
@@ -48,27 +73,44 @@ export const useCommandDecorations = (
   useEffect(() => {
     const container = contentAreaRef.current;
     if (!container || markers.length === 0) {
-      setDecorations([]);
+      setDecorations(prev => (prev.length === 0 ? prev : []));
       return;
     }
 
     const updatePositions = () => {
       const scrollHeight = Math.max(container.scrollHeight, 1);
-      setDecorations(markers.map((marker) => {
+      const next = markers.map((marker) => {
         const element = lineElementsRef.current.get(marker.lineIndex);
         const offsetTop = element?.offsetTop ?? 0;
         const topPercent = Math.min(100, Math.max(0, (offsetTop / scrollHeight) * 100));
         return { ...marker, topPercent };
-      }));
+      });
+      setDecorations(prev => (decorationsEqual(prev, next) ? prev : next));
     };
 
     updatePositions();
     const frame = globalThis.requestAnimationFrame?.(updatePositions);
-    globalThis.addEventListener?.('resize', updatePositions);
+
+    let resizeFrame: number | null = null;
+    const handleResize = () => {
+      if (resizeFrame !== null) return;
+      const requestFrame = globalThis.requestAnimationFrame;
+      if (!requestFrame) {
+        updatePositions();
+        return;
+      }
+      resizeFrame = requestFrame(() => {
+        resizeFrame = null;
+        updatePositions();
+      });
+    };
+
+    globalThis.addEventListener?.('resize', handleResize);
 
     return () => {
       if (frame !== undefined) globalThis.cancelAnimationFrame?.(frame);
-      globalThis.removeEventListener?.('resize', updatePositions);
+      if (resizeFrame !== null) globalThis.cancelAnimationFrame?.(resizeFrame);
+      globalThis.removeEventListener?.('resize', handleResize);
     };
   }, [markers, contentAreaRef]);
 
