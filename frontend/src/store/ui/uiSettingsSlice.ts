@@ -14,6 +14,11 @@ import { mergeEmbeddedVpaItems } from '@/lib/vpaItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/lib/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
+import {
+  DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
+  clampThrottleWindowMs,
+  setSyntheticLogThrottleWindowMs,
+} from '@/store/handlers/logThrottle';
 import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/lib/layoutGeometry';
 import {
   DEFAULT_CANVAS_CONTROL_VISIBILITY,
@@ -42,6 +47,7 @@ type Picked = Pick<UiSlice,
   'isAutosaveEnabled'|'toggleAutosave'|
   'isAutofocusEnabled'|'toggleAutofocus'|
   'isTerminalAutoOpenOnPlay'|'setTerminalAutoOpenOnPlay'|'toggleTerminalAutoOpenOnPlay'|
+  'syntheticLogThrottleMs'|'setSyntheticLogThrottleMs'|
   'isSidebarVisible'|'isRightSidebarVisible'|'setSidebarVisible'|'setRightSidebarVisible'|
   'isSidebarDetached'|'isRightSidebarDetached'|'setSidebarDetached'|'setRightSidebarDetached'|
   'isMonitoringOpen'|'isMonitoringDetached'|'setMonitoringOpen'|'setMonitoringDetached'|
@@ -58,6 +64,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   colorMode: 'dark',
   globalEdgeColor: 'var(--color-mat-indigo)', globalEdgeErrorColor: 'var(--color-mat-red)',
   draggingSidebarItem: null, isAutosaveEnabled: true, isAutofocusEnabled: false, isTerminalAutoOpenOnPlay: false,
+  syntheticLogThrottleMs: DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
   isSidebarVisible: true, isRightSidebarVisible: true, isSidebarDetached: false, isRightSidebarDetached: false,
   isMonitoringOpen: false, isMonitoringDetached: false, systemResources: null,
   visibleWidgets: ['hardware-budget', 'object-stats'], customImages: ['my-web-app:v1.0', 'backend-api:latest'],
@@ -83,6 +90,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
       isTerminalAutoOpenOnPlay: state.isTerminalAutoOpenOnPlay, canvasBgVariant: state.canvasBgVariant,
       canvasBgColor: state.canvasBgColor, canvasBgOpacity: state.canvasBgOpacity,
       canvasGridSize: state.canvasGridSize, canvasControlVisibility: state.canvasControlVisibility,
+      syntheticLogThrottleMs: state.syntheticLogThrottleMs,
     }));
   },
   loadSettingsJson: () => {
@@ -130,7 +138,12 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
         }
       } catch (e) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', e); }
     });
-    void gw.getSetting('app_settings_json').then((val: string) => { if (val) applyParsedSettings(val, set); else fallbackToLegacySettings(set); });
+    void gw.getSetting('app_settings_json').then((val: string) => {
+      if (val) applyParsedSettings(val, set);
+      else fallbackToLegacySettings(set);
+      // Sync the throttle module with the persisted window (default when absent).
+      setSyntheticLogThrottleWindowMs(get().syntheticLogThrottleMs);
+    });
     void gw.getSetting('active_identity').then((val: string) => { if (val) set({ activeIdentity: val }); });
     void gw.getSetting('minimap_position').then((val: string) => { if (val === 'bottom-left' || val === 'bottom-right' || val === 'top-right') set({ minimapPosition: val }); });
     void gw.getSetting('kube_iam_users').then((val: string) => {
@@ -171,6 +184,12 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   toggleAutofocus: () => { set((state) => ({ isAutofocusEnabled: !state.isAutofocusEnabled })); get().saveSettingsJson(); },
   setTerminalAutoOpenOnPlay: (open) => { set({ isTerminalAutoOpenOnPlay: open }); get().saveSettingsJson(); },
   toggleTerminalAutoOpenOnPlay: () => { set((state) => ({ isTerminalAutoOpenOnPlay: !state.isTerminalAutoOpenOnPlay })); get().saveSettingsJson(); },
+  setSyntheticLogThrottleMs: (ms) => {
+    const clamped = clampThrottleWindowMs(ms);
+    set({ syntheticLogThrottleMs: clamped });
+    setSyntheticLogThrottleWindowMs(clamped);
+    get().saveSettingsJson();
+  },
   setSidebarVisible: (visible) => { set({ isSidebarVisible: visible }); saveSettingIfAvailable('isSidebarVisible', String(visible)); get().saveSettingsJson(); },
   setRightSidebarVisible: (visible) => { set({ isRightSidebarVisible: visible }); saveSettingIfAvailable('isRightSidebarVisible', String(visible)); get().saveSettingsJson(); },
   setSidebarDetached: (detached) => set({ isSidebarDetached: detached }), setRightSidebarDetached: (detached) => set({ isRightSidebarDetached: detached }),

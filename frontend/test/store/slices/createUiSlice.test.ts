@@ -101,6 +101,25 @@ describe('createUiSlice', () => {
     expect(useFlowStore.getState().isTerminalAutoOpenOnPlay).toBe(false);
   });
 
+  it('sets and clamps the synthetic log throttle window and syncs the throttle module', async () => {
+    const { setSyntheticLogThrottleMs } = useFlowStore.getState();
+    const { getSyntheticLogThrottleWindowMs, setSyntheticLogThrottleWindowMs } = await import('@/store/handlers/logThrottle');
+
+    setSyntheticLogThrottleMs(3000);
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(3000);
+    expect(getSyntheticLogThrottleWindowMs()).toBe(3000);
+
+    // Out-of-range values are clamped into the 1-5 s band.
+    setSyntheticLogThrottleMs(9000);
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(5000);
+    setSyntheticLogThrottleMs(0);
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(1000);
+
+    // Restore default so later assertions/tests are unaffected.
+    setSyntheticLogThrottleWindowMs(2000);
+    useFlowStore.setState({ syntheticLogThrottleMs: 2000 });
+  });
+
   it('handles custom images correctly', () => {
     const { addCustomImage, deleteCustomImage } = useFlowStore.getState();
 

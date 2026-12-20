@@ -14,15 +14,17 @@ import {
   deduplicateOrAppendLogLine,
   deduplicateOrAppendLogLines,
 } from '@/store/handlers/uiHelpers';
-import { resetSyntheticLogThrottle } from '@/store/handlers/logThrottle';
+import { resetSyntheticLogThrottle, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
 import { Node } from '@xyflow/react';
 import * as utils from '@/lib/utils';
 
 describe('uiHelpers', () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    // Clear shared throttle memory so bursts do not leak between tests.
+    // Clear shared throttle memory and restore the default window so bursts and
+    // any prior test's window do not leak between tests.
     resetSyntheticLogThrottle();
+    setSyntheticLogThrottleWindowMs(DEFAULT_SYNTHETIC_LOG_THROTTLE_MS);
   });
 
   describe('applyParsedSettings', () => {
@@ -63,6 +65,21 @@ describe('uiHelpers', () => {
       const set = vi.fn();
       applyParsedSettings(JSON.stringify({ canvasGridSize: 100 }), set);
       expect(set).toHaveBeenCalledWith({ canvasGridSize: 64 });
+    });
+
+    it('applies and clamps syntheticLogThrottleMs when provided', () => {
+      const set = vi.fn();
+      applyParsedSettings(JSON.stringify({ syntheticLogThrottleMs: 3000 }), set);
+      expect(set).toHaveBeenCalledWith({ syntheticLogThrottleMs: 3000 });
+
+      set.mockClear();
+      applyParsedSettings(JSON.stringify({ syntheticLogThrottleMs: 60000 }), set);
+      expect(set).toHaveBeenCalledWith({ syntheticLogThrottleMs: 5000 });
+
+      // Non-numeric values are ignored: no throttle field is applied.
+      set.mockClear();
+      applyParsedSettings(JSON.stringify({ syntheticLogThrottleMs: '2s' }), set);
+      expect(set).toHaveBeenCalledWith({});
     });
 
     it('normalizes canvasControlVisibility when provided', () => {

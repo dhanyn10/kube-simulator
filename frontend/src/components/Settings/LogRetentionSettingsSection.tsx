@@ -9,10 +9,15 @@ import {
   getLogUsageBarClass,
   useLogRetentionSettings,
 } from '@/activities/modals';
+import { DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
 
 export interface LogRetentionSettingsSectionProps {
   readonly colorMode: 'dark' | 'light';
   readonly isActive?: boolean;
+  /** Current stream-throttle window in milliseconds. */
+  readonly throttleMs?: number;
+  /** Updates the stream-throttle window (clamped to 1-5 s upstream). */
+  readonly setThrottleMs?: (ms: number) => void;
 }
 
 /**
@@ -23,6 +28,8 @@ export interface LogRetentionSettingsSectionProps {
 export const LogRetentionSettingsSection: React.FC<LogRetentionSettingsSectionProps> = ({
   colorMode,
   isActive = true,
+  throttleMs = DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
+  setThrottleMs,
 }) => {
   const {
     storageInfo,
@@ -82,6 +89,28 @@ export const LogRetentionSettingsSection: React.FC<LogRetentionSettingsSectionPr
         </div>
         <p className="mt-2 text-[10px] opacity-50 break-all" data-testid="log-directory">
           {storageInfo?.logDirectory || '—'}
+        </p>
+      </div>
+
+      {/* Stream log throttle */}
+      <div className={cardClass}>
+        <label htmlFor="log-stream-throttle" className="flex items-center justify-between text-xs font-semibold">
+          <span>Stream log throttle</span>
+          <span className="tabular-nums" data-testid="log-throttle-value">{Math.round(throttleMs / 1000)}s</span>
+        </label>
+        <input
+          id="log-stream-throttle"
+          type="range"
+          min={1}
+          max={5}
+          step={1}
+          value={Math.round(throttleMs / 1000)}
+          onChange={(event) => setThrottleMs?.(Number(event.target.value) * 1000)}
+          className="w-full mt-2 accent-blue-500"
+          data-testid="log-stream-throttle-slider"
+        />
+        <p className="mt-1 text-[10px] opacity-50">
+          Minimum gap between identical simulation log lines in the UI. Different messages and warnings always show; the audit log stays complete.
         </p>
       </div>
 

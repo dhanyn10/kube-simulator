@@ -95,20 +95,47 @@ export const createLogThrottle = (windowMs: number = DEFAULT_SYNTHETIC_LOG_THROT
 };
 
 /**
- * Shared throttle instance used by the simulation loop. Kept module-level so its
- * state persists across ticks; reset on simulation stop/clear to bound memory.
+ * Shared throttle instances used by the simulation loop. Kept module-level so
+ * their state persists across ticks; reset on simulation stop/clear to bound
+ * memory. Two independent instances share one configured window:
+ *  - synthetic terminal-log throttle (per-resource, drives the terminal feed)
+ *  - simulation UI-log throttle (drives the LogModal "Simulation" scope)
  */
-let syntheticLogThrottle = createLogThrottle(DEFAULT_SYNTHETIC_LOG_THROTTLE_MS);
+let throttleWindowMs = DEFAULT_SYNTHETIC_LOG_THROTTLE_MS;
+let syntheticLogThrottle = createLogThrottle(throttleWindowMs);
+let simulationUiLogThrottle = createLogThrottle(throttleWindowMs);
 
-/** The active shared throttle instance. */
+/** The active per-resource terminal-log throttle instance. */
 export const getSyntheticLogThrottle = (): LogThrottle => syntheticLogThrottle;
 
-/** Rebuilds the shared throttle with a new window (clamped to 1-5 s). */
+/** The active LogModal "Simulation" throttle instance. */
+export const getSimulationUiLogThrottle = (): LogThrottle => simulationUiLogThrottle;
+
+/** The configured throttle window in milliseconds. */
+export const getSyntheticLogThrottleWindowMs = (): number => throttleWindowMs;
+
+/**
+ * Rebuilds both shared throttles with a new window (clamped to 1-5 s) and
+ * records it so callers can read the active value.
+ */
 export const setSyntheticLogThrottleWindowMs = (windowMs: number): void => {
-  syntheticLogThrottle = createLogThrottle(clampThrottleWindowMs(windowMs));
+  throttleWindowMs = clampThrottleWindowMs(windowMs);
+  syntheticLogThrottle = createLogThrottle(throttleWindowMs);
+  simulationUiLogThrottle = createLogThrottle(throttleWindowMs);
 };
 
-/** Clears all throttle memory (called when the simulation stops or logs clear). */
+/** Clears terminal-log throttle memory (called when the simulation stops or logs clear). */
 export const resetSyntheticLogThrottle = (): void => {
   syntheticLogThrottle.reset();
+};
+
+/** Clears LogModal simulation throttle memory. */
+export const resetSimulationUiLogThrottle = (): void => {
+  simulationUiLogThrottle.reset();
+};
+
+/** Clears both throttle memories. */
+export const resetAllLogThrottles = (): void => {
+  syntheticLogThrottle.reset();
+  simulationUiLogThrottle.reset();
 };

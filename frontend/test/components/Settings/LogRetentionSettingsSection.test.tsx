@@ -17,11 +17,23 @@ const baseInfo = {
 
 describe('LogRetentionSettingsSection', () => {
   let gateway: MockBackendGateway;
+  const setThrottleMs = vi.fn();
 
   beforeEach(() => {
+    vi.clearAllMocks();
     gateway = new MockBackendGateway();
     setBackendGateway(gateway);
   });
+
+  const renderSection = (colorMode: 'dark' | 'light' = 'dark', throttleMs = 2000, isActive = true) =>
+    render(
+      <LogRetentionSettingsSection
+        colorMode={colorMode}
+        isActive={isActive}
+        throttleMs={throttleMs}
+        setThrottleMs={setThrottleMs}
+      />
+    );
 
   it('shows usage, allows editing sliders, and persists on save', async () => {
     vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue({ ...baseInfo });
@@ -75,6 +87,20 @@ describe('LogRetentionSettingsSection', () => {
     render(<LogRetentionSettingsSection colorMode="dark" isActive />);
     await waitFor(() => expect(screen.getByTestId('log-retention-error')).toBeInTheDocument());
     expect(screen.getByTestId('log-retention-error').textContent).toContain('Could not read log storage');
+  });
+
+  it('renders and updates the stream log throttle slider', () => {
+    vi.spyOn(gateway, 'getLogStorageInfo').mockResolvedValue({ ...baseInfo });
+
+    renderSection('dark', 3000);
+
+    expect(screen.getByTestId('log-throttle-value')).toHaveTextContent('3s');
+    const slider = screen.getByTestId('log-stream-throttle-slider') as HTMLInputElement;
+    expect(slider.min).toBe('1');
+    expect(slider.max).toBe('5');
+
+    fireEvent.change(slider, { target: { value: '5' } });
+    expect(setThrottleMs).toHaveBeenCalledWith(5000);
   });
 
   it('renders an error message when saving fails', async () => {

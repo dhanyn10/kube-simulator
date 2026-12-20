@@ -32,6 +32,8 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
     toggleAutofocus,
     isTerminalAutoOpenOnPlay,
     toggleTerminalAutoOpenOnPlay,
+    syntheticLogThrottleMs,
+    setSyntheticLogThrottleMs,
     canvasBgVariant,
     setCanvasBgVariant,
     canvasBgColor,
@@ -189,7 +191,12 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
               <p className="text-[11px] opacity-60">
                 Control how long application logs are kept and the maximum disk space they may use.
               </p>
-              <LogRetentionSettingsSection colorMode={colorMode} isActive={isOpen && activeTab === 'logs'} />
+              <LogRetentionSettingsSection
+                colorMode={colorMode}
+                isActive={isOpen && activeTab === 'logs'}
+                throttleMs={syntheticLogThrottleMs}
+                setThrottleMs={setSyntheticLogThrottleMs}
+              />
             </div>
           )}
         </div>

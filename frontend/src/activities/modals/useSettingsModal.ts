@@ -27,6 +27,8 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
   const isAutofocusEnabled = useFlowStore((state) => state.isAutofocusEnabled);
   const isTerminalAutoOpenOnPlay = useFlowStore((state) => state.isTerminalAutoOpenOnPlay);
   const toggleTerminalAutoOpenOnPlay = useFlowStore((state) => state.toggleTerminalAutoOpenOnPlay);
+  const syntheticLogThrottleMs = useFlowStore((state) => state.syntheticLogThrottleMs);
+  const setSyntheticLogThrottleMs = useFlowStore((state) => state.setSyntheticLogThrottleMs);
 
   const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
   const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
@@ -88,6 +90,8 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
     toggleAutofocus,
     isTerminalAutoOpenOnPlay,
     toggleTerminalAutoOpenOnPlay,
+    syntheticLogThrottleMs,
+    setSyntheticLogThrottleMs,
     canvasBgVariant,
     setCanvasBgVariant,
     canvasBgColor,

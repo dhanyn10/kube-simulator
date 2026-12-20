@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createLogSlice } from '@/store/slices/createLogSlice';
+import { resetAllLogThrottles, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
 
 describe('createLogSlice', () => {
   let storeState: any;
@@ -9,6 +10,8 @@ describe('createLogSlice', () => {
     sessionStorage.clear();
     localStorage.clear();
     delete (globalThis as any).go;
+    resetAllLogThrottles();
+    setSyntheticLogThrottleWindowMs(DEFAULT_SYNTHETIC_LOG_THROTTLE_MS);
 
     storeState = {
       logs: [],
@@ -107,15 +110,15 @@ describe('createLogSlice', () => {
     const slice = createLogSlice(setStore as any, getStore as any, {} as any);
     storeState = { ...storeState, ...slice };
 
-    storeState.addLog('info', '[12:00:00] Repeated network pulse', 'Simulation');
+    storeState.addLog('info', '[12:00:00] Repeated network pulse', 'UI');
     expect(storeState.logs).toHaveLength(1);
     expect(storeState.logs[0].message).toBe('[12:00:00] Repeated network pulse');
 
-    storeState.addLog('info', '[12:00:05] Repeated network pulse', 'Simulation');
+    storeState.addLog('info', '[12:00:05] Repeated network pulse', 'UI');
     expect(storeState.logs).toHaveLength(1);
     expect(storeState.logs[0].message).toBe('[12:00:05] Repeated network pulse (x2)');
 
-    storeState.addLog('info', '[12:00:10] Repeated network pulse', 'Simulation');
+    storeState.addLog('info', '[12:00:10] Repeated network pulse', 'UI');
     expect(storeState.logs).toHaveLength(1);
     expect(storeState.logs[0].message).toBe('[12:00:10] Repeated network pulse (x3)');
   });
@@ -127,9 +130,9 @@ describe('createLogSlice', () => {
     const slice = createLogSlice(setStore as any, getStore as any, {} as any);
     storeState = { ...storeState, ...slice };
 
-    storeState.addLog('info', '[12:00:00] Repeated network pulse', 'Simulation');
-    storeState.addLog('info', '[12:00:05] Repeated network pulse', 'Simulation');
-    storeState.addLog('info', '[12:00:10] Repeated network pulse', 'Simulation');
+    storeState.addLog('info', '[12:00:00] Repeated network pulse', 'UI');
+    storeState.addLog('info', '[12:00:05] Repeated network pulse', 'UI');
+    storeState.addLog('info', '[12:00:10] Repeated network pulse', 'UI');
 
     // UI still shows a single deduplicated row...
     expect(storeState.logs).toHaveLength(1);
@@ -137,9 +140,9 @@ describe('createLogSlice', () => {
 
     // ...but the backend received every event (append-only, lossless audit trail).
     expect(mockWriteLog).toHaveBeenCalledTimes(3);
-    expect(mockWriteLog).toHaveBeenNthCalledWith(1, 'Simulation', 'info', '[12:00:00] Repeated network pulse');
-    expect(mockWriteLog).toHaveBeenNthCalledWith(2, 'Simulation', 'info', '[12:00:05] Repeated network pulse');
-    expect(mockWriteLog).toHaveBeenNthCalledWith(3, 'Simulation', 'info', '[12:00:10] Repeated network pulse');
+    expect(mockWriteLog).toHaveBeenNthCalledWith(1, 'UI', 'info', '[12:00:00] Repeated network pulse');
+    expect(mockWriteLog).toHaveBeenNthCalledWith(2, 'UI', 'info', '[12:00:05] Repeated network pulse');
+    expect(mockWriteLog).toHaveBeenNthCalledWith(3, 'UI', 'info', '[12:00:10] Repeated network pulse');
   });
 
   it('addLog defaults scope to System and app for Wails backend when scope is omitted', () => {
@@ -182,6 +185,58 @@ describe('createLogSlice', () => {
     expect(firstCall[3]).not.toBe(secondCall[3]);
   });
 
+
+  it('throttles Simulation-scope entries in the UI while keeping the audit trail complete', () => {
+    const mockWriteLogFields = vi.fn().mockResolvedValue(true);
+    (globalThis as any).go = { main: { App: { WriteLogFields: mockWriteLogFields, WriteLog: vi.fn() } } };
+
+    const slice = createLogSlice(setStore as any, getStore as any, {} as any);
+    storeState = { ...storeState, ...slice };
+
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    storeState.addLog('info', 'network pulse', 'Simulation');
+    expect(storeState.logs).toHaveLength(1);
+
+    // Within the throttle window: UI suppressed...
+    nowSpy.mockReturnValue(1_000_500);
+    storeState.addLog('info', 'network pulse', 'Simulation');
+    expect(storeState.logs).toHaveLength(1);
+
+    // ...but every event still reached the audit trail.
+    expect(mockWriteLogFields).toHaveBeenCalledTimes(2);
+    nowSpy.mockRestore();
+  });
+
+  it('never throttles warning Simulation entries', () => {
+    const slice = createLogSlice(setStore as any, getStore as any, {} as any);
+    storeState = { ...storeState, ...slice };
+
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(2_000_000);
+    storeState.addLog('warn', 'CPU limit reached', 'Simulation');
+    nowSpy.mockReturnValue(2_000_100);
+    storeState.addLog('warn', 'CPU limit reached', 'Simulation');
+    nowSpy.mockReturnValue(2_000_200);
+    storeState.addLog('warn', 'CPU limit reached', 'Simulation');
+
+    // Not time-throttled: the row stays (collapsed by the existing dedup into
+    // a repeat counter), proving the throttle did not drop it entirely.
+    expect(storeState.logs).toHaveLength(1);
+    expect(storeState.logs[0].message).toContain('(x3)');
+    nowSpy.mockRestore();
+  });
+
+  it('does not throttle non-Simulation scopes', () => {
+    const slice = createLogSlice(setStore as any, getStore as any, {} as any);
+    storeState = { ...storeState, ...slice };
+
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(3_000_000);
+    storeState.addLog('info', 'alpha event', 'UI');
+    nowSpy.mockReturnValue(3_000_050);
+    storeState.addLog('info', 'beta event', 'UI');
+
+    expect(storeState.logs).toHaveLength(2);
+    nowSpy.mockRestore();
+  });
 
   it('deleteLog removes log by id and updates sessionStorage', () => {
     const slice = createLogSlice(setStore as any, getStore as any, {} as any);

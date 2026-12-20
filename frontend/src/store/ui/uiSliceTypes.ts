@@ -92,6 +92,9 @@ export interface UiSlice extends UiSimulationSlice {
   isTerminalAutoOpenOnPlay: boolean;
   setTerminalAutoOpenOnPlay: (open: boolean) => void;
   toggleTerminalAutoOpenOnPlay: () => void;
+  /** Minimum gap (ms) between identical synthetic log lines in the UI feed. */
+  syntheticLogThrottleMs: number;
+  setSyntheticLogThrottleMs: (ms: number) => void;
   isSidebarVisible: boolean;
   isRightSidebarVisible: boolean;
   isSidebarDetached: boolean;

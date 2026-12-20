@@ -2,6 +2,7 @@ import { StateCreator } from 'zustand';
 import type { FlowState, LogEntry, LogLevel, LogScope } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { parseLogLine, formatLogLineWithCount } from '@/store/handlers/uiHelpers';
+import { getSimulationUiLogThrottle, resetSimulationUiLogThrottle } from '@/store/handlers/logThrottle';
 
 /** Activity and terminal log state exposed by the flow store. */
 export interface LogSlice {
@@ -97,6 +98,15 @@ export const createLogSlice: StateCreator<FlowState, [], [], LogSlice> = (set, g
         actor: get().activeIdentity,
       }).catch(() => {});
 
+      // Simulation-scoped entries flood the LogModal at high tick rates. They are
+      // throttled in the UI only: distinct messages and warn/error/fatal lines
+      // always surface, and the audit write above is never affected.
+      const isHighLevel = level === 'warn' || level === 'error' || level === 'fatal';
+      if (effectiveScope === 'Simulation' && !isHighLevel) {
+        const decision = getSimulationUiLogThrottle().shouldEmit('simulation', message, Date.now());
+        if (!decision.emit) return;
+      }
+
       if (isSameLogEntry(lastLog, level, effectiveScope, lastParsed, newParsed) && lastParsed) {
         const nextTimestamp = newParsed.timestamp;
         const updatedMessage = formatLogLineWithCount(
@@ -149,6 +159,7 @@ export const createLogSlice: StateCreator<FlowState, [], [], LogSlice> = (set, g
       saveLogsToStorage(updatedLogs);
     },
     clearLogs: () => {
+      resetSimulationUiLogThrottle();
       set({ logs: [], isLogToastVisible: false, isLogModalOpen: false });
       saveLogsToStorage([]);
     },

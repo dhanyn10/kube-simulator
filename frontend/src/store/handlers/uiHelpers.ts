@@ -6,7 +6,7 @@ import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/lib/workerNode
 import { normalizeCanvasGridSize } from '@/lib/layoutGeometry';
 import { normalizeCanvasControlVisibility } from '@/lib/canvasControls';
 import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
-import { getSyntheticLogThrottle } from '@/store/handlers/logThrottle';
+import { getSyntheticLogThrottle, clampThrottleWindowMs } from '@/store/handlers/logThrottle';
 
 /**
  * Parses settings JSON string and applies valid fields to state.
@@ -29,6 +29,9 @@ export const applyParsedSettings = (val: string, set: (state: Partial<FlowState>
       ...(typeof settings.canvasGridSize === 'number' ? { canvasGridSize: normalizeCanvasGridSize(settings.canvasGridSize) } : {}),
       ...(settings.canvasControlVisibility && typeof settings.canvasControlVisibility === 'object'
         ? { canvasControlVisibility: normalizeCanvasControlVisibility(settings.canvasControlVisibility) }
+        : {}),
+      ...(typeof settings.syntheticLogThrottleMs === 'number'
+        ? { syntheticLogThrottleMs: clampThrottleWindowMs(settings.syntheticLogThrottleMs) }
         : {}),
     });
   } catch (e) {
