@@ -27,12 +27,12 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Edge rendering + edge behaviour | `src/features/edges/` | `@/features/edges` |
 | Workload frameworks & resource profiles | `src/features/workload/` | `@/features/workload` |
 | Canvas nodes (behaviour + components) | `src/features/nodes/` | `@/features/nodes` |
+| Menubar + dropdowns | `src/features/menubar/` | `@/features/menubar` |
+| Monitoring dashboards + charts | `src/features/monitoring/` | `@/features/monitoring` |
 
-Legacy paths (`@/activities/terminal`, `@/components/Terminal`, `@/activities/edges`,
-`@/components/Edges`, `@/activities/workload`, `@/components/Workload`,
-`@/activities/nodes`, `@/components/Nodes`) have been **deleted**. Their guard
-entries assert the directories stay gone, so no one can re-introduce a one-line
-shim folder. The guard test
+Legacy paths for all migrated features have been **deleted**. The guard entries
+assert the directories stay gone, so no one can re-introduce a one-line shim
+folder. The guard test
 `test/architecture/featureBoundaries.test.ts` enforces both rules.
 
 Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`,

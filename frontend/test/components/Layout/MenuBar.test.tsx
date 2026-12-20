@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { MenuBar } from '@/components/Layout/MenuBar';
+import { MenuBar } from '@/features/menubar/MenuBar';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

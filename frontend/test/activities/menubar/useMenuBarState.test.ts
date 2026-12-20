@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useMenuBarState } from '@/activities/menubar/useMenuBarState';
+import { useMenuBarState } from '@/features/menubar/useMenuBarState';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 

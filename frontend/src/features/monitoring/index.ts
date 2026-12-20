@@ -1,3 +1,17 @@
+/**
+ * Monitoring feature — public API.
+ *
+ * Covers the simulation control hooks, the system-monitor dashboards and the
+ * shared chart/progress primitives they render.
+ */
+export * from './systemMonitorTypes';
+export * from './useSystemMonitorDashboard';
+export * from './useMonitoringDashboard';
+export * from './useSimulationSync';
+export * from './resourceBudgetHelpers';
+export * from './workerBudgetHelpers';
+export * from './simulationControlHelpers';
+
 export * from './DetachedMonitoring';
 export * from './HistoryPanel';
 export * from './LineChart';

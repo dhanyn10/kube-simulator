@@ -1,9 +1,9 @@
-import { Sun, Moon, Bell, Download, ShieldCheck } from 'lucide-react';
+﻿import { Sun, Moon, Bell, Download, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { WindowControls } from './WindowControls';
-import { SimulationControls } from './SimulationControls';
+import { WindowControls } from '@/components/Layout/WindowControls';
+import { SimulationControls } from '@/components/Layout/SimulationControls';
 import { MenuBarDropdown } from './MenuBarDropdown';
-import { useMenuBarState, type SettingsTabTarget } from '@/activities/menubar';
+import { useMenuBarState, type SettingsTabTarget } from './index';
 
 interface MenuBarProps {
   onExportYaml: () => void;

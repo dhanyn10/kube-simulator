@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { MenuBar } from '@/components/Layout/MenuBar';
+import { MenuBar } from '@/features/menubar/MenuBar';
 import { useFlowStore } from '@/store';
 import { handleAdminCommands, CommandContext } from '@/features/terminal/terminalCommands';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';

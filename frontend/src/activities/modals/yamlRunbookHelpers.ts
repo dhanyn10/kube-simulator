@@ -1,6 +1,6 @@
-import yaml from 'js-yaml';
+﻿import yaml from 'js-yaml';
 import { isLocalhostHost, toWindowsDisplayPath } from '@/lib/utils';
-import { getLocalHardwareSpecs } from '../monitoring/workerBudgetHelpers';
+import { getLocalHardwareSpecs } from '@/features/monitoring/workerBudgetHelpers';
 
 /**
  * Windows hosts file path formatted safely for user guidance without triggering escape rules.

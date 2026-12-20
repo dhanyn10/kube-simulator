@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { handleSimulationControl } from '@/activities/monitoring/simulationControlHelpers';
+import { handleSimulationControl } from '@/features/monitoring/simulationControlHelpers';
 
 describe('simulationControlHelpers', () => {
   it('handles simulation control actions: start, resume, pause, stop, speed', () => {

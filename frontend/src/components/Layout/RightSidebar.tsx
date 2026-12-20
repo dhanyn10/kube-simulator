@@ -13,10 +13,10 @@ import {
   History,
   ExternalLink,
 } from 'lucide-react';
-import { HistoryPanel } from '@/components/Monitoring/HistoryPanel';
+import { HistoryPanel } from '@/features/monitoring/HistoryPanel';
 import { cn } from '@/lib/utils';
 import { NodeConfig, EdgeConfig } from '@/components/Config';
-import { ResourceBudget } from '@/components/Monitoring';
+import { ResourceBudget } from '@/features/monitoring';
 import { SidebarContextMenu } from '@/components/UI/SidebarContextMenu';
 import {
   TabType,

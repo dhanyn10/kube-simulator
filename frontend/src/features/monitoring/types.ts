@@ -2,9 +2,9 @@ import { SimulationMetricPoint } from '@/store/types';
 import {
   TimeRangeFilter,
   DeploymentSummary
-} from '@/activities/monitoring/systemMonitorTypes';
+} from './systemMonitorTypes';
 
-export * from '@/activities/monitoring/systemMonitorTypes';
+export * from './systemMonitorTypes';
 
 export interface BaseSystemMonitorPanelProps {
   deployments: DeploymentSummary[];

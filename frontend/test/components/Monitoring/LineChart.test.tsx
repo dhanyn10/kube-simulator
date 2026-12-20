@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { LineChart } from '@/components/Monitoring/LineChart';
+import { LineChart } from '@/features/monitoring/LineChart';
 import '@testing-library/jest-dom';
 
 describe('LineChart', () => {

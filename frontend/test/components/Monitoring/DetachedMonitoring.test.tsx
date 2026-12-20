@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { getBackendGateway } from '@/gateway';
-import { DetachedMonitoring } from '@/components/Monitoring/DetachedMonitoring';
+import { DetachedMonitoring } from '@/features/monitoring/DetachedMonitoring';
 
 // Mock BroadcastChannel
 let latestChannelInstance: any = null;

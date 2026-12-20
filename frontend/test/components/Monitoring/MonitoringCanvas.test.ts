@@ -7,7 +7,7 @@ import {
   renderCanvasSeries,
   CanvasSeriesItem,
   SystemMonitorCanvasRenderer,
-} from '@/components/Monitoring';
+} from '@/features/monitoring';
 
 describe('SystemMonitor Task Manager Architecture', () => {
   describe('CircularRingBuffer (Zero-Allocation Memory)', () => {

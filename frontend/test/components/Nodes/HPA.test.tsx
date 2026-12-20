@@ -17,7 +17,7 @@ vi.mock('@/features/nodes/BaseNode', () => ({
 }));
 
 // Mock ProgressBar to avoid deep rendering issues
-vi.mock('@/components/Monitoring/ProgressBar', () => ({
+vi.mock('@/features/monitoring/ProgressBar', () => ({
   ProgressBar: ({ label, value, subLabel }: any) => (
     <div data-testid="progress-bar">
       <span>{label}</span>

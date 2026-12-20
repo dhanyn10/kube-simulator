@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { Cpu, Database, Server, Activity, AlertCircle, AlertTriangle, Radio } from 'lucide-react';
 import { SimulationMetricPoint } from '@/store/types';
-import { useSystemMonitorDashboard } from '@/activities/monitoring';
+import { useSystemMonitorDashboard } from './index';
 import { DeploymentSummary } from './types';
 import { SystemMonitorHeader } from './Header';
 import { SystemMonitorStatCard } from './StatCard';

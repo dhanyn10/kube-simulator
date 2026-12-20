@@ -9,10 +9,10 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import { logger } from './lib/logger';
-import { Sidebar, RightSidebar, MenuBar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, DetachedTerminal } from './components/Layout';
+import { Sidebar, RightSidebar, TerminalPanel, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, DetachedTerminal } from './components/Layout';
+import { MenuBar } from '@/features/menubar';
 import { ContextMenu, SidebarContextMenu } from './components/UI';
-import { DetachedMonitoring, LogToast } from './components/Monitoring';
-import { useSimulationSync } from './activities/monitoring';
+import { DetachedMonitoring, LogToast, useSimulationSync } from '@/features/monitoring';
 import { useTerminalSync } from '@/features/terminal';
 import { useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from './activities/layout';
 import {
@@ -50,6 +50,7 @@ import {
   PVCNode,
   ReplicaSetNode,
   RoleNode,
+  useCanvasNodes,
 } from '@/features/nodes';
 import { CustomEdge } from '@/features/edges';
 import { cn } from './lib/utils';
@@ -62,7 +63,6 @@ import { useFileSystem } from './hooks/useFileSystem';
 import { useThemeSync } from './hooks/useThemeSync';
 import { useCanvasHandlers } from './hooks/useCanvasHandlers';
 import { useAppInit, useAttachmentHandlers } from './hooks/useAppHelpers';
-import { useCanvasNodes } from '@/features/nodes';
 import { useGlobalContextMenu } from './activities/ui';
 import { getBackendGateway } from './gateway';
 

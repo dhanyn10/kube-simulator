@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { HistoryPanel } from '@/components/Monitoring/HistoryPanel';
+import { HistoryPanel } from '@/features/monitoring/HistoryPanel';
 import '@testing-library/jest-dom';
 
 let mockLogs: any[] = [

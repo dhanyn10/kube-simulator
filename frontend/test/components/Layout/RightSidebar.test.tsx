@@ -10,7 +10,7 @@ vi.mock('@/components/Config', () => ({
 }));
 
 // Mock ResourceBudget
-vi.mock('@/components/Monitoring', () => ({
+vi.mock('@/features/monitoring', () => ({
   ResourceBudget: () => <div data-testid="resource-budget">Resource Budget</div>,
 }));
 

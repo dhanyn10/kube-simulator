@@ -10,7 +10,7 @@ import {
   calculateClusterBudget,
   getBudgetStatusBadgeClass,
   getLocalHardwareSpecs,
-} from '@/activities/monitoring/workerBudgetHelpers';
+} from '@/features/monitoring/workerBudgetHelpers';
 
 interface WorkerBudgetModalProps {
   readonly isOpen?: boolean;

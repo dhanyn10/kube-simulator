@@ -5,7 +5,7 @@ import {
   MenuBarDropdownProps,
   MenuItemButtonProps,
   useMenuBarDropdown,
-} from '@/activities/menubar';
+} from './index';
 
 const renderItemIconSlot = (item: MenuItem) => {
   if (typeof item.checked === 'boolean') {

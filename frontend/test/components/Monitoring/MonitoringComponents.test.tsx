@@ -2,24 +2,24 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
-import { SystemMonitorHeader } from '@/components/Monitoring/Header';
-import { SystemMonitorStatCard } from '@/components/Monitoring/StatCard';
+import { SystemMonitorHeader } from '@/features/monitoring/Header';
+import { SystemMonitorStatCard } from '@/features/monitoring/StatCard';
 import {
   SystemMonitorTimeSeriesPanel,
   DynamicThresholdLines,
-} from '@/components/Monitoring/TimeSeriesPanel';
-import { SystemMonitorReplicasPanel } from '@/components/Monitoring/ReplicasPanel';
-import { SystemMonitorNetworkPanel } from '@/components/Monitoring/NetworkPanel';
-import { SystemMonitorContextMenu } from '@/components/Monitoring/ContextMenu';
-import { SystemMonitorScrubber } from '@/components/Monitoring/Scrubber';
-import { SystemMonitorDashboard } from '@/components/Monitoring/Dashboard';
+} from '@/features/monitoring/TimeSeriesPanel';
+import { SystemMonitorReplicasPanel } from '@/features/monitoring/ReplicasPanel';
+import { SystemMonitorNetworkPanel } from '@/features/monitoring/NetworkPanel';
+import { SystemMonitorContextMenu } from '@/features/monitoring/ContextMenu';
+import { SystemMonitorScrubber } from '@/features/monitoring/Scrubber';
+import { SystemMonitorDashboard } from '@/features/monitoring/Dashboard';
 import {
   SystemMonitorChartCanvas,
   SystemMonitorPanelCard,
   SystemMonitorVerticalGrid,
   SystemMonitorAxisBottom,
   SystemMonitorInteractiveChart,
-} from '@/components/Monitoring/ChartAxes';
+} from '@/features/monitoring/ChartAxes';
 import { Activity } from 'lucide-react';
 
 describe('SystemMonitor UI Components', () => {

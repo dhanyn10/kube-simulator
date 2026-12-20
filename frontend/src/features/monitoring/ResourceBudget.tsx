@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useFlowStore } from '@/store';
 import { formatCPU, formatMemory, cn } from '@/lib/utils';
-import { calculateResourceTotals } from '@/activities/monitoring';
+import { calculateResourceTotals } from './index';
 import { MultiProgressBar } from './MultiProgressBar';
 import { Cpu, Database, AlertCircle } from 'lucide-react';
 
