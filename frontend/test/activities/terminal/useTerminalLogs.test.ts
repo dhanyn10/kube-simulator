@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useTerminalLogs, getTabClass } from '@/activities/terminal/useTerminalLogs';
-
 describe('useTerminalLogs extra branch conditions', () => {
   it('covers getTabClass light mode non-active tab styling branch', () => {
     const activeClass = getTabClass('activity', 'activity', 'light');
@@ -62,5 +61,76 @@ describe('useTerminalLogs extra branch conditions', () => {
 
     expect(result.current.filteredLogs).toEqual(['Alpha event', 'ALPINE event']);
     expect(result.current.totalPages).toBe(1);
+  });
+});
+
+describe('useTerminalLogs resource selection reconciliation', () => {
+  const baseOptions = {
+    terminalActiveTab: 'logs' as const,
+    activityLogs: [],
+    terminalLogs: {},
+    searchQuery: '',
+    pageSize: 10,
+  };
+
+  it('keeps a still-valid selection untouched', () => {
+    const setSelected = vi.fn();
+    renderHook(() =>
+      useTerminalLogs({
+        ...baseOptions,
+        terminalSelectedResourceId: 'res-2',
+        setTerminalSelectedResourceId: setSelected,
+        nodes: [
+          { id: 'res-1', type: 'Pod', data: {} } as any,
+          { id: 'res-2', type: 'Deployment', data: {} } as any,
+        ],
+      })
+    );
+
+    expect(setSelected).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the first loggable resource when the selected one is gone', () => {
+    const setSelected = vi.fn();
+    renderHook(() =>
+      useTerminalLogs({
+        ...baseOptions,
+        terminalSelectedResourceId: 'res-deleted',
+        setTerminalSelectedResourceId: setSelected,
+        nodes: [
+          { id: 'svc-1', type: 'Service', data: {} } as any,
+          { id: 'res-1', type: 'Pod', data: {} } as any,
+        ],
+      })
+    );
+
+    expect(setSelected).toHaveBeenCalledWith('svc-1');
+  });
+
+  it('clears the selection when no loggable resources remain', () => {
+    const setSelected = vi.fn();
+    renderHook(() =>
+      useTerminalLogs({
+        ...baseOptions,
+        terminalSelectedResourceId: 'res-1',
+        setTerminalSelectedResourceId: setSelected,
+        nodes: [{ id: 'cm-1', type: 'ConfigMap', data: {} } as any],
+      })
+    );
+
+    expect(setSelected).toHaveBeenCalledWith(null);
+  });
+
+  it('lists StatefulSet resources as loggable', () => {
+    const { result } = renderHook(() =>
+      useTerminalLogs({
+        ...baseOptions,
+        terminalSelectedResourceId: 'sts-1',
+        setTerminalSelectedResourceId: vi.fn(),
+        nodes: [{ id: 'sts-1', type: 'StatefulSet', data: {} } as any],
+      })
+    );
+
+    expect(result.current.loggableResources.map((node) => node.id)).toEqual(['sts-1']);
   });
 });
