@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useMonitoringDashboardHandler } from '@/activities/monitoring/useMonitoringDashboard';
+import { useMonitoringDashboardHandler } from '@/features/monitoring/useMonitoringDashboard';
 import { useFlowStore } from '@/store';
 
 describe('useMonitoringDashboardHandler', () => {

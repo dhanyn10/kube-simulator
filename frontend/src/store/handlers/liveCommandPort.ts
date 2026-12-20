@@ -1,7 +1,7 @@
 /**
  * Port that lets the store request a live Kube Console command without importing the
  * terminal feature layer. The terminal feature registers the real adapter at module load
- * (`@/activities/terminal/liveUpdateCommands`), keeping the dependency direction
+ * (`@/features/terminal`), keeping the dependency direction
  * `store -> port <- activities` instead of `store -> activities`.
  */
 

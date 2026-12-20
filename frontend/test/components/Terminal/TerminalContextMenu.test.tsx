@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import '@testing-library/jest-dom';
-import { TerminalContextMenu } from '@/components/Terminal/TerminalContextMenu';
+import { TerminalContextMenu } from '@/features/terminal/TerminalContextMenu';
 
 describe('TerminalContextMenu', () => {
   const defaultProps = {

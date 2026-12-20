@@ -7,7 +7,7 @@ import * as nodeUtils from '@/store/handlers/nodeUtils';
 import { useFlowStore } from '@/store';
 // The store dispatches live CLI commands through `@/store/handlers/liveCommandPort`.
 // Importing the terminal feature registers its adapter, mirroring the app bootstrap.
-import '@/activities/terminal/liveUpdateCommands';
+import '@/features/terminal/liveUpdateCommands';
 
 const initialAddLog = useFlowStore.getState().addLog;
 const initialAddActivityLog = useFlowStore.getState().addActivityLog;

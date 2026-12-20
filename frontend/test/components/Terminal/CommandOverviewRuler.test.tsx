@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { CommandOverviewRuler } from '@/components/Terminal/CommandOverviewRuler';
+import { CommandOverviewRuler } from '@/features/terminal/CommandOverviewRuler';
 
 describe('CommandOverviewRuler', () => {
   const decorations = [

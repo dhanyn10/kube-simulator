@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { AutocompleteItem } from '@/components/Terminal/AutocompleteItem';
-import { SuggestionItem } from '@/activities/terminal/terminalAutocomplete';
+import { AutocompleteItem } from '@/features/terminal/AutocompleteItem';
+import { SuggestionItem } from '@/features/terminal/terminalAutocomplete';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

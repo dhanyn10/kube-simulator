@@ -22,7 +22,7 @@ import {
   calculateNetworkMetrics,
   extractReplicaCounts,
   calculateReplicaSeries,
-} from '@/components/Monitoring/chartHelpers';
+} from '@/features/monitoring/chartHelpers';
 import { SimulationMetricPoint } from '@/store/types';
 
 describe('chartHelpers', () => {

@@ -1,6 +1,6 @@
-export * from './FileBackstageView';
-export * from './MenuBar';
-export * from './MenuBarDropdown';
+﻿export * from './FileBackstageView';
+export * from './WindowControls';
+export * from './SimulationControls';
 export * from './RightSidebar';
 export * from './Sidebar';
 export * from './DetachedLeftSidebar';
@@ -12,4 +12,4 @@ export * from './CanvasProfilePopover';
 export * from './CanvasMiniMap';
 export * from './AlignmentGuideOverlay';
 export * from './RecentProjectsRow';
-export * from '../Terminal';
+export * from '@/features/terminal';

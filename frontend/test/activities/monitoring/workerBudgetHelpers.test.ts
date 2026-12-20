@@ -4,7 +4,7 @@ import {
   calculateClusterBudget,
   getBudgetStatusBadgeClass,
   WORKER_PRESETS,
-} from '@/activities/monitoring/workerBudgetHelpers';
+} from '@/features/monitoring/workerBudgetHelpers';
 
 describe('workerBudgetHelpers', () => {
   it('detects local hardware specs with fallback values', () => {

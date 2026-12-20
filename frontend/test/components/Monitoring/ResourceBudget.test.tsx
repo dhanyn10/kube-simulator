@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ResourceBudget } from '@/components/Monitoring/ResourceBudget';
+import { ResourceBudget } from '@/features/monitoring/ResourceBudget';
 import { useFlowStore } from '@/store';
 
 describe('ResourceBudget', () => {

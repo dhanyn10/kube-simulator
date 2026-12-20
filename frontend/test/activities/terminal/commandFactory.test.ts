@@ -5,8 +5,8 @@ import {
   createDefaultTerminalCommandFactory,
   ICommandHandler,
   ConfigCommandHandler,
-} from '@/activities/terminal/commandFactory';
-import { CommandContext } from '@/activities/terminal/terminalCommands';
+} from '@/features/terminal/commandFactory';
+import { CommandContext } from '@/features/terminal/terminalCommands';
 
 describe('TerminalCommandFactory', () => {
   const mockNodes: Node[] = [

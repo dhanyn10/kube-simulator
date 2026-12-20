@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { TerminalToolbar } from '@/components/Terminal/TerminalToolbar';
+import { TerminalToolbar } from '@/features/terminal/TerminalToolbar';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

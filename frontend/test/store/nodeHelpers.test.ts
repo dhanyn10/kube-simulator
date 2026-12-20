@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { hydrateNodes, syncDeployment, syncContainerSize, attachHandlers, calculateDeploymentDimensions } from '@/store/nodeHelpers';
-import { isPodOverlappingWithSibling } from '@/activities/nodes/podSelfLayoutHelpers';
+import { isPodOverlappingWithSibling } from '@/features/nodes/podSelfLayoutHelpers';
 import { useFlowStore } from '@/store';
 
 describe('nodeHelpers', () => {

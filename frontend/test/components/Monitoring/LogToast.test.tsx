@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { LogToast } from '@/components/Monitoring/LogToast';
+import { LogToast } from '@/features/monitoring/LogToast';
 
 describe('LogToast', () => {
   it('renders null as notification popup is replaced by MenuBar bell icon', () => {

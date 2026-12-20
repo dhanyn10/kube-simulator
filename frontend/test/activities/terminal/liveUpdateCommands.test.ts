@@ -13,7 +13,7 @@ import {
   emitLiveNodeDeletedCommand,
   emitLiveEdgeCreatedCommand,
   emitLiveEdgeDeletedCommand,
-} from '@/activities/terminal/liveUpdateCommands';
+} from '@/features/terminal/liveUpdateCommands';
 
 describe('liveUpdateCommands', () => {
   beforeEach(() => {

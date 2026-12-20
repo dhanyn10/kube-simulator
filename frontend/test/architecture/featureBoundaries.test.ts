@@ -1,0 +1,81 @@
+import { describe, it, expect } from 'vitest';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
+
+/**
+ * Architecture guard (Wave 0 of the screaming-architecture rollout).
+ *
+ * The `terminal` feature now lives in `src/features/terminal`. Legacy paths
+ * (`src/activities/terminal`, `src/components/Terminal`) are kept only as
+ * re-export shims so existing importers keep working while they migrate.
+ *
+ * These tests fail if new code starts depending on the legacy paths again,
+ * which would silently cancel the migration.
+ */
+
+const SRC = join(__dirname, '../../src');
+
+/** Features that have been migrated and must be imported via `@/features/<name>`. */
+const MIGRATED_FEATURES = ['terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring'] as const;
+
+const LEGACY_PATHS: Record<string, string> = {
+  terminal: '@/activities/terminal|@/components/Terminal',
+  edges: '@/activities/edges|@/components/Edges',
+  workload: '@/activities/workload|@/components/Workload',
+  nodes: '@/activities/nodes|@/components/Nodes',
+  menubar: '@/activities/menubar|@/components/Layout/MenuBar',
+  monitoring: '@/activities/monitoring|@/components/Monitoring',
+};
+
+const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
+
+const listSourceFiles = (dir: string): string[] => {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (SKIP_DIRS.has(entry)) continue;
+      out.push(...listSourceFiles(full));
+      continue;
+    }
+    if (/\.(ts|tsx)$/.test(entry)) out.push(full);
+  }
+  return out;
+};
+
+describe('architecture guard: migrated features', () => {
+  it('does not import migrated features through their legacy paths', () => {
+    const offenders: string[] = [];
+
+    for (const feature of MIGRATED_FEATURES) {
+      const pattern = new RegExp(`from '(${LEGACY_PATHS[feature]})`, 'g');
+      for (const file of listSourceFiles(SRC)) {
+        const rel = relative(SRC, file).replaceAll('\\', '/');
+        const content = readFileSync(file, 'utf8');
+        pattern.lastIndex = 0;
+        if (pattern.test(content)) offenders.push(rel);
+      }
+    }
+
+    expect(offenders, `Import via @/features/<name> instead of legacy paths:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('has removed the legacy directories entirely (no leftover 1-line shims)', () => {
+    for (const feature of MIGRATED_FEATURES) {
+      const legacyDirs = [`activities/${feature}`, `components/${capitalize(feature)}`];
+      for (const dir of legacyDirs) {
+        expect(existsSync(join(SRC, dir)), `Legacy directory should be deleted: src/${dir}`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps a public barrel for every migrated feature', () => {
+    for (const feature of MIGRATED_FEATURES) {
+      const barrel = join(SRC, 'features', feature, 'index.ts');
+      expect(statSync(barrel).isFile()).toBe(true);
+    }
+  });
+});

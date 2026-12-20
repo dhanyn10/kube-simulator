@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateResourceTotals, calculateWorkloadLimitMetrics } from '@/activities/monitoring/resourceBudgetHelpers';
+import { calculateResourceTotals, calculateWorkloadLimitMetrics } from '@/features/monitoring/resourceBudgetHelpers';
 
 describe('resourceBudgetHelpers', () => {
   it('returns default zero values for empty nodes array or non-workload nodes', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, renderHook, act } from '@testing-library/react';
-import { MonitoringDashboard } from '@/components/Monitoring/MonitoringDashboard';
-import { useMonitoringDashboardHandler } from '@/activities/monitoring/useMonitoringDashboard';
+import { MonitoringDashboard } from '@/features/monitoring/MonitoringDashboard';
+import { useMonitoringDashboardHandler } from '@/features/monitoring/useMonitoringDashboard';
 import { useFlowStore } from '@/store';
 
 let broadcastChannelListener: any = null;

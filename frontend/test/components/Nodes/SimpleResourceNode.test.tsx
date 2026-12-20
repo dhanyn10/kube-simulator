@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { SimpleResourceNode } from '@/components/Nodes/SimpleResourceNode';
+import { SimpleResourceNode } from '@/features/nodes/SimpleResourceNode';
 import { Database } from 'lucide-react';
 import { ReactFlowProvider } from '@xyflow/react';
 

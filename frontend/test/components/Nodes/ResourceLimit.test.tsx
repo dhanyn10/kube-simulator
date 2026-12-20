@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ResourceLimitNode } from '@/components/Nodes/ResourceLimit';
+import { ResourceLimitNode } from '@/features/nodes/ResourceLimit';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 import '@testing-library/jest-dom';

@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import '@testing-library/jest-dom';
-import { AttachedResourcesFooter } from '@/components/Nodes/AttachedResourcesFooter';
+import { AttachedResourcesFooter } from '@/features/nodes/AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { NodePodBadges } from '@/components/Nodes/NodePodBadges';
+import { NodePodBadges } from '@/features/nodes/NodePodBadges';
 
 describe('NodePodBadges', () => {
   it('renders null when hasAnyBadge is false or type is not Pod', () => {

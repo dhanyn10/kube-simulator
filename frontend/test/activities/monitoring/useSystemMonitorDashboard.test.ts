@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSystemMonitorDashboard, parseHpaToken } from '@/activities/monitoring/useSystemMonitorDashboard';
+import { useSystemMonitorDashboard, parseHpaToken } from '@/features/monitoring/useSystemMonitorDashboard';
 import { getBackendGateway } from '@/gateway';
 
 describe('useSystemMonitorDashboard hook', () => {

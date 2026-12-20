@@ -18,7 +18,7 @@ import {
   getKubectlSubcommandCandidates,
   resolveInlineCompletion,
   getAutocompleteNodesSignature,
-} from '@/activities/terminal/terminalAutocomplete';
+} from '@/features/terminal/terminalAutocomplete';
 import { Node } from '@xyflow/react';
 
 describe('terminalAutocomplete', () => {

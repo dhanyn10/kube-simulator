@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useResourceLimitNode } from '@/activities/nodes/useResourceLimitNode';
+import { useResourceLimitNode } from '@/features/nodes/useResourceLimitNode';
 import { useFlowStore } from '@/store';
 
 describe('useResourceLimitNode', () => {

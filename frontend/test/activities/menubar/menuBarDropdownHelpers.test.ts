@@ -5,7 +5,7 @@ import {
   resolveNextActiveMenu,
   executeMenuItemClick,
   MenuItem,
-} from '@/activities/menubar/menuBarDropdownHelpers';
+} from '@/features/menubar/menuBarDropdownHelpers';
 
 describe('menuBarDropdownHelpers', () => {
   describe('hasIconsOrCheckmarks', () => {

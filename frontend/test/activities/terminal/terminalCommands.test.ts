@@ -22,8 +22,8 @@ import {
   handleDescribeSecretCommand,
   handleExecCommand,
   CommandContext
-} from '@/activities/terminal/terminalCommands';
-import { printNodeEnvironment, printContainerEnv } from '@/activities/terminal/terminalLogUtils';
+} from '@/features/terminal/terminalCommands';
+import { printNodeEnvironment, printContainerEnv } from '@/features/terminal/terminalLogUtils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 
 describe('terminalCommands', () => {

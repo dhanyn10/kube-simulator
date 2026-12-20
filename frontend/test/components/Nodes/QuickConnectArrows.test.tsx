@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { QuickConnectArrows } from '@/components/Nodes/QuickConnectArrows';
+import { QuickConnectArrows } from '@/features/nodes/QuickConnectArrows';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

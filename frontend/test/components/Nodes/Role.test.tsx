@@ -4,8 +4,8 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { RoleSettingsSection } from '@/components/Config/RoleSettingsSection';
 import { useFlowStore } from '@/store';
-import { RoleNode } from '@/components/Nodes/Role';
-import { handleGetRolesCommand, handleDescribeRoleCommand } from '@/activities/terminal/terminalCommands';
+import { RoleNode } from '@/features/nodes/Role';
+import { handleGetRolesCommand, handleDescribeRoleCommand } from '@/features/terminal/terminalCommands';
 
 // React Flow Mock wrapper
 vi.mock('@xyflow/react', async (importOriginal) => {

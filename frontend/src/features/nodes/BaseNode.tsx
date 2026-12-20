@@ -1,0 +1,253 @@
+import React, { memo } from 'react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AttachedResourcesFooter } from './AttachedResourcesFooter';
+import { K8sNodeData } from '@/types';
+import { cn } from '@/lib/utils';
+import { useFlowStore } from '@/store';
+import { QuickConnectArrows } from './QuickConnectArrows';
+import { NodeHandles } from './NodeHandles';
+import { NodeActionButtons, NodeRenameInput } from './NodeUI';
+import { NodePodBadges } from './NodePodBadges';
+import { ForbiddenOverlay } from './ForbiddenOverlay';
+import { useBaseNodeHandler } from './useBaseNode';
+import { getActiveBarClass, getSegmentClass } from './nodeProgressHelpers';
+import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
+
+/**
+ * Sub-component for rendering pod status indicators (dot, pinging, or pending).
+ */
+const NodeStatusIndicator = ({ type, statusDotColor }: { type: string; statusDotColor: string }) => {
+  if (type === 'Internet' || type === 'PVC') return null;
+  return <div className={cn("w-1.5 h-1.5 rounded-full", statusDotColor)}></div>;
+};
+
+/**
+ * Sub-component for rendering replica progress indicator bars and mega-pod circular gauges.
+ * Highlights the specific segment corresponding to `hoveredPodIndex` in blue when targeted
+ * via terminal autocomplete or CLI command execution.
+ *
+ * @param props - Component parameters including node ID, replicas count, color mode, and hover state.
+ */
+const ReplicaProgress = ({
+  id,
+  replicas,
+  parentReplicas,
+  showDashedProgress,
+  colorMode: _colorMode,
+  progressEmptyBgClass,
+  isAutocompleteHovered,
+  hoveredPodIndex,
+  isPending,
+  isCrashing,
+  isReady: _isReady,
+}: {
+  id: string;
+  replicas: number;
+  parentReplicas?: number;
+  showDashedProgress: boolean;
+  colorMode: string;
+  progressEmptyBgClass: string;
+  isAutocompleteHovered?: boolean;
+  hoveredPodIndex?: number | null;
+  isPending?: boolean;
+  isCrashing?: boolean;
+  isReady?: boolean;
+}) => {
+  if (!showDashedProgress) return null;
+
+  const isMega = getPodReplicaInfo({ replicas, parentReplicas, type: 'Pod' }).isMegaPod;
+
+  const activeBarClass = getActiveBarClass(isCrashing, isPending);
+
+  return (
+    <div className={cn("flex gap-0.5 w-full items-center pb-1", isMega ? "h-auto" : "h-1")}>
+      {isMega ? (
+        <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-1 w-full py-2 px-1">
+          {Array.from({ length: 100 }).map((_, i) => (
+            <div
+              key={`${id}-contrib-${i}`}
+              className={cn(
+                "aspect-square rounded-[1px] transition-all",
+                getSegmentClass({
+                  index: i,
+                  replicas,
+                  progressEmptyBgClass,
+                  isAutocompleteHovered,
+                  hoveredPodIndex,
+                  activeBarClass,
+                })
+              )}
+              title={`Pod ${i + 1}`}
+            />
+          ))}
+        </div>
+      ) : (
+        Array.from({ length: 10 }).map((_, i) => (
+          <div
+            key={`${id}-progress-${i}`}
+            className={cn(
+              "flex-1 h-1 rounded-sm transition-all",
+              getSegmentClass({
+                index: i,
+                replicas,
+                progressEmptyBgClass,
+                isAutocompleteHovered,
+                hoveredPodIndex,
+                activeBarClass,
+              })
+            )}
+          />
+        ))
+      )}
+    </div>
+  );
+};
+
+/**
+ * Generic canvas node wrapper: renders title + icon + settings button, handles hover/detaching
+ * visual states and context menu; delegates settings/details to children.
+ */
+export const BaseNode = memo(({
+  children,
+  data,
+  selected,
+  title,
+  icon: Icon,
+  color,
+  id,
+  hideSettings,
+  statusOverride,
+  bottomSourceClassName,
+  rightSourceClassName,
+  hideDefaultHandles,
+}: {
+  children?: React.ReactNode;
+  data: K8sNodeData;
+  selected?: boolean;
+  title: string;
+  icon: any;
+  color: string;
+  id: string;
+  type: string;
+  hideSettings?: boolean;
+  statusOverride?: 'pending' | 'ready' | 'crashing';
+  bottomSourceClassName?: string;
+  rightSourceClassName?: string;
+  hideDefaultHandles?: boolean;
+}) => {
+  const {
+    colorMode,
+    transitionClasses,
+    isEditing,
+    setIsEditing,
+    editValue,
+    setEditValue,
+    inputRef,
+    handleRename,
+    onKeyDown,
+    errorMessage,
+    isPending,
+    isReady,
+    isCrashing,
+    statusIconColor,
+    statusTextColor,
+    statusDotColor,
+    containerClasses,
+    progressEmptyBgClass,
+    replicas,
+    showDashedProgress,
+    isStackedCard,
+    isAutocompleteHovered,
+    hoveredPodIndex,
+    borderColorHex,
+    displayLabel,
+  } = useBaseNodeHandler({ id, data, selected, color, statusOverride });
+
+  const isChildPod = Boolean(data.parentId);
+  const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
+
+  return (
+    <div className={cn(
+      containerClasses,
+      transitionClasses,
+      "transition-[border-color,background-color,box-shadow] duration-200 relative",
+      isQuickConnectTarget && "ring-4 ring-emerald-400/80 shadow-[0_0_24px_rgba(52,211,153,0.6)] animate-pulse"
+    )}>
+      <ForbiddenOverlay nodeType={data.type || title} data={data} />
+      {isAutocompleteHovered && (
+        <svg
+          aria-hidden="true"
+          className="traffic-line absolute inset-0 w-full h-full pointer-events-none z-30 overflow-visible"
+        >
+          <rect
+            x="0" y="0"
+            width="100%"
+            height="100%"
+            rx="8"
+            fill="none"
+            stroke={borderColorHex}
+            strokeWidth="2.5"
+            strokeDasharray="6 4"
+            className="traffic-line"
+          />
+        </svg>
+      )}
+      {isStackedCard && (
+        <div className={cn("absolute -right-1.5 -top-1.5 w-full h-full border-2 rounded-lg -z-10", colorMode === 'dark' ? "bg-slate-800/50 border-slate-700" : "bg-slate-50 border-slate-300")} />
+      )}
+
+      <style>{`
+        @keyframes pulse-slow { 0%, 100% { opacity: 1; border-color: rgba(239, 68, 68, 0.5); } 50% { opacity: 0.8; border-color: rgba(239, 68, 68, 1); } }
+        @keyframes crash-blink { 0%, 100% { opacity: 1; transform: scale(1); background-color: rgba(220, 38, 38, 0.1); } 50% { opacity: 0.5; transform: scale(0.98); background-color: rgba(220, 38, 38, 0.4); } }
+        .animate-pulse-slow { animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .animate-crash-blink { animation: crash-blink 0.4s ease-in-out infinite; }
+      `}</style>
+      {!isChildPod && <QuickConnectArrows nodeId={id} color={color} />}
+
+      <div className="flex items-center justify-between gap-2 mb-2 shrink-0 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          {Icon && <Icon size={12} className={cn(statusIconColor)} />}
+          <span className={cn("text-[8px] font-bold tracking-widest uppercase shrink-0", statusTextColor)}>
+            {isCrashing ? 'Crashing' : title || data.type}
+          </span>
+          <NodeStatusIndicator type={data.type} statusDotColor={statusDotColor} />
+          {isStackedCard && (
+            <span className={cn("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
+              x{replicas}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {isPending && <AlertCircle size={10} className="text-red-500" />}
+          {isReady && <CheckCircle2 size={10} className="text-emerald-500" />}
+          <NodeActionButtons id={id} onDelete={data.onDelete} colorMode={colorMode} hideSettings={hideSettings} />
+        </div>
+      </div>
+
+      <div className="flex-1 flex flex-col gap-2 min-h-0 min-w-0">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <NodeRenameInput
+            isEditing={isEditing} setIsEditing={setIsEditing} editValue={editValue} setEditValue={setEditValue}
+            inputRef={inputRef} handleRename={handleRename} onKeyDown={onKeyDown} colorMode={colorMode}
+            label={displayLabel} className="w-full min-w-0 max-w-full"
+            errorMessage={errorMessage}
+          />
+
+          <ReplicaProgress id={id} replicas={replicas} parentReplicas={data.parentReplicas} showDashedProgress={showDashedProgress} colorMode={colorMode} progressEmptyBgClass={progressEmptyBgClass} isAutocompleteHovered={isAutocompleteHovered} hoveredPodIndex={hoveredPodIndex} isPending={isPending} isCrashing={isCrashing} isReady={isReady} />
+          <NodePodBadges data={data} nodeId={id} />
+        </div>
+        <div className="flex-1 flex flex-col gap-1.5 shrink-0 min-w-0">{children}</div>
+
+        <AttachedResourcesFooter data={data} nodeId={id} />
+      </div>
+
+      {!isChildPod && !hideDefaultHandles && (
+        <NodeHandles
+          color={color}
+          bottomSourceClassName={bottomSourceClassName}
+          rightSourceClassName={rightSourceClassName}
+        />
+      )}
+    </div>
+  );
+});

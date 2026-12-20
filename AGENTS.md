@@ -14,3 +14,54 @@
 ## Testing
 - Run Vitest tests with `cd frontend && pnpm test`.
 - Run Go backend tests with `go test -v ./...`.
+
+## Architecture Map
+
+The frontend is migrating toward feature-based ("screaming") structure. Look in
+`src/features/<name>/` first when a change belongs to a product feature.
+
+### Migrated features
+| Feature | Location | Import as |
+| --- | --- | --- |
+| Terminal / Kube Console | `src/features/terminal/` | `@/features/terminal` |
+| Edge rendering + edge behaviour | `src/features/edges/` | `@/features/edges` |
+| Workload frameworks & resource profiles | `src/features/workload/` | `@/features/workload` |
+| Canvas nodes (behaviour + components) | `src/features/nodes/` | `@/features/nodes` |
+| Menubar + dropdowns | `src/features/menubar/` | `@/features/menubar` |
+| Monitoring dashboards + charts | `src/features/monitoring/` | `@/features/monitoring` |
+
+Legacy paths for all migrated features have been **deleted**. The guard entries
+assert the directories stay gone, so no one can re-introduce a one-line shim
+folder. The guard test
+`test/architecture/featureBoundaries.test.ts` enforces both rules.
+
+Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`,
+`@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` — those modules stay in
+`lib/` and keep their own dedicated test paths.
+
+### Shared platform (stays outside `features/`)
+| Area | Location | Notes |
+| --- | --- | --- |
+| Application state | `src/store/` | Zustand slices (`slices/`), UI slices (`ui/`), handlers (`handlers/`) |
+| Backend boundary | `src/gateway/` | `IBackendGateway` + Wails/Mock adapters; the only way to reach Go |
+| Domain rules | `src/domain/`, `src/lib/` | Simulation engine, RBAC, manifest generation, chart/layout helpers |
+| Feature logic controllers | `src/activities/<area>/` | Not yet migrated areas (config, layout, modals, monitoring, nodes, ui, ...) |
+| Feature UI | `src/components/<Area>/` | Not yet migrated areas |
+| Shared UI/utilities | `src/components/UI/`, `src/hooks/`, `src/constants/` | Cross-feature primitives |
+
+### Log pipeline (end-to-end)
+1. Producer → `addLog` / `addActivityLog` / `addTerminalLog` (store slices).
+2. Audit write (always complete) → `writeLogFields` → `App.WriteLogFields`.
+3. Go `logger.AppendCategorizedLogWithFields` → `history-*.jsonl` / `kubeconsole-*.jsonl`.
+4. UI throttling (display only) → `store/handlers/logThrottle.ts`.
+5. Settings > Logs (retention/size cap) → `activities/modals/useLogRetentionSettings.ts`
+   + `components/Settings/LogRetentionSettingsSection.tsx`.
+
+### Adding a migrated feature
+1. `git mv` the files into `src/features/<name>/`, keeping it move-only.
+2. Add `src/features/<name>/index.ts` as the public barrel; rewrite internal
+   imports to relative (`./x`) so the barrel never creates a cycle.
+3. Leave re-export shims at the old paths so existing importers and tests pass.
+4. Repoint importers in a follow-up change, then delete the shims.
+5. Register the feature in `MIGRATED_FEATURES` inside the architecture guard test.
+

@@ -1,0 +1,211 @@
+import { useFlowStore } from '@/store';
+import { registerLiveCommandDispatcher, runLiveCommand } from '@/store/handlers/liveCommandPort';
+import {
+  buildLiveConfigMapCommand,
+  buildLiveEdgeCreatedCommand,
+  buildLiveEdgeDeletedCommand,
+  buildLiveHpaCommand,
+  buildLiveNodeCreatedCommand,
+  buildLiveNodeDeletedCommand,
+  buildLiveRoleCommand,
+  buildLiveScaleCommand,
+  buildLiveSecretCommand,
+  buildLiveSetImageCommand,
+  buildLiveSetResourcesCommand,
+} from '@/lib/liveCommands';
+import {
+  beginSharedCommandRecord,
+  executeKubectlCommand,
+  finishSharedCommandRecord,
+} from './useTerminalCommandSubmit';
+import { CommandContext } from './terminalCommands';
+
+// Flag to prevent recursive dispatch loops when terminal commands themselves modify store
+let isDispatchingLiveCommand = false;
+
+/**
+ * Dispatches a live imperative command directly into Kube Console.
+ * Automatically opens the terminal panel and executes the command.
+ *
+ * @param cmd - The kubectl imperative command string to execute
+ * @param overrides - Optional previous values to accurately log state transitions
+ */
+export const dispatchLiveCommand = (
+  cmd: string,
+  overrides?: { prevReplicas?: number; prevImage?: string }
+): void => {
+  if (isDispatchingLiveCommand) return;
+
+  const store = useFlowStore.getState();
+
+  // Only dispatch live CLI commands when simulation is actively running (Play mode)
+  if (!store.isSimulating) return;
+
+  isDispatchingLiveCommand = true;
+
+  try {
+    const record = beginSharedCommandRecord(cmd);
+
+    // 1. Ensure Kube Console is visible
+    if (!store.isTerminalOpen) {
+      store.setTerminalOpen(true);
+    }
+    if (store.terminalActiveTab !== 'activity') {
+      store.setTerminalActiveTab('activity');
+    }
+
+    // 2. Log prompt in activity logs
+    store.addActivityLog(record.echoLine);
+
+    // 3. Build CommandContext and execute
+    const ctx: CommandContext = {
+      cmd,
+      cmdLower: cmd.toLowerCase(),
+      nodes: store.nodes,
+      isSimulating: store.isSimulating,
+      addActivityLog: store.addActivityLog,
+      deleteNodes: store.deleteNodes,
+      updateNodeData: store.updateNodeData,
+      getStoreState: () => useFlowStore.getState(),
+      setStoreState: (partial) => useFlowStore.setState(partial),
+      overridePrevReplicas: overrides?.prevReplicas,
+      overridePrevImage: overrides?.prevImage,
+      liveSync: true,
+    };
+
+    executeKubectlCommand(
+      cmd,
+      ctx,
+      store.setTerminalSelectedResourceId,
+      store.setTerminalActiveTab,
+      useFlowStore.getState().terminalCommandHistory
+    );
+    finishSharedCommandRecord(record);
+  } finally {
+    isDispatchingLiveCommand = false;
+  }
+};
+
+/**
+ * Emits live scale command for Deployment or ReplicaSet.
+ */
+export const emitLiveScaleCommand = (
+  nodeLabel: string,
+  nodeType: string,
+  replicas: number,
+  prevReplicas?: number
+): void => {
+  runLiveCommand(buildLiveScaleCommand(nodeLabel, nodeType, replicas, prevReplicas));
+};
+
+/**
+ * Emits live set image command for Deployment, ReplicaSet, or Pod.
+ */
+export const emitLiveSetImageCommand = (
+  nodeLabel: string,
+  nodeType: string,
+  image: string,
+  prevImage?: string
+): void => {
+  runLiveCommand(buildLiveSetImageCommand(nodeLabel, nodeType, image, prevImage));
+};
+
+/**
+ * Emits live set resources command for Deployment or Pod.
+ */
+export const emitLiveSetResourcesCommand = (
+  nodeLabel: string,
+  nodeType: string,
+  cpu?: string,
+  memory?: string
+): void => {
+  runLiveCommand(buildLiveSetResourcesCommand(nodeLabel, nodeType, cpu, memory));
+};
+
+/**
+ * Emits live command for ConfigMap creation/attach.
+ */
+export const emitLiveConfigMapCommand = (
+  cmName: string,
+  targetLabel?: string
+): void => {
+  runLiveCommand(buildLiveConfigMapCommand(cmName, targetLabel));
+};
+
+/**
+ * Emits live command for Secret creation/attach.
+ */
+export const emitLiveSecretCommand = (
+  secretName: string,
+  type = 'Opaque',
+  targetLabel?: string
+): void => {
+  runLiveCommand(buildLiveSecretCommand(secretName, type, targetLabel));
+};
+
+/**
+ * Emits live command for HPA creation/attach.
+ */
+export const emitLiveHpaCommand = (
+  hpaName: string,
+  targetLabel: string,
+  minReplicas = 1,
+  maxReplicas = 10,
+  cpuPercent = 80
+): void => {
+  runLiveCommand(buildLiveHpaCommand(hpaName, targetLabel, minReplicas, maxReplicas, cpuPercent));
+};
+
+/**
+ * Emits live command for Role creation/attach.
+ */
+export const emitLiveRoleCommand = (
+  roleName: string,
+  targetLabel?: string
+): void => {
+  runLiveCommand(buildLiveRoleCommand(roleName, targetLabel));
+};
+
+/**
+ * Emits live command when a new K8s resource node is added to canvas.
+ */
+export const emitLiveNodeCreatedCommand = (
+  nodeType: string,
+  nodeLabel: string
+): void => {
+  runLiveCommand(buildLiveNodeCreatedCommand(nodeType, nodeLabel));
+};
+
+/**
+ * Emits live command when a K8s resource node is deleted.
+ */
+export const emitLiveNodeDeletedCommand = (
+  nodeType: string,
+  nodeLabel: string
+): void => {
+  runLiveCommand(buildLiveNodeDeletedCommand(nodeType, nodeLabel));
+};
+
+/**
+ * Emits live command when an edge connection is added.
+ */
+export const emitLiveEdgeCreatedCommand = (
+  sourceLabel: string,
+  targetLabel: string
+): void => {
+  runLiveCommand(buildLiveEdgeCreatedCommand(sourceLabel, targetLabel));
+};
+
+/**
+ * Emits live command when an edge connection is deleted.
+ */
+export const emitLiveEdgeDeletedCommand = (
+  _sourceLabel: string,
+  targetLabel: string
+): void => {
+  runLiveCommand(buildLiveEdgeDeletedCommand(targetLabel));
+};
+
+// Register this module as the live-command adapter consumed by the store through
+// `@/store/handlers/liveCommandPort`.
+registerLiveCommandDispatcher(dispatchLiveCommand);

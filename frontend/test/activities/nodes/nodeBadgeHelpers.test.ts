@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPodBadgeVisibility } from '@/activities/nodes/nodeBadgeHelpers';
+import { getPodBadgeVisibility } from '@/features/nodes/nodeBadgeHelpers';
 
 describe('nodeBadgeHelpers', () => {
   it('returns false for non-pod data or missing display settings', () => {

@@ -5,7 +5,7 @@ import {
   evaluateAutocompleteHover,
   formatDisplayLabel,
   useBaseNodeHandler,
-} from '@/activities/nodes/useBaseNode';
+} from '@/features/nodes/useBaseNode';
 import { useFlowStore } from '@/store';
 import { K8sNodeData } from '@/types';
 

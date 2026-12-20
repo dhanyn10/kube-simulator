@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCanvasNodes, resolveEffectiveZIndex } from '@/activities/nodes/useCanvasNodes';
+import { useCanvasNodes, resolveEffectiveZIndex } from '@/features/nodes/useCanvasNodes';
 import { useFlowStore } from '@/store';
 import { Node } from '@xyflow/react';
 

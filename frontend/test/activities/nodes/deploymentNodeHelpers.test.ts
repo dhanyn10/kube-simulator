@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkShowHPAWarning } from '@/activities/nodes/deploymentNodeHelpers';
+import { checkShowHPAWarning } from '@/features/nodes/deploymentNodeHelpers';
 
 describe('deploymentNodeHelpers', () => {
   it('returns false when deployment already has both CPU and Memory requests configured', () => {

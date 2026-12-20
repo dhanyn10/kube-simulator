@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { MultiProgressBar } from '@/components/Monitoring/MultiProgressBar';
+import { MultiProgressBar } from '@/features/monitoring/MultiProgressBar';
 import '@testing-library/jest-dom';
 
 describe('MultiProgressBar', () => {

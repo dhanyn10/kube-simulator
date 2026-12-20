@@ -4,7 +4,7 @@ import {
   getMegaCircleDashArray,
   getSegmentClass,
   getActiveBarClass,
-} from '@/activities/nodes/nodeProgressHelpers';
+} from '@/features/nodes/nodeProgressHelpers';
 
 describe('nodeProgressHelpers', () => {
   it('returns expected styles for dark and light color modes', () => {

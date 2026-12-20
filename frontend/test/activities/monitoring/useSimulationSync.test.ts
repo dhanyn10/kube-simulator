@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useSimulationSync } from '@/activities/monitoring/useSimulationSync';
+import { useSimulationSync } from '@/features/monitoring/useSimulationSync';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { broadcastMetrics } from '@/store/slices/simulationManager';
