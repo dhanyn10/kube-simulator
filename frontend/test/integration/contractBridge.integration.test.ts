@@ -17,6 +17,7 @@ const WAILS_APP_IPC_METHODS = [
   'GetCurrentHistoryIndex',
   'GetHistoryLogs',
   'GetInternetProfiles',
+  'GetLogStorageInfo',
   'GetProjects',
   'GetSetting',
   'GetSystemInfo',
@@ -31,6 +32,7 @@ const WAILS_APP_IPC_METHODS = [
   'MinimizeWindow',
   'OpenFileFolder',
   'OpenLogFile',
+  'PurgeAllLogs',
   'PushHistory',
   'Redo',
   'SaveInternetProfile',
@@ -38,9 +40,12 @@ const WAILS_APP_IPC_METHODS = [
   'SaveSetting',
   'SearchDockerHub',
   'SetInitialFile',
+  'SetLogMaxTotalBytes',
+  'SetLogRetentionDays',
   'Undo',
   'UpdateProject',
   'WriteLog',
+  'WriteLogFields',
 ] as const;
 
 describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
@@ -60,7 +65,7 @@ describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
       expect(mockApp).toBeDefined();
 
       // Verify that every single Wails backend IPC method exists in mocks.ts
-      expect(WAILS_APP_IPC_METHODS).toHaveLength(37);
+      expect(WAILS_APP_IPC_METHODS).toHaveLength(42);
 
       WAILS_APP_IPC_METHODS.forEach((methodName) => {
         expect(

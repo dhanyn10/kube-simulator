@@ -6,6 +6,7 @@ import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/lib/workerNode
 import { normalizeCanvasGridSize } from '@/lib/layoutGeometry';
 import { normalizeCanvasControlVisibility } from '@/lib/canvasControls';
 import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
+import { getSyntheticLogThrottle, clampThrottleWindowMs } from '@/store/handlers/logThrottle';
 
 /**
  * Parses settings JSON string and applies valid fields to state.
@@ -28,6 +29,9 @@ export const applyParsedSettings = (val: string, set: (state: Partial<FlowState>
       ...(typeof settings.canvasGridSize === 'number' ? { canvasGridSize: normalizeCanvasGridSize(settings.canvasGridSize) } : {}),
       ...(settings.canvasControlVisibility && typeof settings.canvasControlVisibility === 'object'
         ? { canvasControlVisibility: normalizeCanvasControlVisibility(settings.canvasControlVisibility) }
+        : {}),
+      ...(typeof settings.syntheticLogThrottleMs === 'number'
+        ? { syntheticLogThrottleMs: clampThrottleWindowMs(settings.syntheticLogThrottleMs) }
         : {}),
     });
   } catch (e) {
@@ -312,6 +316,8 @@ export const simulateAllResourceLogs = (
 
   const newLogEntries: Record<string, string[]> = {};
   const hasActiveInternet = options?.hasActiveInternetTraffic ?? true;
+  const throttle = getSyntheticLogThrottle();
+  const nowMs = Date.now();
 
   for (const node of loggableNodes) {
     const metricKey = node.parentId || node.id;
@@ -324,9 +330,18 @@ export const simulateAllResourceLogs = (
       allowWarningLogs,
     });
 
-    if (logLine) {
-      newLogEntries[node.id] = [logLine];
-    }
+    if (!logLine) continue;
+
+    // Time-based throttle for the UI feed only: identical replays are coalesced
+    // to at most one line per window. Distinct messages and warn/error lines
+    // always pass. The audit trail is untouched (synthetic logs are not audited).
+    const decision = throttle.shouldEmit(node.id, logLine, nowMs);
+    if (!decision.emit) continue;
+
+    const annotated = decision.suppressedDelta > 0
+      ? `${logLine} (+${decision.suppressedDelta} suppressed)`
+      : logLine;
+    newLogEntries[node.id] = [annotated];
   }
 
   if (Object.keys(newLogEntries).length > 0) {

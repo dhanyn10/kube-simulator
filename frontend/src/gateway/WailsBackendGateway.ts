@@ -6,6 +6,8 @@ import {
   SystemInfoData,
   SystemResourceInfo,
   UpdateInfoData,
+  LogStorageInfo,
+  LogFields,
 } from './IBackendGateway';
 import { BaseBackendGateway } from './BaseBackendGateway';
 import * as wailsApp from '@wailsjs/go/main/App.js';
@@ -623,11 +625,51 @@ export class WailsBackendGateway extends BaseBackendGateway {
     return true;
   }
 
+  async writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
+    if (typeof this.app?.WriteLogFields === 'function') {
+      return this.app.WriteLogFields(
+        category, level, message,
+        fields.id ?? '', fields.actor ?? '', fields.resourceId ?? '', fields.status ?? '',
+      );
+    }
+    // Fall back to the legacy three-argument write so a stale binding still logs.
+    return this.writeLog(category, level, message);
+  }
+
   async openLogFile(filePath?: string): Promise<boolean> {
     if (typeof this.app?.OpenLogFile === 'function') {
       return this.app.OpenLogFile(filePath);
     }
     return false;
+  }
+
+  async getLogStorageInfo(): Promise<LogStorageInfo> {
+    if (typeof this.app?.GetLogStorageInfo === 'function') {
+      const info = await this.app.GetLogStorageInfo();
+      if (info) return info;
+    }
+    return { retainedBytes: 0, maxTotalBytes: 0, ceilingBytes: 0, retentionDays: 0, logDirectory: '' };
+  }
+
+  async setLogRetentionDays(days: number): Promise<boolean> {
+    if (typeof this.app?.SetLogRetentionDays === 'function') {
+      return this.app.SetLogRetentionDays(days);
+    }
+    return true;
+  }
+
+  async setLogMaxTotalBytes(bytes: number): Promise<boolean> {
+    if (typeof this.app?.SetLogMaxTotalBytes === 'function') {
+      return this.app.SetLogMaxTotalBytes(bytes);
+    }
+    return true;
+  }
+
+  async purgeAllLogs(): Promise<number> {
+    if (typeof this.app?.PurgeAllLogs === 'function') {
+      return this.app.PurgeAllLogs();
+    }
+    return 0;
   }
 
   // --- System & Updates ---

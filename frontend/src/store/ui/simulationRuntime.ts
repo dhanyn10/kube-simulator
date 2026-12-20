@@ -23,6 +23,7 @@ import {
 } from './simulationLogs';
 import { getSimulationIntervalDuration } from './simulationTiming';
 import { runSimulationTick } from './simulationTick';
+import { resetSyntheticLogThrottle } from '@/store/handlers/logThrottle';
 import type {
   FlowStateGetter,
   FlowStateSetter,
@@ -172,7 +173,8 @@ export const stopSimulationRuntime = (
 ): void => {
   clearPendingValidationStop();
   stopSimulation(set, get, simulationInterval);
-  appendActivityLines(set, buildStopActivity(nodes));
+  resetSyntheticLogThrottle();
+  appendActivityLines(set, buildStopActivity(nodes), get().activeIdentity);
 };
 
 /** Changes speed and, when live, restarts the timer at the new interval. */

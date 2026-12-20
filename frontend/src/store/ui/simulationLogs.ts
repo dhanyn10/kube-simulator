@@ -2,6 +2,7 @@
 
 import type { Node } from '@xyflow/react';
 import type { FlowStateSetter } from './simulationTypes';
+import { getBackendGateway } from '@/gateway';
 
 const K8S_RESOURCE_TYPES = new Set([
   'Deployment', 'ReplicaSet', 'Pod', 'Service', 'Ingress', 'HPA', 'PVC', 'ConfigMap', 'Secret',
@@ -85,8 +86,24 @@ export const buildStopActivity = (nodes: Node[]): string[] => {
   return lines;
 };
 
+/**
+ * Writes lifecycle activity lines to the backend audit trail. The simulation
+ * start is already audited through the dispatched `kubectl apply`, so this is
+ * used only for events not covered by a terminal command (stop, status ticks).
+ */
+const auditActivityLines = (lines: string[], actor: string): void => {
+  const gateway = getBackendGateway();
+  for (const line of lines) {
+    gateway.writeLogFields('history', 'info', line, {
+      id: crypto.randomUUID(),
+      actor,
+    }).catch(() => {});
+  }
+};
+
 /** Appends log lines while keeping the activity feed bounded. */
-export const appendActivityLines = (set: FlowStateSetter, lines: string[]): void => {
+export const appendActivityLines = (set: FlowStateSetter, lines: string[], actor = ''): void => {
+  auditActivityLines(lines, actor);
   set((state) => ({
     activityLogs: [...state.activityLogs, ...lines].slice(-200),
   }));
@@ -97,6 +114,7 @@ export const handleTicksActivityLogs = (
   ticks: number,
   workloads: Node[],
   set: FlowStateSetter,
+  actor = '',
 ): void => {
   if (ticks > 3) return;
 
@@ -112,5 +130,6 @@ export const handleTicksActivityLogs = (
     const name = workload.data.label || workload.id;
     return `${String(name).padEnd(38)} 0/1     ${status}`;
   });
+  auditActivityLines(lines, actor);
   set((state) => ({ activityLogs: [...state.activityLogs, ...lines] }));
 };

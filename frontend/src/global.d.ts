@@ -34,6 +34,16 @@ interface WailsApp {
   SaveInternetProfile(name: string, profileJson: string): Promise<boolean>;
   DeleteInternetProfile(name: string): Promise<boolean>;
   GetSetting(key: string): Promise<string>;
+  WriteLog(category: string, level: string, message: string): Promise<boolean>;
+  WriteLogFields(
+    category: string,
+    level: string,
+    message: string,
+    id: string,
+    actor: string,
+    resourceId: string,
+    status: string,
+  ): Promise<boolean>;
   MinimizeWindow(): Promise<void>;
   MaximizeWindow(): Promise<void>;
   CloseWindow(): Promise<void>;

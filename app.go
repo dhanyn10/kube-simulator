@@ -370,6 +370,44 @@ func (a *App) WriteLog(category, level, message string) bool {
 	return true
 }
 
+// WriteLogFields persists a log entry with optional structured audit metadata
+// (id, actor, resourceId, status). Empty fields are omitted, so the on-disk
+// record keeps its legacy shape when no metadata is supplied.
+func (a *App) WriteLogFields(category, level, message, id, actor, resourceID, status string) bool {
+	logger.AppendCategorizedLogWithFields(category, level, message, logger.LogFields{
+		ID:         id,
+		Actor:      actor,
+		ResourceID: resourceID,
+		Status:     status,
+	})
+	return true
+}
+
+// GetLogStorageInfo returns the current disk usage of managed log files together
+// with the active retention limits, for the Settings > Logs UI.
+func (a *App) GetLogStorageInfo() logger.LogStorageInfo {
+	return logger.GetLogStorageInfo()
+}
+
+// SetLogRetentionDays updates the maximum age (in days) of managed log files.
+// The value is sanitized by the logger; non-positive values are rejected.
+func (a *App) SetLogRetentionDays(days int) bool {
+	logger.SetLogRetentionDays(days)
+	return true
+}
+
+// SetLogMaxTotalBytes updates the combined-size cap for managed log files. The
+// logger clamps the value to its hard ceiling (1 GiB) and rejects non-positives.
+func (a *App) SetLogMaxTotalBytes(bytes int64) bool {
+	logger.SetLogMaxTotalBytes(bytes)
+	return true
+}
+
+// PurgeAllLogs deletes every managed log file and returns the number removed.
+func (a *App) PurgeAllLogs() int {
+	return logger.PurgeAllLogs()
+}
+
 // OpenDevTools opens the Wails WebView developer tools; Edge shows them in a new window.
 func (a *App) OpenDevTools() {
 	if app := application.Get(); app != nil && app.Window != nil {

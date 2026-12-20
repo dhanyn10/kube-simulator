@@ -186,7 +186,11 @@ export const finishSharedCommandRecord = (record: SharedCommandRecord): Terminal
   const level = record.recorded && status === 'failure' ? 'error' : 'info';
   const marker = record.recorded ? `[${status.toUpperCase()}] ` : '';
   getBackendGateway()
-    .writeLog('kubeconsole', level, `${record.timestamp} ${marker}${record.echoLine}`)
+    .writeLogFields('kubeconsole', level, `${record.timestamp} ${marker}${record.echoLine}`, {
+      id: crypto.randomUUID(),
+      actor: useFlowStore.getState().activeIdentity,
+      status: record.recorded ? status : undefined,
+    })
     .catch(() => {});
   return status;
 };

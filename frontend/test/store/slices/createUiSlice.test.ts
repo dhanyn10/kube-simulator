@@ -101,6 +101,52 @@ describe('createUiSlice', () => {
     expect(useFlowStore.getState().isTerminalAutoOpenOnPlay).toBe(false);
   });
 
+  it('sets and clamps the synthetic log throttle window and syncs the throttle module', async () => {
+    const { setSyntheticLogThrottleMs } = useFlowStore.getState();
+    const { getSyntheticLogThrottleWindowMs, setSyntheticLogThrottleWindowMs } = await import('@/store/handlers/logThrottle');
+
+    setSyntheticLogThrottleMs(3000);
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(3000);
+    expect(getSyntheticLogThrottleWindowMs()).toBe(3000);
+
+    // Out-of-range values are clamped into the 1-5 s band.
+    setSyntheticLogThrottleMs(9000);
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(5000);
+    setSyntheticLogThrottleMs(0);
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(1000);
+
+    // Restore default so later assertions/tests are unaffected.
+    setSyntheticLogThrottleWindowMs(2000);
+    useFlowStore.setState({ syntheticLogThrottleMs: 2000 });
+  });
+
+  it('persists the throttle window in app_settings_json and restores it on load', async () => {
+    // Capture what the app writes through SaveSetting.
+    const saved: Record<string, string> = {};
+    (globalThis as any).go.main.App.SaveSetting = vi.fn((key: string, value: string) => {
+      saved[key] = value;
+      return Promise.resolve(true);
+    });
+
+    useFlowStore.getState().setSyntheticLogThrottleMs(3000);
+    expect(saved.app_settings_json).toBeDefined();
+    expect(JSON.parse(saved.app_settings_json).syntheticLogThrottleMs).toBe(3000);
+
+    // Simulate a fresh start against the persisted settings blob.
+    useFlowStore.setState({ syntheticLogThrottleMs: 2000 });
+    (globalThis as any).go.main.App.GetSetting = vi.fn((key: string) =>
+      Promise.resolve(key === 'app_settings_json' ? saved.app_settings_json : ''),
+    );
+
+    await useFlowStore.getState().loadSettingsJson();
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(3000);
+    const { getSyntheticLogThrottleWindowMs } = await import('@/store/handlers/logThrottle');
+    expect(getSyntheticLogThrottleWindowMs()).toBe(3000);
+    useFlowStore.setState({ syntheticLogThrottleMs: 2000 });
+  });
+
   it('handles custom images correctly', () => {
     const { addCustomImage, deleteCustomImage } = useFlowStore.getState();
 

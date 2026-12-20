@@ -8,6 +8,8 @@ import {
   SystemInfoData,
   SystemResourceInfo,
   UpdateInfoData,
+  LogStorageInfo,
+  LogFields,
 } from './IBackendGateway';
 import { generateYamlClientSide } from '@/lib/manifestGenerator';
 
@@ -72,7 +74,12 @@ export abstract class BaseBackendGateway implements IBackendGateway {
 
   // Logging & diagnostics
   abstract writeLog(category: string, level: string, message: string): Promise<boolean>;
+  abstract writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean>;
   abstract openLogFile(filePath?: string): Promise<boolean>;
+  abstract getLogStorageInfo(): Promise<LogStorageInfo>;
+  abstract setLogRetentionDays(days: number): Promise<boolean>;
+  abstract setLogMaxTotalBytes(bytes: number): Promise<boolean>;
+  abstract purgeAllLogs(): Promise<number>;
 
   // System & Updates
   abstract getSystemInfo(): Promise<SystemInfoData>;
@@ -186,4 +193,11 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   Undo() { return this.undo(); }
   UpdateProject(id: number, c: string) { return this.updateProject(id, c); }
   WriteLog(c: string, l: string, m: string) { return this.writeLog(c, l, m); }
+  WriteLogFields(c: string, l: string, m: string, id: string, actor: string, resourceId: string, status: string) {
+    return this.writeLogFields(c, l, m, { id, actor, resourceId, status });
+  }
+  GetLogStorageInfo() { return this.getLogStorageInfo(); }
+  SetLogRetentionDays(d: number) { return this.setLogRetentionDays(d); }
+  SetLogMaxTotalBytes(b: number) { return this.setLogMaxTotalBytes(b); }
+  PurgeAllLogs() { return this.purgeAllLogs(); }
 }

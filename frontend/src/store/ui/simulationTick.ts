@@ -242,7 +242,7 @@ export const runSimulationTick = ({
     reachableNodeIds: collectActiveReachableNodeIds(ctx.internetReachableMap),
   });
 
-  handleTicksActivityLogs(ticks, workloads, set);
+  handleTicksActivityLogs(ticks, workloads, set, state.activeIdentity);
 
   const shouldCommitNodes = shouldCommitNodeArray(hasStructuralChanges, hasTrafficChanges, ticks);
   if (!shouldCommitNodes && hasTrafficChanges) syncInPlaceTrafficNodes(currentNodes, updatedNodes);

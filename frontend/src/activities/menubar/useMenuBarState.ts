@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 declare const BrowserOpenURL: (url: string) => void;
 import {
   FileCode, Save, Upload, FolderOpen, BookOpen, Info, Bug,
-  Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid, RefreshCw
+  Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid, RefreshCw, ScrollText
 } from 'lucide-react';
 import { useFlowStore, FlowState } from '@/store';
 import { validateHpaTargets } from '@/store/slices/simulationManager';
@@ -11,7 +11,7 @@ import { startTour } from '@/lib/tour';
 import { getBackendGateway } from '@/gateway';
 import { DEFAULT_CANVAS_GRID_SIZE } from '@/lib/layoutGeometry';
 
-export type SettingsTabTarget = 'view' | 'canvas' | 'utilities';
+export type SettingsTabTarget = 'view' | 'canvas' | 'utilities' | 'logs';
 
 export interface MenuBarStateOptions {
   readonly onExportYaml: () => void;
@@ -289,6 +289,7 @@ export const useMenuBarState = ({
           { label: 'View', icon: Eye, onClick: () => onOpenSettings('view') },
           { label: 'Canvas', icon: Grid, onClick: () => onOpenSettings('canvas') },
           { label: 'Utilities', icon: Sliders, onClick: () => onOpenSettings('utilities') },
+          { label: 'Logs', icon: ScrollText, onClick: () => onOpenSettings('logs') },
         ]
       },
       {

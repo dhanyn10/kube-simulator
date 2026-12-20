@@ -4,6 +4,7 @@ import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { deduplicateOrAppendLogLine } from '@/store/handlers/uiHelpers';
+import { resetSyntheticLogThrottle } from '@/store/handlers/logThrottle';
 import type { UiSlice } from './uiSliceTypes';
 
 type Picked = Pick<UiSlice,
@@ -20,7 +21,7 @@ type Picked = Pick<UiSlice,
 >;
 
 /** Creates terminal tabs, logs, and panel visibility state. */
-export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set) => ({
+export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (set, get) => ({
   isTerminalOpen: false, isTerminalDetached: false,
   terminalActiveTab: 'activity', terminalSelectedResourceId: null,
   terminalLogs: {}, activityLogs: [], terminalCommandHistory: [],
@@ -31,15 +32,34 @@ export const createUiTerminalSlice: StateCreator<FlowState, [], [], Picked> = (s
   setTerminalSelectedResourceId: (id) => set({ terminalSelectedResourceId: id }),
   setHoveredAutocompletePodName: (name) => set({ hoveredAutocompletePodName: name }),
   setQuickConnectTargetNodeId: (id) => set({ quickConnectTargetNodeId: id }),
-  addTerminalLog: (resourceId, line) => set((state) => {
-    const logs = state.terminalLogs[resourceId] || [];
-    return { terminalLogs: { ...state.terminalLogs, [resourceId]: deduplicateOrAppendLogLine(logs, line).slice(-200) } };
-  }),
+  addTerminalLog: (resourceId, line) => {
+    // Every per-resource log line is also persisted to the backend audit trail;
+    // the in-memory copy below stays compact (deduplicated and capped) for the UI.
+    getBackendGateway()
+      .writeLogFields('terminal', 'info', line, {
+        id: crypto.randomUUID(),
+        actor: get().activeIdentity,
+        resourceId,
+      })
+      .catch(() => {});
+    set((state) => {
+      const logs = state.terminalLogs[resourceId] || [];
+      return { terminalLogs: { ...state.terminalLogs, [resourceId]: deduplicateOrAppendLogLine(logs, line).slice(-200) } };
+    });
+  },
   addActivityLog: (line) => {
-    getBackendGateway().writeLog('history', 'info', line).catch(() => {});
+    getBackendGateway()
+      .writeLogFields('history', 'info', line, {
+        id: crypto.randomUUID(),
+        actor: get().activeIdentity,
+      })
+      .catch(() => {});
     set((state) => ({ activityLogs: deduplicateOrAppendLogLine(state.activityLogs, line).slice(-200) }));
   },
-  clearTerminalLogs: () => set({ terminalLogs: {}, activityLogs: [] }),
+  clearTerminalLogs: () => {
+    resetSyntheticLogThrottle();
+    set({ terminalLogs: {}, activityLogs: [] });
+  },
   addTerminalCommandHistoryEntry: (entry) => set((state) => ({
     terminalCommandHistory: [...state.terminalCommandHistory, entry].slice(-200),
   })),

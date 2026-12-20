@@ -14,12 +14,17 @@ import {
   deduplicateOrAppendLogLine,
   deduplicateOrAppendLogLines,
 } from '@/store/handlers/uiHelpers';
+import { resetSyntheticLogThrottle, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
 import { Node } from '@xyflow/react';
 import * as utils from '@/lib/utils';
 
 describe('uiHelpers', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    // Clear shared throttle memory and restore the default window so bursts and
+    // any prior test's window do not leak between tests.
+    resetSyntheticLogThrottle();
+    setSyntheticLogThrottleWindowMs(DEFAULT_SYNTHETIC_LOG_THROTTLE_MS);
   });
 
   describe('applyParsedSettings', () => {
@@ -60,6 +65,21 @@ describe('uiHelpers', () => {
       const set = vi.fn();
       applyParsedSettings(JSON.stringify({ canvasGridSize: 100 }), set);
       expect(set).toHaveBeenCalledWith({ canvasGridSize: 64 });
+    });
+
+    it('applies and clamps syntheticLogThrottleMs when provided', () => {
+      const set = vi.fn();
+      applyParsedSettings(JSON.stringify({ syntheticLogThrottleMs: 3000 }), set);
+      expect(set).toHaveBeenCalledWith({ syntheticLogThrottleMs: 3000 });
+
+      set.mockClear();
+      applyParsedSettings(JSON.stringify({ syntheticLogThrottleMs: 60000 }), set);
+      expect(set).toHaveBeenCalledWith({ syntheticLogThrottleMs: 5000 });
+
+      // Non-numeric values are ignored: no throttle field is applied.
+      set.mockClear();
+      applyParsedSettings(JSON.stringify({ syntheticLogThrottleMs: '2s' }), set);
+      expect(set).toHaveBeenCalledWith({});
     });
 
     it('normalizes canvasControlVisibility when provided', () => {
@@ -326,6 +346,61 @@ describe('uiHelpers', () => {
       simulateAllResourceLogs(nodes, metrics, set, { ticks: 10, hasActiveInternetTraffic: false });
 
       expect(set).not.toHaveBeenCalled();
+    });
+
+    it('throttles identical synthetic lines within the window, emitting again after it', () => {
+      vi.spyOn(utils, 'safeRandom').mockReturnValue(0.5);
+      const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      let state: any = { terminalLogs: {} };
+      const set = vi.fn((updater: any) => { state = { ...state, ...updater(state) }; });
+      const nodes: Node[] = [{ id: 'p1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'p1' } }];
+      const metrics = { p1: [{}] };
+
+      simulateAllResourceLogs(nodes, metrics, set);
+      expect(state.terminalLogs.p1).toHaveLength(1);
+
+      // Within window: identical replay is suppressed (no set call).
+      nowSpy.mockReturnValue(1_000_500);
+      simulateAllResourceLogs(nodes, metrics, set);
+      expect(state.terminalLogs.p1).toHaveLength(1);
+      expect(set).toHaveBeenCalledTimes(1);
+
+      // After the window: emits again with a suppressed annotation.
+      nowSpy.mockReturnValue(1_003_000);
+      simulateAllResourceLogs(nodes, metrics, set);
+      expect(state.terminalLogs.p1).toHaveLength(2);
+      expect(state.terminalLogs.p1[1]).toContain('(+1 suppressed)');
+      expect(set).toHaveBeenCalledTimes(2);
+    });
+
+    it('never throttles high-severity (warning) lines in a burst', () => {
+      const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(2_000_000);
+      const set = vi.fn();
+      const nodes: Node[] = [{ id: 'p1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'p1' } }];
+      const metrics = { p1: [{ isThrottled: true }] };
+
+      simulateAllResourceLogs(nodes, metrics, set);
+      nowSpy.mockReturnValue(2_000_100);
+      simulateAllResourceLogs(nodes, metrics, set);
+      nowSpy.mockReturnValue(2_000_200);
+      simulateAllResourceLogs(nodes, metrics, set);
+
+      // Every warning tick reaches the setter despite being within the window.
+      expect(set).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not throttle genuinely different messages', () => {
+      vi.spyOn(Date, 'now').mockReturnValue(3_000_000);
+      let state: any = { terminalLogs: {} };
+      const set = vi.fn((updater: any) => { state = { ...state, ...updater(state) }; });
+      const nodes: Node[] = [{ id: 'p1', type: 'Pod', position: { x: 0, y: 0 }, data: { label: 'p1' } }];
+
+      // First: info access log; second: warning — different signatures.
+      vi.spyOn(utils, 'safeRandom').mockReturnValue(0.5);
+      simulateAllResourceLogs(nodes, { p1: [{}] }, set);
+      simulateAllResourceLogs(nodes, { p1: [{ isThrottled: true }] }, set);
+
+      expect(state.terminalLogs.p1).toHaveLength(2);
     });
   });
 
