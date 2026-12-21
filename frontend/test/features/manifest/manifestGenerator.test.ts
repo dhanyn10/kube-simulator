@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { generateYamlClientSide, isStatefulSetVolumeClaimTemplate, sanitizeConfigKey } from '@/lib/manifestGenerator';
+﻿import { describe, it, expect } from 'vitest';
+import { generateYamlClientSide, isStatefulSetVolumeClaimTemplate, sanitizeConfigKey } from '@/features/manifest';
 import { getResourceLimitPatch } from '@/lib/resourceLimitItems';
 import yaml from 'js-yaml';
 

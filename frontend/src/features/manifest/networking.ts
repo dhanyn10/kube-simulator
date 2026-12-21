@@ -3,10 +3,10 @@
  * The functions resolve selectors, ports, namespaces, and ingress backends from graph data.
  */
 
-import { DEFAULT_CLOUD_INGRESS_HOST, normalizeIngressEnvironment, normalizeIngressPath } from '../utils';
-import { resolveIngressNamespaceId } from '../ingressPaths';
+import { DEFAULT_CLOUD_INGRESS_HOST, normalizeIngressEnvironment, normalizeIngressPath } from '@/lib/utils';
+import { resolveIngressNamespaceId } from '@/lib/ingressPaths';
 import { sanitizeName, normalizePort, normalizeServiceType, isHeadlessServiceType, resolveServiceClusterIP, resolveIngressHost, resolveIngressClassName, isValidPort, DEFAULT_SERVICE_PORT, VALID_EXTERNAL_TRAFFIC_POLICIES, WORKLOAD_TYPES, type NormalizedServiceType, type IngressPathRuleInput, INGRESS_PATH_TYPES } from './shared';
-import { resolveEffectiveServiceSelector } from '../serviceSelectorResolver';
+import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
 
 /** Returns a valid NodePort when the Service is externally accessible and exposes one. */
 export const determineServiceNodePort = (nodeData: any): number | undefined => {

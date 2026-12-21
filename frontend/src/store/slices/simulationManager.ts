@@ -1,9 +1,9 @@
-import { Node, Edge } from '@xyflow/react';
+﻿import { Node, Edge } from '@xyflow/react';
 import type { FlowState, SimulationMetricPoint } from '@/store/types';
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
 import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
 import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/lib/hpaConfig';
-import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/lib/simulationRuntimeState';
+import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/features/simulation';
 import { getBackendGateway } from '@/gateway';
 
 // Centralize side-effect handlers. The channel is created lazily so importing

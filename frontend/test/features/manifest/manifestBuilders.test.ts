@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+﻿import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildHpaManifest,
   findHpaScaleTarget,
   isStatefulSetVolumeClaimTemplate,
-} from '@/lib/manifest/resources';
+} from '@/features/manifest/resources';
 import {
   buildPodOrDeploymentManifest,
   buildStatefulSetManifest,
-} from '@/lib/manifest/workloads';
+} from '@/features/manifest/workloads';
 import { logger } from '@/lib/logger';
 
 describe('manifest resources', () => {

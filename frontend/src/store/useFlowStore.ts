@@ -1,4 +1,4 @@
-import { logger, setLogConsumer } from '@/lib/logger';
+﻿import { logger, setLogConsumer } from '@/lib/logger';
 import { getBackendGateway } from '@/gateway';
 import { createStore, useStore } from 'zustand';
 import type { FlowState } from '@/store/types';
@@ -10,7 +10,7 @@ import { createLogSlice } from '@/store/slices/createLogSlice';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
-import { sanitizeNodesRuntimeState } from '@/lib/simulationRuntimeState';
+import { sanitizeNodesRuntimeState } from '@/features/simulation';
 
 /**
  * Formats a Date object into an autosave key with format: autosave-ddmmyyyyhis

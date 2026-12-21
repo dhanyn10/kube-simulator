@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { Node, Edge } from '@xyflow/react';
 import {
   countConnectedPvcReplicas,
@@ -7,8 +7,8 @@ import {
   handleBoundPvcs,
   handlePvcMultiAttachError,
   resolvePvcMultiAttachError,
-} from '@/lib/simulationPvc';
-import { SimulationContext } from '@/lib/simulationTypes';
+} from '@/features/simulation';
+import { SimulationContext } from '@/features/simulation';
 import * as utils from '@/lib/utils';
 
 describe('simulationPvc', () => {

@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { K8sClusterGraph, type ClusterResourceNode, type ClusterConnection } from '@/domain/k8s';
 
-vi.mock('@/lib/simulation', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/simulation')>();
+vi.mock('@/features/simulation/simulation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/simulation/simulation')>();
   return {
     ...actual,
     updateInternetTraffic: vi.fn().mockReturnValue({ hasChanges: true }),
@@ -10,8 +10,8 @@ vi.mock('@/lib/simulation', async (importOriginal) => {
   };
 });
 
-import { runDomainSimulationStep } from '@/lib/domainSimulationEngine';
-import { updateInternetTraffic, processWorkloadSimulation } from '@/lib/simulation';
+import { runDomainSimulationStep } from '@/features/simulation';
+import { updateInternetTraffic, processWorkloadSimulation } from '@/features/simulation/simulation';
 
 const makeNode = (partial: Partial<ClusterResourceNode>): ClusterResourceNode => ({
   data: {},
@@ -131,7 +131,7 @@ describe('runDomainSimulationStep (branch coverage additions)', () => {
   });
 
   it('records logs and invokes options.onLog when a workload triggers a simulation log', async () => {
-    const simLib = await import('@/lib/simulation');
+    const simLib = await import('@/features/simulation');
     const spy = vi.spyOn(simLib, 'processWorkloadSimulation').mockImplementation((_dep, ctx) => {
       ctx.onLog('warn', 'Simulated workload warning', 'Traffic');
       return { hasChanges: false } as any;

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Single-tick simulation processing: workload progress, traffic, metrics, logs, and broadcasts.
  * This module is intentionally independent of React and the UI slice composition.
  */
@@ -13,7 +13,7 @@ import {
   processWorkloadSimulation,
   updateInternetTraffic,
   type SimulationContext,
-} from '@/lib/simulation';
+} from '@/features/simulation';
 import {
   buildEdgeMaps,
   classifyNodes,

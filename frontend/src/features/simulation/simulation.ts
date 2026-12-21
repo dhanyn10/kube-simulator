@@ -1,11 +1,11 @@
-import { Node, Edge } from '@xyflow/react';
+﻿import { Node, Edge } from '@xyflow/react';
 import { K8sNodeData, K8sConfigMapItem, K8sSecretItem } from '@/types';
-import { safeRandom } from './utils';
+import { safeRandom } from '@/lib/utils';
 import { SimulationContext, updateNodeData, emitSimulationLog } from './simulationTypes';
 import { checkPvcReadiness } from './simulationPvc';
 import { calculateIncomingTraffic, calculateResourceMetrics, handleHpaScaling } from './simulationTraffic';
 import { handleOomCrashes } from './simulationRecovery';
-import { handleVpaRecommendation } from './vpaSimulation';
+import { handleVpaRecommendation } from '@/lib/vpaSimulation';
 
 export * from './simulationTypes';
 export * from './simulationReachability';

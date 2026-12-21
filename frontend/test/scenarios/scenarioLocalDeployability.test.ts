@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import yaml from 'js-yaml';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scenarios } from '@/scenarios';
-import { generateYamlClientSide } from '@/lib/manifestGenerator';
+import { generateYamlClientSide } from '@/features/manifest';
 import { buildYamlRunbook } from '@/features/modals/yamlRunbookBuilder';
 import { getLocalPodCeiling } from '@/features/modals/yamlReadinessPolicy';
 

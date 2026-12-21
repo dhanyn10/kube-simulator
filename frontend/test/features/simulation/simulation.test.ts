@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   calculateReachability,
   isServiceSelectorMatching,
@@ -25,7 +25,7 @@ import {
   isInternetConnectionRed,
   parseSecretSimulationSettings,
   checkSecretSimulationStatus
-} from '@/lib/simulation';
+} from '@/features/simulation';
 import { safeRandom } from '@/lib/utils';
 import { Node, Edge } from '@xyflow/react';
 

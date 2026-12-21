@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { scheduleRecovery, handleOomCrashes } from '@/lib/simulationRecovery';
-import { SimulationContext } from '@/lib/simulationTypes';
+﻿import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { scheduleRecovery, handleOomCrashes } from '@/features/simulation';
+import { SimulationContext } from '@/features/simulation';
 import { Node } from '@xyflow/react';
 import * as utils from '@/lib/utils';
 import { logger } from '@/lib/logger';

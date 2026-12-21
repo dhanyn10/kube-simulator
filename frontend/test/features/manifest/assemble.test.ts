@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { generateYamlClientSide, sortAndDeduplicateManifests } from '@/lib/manifest/assemble';
+﻿import { describe, it, expect } from 'vitest';
+import { generateYamlClientSide, sortAndDeduplicateManifests } from '@/features/manifest/assemble';
 
 describe('manifest assemble', () => {
   it('skips manifests without a kind and deduplicates identical kind/namespace/name keys', () => {

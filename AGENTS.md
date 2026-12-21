@@ -32,6 +32,8 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Shared UI primitives, Log + Settings sections | `src/features/ui/` | `@/features/ui` |
 | IAM users + RBAC roles | `src/features/iam/` | `@/features/iam` |
 | Application dialogs + modal state | `src/features/modals/` | `@/features/modals` |
+| Cluster simulation engine | `src/features/simulation/` | `@/features/simulation` |
+| K8s manifest generation | `src/features/manifest/` | `@/features/manifest` |
 
 **Migration complete.** `src/features/` now holds every product feature; the
 former `src/activities/` and `src/components/` trees are gone. Shared platform
@@ -42,6 +44,18 @@ Legacy paths for all migrated features have been **deleted**. The guard entries
 assert the directories stay gone, so no one can re-introduce a one-line shim
 folder. The guard test
 `test/architecture/featureBoundaries.test.ts` enforces both rules.
+
+### Deepening phase (lib/store → features)
+
+Wave 5 moved whole **domain** modules out of `lib/`, not just UI areas:
+
+| Feature | Moved from | Notes |
+| --- | --- | --- |
+| `simulation` | `lib/simulation*.ts`, `lib/domainSimulationEngine.ts` | The `SimulationContext` port stays in `@/domain/k8s/simulationContext`. |
+| `manifest` | `lib/manifestGenerator.ts` + `lib/manifest/` | `generateCanvasYaml` replaces the old `lib/utils` `generateYaml` bridge, which was deleted to remove the `lib → features` cycle. |
+
+`lib/` now holds only genuinely shared helpers. Feature tests live in
+`test/features/<name>/`, mirroring `src/features/<name>/`.
 
 Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`,
 `@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` — those modules stay in

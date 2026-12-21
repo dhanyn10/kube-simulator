@@ -1,11 +1,11 @@
-/**
+﻿/**
  * Simulation lifecycle runtime: timers, start/resume, pause, stop, and speed changes.
  * Runtime side effects stay here so the UI slice only exposes a stable action contract.
  */
 
 import type { Edge, Node } from '@xyflow/react';
 import { logger } from '@/lib/logger';
-import { calculateReachability } from '@/lib/simulation';
+import { calculateReachability } from '@/features/simulation';
 import { resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
 import { dispatchLiveCommand } from '@/store/handlers/liveCommandPort';
 import {

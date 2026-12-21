@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import {
   SIMULATION_RUNTIME_FIELDS,
   SIMULATION_RUNTIME_DEFAULTS,
@@ -6,7 +6,7 @@ import {
   stripSimulationRuntimeState,
   sanitizeNodesRuntimeState,
   hasSimulationRuntimeState,
-} from '@/lib/simulationRuntimeState';
+} from '@/features/simulation';
 
 describe('simulationRuntimeState', () => {
   it('exposes a defined default for every runtime field', () => {

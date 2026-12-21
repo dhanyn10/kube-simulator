@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { Node, Edge } from '@xyflow/react';
 import {
   hasValidIngressBackend,
@@ -8,8 +8,8 @@ import {
   isInternetConnectionRed,
   isWorkloadNodeUnready,
   isInternetConnectionUnhealthy,
-} from '@/lib/simulationReachability';
-import { SimulationContext } from '@/lib/simulation';
+} from '@/features/simulation';
+import { SimulationContext } from '@/features/simulation';
 
 describe('simulationReachability', () => {
   it('covers hasValidIngressBackend when target service has no serviceType (fallback to ClusterIP)', () => {
@@ -557,7 +557,7 @@ describe('simulationReachability', () => {
       simulationMetrics: {},
     };
 
-    // Partial readiness keeps the Service available — kube-proxy routes around the
+    // Partial readiness keeps the Service available â€” kube-proxy routes around the
     // pending replica, so traffic must keep flowing.
     expect(isInternetConnectionRed(internetNode, ctxUnready)).toBe(false);
 

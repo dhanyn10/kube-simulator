@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { Node, Edge } from '@xyflow/react';
 import {
   K8sClusterGraph,
@@ -11,7 +11,7 @@ import {
   emitSimulationLog,
   SimulationContext,
 } from '@/domain/k8s';
-import { runDomainSimulationStep } from '@/lib/domainSimulationEngine';
+import { runDomainSimulationStep } from '@/features/simulation';
 
 describe('Clean Architecture Domain Layer (K8s Cluster Graph & Simulation Engine)', () => {
   describe('K8sClusterGraph Domain Entity', () => {

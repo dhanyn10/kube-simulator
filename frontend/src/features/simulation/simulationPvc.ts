@@ -1,13 +1,13 @@
-import { Node, Edge } from '@xyflow/react';
+﻿import { Node, Edge } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { safeRandom } from './utils';
+import { safeRandom } from '@/lib/utils';
 import { SimulationContext, updateNodeData, emitSimulationLog } from './simulationTypes';
 import {
   analyzePvcWorkloadConnections,
   getPvcValidationErrorMsg,
   PvcNamespaceConflict,
   PvcTemplateConflict,
-} from './pvcAnalysis';
+} from '@/lib/pvcAnalysis';
 
 const findConnectedPVCs = (dep: Node, ctx: SimulationContext): Node[] => {
   const childPods = dep.type === 'Pod' ? [dep] : (ctx.childPodMap?.get(dep.id) || []);

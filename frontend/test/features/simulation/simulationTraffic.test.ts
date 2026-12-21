@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Node } from '@xyflow/react';
 import {
   calculateIncomingTraffic,
@@ -11,8 +11,8 @@ import {
   HPA_SCALE_DOWN_STABILIZATION_TICKS,
   handleHpaScaling,
   calculateDesiredReplicas,
-} from '@/lib/simulationTraffic';
-import { SimulationContext } from '@/lib/simulationTypes';
+} from '@/features/simulation';
+import { SimulationContext } from '@/features/simulation';
 import { K8sNodeData } from '@/types';
 
 describe('simulationTraffic', () => {

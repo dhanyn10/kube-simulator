@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import yaml from 'js-yaml';
-import { generateYamlClientSide } from '@/lib/manifestGenerator';
-import { buildAttachedVpaManifest } from '@/lib/manifest/attached';
-import { buildVpaManifest } from '@/lib/manifest/resources';
+import { generateYamlClientSide } from '@/features/manifest';
+import { buildAttachedVpaManifest } from '@/features/manifest/attached';
+import { buildVpaManifest } from '@/features/manifest/resources';
 
 const deploymentWithVpa = (updateMode: string, name = 'web-vpa') => ({
   id: 'dep-1',

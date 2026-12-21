@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+﻿import yaml from 'js-yaml';
 import {
   IBackendGateway,
   ProjectItem,
@@ -11,7 +11,7 @@ import {
   LogStorageInfo,
   LogFields,
 } from './IBackendGateway';
-import { generateYamlClientSide } from '@/lib/manifestGenerator';
+import { generateYamlClientSide } from '@/features/manifest';
 
 /**
  * Base Abstract Gateway providing common helpers and single source of truth

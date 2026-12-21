@@ -1,11 +1,11 @@
-import { memo, useCallback } from 'react';
+﻿import { memo, useCallback } from 'react';
 import { NodeProps, Handle, Position } from '@xyflow/react';
 import { ArrowsFromAxisHorizontalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/lib/simulationTraffic';
+import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
 import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
 import { ProgressBar } from '@/features/monitoring/ProgressBar';
@@ -67,7 +67,7 @@ export const HPANode = memo((props: NodeProps) => {
       {showWarning && (
         <div className="absolute -top-10 left-0 right-0 animate-bounce flex justify-center z-[1]">
           <div className="bg-amber-500 text-white text-[8px] font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1 whitespace-nowrap">
-            <span className="text-xs">⚠️</span> Missing Resource Requests on Target
+            <span className="text-xs">âš ï¸</span> Missing Resource Requests on Target
           </div>
         </div>
       )}

@@ -1,8 +1,8 @@
-import { Node } from '@xyflow/react';
+﻿import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { safeRandom } from './utils';
+import { safeRandom } from '@/lib/utils';
 import { SimulationContext, updateNodeData, emitSimulationLog } from './simulationTypes';
-import { getImageCharacteristics } from './imageCharacteristics';
+import { getImageCharacteristics } from '@/lib/imageCharacteristics';
 
 /**
  * Schedules automated recovery for crashing pods after a delay based on restartPolicy.

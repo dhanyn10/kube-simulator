@@ -21,6 +21,7 @@ const TEST = join(__dirname, '../../test');
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
   'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
+  'simulation', 'manifest',
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -35,6 +36,9 @@ const LEGACY_PATHS: Record<string, string> = {
   ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
   iam: '@/components/IAM|@/components/Role',
   modals: '@/activities/modals|@/components/Modals',
+  simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
+    + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine',
+  manifest: '@/lib/manifestGenerator|@/lib/manifest/',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
@@ -52,6 +56,23 @@ const listSourceFiles = (dir: string): string[] => {
   }
   return out;
 };
+
+/** Legacy on-disk locations that must be gone (folders or `@/`-relative module paths). */
+const LEGACY_LOCATIONS: Record<string, string[]> = {
+  simulation: [
+    'lib/simulation.ts',
+    'lib/simulationTypes.ts',
+    'lib/simulationPvc.ts',
+    'lib/simulationReachability.ts',
+    'lib/simulationRecovery.ts',
+    'lib/simulationRuntimeState.ts',
+    'lib/simulationTraffic.ts',
+    'lib/domainSimulationEngine.ts',
+  ],
+  manifest: ['lib/manifestGenerator.ts', 'lib/manifest'],
+};
+
+const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));
 
 describe('architecture guard: migrated features', () => {
   it('does not import migrated features through their legacy paths', () => {
@@ -76,6 +97,9 @@ describe('architecture guard: migrated features', () => {
       const legacyDirs = [`activities/${feature}`, `components/${capitalize(feature)}`];
       for (const dir of legacyDirs) {
         expect(existsSync(join(SRC, dir)), `Legacy directory should be deleted: src/${dir}`).toBe(false);
+      }
+      for (const location of LEGACY_LOCATIONS[feature] ?? []) {
+        expect(isGone(location), `Legacy module should be deleted: src/${location}`).toBe(true);
       }
     }
   });

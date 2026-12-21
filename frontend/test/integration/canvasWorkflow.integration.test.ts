@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useFlowStore } from '@/store';
-import { generateYamlClientSide } from '@/lib/manifestGenerator';
+import { generateYamlClientSide } from '@/features/manifest';
 import { evaluatePvcRealtimeStatus } from '@/lib/pvcAnalysis';
 import {
   isServiceSelectorMatching,
   hasValidServiceSelectorTarget,
   hasValidIngressBackend,
-} from '@/lib/simulationReachability';
+} from '@/features/simulation';
 import { scenarios } from '@/scenarios';
 import type { Node, Edge } from '@xyflow/react';
 

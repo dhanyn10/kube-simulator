@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useFlowStore } from '@/store';
 import {
   calculateReachability,
   hasValidIngressBackend,
   hasValidServiceSelectorTarget,
   isServiceSelectorMatching,
-} from '@/lib/simulationReachability';
+} from '@/features/simulation';
 import type { Node, Edge } from '@xyflow/react';
 
 describe('Traffic Simulation & Reachability Integration Tests', () => {

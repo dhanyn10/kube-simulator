@@ -1,8 +1,8 @@
-import { Node } from '@xyflow/react';
+﻿import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { safeRandom } from './utils';
-import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from './resourceLimitItems';
-import { evaluateImageResourceConsumption } from './imageCharacteristics';
+import { safeRandom } from '@/lib/utils';
+import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from '@/lib/resourceLimitItems';
+import { evaluateImageResourceConsumption } from '@/lib/imageCharacteristics';
 import { SimulationContext, updateNodeData } from './simulationTypes';
 import { isInternetConnectionRed } from './simulationReachability';
 import {
@@ -10,7 +10,7 @@ import {
   resolveHpaReplicaBounds,
   resolveWorkloadHpaConfigs,
   type ResolvedHpaConfig,
-} from './hpaConfig';
+} from '@/lib/hpaConfig';
 
 const canReachWorkload = (reachableNodes: Set<string>, depId: string, childPods?: Node[]): boolean => {
   if (reachableNodes.has(depId)) return true;

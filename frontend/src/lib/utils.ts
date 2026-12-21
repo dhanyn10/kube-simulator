@@ -1,7 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import yaml from 'js-yaml';
-import { generateYamlClientSide } from './manifestGenerator';
 import type { K8sNodeData } from '@/types';
 
 /**
@@ -382,18 +381,6 @@ export function validateResourceLimits(data: any) {
     isMemError,
     hasError: isCpuError || isMemError
   };
-}
-
-/**
- * Asynchronously converts active canvas nodes and edges into valid Kubernetes YAML specifications.
- * Uses client-side manifest generation as the single source of truth for full consistency.
- *
- * @param nodes - Array of React Flow canvas nodes.
- * @param edges - Array of React Flow canvas edges.
- * @returns Promise resolving to a multi-document YAML string separated by `---`.
- */
-export function generateYaml(nodes: any[], edges: any[]): Promise<string> {
-  return Promise.resolve(generateYamlClientSide(nodes, edges));
 }
 
 /**

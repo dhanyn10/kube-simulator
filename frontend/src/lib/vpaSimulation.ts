@@ -8,7 +8,7 @@
 
 import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { SimulationContext, updateNodeData } from './simulationTypes';
+import { SimulationContext, updateNodeData } from '@/domain/k8s/simulationContext';
 import {
   formatRecommendedCpu,
   formatRecommendedMemory,
