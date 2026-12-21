@@ -1,5 +1,5 @@
-import { generateYaml } from '@/lib/utils';
-import { logger } from '@/lib/logger';
+import { generateCanvasYaml } from '@/features/manifest';
+import { logger } from '@/features/logging/logger';
 import React, { useCallback } from 'react';
 import { useFlowStore } from '@/store';
 import { hydrateNodes } from '@/store/nodeHelpers';
@@ -188,7 +188,7 @@ export const useFileSystem = (nodes: Node[], edges: Edge[]) => {
       const currentProject = useFlowStore.getState().currentProject;
       const projectName = currentProject?.name || 'unnamed-project';
       const canvasContent = JSON.stringify({ nodes, edges });
-      const yamlContent = await generateYaml(nodes, edges);
+      const yamlContent = await generateCanvasYaml(nodes, edges);
       const success = await getBackendGateway().exportProjectFile(
         projectName,
         canvasContent,

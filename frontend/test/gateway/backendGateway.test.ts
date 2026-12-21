@@ -7,7 +7,7 @@ import {
   MockBackendGateway,
 } from '@/gateway';
 import * as fallbackBindings from '@/gateway/bindings-fallback';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { APP_VERSION } from '@/constants/config';
 
 describe('Clean Architecture Backend Gateway', () => {

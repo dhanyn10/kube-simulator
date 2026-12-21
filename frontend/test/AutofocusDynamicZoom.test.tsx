@@ -3,12 +3,12 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import App from '@/App';
 import { useFlowStore } from '@/store';
 
-// Mock utils
-vi.mock('@/lib/utils', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/utils')>();
+// Mock manifest generation (canvas export)
+vi.mock('@/features/manifest', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/manifest')>();
   return {
     ...actual,
-    generateYaml: vi.fn().mockResolvedValue('mock yaml content'),
+    generateCanvasYaml: vi.fn().mockResolvedValue('mock yaml content'),
   };
 });
 

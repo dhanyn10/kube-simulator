@@ -8,7 +8,7 @@ import {
   getContainerChildren,
   getContainerFloorSize,
   getPodLayoutMode,
-} from '@/store/deploymentYogaLayout';
+} from '@/features/canvas/deploymentYogaLayout';
 import { QuickConnectArrows } from './QuickConnectArrows';
 import { NodeHandles } from './NodeHandles';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';

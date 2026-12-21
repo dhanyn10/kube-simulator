@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { HPANode } from '@/features/nodes/HPA';
-import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/lib/simulationTraffic';
+import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation';
 import { useFlowStore } from '@/store';
 import { ReactFlowProvider } from '@xyflow/react';
 

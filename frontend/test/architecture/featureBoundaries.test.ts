@@ -21,20 +21,32 @@ const TEST = join(__dirname, '../../test');
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
   'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
+  'simulation', 'manifest', 'canvas', 'logging',
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
   terminal: '@/activities/terminal|@/components/Terminal',
   edges: '@/activities/edges|@/components/Edges',
-  workload: '@/activities/workload|@/components/Workload',
-  nodes: '@/activities/nodes|@/components/Nodes',
+  workload: '@/activities/workload|@/components/Workload|@/lib/hpaConfig|@/lib/hpaItems|@/lib/vpaItems|'
+    + '@/lib/vpaRecommendation|@/lib/vpaSimulation|@/lib/vpaHistoryStorage|'
+    + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems',
+  nodes: '@/activities/nodes|@/components/Nodes|@/store/handlers/nodeActions|'
+    + '@/store/handlers/nodeClipboardHandlers|@/store/handlers/nodeClipboardUtils|'
+    + '@/store/handlers/nodeConfigUtils|@/store/handlers/nodeDragHandlers|'
+    + '@/store/handlers/nodeDragUtils|@/store/handlers/nodeResizeHandlers|@/store/handlers/nodeUtils',
   menubar: '@/activities/menubar|@/components/Layout/MenuBar',
   monitoring: '@/activities/monitoring|@/components/Monitoring',
   layout: '@/activities/layout|@/components/Layout',
   config: '@/activities/config|@/components/Config',
   ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
-  iam: '@/components/IAM|@/components/Role',
+  iam: '@/components/IAM|@/components/Role|@/lib/rbacNodeHelpers|@/lib/identityUtils|@/store/ui/uiIamSlice',
   modals: '@/activities/modals|@/components/Modals',
+  simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
+    + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine',
+  manifest: '@/lib/manifestGenerator|@/lib/manifest/',
+  canvas: '@/lib/autoLayout|@/lib/layoutGeometry|@/lib/kubechart|@/store/slices/createFlowSlice|'
+    + '@/store/deploymentYogaLayout|@/store/helpers',
+  logging: '@/lib/logger|@/store/slices/createLogSlice|@/store/handlers/logThrottle|@/store/ui/simulationLogs',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
@@ -52,6 +64,62 @@ const listSourceFiles = (dir: string): string[] => {
   }
   return out;
 };
+
+/** Legacy on-disk locations that must be gone (folders or `@/`-relative module paths). */
+const LEGACY_LOCATIONS: Record<string, string[]> = {
+  simulation: [
+    'lib/simulation.ts',
+    'lib/simulationTypes.ts',
+    'lib/simulationPvc.ts',
+    'lib/simulationReachability.ts',
+    'lib/simulationRecovery.ts',
+    'lib/simulationRuntimeState.ts',
+    'lib/simulationTraffic.ts',
+    'lib/domainSimulationEngine.ts',
+  ],
+  manifest: ['lib/manifestGenerator.ts', 'lib/manifest'],
+  canvas: [
+    'lib/autoLayout.ts',
+    'lib/layoutGeometry.ts',
+    'lib/kubechart.ts',
+    'store/slices/createFlowSlice.ts',
+    'store/deploymentYogaLayout.ts',
+    'store/helpers.ts',
+  ],
+  logging: [
+    'lib/logger.ts',
+    'store/slices/createLogSlice.ts',
+    'store/handlers/logThrottle.ts',
+    'store/ui/simulationLogs.ts',
+  ],
+  workload: [
+    'lib/hpaConfig.ts',
+    'lib/hpaItems.ts',
+    'lib/vpaItems.ts',
+    'lib/vpaRecommendation.ts',
+    'lib/vpaSimulation.ts',
+    'lib/vpaHistoryStorage.ts',
+    'lib/resourceLimitHelpers.ts',
+    'lib/resourceLimitItems.ts',
+  ],
+  iam: [
+    'lib/rbacNodeHelpers.ts',
+    'lib/identityUtils.ts',
+    'store/ui/uiIamSlice.ts',
+  ],
+  nodes: [
+    'store/handlers/nodeActions.ts',
+    'store/handlers/nodeClipboardHandlers.ts',
+    'store/handlers/nodeClipboardUtils.ts',
+    'store/handlers/nodeConfigUtils.ts',
+    'store/handlers/nodeDragHandlers.ts',
+    'store/handlers/nodeDragUtils.ts',
+    'store/handlers/nodeResizeHandlers.ts',
+    'store/handlers/nodeUtils.ts',
+  ],
+};
+
+const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));
 
 describe('architecture guard: migrated features', () => {
   it('does not import migrated features through their legacy paths', () => {
@@ -76,6 +144,9 @@ describe('architecture guard: migrated features', () => {
       const legacyDirs = [`activities/${feature}`, `components/${capitalize(feature)}`];
       for (const dir of legacyDirs) {
         expect(existsSync(join(SRC, dir)), `Legacy directory should be deleted: src/${dir}`).toBe(false);
+      }
+      for (const location of LEGACY_LOCATIONS[feature] ?? []) {
+        expect(isGone(location), `Legacy module should be deleted: src/${location}`).toBe(true);
       }
     }
   });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getBackendGateway, type LogStorageInfo } from '@/gateway';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import {
   DEFAULT_LOG_RETENTION_DAYS,
   LOG_STORAGE_CEILING_BYTES,

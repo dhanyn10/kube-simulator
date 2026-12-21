@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { sanitizeSlug } from '@/lib/utils';
-import { isDuplicateResourceName, resolveTargetInfo } from '@/store/handlers/nodeUtils';
+import { isDuplicateResourceName, resolveTargetInfo } from '@/features/nodes/nodeUtils';
 
 const EMPTY_NODES: Node[] = [];
 

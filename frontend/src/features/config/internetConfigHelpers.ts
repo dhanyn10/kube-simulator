@@ -1,5 +1,5 @@
-import { Edge, Node } from '@xyflow/react';
-import { isInternetConnectionUnhealthy } from '@/lib/simulationReachability';
+﻿import { Edge, Node } from '@xyflow/react';
+import { isInternetConnectionUnhealthy } from '@/features/simulation';
 
 /**
  * Formats a number with compact units (e.g. 1k, 1.5M).

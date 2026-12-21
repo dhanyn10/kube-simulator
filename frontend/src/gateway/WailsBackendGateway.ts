@@ -16,7 +16,7 @@ import { Window } from '@wailsio/runtime';
 import * as appBindings from '@bindings/build-wails/app';
 import { isWailsDesktop } from '../lib/mocks';
 import { APP_VERSION } from '@/constants/config';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 function isMockFunction(fn: any): boolean {
   return typeof fn === 'function' && (Boolean(fn._isMockFunction) || Boolean(fn.mock));

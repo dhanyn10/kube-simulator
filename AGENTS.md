@@ -32,6 +32,10 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Shared UI primitives, Log + Settings sections | `src/features/ui/` | `@/features/ui` |
 | IAM users + RBAC roles | `src/features/iam/` | `@/features/iam` |
 | Application dialogs + modal state | `src/features/modals/` | `@/features/modals` |
+| Cluster simulation engine | `src/features/simulation/` | `@/features/simulation` |
+| K8s manifest generation | `src/features/manifest/` | `@/features/manifest` |
+| Canvas graph layout, geometry & flow slice | `src/features/canvas/` | `@/features/canvas` |
+| Application logging, throttling & log slice | `src/features/logging/` | `@/features/logging` |
 
 **Migration complete.** `src/features/` now holds every product feature; the
 former `src/activities/` and `src/components/` trees are gone. Shared platform
@@ -43,9 +47,27 @@ assert the directories stay gone, so no one can re-introduce a one-line shim
 folder. The guard test
 `test/architecture/featureBoundaries.test.ts` enforces both rules.
 
-Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`,
-`@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` — those modules stay in
-`lib/` and keep their own dedicated test paths.
+### Deepening phase (lib/store → features)
+
+Wave 5 moved whole **domain** modules out of `lib/`, not just UI areas:
+
+| Feature | Moved from | Notes |
+| --- | --- | --- |
+| `simulation` | `lib/simulation*.ts`, `lib/domainSimulationEngine.ts` | The `SimulationContext` port stays in `@/domain/k8s/simulationContext`. |
+| `manifest` | `lib/manifestGenerator.ts` + `lib/manifest/` | `generateCanvasYaml` replaces the old `lib/utils` `generateYaml` bridge, which was deleted to remove the `lib → features` cycle. |
+| `canvas` | `lib/autoLayout.ts`, `lib/layoutGeometry.ts`, `lib/kubechart.ts`, `store/slices/createFlowSlice.ts`, `store/deploymentYogaLayout.ts`, `store/helpers.ts` | Flow slice and canvas store helpers moved out of `store/`; `store/index.ts` no longer re-exports helpers. Feature tests moved to `test/features/canvas/`. |
+| `logging` | `lib/logger.ts`, `store/slices/createLogSlice.ts`, `store/handlers/logThrottle.ts`, `store/ui/simulationLogs.ts` | Domain is allowed to import only the `@/features/logging/logger` leaf (see `scripts/check-architecture.mjs`). Feature tests live in `test/features/logging/`. |
+| `workload` | `lib/hpaConfig.ts`, `lib/hpaItems.ts`, `lib/vpaItems.ts`, `lib/vpaRecommendation.ts`, `lib/vpaSimulation.ts`, `lib/vpaHistoryStorage.ts`, `lib/resourceLimitHelpers.ts`, `lib/resourceLimitItems.ts` | HPA/VPA and resource-limit helpers now live beside framework/resource-settings UI. Feature tests live in `test/features/workload/`. |
+| `iam` | `lib/rbacNodeHelpers.ts`, `lib/identityUtils.ts`, `store/ui/uiIamSlice.ts` | RBAC node helpers, identity utilities and the IAM store slice live with IAM UI. Feature tests live in `test/features/iam/`. |
+| `nodes` | `store/handlers/nodeActions.ts`, `nodeClipboardHandlers.ts`, `nodeClipboardUtils.ts`, `nodeConfigUtils.ts`, `nodeDragHandlers.ts`, `nodeDragUtils.ts`, `nodeResizeHandlers.ts`, `nodeUtils.ts` | Node action/drag/resize/clipboard handlers moved from `store/handlers/` into the nodes feature; `createNodeSlice` imports them directly. Feature tests live in `test/features/nodes/`. |
+
+`lib/` now holds only genuinely shared helpers. Feature tests live in
+`test/features/<name>/`, mirroring `src/features/<name>/`.
+
+Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`;
+that module stays in `lib/` and keeps its own dedicated test path.
+`@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` moved to the `iam` and
+`workload` features respectively.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

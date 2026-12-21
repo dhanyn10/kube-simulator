@@ -1,8 +1,9 @@
 import React, { useState, useCallback } from 'react';
 import { useReactFlow, Node, Edge } from '@xyflow/react';
 import { useFlowStore } from '@/store';
-import { getAbsPos, generateYaml } from '@/lib/utils';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { getAbsPos } from '@/lib/utils';
+import { generateCanvasYaml } from '@/features/manifest';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 
 function computeAutofocusZoom(node: Node) {
   let zoom = 1.5;
@@ -127,7 +128,7 @@ export function useCanvasHandlers() {
   );
 
   const handleExport = useCallback(async () => {
-    const content = await generateYaml(nodes, edges);
+    const content = await generateCanvasYaml(nodes, edges);
     setYamlContent(content);
     setIsYamlOpen(true);
   }, [nodes, edges]);

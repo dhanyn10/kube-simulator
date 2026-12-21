@@ -2,14 +2,14 @@ import { useCallback } from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { K8sResourceType } from '@/types';
-import { hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
+import { hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
 import {
   createNodeMap,
   getAbsoluteNodePosition,
   getNodeCenterOffset,
   getNodeSize,
   LayoutNodeLike,
-} from '@/lib/layoutGeometry';
+} from '@/features/canvas';
 
 const isChildTypeAllowed = (nodeType: string | undefined, childType: K8sResourceType): boolean => {
   if (childType === 'Pod') return nodeType === 'Deployment' || nodeType === 'StatefulSet' || nodeType === 'Namespace';

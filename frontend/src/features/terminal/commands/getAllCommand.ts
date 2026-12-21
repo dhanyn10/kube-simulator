@@ -1,7 +1,7 @@
 import { getPodDisplayStatus } from '../log/nodeLookup';
 import { CommandContext, getNodeData } from '../commandContext';
 import { DEFAULT_LOCAL_INGRESS_HOST } from '@/lib/utils';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 
 /**
  * Handles 'kubectl get all' — prints a combined status table of pods, deployments,

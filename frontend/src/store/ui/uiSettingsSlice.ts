@@ -8,18 +8,18 @@ import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { loadResourceLimitsFromLocal, saveResourceLimitsToLocal } from '@/storage/resourceLimitStorage';
 import { loadHpasFromLocal, saveHpasToLocal } from '@/storage/hpaStorage';
 import { loadVpasFromLocal, saveVpasToLocal } from '@/storage/vpaStorage';
-import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/lib/resourceLimitItems';
-import { mergeEmbeddedHpaItems } from '@/lib/hpaItems';
-import { mergeEmbeddedVpaItems } from '@/lib/vpaItems';
+import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/features/workload/resourceLimitItems';
+import { mergeEmbeddedHpaItems } from '@/features/workload/hpaItems';
+import { mergeEmbeddedVpaItems } from '@/features/workload/vpaItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
 import {
   DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
   clampThrottleWindowMs,
   setSyntheticLogThrottleWindowMs,
-} from '@/store/handlers/logThrottle';
-import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/lib/layoutGeometry';
+} from '@/features/logging/logThrottle';
+import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/features/canvas';
 import {
   DEFAULT_CANVAS_CONTROL_VISIBILITY,
   isCanvasControlId,

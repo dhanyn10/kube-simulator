@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { scenarios } from '@/scenarios';
 import { useFlowStore } from '@/store';
-import { isServiceSelectorMatching } from '@/lib/simulationReachability';
+import { isServiceSelectorMatching } from '@/features/simulation';
 
 const WORKLOAD_TYPES = ['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet'];
 

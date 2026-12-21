@@ -18,11 +18,11 @@ vi.mock('@xyflow/react', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/utils', async (importOriginal) => {
+vi.mock('@/features/manifest', async (importOriginal) => {
   const actual: any = await importOriginal();
   return {
     ...actual,
-    generateYaml: vi.fn().mockResolvedValue('apiVersion: v1\nkind: Pod'),
+    generateCanvasYaml: vi.fn().mockResolvedValue('apiVersion: v1\nkind: Pod'),
   };
 });
 

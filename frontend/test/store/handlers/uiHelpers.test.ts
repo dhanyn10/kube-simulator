@@ -14,7 +14,7 @@ import {
   deduplicateOrAppendLogLine,
   deduplicateOrAppendLogLines,
 } from '@/store/handlers/uiHelpers';
-import { resetSyntheticLogThrottle, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
+import { resetSyntheticLogThrottle, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/features/logging/logThrottle';
 import { Node } from '@xyflow/react';
 import * as utils from '@/lib/utils';
 

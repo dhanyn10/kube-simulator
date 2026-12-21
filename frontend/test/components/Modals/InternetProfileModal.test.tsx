@@ -3,9 +3,9 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import React from 'react';
 import { InternetProfileModal } from '@/features/modals/InternetProfileModal';
 import { ECOMMERCE_PROFILE } from '@/features/modals';
-import { HOURS_OF_DAY } from '@/lib/kubechart';
+import { HOURS_OF_DAY } from '@/features/canvas';
 import { useFlowStore } from '@/store/useFlowStore';
-import * as kubechart from '@/lib/kubechart';
+import * as kubechart from '@/features/canvas';
 
 
 const mockGetInternetProfiles = vi.fn();

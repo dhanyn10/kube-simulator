@@ -7,7 +7,7 @@ import {
   ECOMMERCE_PROFILE,
   InternetProfileItem
 } from '@/features/modals/useInternetProfileModal';
-import { HOURS_OF_DAY } from '@/lib/kubechart';
+import { HOURS_OF_DAY } from '@/features/canvas';
 
 const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();

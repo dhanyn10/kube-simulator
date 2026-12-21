@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, generateYaml, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, parsePodHashFromLabel, resolvePodHash, buildPodLabel, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
+import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, parsePodHashFromLabel, resolvePodHash, buildPodLabel, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
 
 describe('utils', () => {
   describe('trimDashes', () => {
@@ -236,46 +236,6 @@ describe('utils', () => {
           const res = validateResourceLimits(data);
           expect(res.hasError).toBe(false);
       });
-  });
-
-  describe('generateYaml', () => {
-    it('generates Kubernetes YAML manifests client-side when backend is absent', async () => {
-      const mockNode = {
-        id: 'pod-1',
-        type: 'Pod',
-        data: { label: 'my-pod', namespace: 'default' },
-        position: { x: 0, y: 0 }
-      };
-      const result = await generateYaml([mockNode], []);
-      expect(result).toContain('kind: Pod');
-      expect(result).toContain('name: my-pod');
-    });
-
-    it('returns empty string for empty canvas', async () => {
-      const result = await generateYaml([], []);
-      expect(result).toBe('');
-    });
-
-    it('consistently uses client-side manifestGenerator as single source of truth without backend IPC round-trips', async () => {
-      const mockGenerateYaml = vi.fn().mockResolvedValue('unexpected-backend-output');
-      (globalThis as any).go = {
-        main: { App: { GenerateYaml: mockGenerateYaml } }
-      };
-      try {
-        const mockNode = {
-          id: 'svc-1',
-          type: 'Service',
-          data: { label: 'my-svc', namespace: 'default' },
-          position: { x: 0, y: 0 }
-        };
-        const result = await generateYaml([mockNode], []);
-        expect(result).toContain('kind: Service');
-        expect(result).toContain('name: my-svc');
-        expect(mockGenerateYaml).not.toHaveBeenCalled();
-      } finally {
-        delete (globalThis as any).go;
-      }
-    });
   });
 
   describe('beautifyYaml', () => {

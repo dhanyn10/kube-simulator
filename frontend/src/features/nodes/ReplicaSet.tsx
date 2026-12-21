@@ -7,7 +7,7 @@ import {
   getContainerChildren,
   getContainerFloorSize,
   getPodLayoutMode,
-} from '@/store/deploymentYogaLayout';
+} from '@/features/canvas/deploymentYogaLayout';
 import { useNodeResize } from '@/hooks/useNodeEditor';
 import { cn } from '@/lib/utils';
 import { WorkloadPodLayoutToggle } from './WorkloadPodLayoutToggle';

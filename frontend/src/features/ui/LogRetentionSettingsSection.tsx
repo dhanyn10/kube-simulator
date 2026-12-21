@@ -9,7 +9,7 @@ import {
   getLogUsageBarClass,
   useLogRetentionSettings,
 } from '@/features/modals';
-import { DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
+import { DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/features/logging/logThrottle';
 
 export interface LogRetentionSettingsSectionProps {
   readonly colorMode: 'dark' | 'light';

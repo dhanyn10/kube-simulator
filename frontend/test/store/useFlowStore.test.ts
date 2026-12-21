@@ -12,9 +12,9 @@ import {
   flushAutosave,
   executeAutosave,
 } from '@/store/useFlowStore';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/features/logging/logger', () => ({
   logger: {
     info: vi.fn(),
     error: vi.fn()
@@ -451,7 +451,7 @@ describe('useFlowStore branch coverage additions', () => {
 
   it('does not register the log consumer when setLogConsumer is not a function', async () => {
     vi.resetModules();
-    vi.doMock('@/lib/logger', async (importOriginal) => {
+    vi.doMock('@/features/logging/logger', async (importOriginal) => {
       const actual = await importOriginal<any>();
       return { ...actual, setLogConsumer: undefined };
     });
@@ -459,7 +459,7 @@ describe('useFlowStore branch coverage additions', () => {
       const mod = await import('@/store/useFlowStore');
       expect(mod.useFlowStore).toBeDefined();
     } finally {
-      vi.doUnmock('@/lib/logger');
+      vi.doUnmock('@/features/logging/logger');
       vi.resetModules();
     }
   });

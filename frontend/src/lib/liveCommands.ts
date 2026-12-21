@@ -6,7 +6,7 @@
  * direction `store -> lib` and `activities -> store` instead of `store -> activities`.
  */
 
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from './hpaConfig';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 
 export interface LiveCommandOverrides {
   readonly prevReplicas?: number;

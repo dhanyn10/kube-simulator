@@ -8,7 +8,7 @@ import {
   clearResourceLimitPatch,
   getResourceLimitPatch,
   normalizeResourceLimitItem,
-} from '@/lib/resourceLimitItems';
+} from '@/features/workload/resourceLimitItems';
 import { saveSettingIfAvailable } from './uiSliceShared';
 
 type ModalPick = Pick<UiSlice,

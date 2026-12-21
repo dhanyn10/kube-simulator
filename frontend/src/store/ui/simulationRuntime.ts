@@ -4,9 +4,9 @@
  */
 
 import type { Edge, Node } from '@xyflow/react';
-import { logger } from '@/lib/logger';
-import { calculateReachability } from '@/lib/simulation';
-import { resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
+import { logger } from '@/features/logging/logger';
+import { calculateReachability } from '@/features/simulation';
+import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
 import { dispatchLiveCommand } from '@/store/handlers/liveCommandPort';
 import {
   broadcastMetrics,
@@ -20,10 +20,10 @@ import {
   buildInitialActivity,
   buildInitialTerminalLogs,
   buildStopActivity,
-} from './simulationLogs';
+} from '@/features/logging/simulationLogs';
 import { getSimulationIntervalDuration } from './simulationTiming';
 import { runSimulationTick } from './simulationTick';
-import { resetSyntheticLogThrottle } from '@/store/handlers/logThrottle';
+import { resetSyntheticLogThrottle } from '@/features/logging/logThrottle';
 import type {
   FlowStateGetter,
   FlowStateSetter,

@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
 import { useFitView } from '@/hooks/useFitView';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
-import { sanitizeNodesRuntimeState } from '@/lib/simulationRuntimeState';
+import { sanitizeNodesRuntimeState } from '@/features/simulation';
 import {
   BackstageTab,
   restoreRecentFile,

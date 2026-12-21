@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import type { UiSlice as UiSliceType } from '../ui/uiSliceTypes';
-import { createUiIamSlice } from '../ui/uiIamSlice';
+import { createUiIamSlice } from '@/features/iam/uiIamSlice';
 import { createUiModalsSlice } from '../ui/uiModalsSlice';
 import { createUiSettingsSlice } from '../ui/uiSettingsSlice';
 import { createUiSimulationSlice } from '../ui/uiSimulationSlice';

@@ -5,7 +5,7 @@ import {
   HPA_DEFAULT_MAX_REPLICAS,
   HPA_DEFAULT_MIN_REPLICAS,
   HPA_DEFAULT_TARGET_CPU,
-} from '@/lib/hpaConfig';
+} from '@/features/workload/hpaConfig';
 
 /**
  * Custom hook managing form state and saving logic for HPA modal.

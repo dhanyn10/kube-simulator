@@ -11,7 +11,7 @@ import {
 } from './ProfileModalParts';
 import { K8sHpaItem } from '@/types';
 import { useFlowStore } from '@/store';
-import { HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { useHpaModal } from './useHpaModal';
 import {
   deleteHpaLibraryItem,

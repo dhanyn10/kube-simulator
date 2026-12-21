@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useReactFlow } from '@xyflow/react';
-import { calculateFitViewport, DEFAULT_FIT_MAX_ZOOM, DEFAULT_FIT_MIN_ZOOM, DEFAULT_FIT_PADDING } from '@/lib/layoutGeometry';
+import { calculateFitViewport, DEFAULT_FIT_MAX_ZOOM, DEFAULT_FIT_MIN_ZOOM, DEFAULT_FIT_PADDING } from '@/features/canvas';
 
 interface FitViewOptions {
   padding?: number;

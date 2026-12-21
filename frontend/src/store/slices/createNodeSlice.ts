@@ -4,10 +4,10 @@ import type { FlowState } from '@/store/types';
 import { K8sResourceType, K8sNodeData } from '@/types';
 
 // Import modular handlers
-import { nodeActions } from '../handlers/nodeActions';
-import { dragHandlers } from '../handlers/nodeDragHandlers';
-import { resizeHandlers } from '../handlers/nodeResizeHandlers';
-import { clipboardHandlers } from '../handlers/nodeClipboardHandlers';
+import { nodeActions } from '@/features/nodes/nodeActions';
+import { dragHandlers } from '@/features/nodes/nodeDragHandlers';
+import { resizeHandlers } from '@/features/nodes/nodeResizeHandlers';
+import { clipboardHandlers } from '@/features/nodes/nodeClipboardHandlers';
 
 /** Node CRUD and update actions exposed by the flow store. */
 export interface NodeSlice {
