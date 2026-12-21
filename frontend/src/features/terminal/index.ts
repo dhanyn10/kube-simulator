@@ -6,6 +6,7 @@
  */
 export * from './terminalAutocomplete';
 export * from './terminalCommands';
+export * from './execCommands';
 export * from './terminalConfigCommands';
 export * from './terminalHandlers';
 export * from './terminalKeyDown';
