@@ -5,8 +5,8 @@ import {
   checkDownstreamErrorState,
   findDownstreamUnreadyNode,
   getTargetLoggableNode,
-  useCustomEdge,
-} from '@/features/edges/useCustomEdge';
+} from '@/features/edges/edgeHelpers';
+import { useCustomEdge } from '@/features/edges/useCustomEdge';
 import { useFlowStore } from '@/store';
 
 vi.mock('@xyflow/react', () => ({

@@ -3,13 +3,9 @@ import { Edit3, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { KubeIAMPolicy, KubeIAMUser } from '@/types';
 import { useIAMUserEdit } from '@/features/modals/useIAMUserEdit';
-import {
-  IAMStepper,
-  IAMStep1Details,
-  IAMStep2Permissions,
-  IAMStep3Review,
-  IAMWizardFooter,
-} from './IAMWizardComponents';
+import { IAMStepper } from './IAMWizardStepper';
+import { IAMStep1Details, IAMStep2Permissions, IAMStep3Review } from './IAMWizardSteps';
+import { IAMWizardFooter } from './IAMWizardFooter';
 
 export interface IAMUserEditViewProps {
   readonly user: KubeIAMUser;

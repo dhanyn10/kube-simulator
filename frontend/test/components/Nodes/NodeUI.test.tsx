@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { NodeActionButtons, NodeRenameInput, WorkloadPodLayoutToggle } from '@/features/nodes/NodeUI';
+import { NodeActionButtons } from '@/features/nodes/NodeActionButtons';
+import { NodeRenameInput } from '@/features/nodes/NodeRenameInput';
+import { WorkloadPodLayoutToggle } from '@/features/nodes/WorkloadPodLayoutToggle';
 import { useFlowStore } from '@/store';
 
 describe('NodeUI', () => {

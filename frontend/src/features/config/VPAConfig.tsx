@@ -3,7 +3,7 @@ import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { K8sNodeData, VpaUpdateMode } from '@/types';
-import { ConfigLabel } from '@/features/ui/ConfigUI';
+import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 
 interface VPAConfigProps {

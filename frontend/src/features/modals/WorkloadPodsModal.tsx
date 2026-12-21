@@ -17,7 +17,8 @@ import {
 import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { ConfigSection, NumberStepper, ConfigLabel } from '@/features/ui/ConfigUI';
+import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControls';
+import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { NodeNameInput } from '@/features/config/NodeConfig';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { ImageDropdown } from '@/features/ui/ImageDropdown';

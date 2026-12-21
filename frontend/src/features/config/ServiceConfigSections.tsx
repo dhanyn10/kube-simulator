@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type default as React } from 'react';
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Box, Check, ChevronDown, Network, Server } from 'lucide-react';
-import { ConfigSection } from '@/features/ui/ConfigUI';
+import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { ValidationSummary } from '@/features/ui/ValidationSummary';
 import { cn } from '@/lib/utils';
 import { resolveNodeNamespace } from '@/lib/namespaceUtils';

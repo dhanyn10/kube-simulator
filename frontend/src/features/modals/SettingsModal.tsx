@@ -1,7 +1,7 @@
 import { Sliders, Eye, Grid, LayoutGrid, ScrollText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Modal } from './Modal';
-import { useSettingsModal, type SettingsTab } from './index';
+import { useSettingsModal, type SettingsTab } from './useSettingsModal';
 import { ViewLayoutSettingsSection } from '@/features/ui/ViewLayoutSettingsSection';
 import { CanvasAppearanceSettingsSection } from '@/features/ui/CanvasAppearanceSettingsSection';
 import { CanvasControlsSettingsSection } from '@/features/ui/CanvasControlsSettingsSection';

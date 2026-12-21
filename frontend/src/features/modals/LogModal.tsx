@@ -4,7 +4,7 @@ import { Bell, Trash2 } from 'lucide-react';
 import { LogToolbar } from '@/features/ui/LogToolbar';
 import { LogRow } from '@/features/ui/LogRow';
 import { LogPagination } from '@/features/ui/LogPagination';
-import { useLogModal } from './index';
+import { useLogModal } from './useLogModal';
 
 /**
  * Activity log display modal: table of log rows with pagination, toolbar filters,

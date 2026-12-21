@@ -4,8 +4,8 @@ import {
   MenuItem,
   MenuBarDropdownProps,
   MenuItemButtonProps,
-  useMenuBarDropdown,
-} from './index';
+} from './menuBarDropdownHelpers';
+import { useMenuBarDropdown } from './useMenuBarDropdown';
 
 const renderItemIconSlot = (item: MenuItem) => {
   if (typeof item.checked === 'boolean') {

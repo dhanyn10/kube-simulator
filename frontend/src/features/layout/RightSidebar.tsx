@@ -22,8 +22,8 @@ import {
   TabType,
   getRightSidebarTabClass,
   getRightSidebarDropdownToggleClass,
-  useRightSidebar,
-} from './index';
+} from './rightSidebarHelpers';
+import { useRightSidebar } from './useRightSidebar';
 
 interface CanvasWidgetsPanelProps {
   nodes: any[];

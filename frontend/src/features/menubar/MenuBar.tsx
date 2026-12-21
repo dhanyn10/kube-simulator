@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { WindowControls } from '@/features/layout/WindowControls';
 import { SimulationControls } from '@/features/layout/SimulationControls';
 import { MenuBarDropdown } from './MenuBarDropdown';
-import { useMenuBarState, type SettingsTabTarget } from './index';
+import { useMenuBarState, type SettingsTabTarget } from './useMenuBarState';
 
 interface MenuBarProps {
   onExportYaml: () => void;

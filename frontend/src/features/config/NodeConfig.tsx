@@ -3,25 +3,23 @@ import { useFlowStore } from '@/store';
 import { cn, sanitizeSlug } from '@/lib/utils';
 import { isDuplicateResourceName, resolveTargetInfo } from '@/store/handlers/nodeUtils';
 import { Type, Terminal, Shuffle, AlertCircle } from 'lucide-react';
-import { ConfigInput, ConfigLabel } from '@/features/ui/ConfigUI';
-import {
-  WorkloadConfig,
-  ServiceConfig,
-  IngressConfig,
-  HPAConfig,
-  VPAConfig,
-  InternetConfig,
-  PVCConfig,
-  DataResourceConfig,
-  RoleConfig
-} from './';
+import { ConfigInput, ConfigLabel } from '@/features/ui/ConfigFieldControls';
+import { WorkloadConfig } from './WorkloadConfig';
+import { ServiceConfig } from './ServiceConfig';
+import { IngressConfig } from './IngressConfig';
+import { HPAConfig } from './HPAConfig';
+import { VPAConfig } from './VPAConfig';
+import { InternetConfig } from './InternetConfig';
+import { PVCConfig } from './PVCConfig';
+import { DataResourceConfig } from './DataResourceConfig';
+import { RoleConfig } from './RoleConfig';
 import { RoleSettingsSection } from './RoleSettingsSection';
 import { ConfigMapSettingsSection } from './ConfigMapSettingsSection';
 import { SecretSettingsSection } from './SecretSettingsSection';
 import { HPASettingsSection } from './HPASettingsSection';
 import { VPASettingsSection } from './VPASettingsSection';
 import { ResourceLimitSettingsSection } from './ResourceLimitSettingsSection';
-import { useNodeConfigHandler } from './index';
+import { useNodeConfigHandler } from './useNodeConfig';
 
 interface NodeNameInputProps {
   nodeId: string;

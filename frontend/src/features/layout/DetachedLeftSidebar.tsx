@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sidebar } from './Sidebar';
-import { useSidebarSync } from './index';
+import { useSidebarSync } from './useSidebarSync';
 import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';

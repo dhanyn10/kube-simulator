@@ -1,7 +1,8 @@
-import { Boxes, Box, FileCode, Trash2, Copy, Clipboard, Terminal, Sun, Moon } from 'lucide-react';
+import { FileCode, Terminal, Sun, Moon, Copy, Clipboard, Boxes, Box, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useContextMenuHandler } from './index';
+import { useContextMenuHandler } from './useContextMenu';
 import { useContextMenuPosition } from '@/lib/contextMenuUtils';
+import { ContextMenuItem } from './ContextMenuItem';
 
 interface ContextMenuProps {
   x: number;
@@ -36,13 +37,6 @@ export const ContextMenu = ({ x, y, onClose, onInspect, onDelete }: ContextMenuP
 
   const position = useContextMenuPosition(x, y, menuRef);
 
-  const itemClass = cn(
-    "w-full px-3 py-2 text-xs flex items-center gap-3 transition-colors",
-    colorMode === 'dark'
-      ? "hover:bg-blue-600 text-slate-300 hover:text-white focus:bg-blue-600 focus:text-white focus:outline-none"
-      : "hover:bg-blue-50 text-slate-700 hover:text-blue-700 focus:bg-blue-50 focus:text-blue-700 focus:outline-none"
-  );
-
   const dividerClass = cn("h-px my-1", colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100");
 
   return (
@@ -69,130 +63,94 @@ export const ContextMenu = ({ x, y, onClose, onInspect, onDelete }: ContextMenuP
         onKeyDown={handleMenuKeyDown}
       >
         {/* Inspect */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => { onInspect(); onClose(); }}
+        <ContextMenuItem
+          icon={FileCode}
+          iconClassName="text-blue-500"
+          label="Inspect YAML"
           disabled={nodes.length === 0}
-          className={cn(itemClass, "disabled:opacity-30 disabled:pointer-events-none")}
-        >
-          <FileCode size={14} className="text-blue-500" />
-          <span className="font-medium">Inspect YAML</span>
-        </button>
+          colorMode={colorMode}
+          onClick={() => { onInspect(); onClose(); }}
+        />
 
         {canViewLogs && (
-          <button
-            type="button"
-            role="menuitem"
+          <ContextMenuItem
+            icon={Terminal}
+            iconClassName="text-emerald-500"
+            label="View logs (kubectl logs)"
+            colorMode={colorMode}
             onClick={() => {
               setTerminalSelectedResourceId(singleNode.id);
               setTerminalActiveTab('logs');
               setTerminalOpen(true);
               onClose();
             }}
-            className={itemClass}
-          >
-            <Terminal size={14} className="text-emerald-500" />
-            <span className="font-medium">View logs (kubectl logs)</span>
-          </button>
+          />
         )}
 
         {/* Change Theme */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            toggleColorMode();
-            onClose();
-          }}
-          className={itemClass}
-        >
-          {colorMode === 'dark' ? (
-            <Sun size={14} className="text-yellow-400" />
-          ) : (
-            <Moon size={14} className="text-blue-600" />
-          )}
-          <span className="font-medium">Change Theme</span>
-        </button>
+        <ContextMenuItem
+          icon={colorMode === 'dark' ? Sun : Moon}
+          iconClassName={colorMode === 'dark' ? "text-yellow-400" : "text-blue-600"}
+          label="Change Theme"
+          colorMode={colorMode}
+          onClick={() => { toggleColorMode(); onClose(); }}
+        />
 
         <div className={dividerClass} />
 
         {/* Copy / Paste */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => { copyNodes(); onClose(); }}
+        <ContextMenuItem
+          icon={Copy}
+          label="Copy"
+          shortcut="Ctrl+C"
           disabled={!hasSelection}
-          className={cn(itemClass, "disabled:opacity-30 disabled:pointer-events-none")}
-        >
-          <Copy size={14} />
-          <div className="context-menu-row">
-            <span className="font-medium">Copy</span>
-            <span className="text-[10px] opacity-50">Ctrl+C</span>
-          </div>
-        </button>
+          colorMode={colorMode}
+          onClick={() => { copyNodes(); onClose(); }}
+        />
 
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => { pasteNodes(); onClose(); }}
+        <ContextMenuItem
+          icon={Clipboard}
+          label="Paste"
+          shortcut="Ctrl+V"
           disabled={!canPaste}
-          className={cn(itemClass, "disabled:opacity-30 disabled:pointer-events-none")}
-        >
-          <Clipboard size={14} />
-          <div className="context-menu-row">
-            <span className="font-medium">Paste</span>
-            <span className="text-[10px] opacity-50">Ctrl+V</span>
-          </div>
-        </button>
+          colorMode={colorMode}
+          onClick={() => { pasteNodes(); onClose(); }}
+        />
 
         <div className={dividerClass} />
 
         {/* Group / Ungroup */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => { groupNodes(selectedIds); onClose(); }}
+        <ContextMenuItem
+          icon={Boxes}
+          iconClassName={canGroup ? "text-emerald-500" : ""}
+          label="Group"
+          shortcut="Ctrl+G"
           disabled={!canGroup}
-          className={cn(itemClass, "disabled:opacity-30 disabled:pointer-events-none")}
-        >
-          <Boxes size={14} className={canGroup ? "text-emerald-500" : ""} />
-          <div className="context-menu-row">
-            <span className="font-medium">Group</span>
-            <span className="text-[10px] opacity-50">Ctrl+G</span>
-          </div>
-        </button>
+          colorMode={colorMode}
+          onClick={() => { groupNodes(selectedIds); onClose(); }}
+        />
 
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => { ungroupNodes(selectedIds); onClose(); }}
+        <ContextMenuItem
+          icon={Box}
+          label="Ungroup"
+          shortcut="Ctrl+U"
           disabled={!isGrouped}
-          className={cn(itemClass, "disabled:opacity-30 disabled:pointer-events-none")}
-        >
-          <Box size={14} />
-          <div className="context-menu-row">
-            <span className="font-medium">Ungroup</span>
-            <span className="text-[10px] opacity-50">Ctrl+U</span>
-          </div>
-        </button>
+          colorMode={colorMode}
+          onClick={() => { ungroupNodes(selectedIds); onClose(); }}
+        />
 
         <div className={dividerClass} />
 
         {/* Delete */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => { onDelete(); onClose(); }}
+        <ContextMenuItem
+          icon={Trash2}
+          label="Delete"
+          shortcut="Del"
           disabled={!hasSelection}
-          className="w-full px-3 py-2 text-xs flex items-center gap-3 transition-colors text-red-500 hover:bg-red-500 hover:text-white focus:bg-red-500 focus:text-white focus:outline-none disabled:opacity-30 disabled:pointer-events-none"
-        >
-          <Trash2 size={14} />
-          <div className="context-menu-row">
-            <span className="font-medium">Delete</span>
-            <span className="text-[10px] opacity-50 uppercase">Del</span>
-          </div>
-        </button>
+          danger
+          colorMode={colorMode}
+          onClick={() => { onDelete(); onClose(); }}
+        />
       </div>
     </>
   );

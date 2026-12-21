@@ -14,8 +14,8 @@ import {
   executeSidebarAddNode,
   handleSidebarDragStart,
   handleSidebarDragEnd,
-  useSidebarSync,
-} from './index';
+} from './sidebarHelpers';
+import { useSidebarSync } from './useSidebarSync';
 
 interface SidebarProps {
   readonly onAddNode: (type: K8sResourceType, position?: { x: number; y: number }) => void;

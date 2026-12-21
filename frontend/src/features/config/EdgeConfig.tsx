@@ -1,11 +1,7 @@
 import { useFlowStore } from '@/store';
-import { Layers, Palette, RefreshCcw, CheckCircle2, AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { ColorPalette } from '@/features/ui/ColorPalette';
-import {
-  formatColorName,
-  useEdgeConfigHandler
-} from './index';
+import { Layers, Palette, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useEdgeConfigHandler } from './useEdgeConfig';
+import { EdgeColorStyleCard } from './EdgeColorStyleCard';
 
 interface EdgeConfigProps {
   selectedEdge: any;
@@ -20,6 +16,7 @@ interface EdgeConfigProps {
  */
 export const EdgeConfig = ({ selectedEdge }: EdgeConfigProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
+  const isDark = colorMode === 'dark';
 
   const {
     edgeWidth,
@@ -64,95 +61,26 @@ export const EdgeConfig = ({ selectedEdge }: EdgeConfigProps) => {
           <span className="text-[8px] text-slate-400 italic leading-tight">These colors apply to all connections in the diagram.</span>
         </div>
 
-        {/* Running Color */}
-        <div className={cn(
-          "p-3 rounded-lg border space-y-3 transition-colors",
-          colorMode === 'dark'
-            ? "bg-slate-800/40 border-slate-700/50"
-            : "bg-slate-50/50 border-slate-200"
-        )}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={12} className="text-emerald-500" />
-              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300">Normal / Running</span>
-            </div>
-            <button
-              type="button"
-              onClick={resetRunningColor}
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors text-slate-400 hover:text-slate-600"
-              title="Reset to default"
-            >
-              <RefreshCcw size={10} />
-            </button>
-          </div>
+        <EdgeColorStyleCard
+          icon={CheckCircle2}
+          iconClassName="text-emerald-500"
+          label="Normal / Running"
+          color={globalEdgeColor}
+          isDark={isDark}
+          barClassName="h-full traffic-line"
+          onReset={resetRunningColor}
+          onSelectColor={handleRunningColorChange}
+        />
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-               <div
-                className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 shadow-sm"
-                style={{ backgroundColor: globalEdgeColor }}
-              />
-              <div className="flex-1 space-y-1.5">
-                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full traffic-line"
-                    style={{
-                      backgroundColor: globalEdgeColor,
-                      width: '100%',
-                    }}
-                  />
-                </div>
-                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-tight">{formatColorName(globalEdgeColor)}</span>
-              </div>
-            </div>
-            <ColorPalette selectedColor={globalEdgeColor} onSelect={handleRunningColorChange} className="mt-2" />
-          </div>
-        </div>
-
-        {/* Error Color */}
-        <div className={cn(
-          "p-3 rounded-lg border space-y-3 transition-colors",
-          colorMode === 'dark'
-            ? "bg-slate-800/40 border-slate-700/50"
-            : "bg-slate-50/50 border-slate-200"
-        )}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertCircle size={12} className="text-red-500" />
-              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300">Error State</span>
-            </div>
-            <button
-              type="button"
-              onClick={resetErrorColor}
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors text-slate-400 hover:text-slate-600"
-              title="Reset to default"
-            >
-              <RefreshCcw size={10} />
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <div
-                className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 shadow-sm"
-                style={{ backgroundColor: globalEdgeErrorColor }}
-              />
-              <div className="flex-1 space-y-1.5">
-                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full"
-                    style={{
-                      backgroundColor: globalEdgeErrorColor,
-                      width: '100%',
-                    }}
-                  />
-                </div>
-                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-tight">{formatColorName(globalEdgeErrorColor)}</span>
-              </div>
-            </div>
-            <ColorPalette selectedColor={globalEdgeErrorColor} onSelect={handleErrorColorChange} className="mt-2" />
-          </div>
-        </div>
+        <EdgeColorStyleCard
+          icon={AlertCircle}
+          iconClassName="text-red-500"
+          label="Error State"
+          color={globalEdgeErrorColor}
+          isDark={isDark}
+          onReset={resetErrorColor}
+          onSelectColor={handleErrorColorChange}
+        />
       </div>
     </div>
   );

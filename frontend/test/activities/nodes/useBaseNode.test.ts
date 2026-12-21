@@ -4,8 +4,8 @@ import {
   extractPodBaseName,
   evaluateAutocompleteHover,
   formatDisplayLabel,
-  useBaseNodeHandler,
-} from '@/features/nodes/useBaseNode';
+} from '@/features/nodes/baseNodeHelpers';
+import { useBaseNodeHandler } from '@/features/nodes/useBaseNode';
 import { useFlowStore } from '@/store';
 import { K8sNodeData } from '@/types';
 

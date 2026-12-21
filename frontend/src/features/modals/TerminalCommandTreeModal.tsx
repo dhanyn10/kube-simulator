@@ -8,7 +8,7 @@ import {
   CommandTreeNode,
   filterCommandTree,
   getAllNodeIds
-} from './index';
+} from './terminalCommandTreeHelpers';
 
 interface TreeNodeItemProps {
   readonly node: CommandTreeNode;

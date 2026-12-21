@@ -6,11 +6,13 @@ import {
   VisibilityToggle,
   YamlToggle,
   ConfigInput,
+} from '@/features/ui/ConfigFieldControls';
+import {
   ConfigSection,
   AdvancedSection,
   NumberStepper,
   RangeInput,
-} from '@/features/ui/ConfigUI';
+} from '@/features/ui/ConfigSectionControls';
 
 describe('ConfigUI uncovered conditions', () => {
   it('covers YamlToggle disabled, enabled, and disabled=false/isEnabled=false states', () => {

@@ -17,6 +17,7 @@ export * from './HistoryPanel';
 export * from './LineChart';
 export * from './LogToast';
 export * from './MonitoringDashboard';
+export * from './MonitoringWorkloadList';
 export * from './MultiProgressBar';
 export * from './ProgressBar';
 export * from './ResourceBudget';

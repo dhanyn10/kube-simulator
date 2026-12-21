@@ -16,6 +16,7 @@ export * from './backstageContextMenuHelpers';
 export * from './backstageSettingsHelpers';
 export * from './useCanvasMiniMap';
 export * from './useFileBackstageView';
+export * from './useCanvasControlActions';
 export * from './useModalOverlayState';
 export * from './useRecentFilesState';
 

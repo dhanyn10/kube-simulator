@@ -107,19 +107,21 @@ describe('architecture guard: migrated features', () => {
     expect(offenders, `Merge duplicated imports:\n${offenders.join('\n')}`).toEqual([]);
   });
 
-  it('does not import the terminal feature barrel from inside terminal', () => {
+  it('does not import a feature barrel from inside the same feature', () => {
     const offenders: string[] = [];
-    const localBarrelPattern = /^(?:\.\/|(?:\.\.\/)+)index$/;
-    const featureDir = join(SRC, 'features', 'terminal');
+    const localBarrelPattern = /^(?:\.\/|(?:\.\.\/)+)(?:index)?$/;
 
-    for (const file of listSourceFiles(featureDir)) {
-      const rel = relative(SRC, file).replaceAll('\\', '/');
-      const content = readFileSync(file, 'utf8');
-      const specifiers = [...content.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
-      const bad = specifiers.filter(
-        (spec) => spec === '@/features/terminal' || localBarrelPattern.test(spec)
-      );
-      if (bad.length > 0) offenders.push(`${rel} -> ${bad.join(', ')}`);
+    for (const feature of MIGRATED_FEATURES) {
+      const featureDir = join(SRC, 'features', feature);
+      for (const file of listSourceFiles(featureDir)) {
+        const rel = relative(SRC, file).replaceAll('\\', '/');
+        const content = readFileSync(file, 'utf8');
+        const specifiers = [...content.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+        const bad = specifiers.filter(
+          (spec) => spec === `@/features/${feature}` || localBarrelPattern.test(spec)
+        );
+        if (bad.length > 0) offenders.push(`${rel} -> ${bad.join(', ')}`);
+      }
     }
 
     expect(offenders, `Import leaf modules instead of the feature barrel:\n${offenders.join('\n')}`)

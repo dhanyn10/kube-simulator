@@ -6,8 +6,8 @@ import { ConfigMapListView } from './ConfigMapListView';
 import { ConfigMapPrecedenceView } from './ConfigMapPrecedenceView';
 import { K8sConfigMapItem, K8sNodeData } from '@/types';
 import { cn } from '@/lib/utils';
+import { useConfigMapModal } from './useConfigMapModal';
 import {
-  useConfigMapModal,
   findActiveKeyInfo,
   buildConfigMapItem,
   getPodReplicaGroupInfo,
@@ -15,7 +15,7 @@ import {
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
   extractUniqueRawItems,
-} from './index';
+} from './configMapModalHelpers';
 import { centerDropdownItem } from '@/lib/autocompleteUtils';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';

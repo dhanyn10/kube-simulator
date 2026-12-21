@@ -9,7 +9,7 @@ export {
   checkDownstreamErrorState,
   findDownstreamUnreadyNode,
   getTargetLoggableNode,
-} from './useCustomEdge';
+} from './edgeHelpers';
 
 /**
  * Computes the tailwind classes for the CustomEdge settings button: highlighted when the
