@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
-import { NodeActionButtons, NodeRenameInput } from './NodeUI';
+import { NodeActionButtons } from './NodeActionButtons';
+import { NodeRenameInput } from './NodeRenameInput';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 
 /**

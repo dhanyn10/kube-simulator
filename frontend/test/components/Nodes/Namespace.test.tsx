@@ -28,8 +28,10 @@ vi.mock('@/hooks/useNodeStyles', () => ({
 }));
 
 // Mock child components
-vi.mock('@/features/nodes/NodeUI', () => ({
+vi.mock('@/features/nodes/NodeActionButtons', () => ({
   NodeActionButtons: () => <div data-testid="action-buttons">ActionButtons</div>,
+}));
+vi.mock('@/features/nodes/NodeRenameInput', () => ({
   NodeRenameInput: ({ label }: any) => <div data-testid="rename-input">{label}</div>
 }));
 

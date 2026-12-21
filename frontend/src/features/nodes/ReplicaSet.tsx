@@ -10,7 +10,7 @@ import {
 } from '@/store/deploymentYogaLayout';
 import { useNodeResize } from '@/hooks/useNodeEditor';
 import { cn } from '@/lib/utils';
-import { WorkloadPodLayoutToggle } from './NodeUI';
+import { WorkloadPodLayoutToggle } from './WorkloadPodLayoutToggle';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 import { QuickConnectArrows } from './QuickConnectArrows';

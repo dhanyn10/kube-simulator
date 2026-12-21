@@ -6,102 +6,12 @@ import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { QuickConnectArrows } from './QuickConnectArrows';
 import { NodeHandles } from './NodeHandles';
-import { NodeActionButtons, NodeRenameInput } from './NodeUI';
+import { NodeActionButtons } from './NodeActionButtons';
+import { NodeRenameInput } from './NodeRenameInput';
 import { NodePodBadges } from './NodePodBadges';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 import { useBaseNodeHandler } from './useBaseNode';
-import { getActiveBarClass, getSegmentClass } from './nodeProgressHelpers';
-import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
-
-/**
- * Sub-component for rendering pod status indicators (dot, pinging, or pending).
- */
-const NodeStatusIndicator = ({ type, statusDotColor }: { type: string; statusDotColor: string }) => {
-  if (type === 'Internet' || type === 'PVC') return null;
-  return <div className={cn("w-1.5 h-1.5 rounded-full", statusDotColor)}></div>;
-};
-
-/**
- * Sub-component for rendering replica progress indicator bars and mega-pod circular gauges.
- * Highlights the specific segment corresponding to `hoveredPodIndex` in blue when targeted
- * via terminal autocomplete or CLI command execution.
- *
- * @param props - Component parameters including node ID, replicas count, color mode, and hover state.
- */
-const ReplicaProgress = ({
-  id,
-  replicas,
-  parentReplicas,
-  showDashedProgress,
-  colorMode: _colorMode,
-  progressEmptyBgClass,
-  isAutocompleteHovered,
-  hoveredPodIndex,
-  isPending,
-  isCrashing,
-  isReady: _isReady,
-}: {
-  id: string;
-  replicas: number;
-  parentReplicas?: number;
-  showDashedProgress: boolean;
-  colorMode: string;
-  progressEmptyBgClass: string;
-  isAutocompleteHovered?: boolean;
-  hoveredPodIndex?: number | null;
-  isPending?: boolean;
-  isCrashing?: boolean;
-  isReady?: boolean;
-}) => {
-  if (!showDashedProgress) return null;
-
-  const isMega = getPodReplicaInfo({ replicas, parentReplicas, type: 'Pod' }).isMegaPod;
-
-  const activeBarClass = getActiveBarClass(isCrashing, isPending);
-
-  return (
-    <div className={cn("flex gap-0.5 w-full items-center pb-1", isMega ? "h-auto" : "h-1")}>
-      {isMega ? (
-        <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-1 w-full py-2 px-1">
-          {Array.from({ length: 100 }).map((_, i) => (
-            <div
-              key={`${id}-contrib-${i}`}
-              className={cn(
-                "aspect-square rounded-[1px] transition-all",
-                getSegmentClass({
-                  index: i,
-                  replicas,
-                  progressEmptyBgClass,
-                  isAutocompleteHovered,
-                  hoveredPodIndex,
-                  activeBarClass,
-                })
-              )}
-              title={`Pod ${i + 1}`}
-            />
-          ))}
-        </div>
-      ) : (
-        Array.from({ length: 10 }).map((_, i) => (
-          <div
-            key={`${id}-progress-${i}`}
-            className={cn(
-              "flex-1 h-1 rounded-sm transition-all",
-              getSegmentClass({
-                index: i,
-                replicas,
-                progressEmptyBgClass,
-                isAutocompleteHovered,
-                hoveredPodIndex,
-                activeBarClass,
-              })
-            )}
-          />
-        ))
-      )}
-    </div>
-  );
-};
+import { NodeStatusIndicator, ReplicaProgress } from './BaseNodeIndicators';
 
 /**
  * Generic canvas node wrapper: renders title + icon + settings button, handles hover/detaching

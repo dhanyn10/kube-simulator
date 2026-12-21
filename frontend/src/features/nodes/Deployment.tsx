@@ -14,7 +14,9 @@ import { NodeHandles } from './NodeHandles';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
 import { checkShowHPAWarning } from './deploymentNodeHelpers';
-import { NodeActionButtons, NodeRenameInput, WorkloadPodLayoutToggle } from './NodeUI';
+import { NodeActionButtons } from './NodeActionButtons';
+import { NodeRenameInput } from './NodeRenameInput';
+import { WorkloadPodLayoutToggle } from './WorkloadPodLayoutToggle';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 
 const getRoleDragClass = (isRoleDragging: boolean, nodeType: string, isHovered?: boolean): string => {

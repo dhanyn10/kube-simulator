@@ -5,6 +5,7 @@
  * render them. Shared `@/lib` helpers used to be re-exported from this barrel;
  * that is preserved so existing consumers keep working.
  */
+export * from './baseNodeHelpers';
 export * from './useBaseNode';
 export * from './useReplicaSetNode';
 export * from './useQuickConnect';
@@ -28,7 +29,9 @@ export * from './Ingress';
 export * from './Internet';
 export * from './Namespace';
 export * from './NodePodBadges';
-export * from './NodeUI';
+export * from './NodeActionButtons';
+export * from './NodeRenameInput';
+export * from './WorkloadPodLayoutToggle';
 export * from './PVC';
 export * from './Pod';
 export * from './PodConfigMapVars';
