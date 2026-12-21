@@ -19,7 +19,7 @@ import {
   clampThrottleWindowMs,
   setSyntheticLogThrottleWindowMs,
 } from '@/store/handlers/logThrottle';
-import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/lib/layoutGeometry';
+import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/features/canvas';
 import {
   DEFAULT_CANVAS_CONTROL_VISIBILITY,
   isCanvasControlId,

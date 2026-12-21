@@ -12,8 +12,8 @@ import {
   getContainerMinSize,
   getPodLayoutMode,
   _resetCachedYogaEngineForTesting,
-} from '@/store/deploymentYogaLayout';
-import type { YogaEngine } from '@/store/deploymentYogaLayout';
+} from '@/features/canvas/deploymentYogaLayout';
+import type { YogaEngine } from '@/features/canvas/deploymentYogaLayout';
 
 describe('deploymentYogaLayout', () => {
   let yoga: YogaEngine;
@@ -1102,7 +1102,7 @@ describe('deploymentYogaLayout', () => {
     vi.doMock('yoga-layout/load', () => ({
       loadYoga: vi.fn().mockRejectedValue(new Error('WASM init failed')),
     }));
-    const freshMod = await import('@/store/deploymentYogaLayout');
+    const freshMod = await import('@/features/canvas/deploymentYogaLayout');
     expect(freshMod.getYogaInstanceSync()).toBeNull();
     vi.doUnmock('yoga-layout/load');
     vi.resetModules();

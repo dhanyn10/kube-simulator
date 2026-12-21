@@ -1,5 +1,5 @@
 import { Node } from '@xyflow/react';
-import { sortNodes, getNodeData, getAbsPos } from '@/store/helpers';
+import { sortNodes, getNodeData, getAbsPos } from '@/features/canvas/helpers';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { ensureUniqueResourceName } from '@/store/handlers/nodeUtils';
 import { syncPvcRealtimeState } from '@/lib/pvcAnalysis';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Node, Edge } from '@xyflow/react';
-import { computeAutoLayout } from '@/lib/autoLayout';
+import { computeAutoLayout } from '@/features/canvas';
 
 const node = (id: string, overrides: Partial<Node> = {}): Node => ({
   id,

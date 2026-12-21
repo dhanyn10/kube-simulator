@@ -3,7 +3,7 @@ import {
   layoutPodsInDeployment,
   fitWorkloadCardToPods,
   getAbsPos,
-} from '@/store/helpers';
+} from '@/features/canvas/helpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
 import {
   WORKLOAD_POD_CONTAINERS,
@@ -11,7 +11,7 @@ import {
   getContainerChildren,
   getContainerFloorSize,
   getPodLayoutMode,
-} from '@/store/deploymentYogaLayout';
+} from '@/features/canvas/deploymentYogaLayout';
 import { isChildPodOf } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 import type { K8sNodeData } from '@/types';

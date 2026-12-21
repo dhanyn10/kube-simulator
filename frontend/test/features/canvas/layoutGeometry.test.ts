@@ -14,7 +14,7 @@ import {
   getNodeSize,
   LayoutNodeLike,
   normalizeCanvasGridSize,
-} from '@/lib/layoutGeometry';
+} from '@/features/canvas';
 
 describe('layoutGeometry', () => {
   it('returns default dimensions and center offsets for known/unknown node types', () => {

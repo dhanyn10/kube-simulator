@@ -13,7 +13,7 @@ import {
 } from '@/lib/podSizing';
 import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
 import { getSecretNodeItems } from '@/lib/secretNodeHelpers';
-import { getPodSpacing } from './layoutHelpers';
+import { getPodSpacing } from '@/store/layoutHelpers';
 
 /** Cached Yoga layout engine type used for deployment pod layout. */
 export type YogaEngine = Awaited<ReturnType<typeof loadYoga>>;

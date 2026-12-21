@@ -7,7 +7,7 @@ import {
   shouldApplyTargetServiceSelector,
   syncConnectedSourceNode,
   syncConnectedTargetNode,
-} from '@/store/slices/createFlowSlice';
+} from '@/features/canvas';
 
 describe('createFlowSlice', () => {
   beforeEach(() => {

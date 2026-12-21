@@ -1,8 +1,8 @@
-﻿import { logger, setLogConsumer } from '@/lib/logger';
+import { logger, setLogConsumer } from '@/lib/logger';
 import { getBackendGateway } from '@/gateway';
 import { createStore, useStore } from 'zustand';
 import type { FlowState } from '@/store/types';
-import { createFlowSlice } from '@/store/slices/createFlowSlice';
+import { createFlowSlice } from '@/features/canvas';
 import { createDeploymentSlice } from '@/store/slices/createDeploymentSlice';
 import { createNodeSlice } from '@/store/slices/createNodeSlice';
 import { createUiSlice } from '@/store/slices/createUiSlice';

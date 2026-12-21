@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronUp, ChevronRight, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils';
 import { useCanvasMiniMap } from './useCanvasMiniMap';
 import { useFlowStore } from '@/store';
-import { getDomMeasuredNodeSize } from '@/store/helpers';
+import { getDomMeasuredNodeSize } from '@/features/canvas/helpers';
 
 const resolveMiniMapNodeSize = (
   node: Node | undefined,

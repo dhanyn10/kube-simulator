@@ -1,6 +1,6 @@
 import dagre from 'dagre';
 import { Edge, Node } from '@xyflow/react';
-import { getNodeSize } from '@/lib/layoutGeometry';
+import { getNodeSize } from './layoutGeometry';
 
 export type AutoLayoutDirection = 'LR' | 'TB';
 

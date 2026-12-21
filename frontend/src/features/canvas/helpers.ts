@@ -2,7 +2,7 @@ import { Node } from '@xyflow/react';
 import { getWorkerForIndex } from '@/lib/workerNodeHelpers';
 import { K8sNodeData } from '@/types';
 import { EMPTY_ATTACHED_RESOURCE_PATCH } from '@/lib/attachedResources';
-import { getReplicaThresholds } from './layoutHelpers';
+import { getReplicaThresholds } from '@/store/layoutHelpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
 import { generateRandomHash, formatPodName } from '@/lib/utils';
 import {

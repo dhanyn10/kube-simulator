@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CanvasMiniMap, CanvasMiniMapNode, getMiniMapNodeColor } from '@/features/layout/CanvasMiniMap';
 import { useFlowStore } from '@/store';
-import * as helpers from '@/store/helpers';
+import * as helpers from '@/features/canvas/helpers';
 import { ReactFlowProvider } from '@xyflow/react';
 import '@testing-library/jest-dom';
 

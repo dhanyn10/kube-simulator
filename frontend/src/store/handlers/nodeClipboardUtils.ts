@@ -1,5 +1,5 @@
 import { Node } from '@xyflow/react';
-import { getNodeData } from '@/store/helpers';
+import { getNodeData } from '@/features/canvas/helpers';
 
 /**
  * Finds a logical match for a pasted pod within an existing container.

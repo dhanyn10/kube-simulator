@@ -5,7 +5,7 @@ import {
 import { useFlowStore } from '@/store';
 import { startTour } from '@/lib/tour';
 import { getBackendGateway } from '@/gateway';
-import { DEFAULT_CANVAS_GRID_SIZE } from '@/lib/layoutGeometry';
+import { DEFAULT_CANVAS_GRID_SIZE } from '@/features/canvas';
 import type { MenuItem } from './menuBarDropdownHelpers';
 import { saveResourceLayout } from './menuBarActions';
 

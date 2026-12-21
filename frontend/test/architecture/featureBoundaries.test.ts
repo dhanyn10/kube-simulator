@@ -21,7 +21,7 @@ const TEST = join(__dirname, '../../test');
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
   'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
-  'simulation', 'manifest',
+  'simulation', 'manifest', 'canvas',
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -39,6 +39,8 @@ const LEGACY_PATHS: Record<string, string> = {
   simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
     + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine',
   manifest: '@/lib/manifestGenerator|@/lib/manifest/',
+  canvas: '@/lib/autoLayout|@/lib/layoutGeometry|@/lib/kubechart|@/store/slices/createFlowSlice|'
+    + '@/store/deploymentYogaLayout|@/store/helpers',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
@@ -70,6 +72,14 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/domainSimulationEngine.ts',
   ],
   manifest: ['lib/manifestGenerator.ts', 'lib/manifest'],
+  canvas: [
+    'lib/autoLayout.ts',
+    'lib/layoutGeometry.ts',
+    'lib/kubechart.ts',
+    'store/slices/createFlowSlice.ts',
+    'store/deploymentYogaLayout.ts',
+    'store/helpers.ts',
+  ],
 };
 
 const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));

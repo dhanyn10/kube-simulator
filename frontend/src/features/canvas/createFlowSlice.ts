@@ -32,7 +32,7 @@ import {
   pruneConflictingServiceWorkloadEdges,
   resolveServiceWorkloadAttachment,
 } from '@/lib/serviceSelectorResolver';
-import { computeAutoLayout } from '@/lib/autoLayout';
+import { computeAutoLayout } from './autoLayout';
 
 export type { QuickConnectDirection };
 /** Layout directions supported by automatic graph layout. */

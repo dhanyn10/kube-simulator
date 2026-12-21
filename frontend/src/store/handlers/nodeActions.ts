@@ -8,9 +8,9 @@ import {
   getAbsPos,
   resolveGlobalCollisions,
   fitWorkloadCardToPods,
-} from '@/store/helpers';
+} from '@/features/canvas/helpers';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
-import { calculateCardLayoutWithYoga } from '@/store/deploymentYogaLayout';
+import { calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLayout';
 import {
   getInitialData,
   sanitizeResourceLimits,

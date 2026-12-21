@@ -1,12 +1,12 @@
 import { Node } from '@xyflow/react';
-import { resolveGlobalCollisions } from '@/store/helpers';
+import { resolveGlobalCollisions } from '@/features/canvas/helpers';
 import {
   createNodeMap,
   getAbsoluteNodePosition,
   getNodeSize,
   LayoutNodeLike,
   LayoutPoint,
-} from '@/lib/layoutGeometry';
+} from '@/features/canvas';
 
 /** Alignment guide line coordinates shown while dragging a node. */
 export interface AlignmentGuideLines {

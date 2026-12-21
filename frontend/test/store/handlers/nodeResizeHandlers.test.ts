@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resizeHandlers } from '@/store/handlers/nodeResizeHandlers';
-import * as helpers from '@/store/helpers';
+import * as helpers from '@/features/canvas/helpers';
 import { Node } from '@xyflow/react';
 
 describe('resizeHandlers', () => {

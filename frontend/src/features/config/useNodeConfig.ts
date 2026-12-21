@@ -3,7 +3,7 @@
  */
 
 import { useFlowStore } from '@/store';
-import { sortNodes } from '@/store/helpers';
+import { sortNodes } from '@/features/canvas/helpers';
 import { syncDeployment } from '@/store/nodeHelpers';
 import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/store/handlers/nodeConfigUtils';
 import { isDuplicateResourceName } from '@/store/handlers/nodeUtils';

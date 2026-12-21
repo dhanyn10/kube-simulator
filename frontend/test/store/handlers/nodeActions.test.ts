@@ -2,7 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useNodeConfigHandler } from '@/features/config';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Node, Edge } from '@xyflow/react';
-import * as yogaLayout from '@/store/deploymentYogaLayout';
+import * as yogaLayout from '@/features/canvas/deploymentYogaLayout';
 import * as nodeUtils from '@/store/handlers/nodeUtils';
 import { useFlowStore } from '@/store';
 // The store dispatches live CLI commands through `@/store/handlers/liveCommandPort`.

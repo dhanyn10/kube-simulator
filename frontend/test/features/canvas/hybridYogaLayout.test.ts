@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateCardLayoutWithYoga, calculateDeploymentLayoutWithYoga, getYogaEngine } from '@/store/deploymentYogaLayout';
+import { calculateCardLayoutWithYoga, calculateDeploymentLayoutWithYoga, getYogaEngine } from '@/features/canvas/deploymentYogaLayout';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store/useFlowStore';
 

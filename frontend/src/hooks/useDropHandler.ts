@@ -9,7 +9,7 @@ import {
   getNodeCenterOffset,
   getNodeSize,
   LayoutNodeLike,
-} from '@/lib/layoutGeometry';
+} from '@/features/canvas';
 
 const isChildTypeAllowed = (nodeType: string | undefined, childType: K8sResourceType): boolean => {
   if (childType === 'Pod') return nodeType === 'Deployment' || nodeType === 'StatefulSet' || nodeType === 'Namespace';

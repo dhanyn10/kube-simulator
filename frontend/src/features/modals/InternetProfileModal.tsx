@@ -6,7 +6,7 @@ import {
   useInternetProfileModal,
   ECOMMERCE_PROFILE
 } from './useInternetProfileModal';
-import { HOURS_OF_DAY } from '@/lib/kubechart';
+import { HOURS_OF_DAY } from '@/features/canvas';
 import { isInternetConnectionRed } from '@/features/config';
 import { useFlowStore } from '@/store/useFlowStore';
 import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';

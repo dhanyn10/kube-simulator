@@ -10,7 +10,7 @@ import {
   getDomMeasuredNodeSize,
   getEffectiveSize,
   fitWorkloadCardToPods
-} from '@/store/helpers';
+} from '@/features/canvas/helpers';
 import { Node } from '@xyflow/react';
 
 describe('store helpers', () => {

@@ -5,7 +5,7 @@ import {
   getNodeData, 
   sortNodes,
   resolveGlobalCollisions
-} from '@/store/helpers';
+} from '@/features/canvas/helpers';
 import { syncDeployment, syncContainerSize } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 import { calculateOverlap, handlePodMoveToDeployment, handleGenericContainerMove } from './nodeDragUtils';

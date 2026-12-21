@@ -4,11 +4,11 @@ import {
   getNodeData, 
   syncPodsInDeployment, 
   resolveGlobalCollisions
-} from '@/store/helpers';
+} from '@/features/canvas/helpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
 import { migrateNodeResourceLimitData } from '@/lib/resourceLimitItems';
 import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/store/handlers/nodeUtils';
-import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from './deploymentYogaLayout';
+import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLayout';
 
 /** Attaches node mutation handlers to node data for inline editing. */
 export const attachHandlers = createNodeHandlers;

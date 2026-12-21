@@ -1,5 +1,5 @@
 import { Node } from '@xyflow/react';
-import { getAbsPos, getNodeData, getEffectiveSize } from '@/store/helpers';
+import { getAbsPos, getNodeData, getEffectiveSize } from '@/features/canvas/helpers';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 

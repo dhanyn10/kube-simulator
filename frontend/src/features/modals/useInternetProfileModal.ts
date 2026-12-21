@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { safeRandom } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
-import { HOURS_OF_DAY, InternetProfileItem } from '@/lib/kubechart';
+import { HOURS_OF_DAY, InternetProfileItem } from '@/features/canvas';
 
 export type { InternetProfileItem };
 
