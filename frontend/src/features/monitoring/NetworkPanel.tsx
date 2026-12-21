@@ -4,8 +4,8 @@ import { BaseSystemMonitorPanelProps } from './types';
 import {
   resolveScrubberPointValue,
   calculateDynamicYMax,
-  calculateNetworkMetrics,
-} from './chartHelpers';
+} from './chartAxisHelpers';
+import { calculateNetworkMetrics } from './networkMetricsHelpers';
 import {
   SystemMonitorPanelCard,
   SystemMonitorInteractiveChart,

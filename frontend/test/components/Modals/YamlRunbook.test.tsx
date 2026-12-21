@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { YamlRunbook } from '@/features/modals/YamlRunbook';
-import type { YamlRunbookStep } from '@/features/modals/yamlRunbookHelpers';
+import type { YamlRunbookStep } from '@/features/modals/yamlRunbookModel';
 
 const makeStep = (overrides: Partial<YamlRunbookStep> = {}): YamlRunbookStep => ({
   id: 'step-1',

@@ -13,11 +13,8 @@ import {
 } from 'lucide-react';
 import { cn, beautifyYaml } from '@/lib/utils';
 import { parseYamlSearchLines, getNextMatchIndex } from './yamlSearchHelpers';
-import {
-  buildYamlRunbook,
-  getStepsByStage,
-  type YamlStage,
-} from './yamlRunbookHelpers';
+import { buildYamlRunbook, getStepsByStage } from './yamlRunbookBuilder';
+import type { YamlStage } from './yamlRunbookModel';
 import { Modal } from './Modal';
 import { YamlRunbook } from './YamlRunbook';
 import { YamlSearchBar } from './YamlSearchBar';

@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { useTerminalSync } from '@/features/terminal/useTerminalSync';
 import {
-  useTerminalSync,
   TERMINAL_CHANNEL_NAME,
   TERMINAL_SYNC_DEBOUNCE_MS,
   TerminalSyncMessage,
-} from '@/features/terminal/useTerminalSync';
+} from '@/features/terminal/terminalSyncProtocol';
 import { useFlowStore } from '@/store';
 import { setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/gateway';
 
