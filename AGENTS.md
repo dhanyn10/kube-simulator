@@ -35,6 +35,7 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Cluster simulation engine | `src/features/simulation/` | `@/features/simulation` |
 | K8s manifest generation | `src/features/manifest/` | `@/features/manifest` |
 | Canvas graph layout, geometry & flow slice | `src/features/canvas/` | `@/features/canvas` |
+| Application logging, throttling & log slice | `src/features/logging/` | `@/features/logging` |
 
 **Migration complete.** `src/features/` now holds every product feature; the
 former `src/activities/` and `src/components/` trees are gone. Shared platform
@@ -55,6 +56,7 @@ Wave 5 moved whole **domain** modules out of `lib/`, not just UI areas:
 | `simulation` | `lib/simulation*.ts`, `lib/domainSimulationEngine.ts` | The `SimulationContext` port stays in `@/domain/k8s/simulationContext`. |
 | `manifest` | `lib/manifestGenerator.ts` + `lib/manifest/` | `generateCanvasYaml` replaces the old `lib/utils` `generateYaml` bridge, which was deleted to remove the `lib → features` cycle. |
 | `canvas` | `lib/autoLayout.ts`, `lib/layoutGeometry.ts`, `lib/kubechart.ts`, `store/slices/createFlowSlice.ts`, `store/deploymentYogaLayout.ts`, `store/helpers.ts` | Flow slice and canvas store helpers moved out of `store/`; `store/index.ts` no longer re-exports helpers. Feature tests moved to `test/features/canvas/`. |
+| `logging` | `lib/logger.ts`, `store/slices/createLogSlice.ts`, `store/handlers/logThrottle.ts`, `store/ui/simulationLogs.ts` | Domain is allowed to import only the `@/features/logging/logger` leaf (see `scripts/check-architecture.mjs`). Feature tests live in `test/features/logging/`. |
 
 `lib/` now holds only genuinely shared helpers. Feature tests live in
 `test/features/<name>/`, mirroring `src/features/<name>/`.

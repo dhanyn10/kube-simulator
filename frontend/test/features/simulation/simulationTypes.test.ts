@@ -1,6 +1,6 @@
-﻿import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { updateNodeData, emitSimulationLog, SimulationContext } from '@/features/simulation';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 describe('simulationTypes', () => {
   describe('updateNodeData', () => {

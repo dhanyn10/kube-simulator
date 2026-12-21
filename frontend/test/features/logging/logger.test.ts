@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { logger, setLogConsumer, getLogConsumer } from '@/lib/logger';
+import { logger, setLogConsumer, getLogConsumer } from '@/features/logging/logger';
 import { useFlowStore } from '@/store';
 
 describe('Frontend logger', () => {

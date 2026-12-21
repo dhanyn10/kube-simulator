@@ -1,4 +1,4 @@
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { getBackendGateway, IBackendGateway } from '@/gateway';
 
 /** Minimal shape required to persist a resource item. */

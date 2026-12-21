@@ -1,6 +1,6 @@
 import { Node, Edge } from '@xyflow/react';
 import { K8sResourceLimitItem, SimulationMetricPoint } from '@/types';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { SimulationLogEntry, ISimulationEventSink } from './types';
 import { K8sClusterGraph } from './K8sClusterGraph';
 

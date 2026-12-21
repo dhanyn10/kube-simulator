@@ -1,11 +1,11 @@
-﻿/**
+/**
  * Single-tick simulation processing: workload progress, traffic, metrics, logs, and broadcasts.
  * This module is intentionally independent of React and the UI slice composition.
  */
 
 import type { Node } from '@xyflow/react';
 import type { LogLevel } from '@/store/types';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
 import { syncDeployment } from '@/store/nodeHelpers';
 import {
@@ -24,7 +24,7 @@ import {
   hasMonitorError,
   pauseSimulation,
 } from '../slices/simulationManager';
-import { handleTicksActivityLogs } from './simulationLogs';
+import { handleTicksActivityLogs } from '@/features/logging/simulationLogs';
 import type { FlowStateGetter, SimulationTickParams } from './simulationTypes';
 
 /** Transitions pending pods to ready after two ticks. */

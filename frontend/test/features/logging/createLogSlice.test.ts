@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createLogSlice } from '@/store/slices/createLogSlice';
-import { resetAllLogThrottles, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/store/handlers/logThrottle';
+import { createLogSlice } from '@/features/logging/createLogSlice';
+import { resetAllLogThrottles, setSyntheticLogThrottleWindowMs, DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/features/logging/logThrottle';
 
 describe('createLogSlice', () => {
   let storeState: any;

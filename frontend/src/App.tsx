@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ReactFlow,
   Background,
@@ -8,7 +8,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { logger } from './lib/logger';
+import { logger } from '@/features/logging/logger';
 import { Sidebar, RightSidebar, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from '@/features/layout';
 import { TerminalPanel, DetachedTerminal, useTerminalSync } from '@/features/terminal';
 import { MenuBar } from '@/features/menubar';

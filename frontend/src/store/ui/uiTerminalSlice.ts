@@ -4,7 +4,7 @@ import type { StateCreator } from 'zustand';
 import type { FlowState } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { deduplicateOrAppendLogLine } from '@/store/handlers/uiHelpers';
-import { resetSyntheticLogThrottle } from '@/store/handlers/logThrottle';
+import { resetSyntheticLogThrottle } from '@/features/logging/logThrottle';
 import type { UiSlice } from './uiSliceTypes';
 
 type Picked = Pick<UiSlice,

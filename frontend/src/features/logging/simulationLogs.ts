@@ -1,7 +1,7 @@
 /** Activity and terminal log builders used by the simulation lifecycle and tick. */
 
 import type { Node } from '@xyflow/react';
-import type { FlowStateSetter } from './simulationTypes';
+import type { FlowStateSetter } from '@/store/ui/simulationTypes';
 import { getBackendGateway } from '@/gateway';
 
 const K8S_RESOURCE_TYPES = new Set([

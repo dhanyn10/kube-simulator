@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useFlowStore } from '@/store/useFlowStore';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 describe('useFlowStore log consumer', () => {
   beforeEach(() => {

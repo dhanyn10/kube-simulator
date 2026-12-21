@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFlowStore } from '@/store';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { fetchAboutData, formatAboutCopyText, SystemInfo, UpdateInfo } from './aboutDialogHelpers';
 
 export interface UseAboutDialogProps {

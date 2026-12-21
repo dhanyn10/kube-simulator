@@ -1,4 +1,4 @@
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import React from 'react';
 import {
   FileCode2,

@@ -1,6 +1,6 @@
 import { LogEntry } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 /**
  * Formats timestamp to ISO-like local date time string: YYYY-MM-DD HH:mm:ss

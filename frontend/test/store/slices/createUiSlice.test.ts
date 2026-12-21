@@ -103,7 +103,7 @@ describe('createUiSlice', () => {
 
   it('sets and clamps the synthetic log throttle window and syncs the throttle module', async () => {
     const { setSyntheticLogThrottleMs } = useFlowStore.getState();
-    const { getSyntheticLogThrottleWindowMs, setSyntheticLogThrottleWindowMs } = await import('@/store/handlers/logThrottle');
+    const { getSyntheticLogThrottleWindowMs, setSyntheticLogThrottleWindowMs } = await import('@/features/logging/logThrottle');
 
     setSyntheticLogThrottleMs(3000);
     expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(3000);
@@ -142,7 +142,7 @@ describe('createUiSlice', () => {
     await new Promise((r) => setTimeout(r, 20));
 
     expect(useFlowStore.getState().syntheticLogThrottleMs).toBe(3000);
-    const { getSyntheticLogThrottleWindowMs } = await import('@/store/handlers/logThrottle');
+    const { getSyntheticLogThrottleWindowMs } = await import('@/features/logging/logThrottle');
     expect(getSyntheticLogThrottleWindowMs()).toBe(3000);
     useFlowStore.setState({ syntheticLogThrottleMs: 2000 });
   });

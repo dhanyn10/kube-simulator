@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildHpaManifest,
   findHpaScaleTarget,
@@ -8,7 +8,7 @@ import {
   buildPodOrDeploymentManifest,
   buildStatefulSetManifest,
 } from '@/features/manifest/workloads';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 describe('manifest resources', () => {
   afterEach(() => {

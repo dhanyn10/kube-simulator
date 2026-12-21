@@ -53,7 +53,7 @@ const RULES = [
   {
     from: 'domain',
     allowed: ['domain', 'constants', 'types'],
-    allowedModules: ['@/lib/logger'],
+    allowedModules: ['@/features/logging/logger'],
     reason: 'domain must stay free of infrastructure, state and UI code',
   },
   {

@@ -1,4 +1,4 @@
-import { logger, setLogConsumer } from '@/lib/logger';
+import { logger, setLogConsumer } from '@/features/logging/logger';
 import { getBackendGateway } from '@/gateway';
 import { createStore, useStore } from 'zustand';
 import type { FlowState } from '@/store/types';
@@ -6,7 +6,7 @@ import { createFlowSlice } from '@/features/canvas';
 import { createDeploymentSlice } from '@/store/slices/createDeploymentSlice';
 import { createNodeSlice } from '@/store/slices/createNodeSlice';
 import { createUiSlice } from '@/store/slices/createUiSlice';
-import { createLogSlice } from '@/store/slices/createLogSlice';
+import { createLogSlice } from '@/features/logging/createLogSlice';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';

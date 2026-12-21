@@ -9,8 +9,8 @@ vi.mock('@/features/modals/aboutDialogHelpers', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/logger', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/logger')>();
+vi.mock('@/features/logging/logger', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/logging/logger')>();
   return {
     ...actual,
     logger: {
@@ -22,7 +22,7 @@ vi.mock('@/lib/logger', async (importOriginal) => {
 });
 
 import { useAboutDialog } from '@/features/modals/useAboutDialog';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 describe('useAboutDialog fetch failure', () => {
   it('logs an error when fetching about data rejects', async () => {

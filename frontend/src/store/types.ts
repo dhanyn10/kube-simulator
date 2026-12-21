@@ -1,7 +1,7 @@
 import { FlowSlice } from '@/features/canvas';
 import { DeploymentSlice } from '@/store/slices/createDeploymentSlice';
 import type { UiSlice } from '@/store/ui/uiSliceTypes';
-import { LogSlice } from '@/store/slices/createLogSlice';
+import { LogSlice } from '@/features/logging/createLogSlice';
 import { NodeSlice } from '@/store/slices/createNodeSlice';
 
 /** Severity levels used by flow store log entries. */

@@ -5,7 +5,7 @@
 
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { VerticalPodAutoscaler } from './types';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { sanitizeName, sanitizeConfigKey } from './shared';
 import { findNodeInEdgesByType, matchesNodeReference } from './networking';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/lib/hpaConfig';

@@ -2,7 +2,7 @@ import { StateCreator } from 'zustand';
 import type { FlowState, LogEntry, LogLevel, LogScope } from '@/store/types';
 import { getBackendGateway } from '@/gateway';
 import { parseLogLine, formatLogLineWithCount } from '@/store/handlers/uiHelpers';
-import { getSimulationUiLogThrottle, resetSimulationUiLogThrottle } from '@/store/handlers/logThrottle';
+import { getSimulationUiLogThrottle, resetSimulationUiLogThrottle } from './logThrottle';
 
 /** Activity and terminal log state exposed by the flow store. */
 export interface LogSlice {

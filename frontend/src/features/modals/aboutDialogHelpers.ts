@@ -1,7 +1,7 @@
 import { getBackendGateway, WailsBackendGateway, IBackendGateway } from '@/gateway';
 import { isWailsDesktop } from '@/lib/mocks';
 import { APP_VERSION } from '@/constants/config';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 
 export interface SystemInfo {
   os: string;

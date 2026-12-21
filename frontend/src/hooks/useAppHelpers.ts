@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
 import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem, K8sNodeData } from '@/types';
-import { logger } from '@/lib/logger';
+import { logger } from '@/features/logging/logger';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/features/config/resourceLimitItemActions';

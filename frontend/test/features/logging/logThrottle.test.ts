@@ -10,7 +10,7 @@ import {
   normalizeLogSignature,
   resetSyntheticLogThrottle,
   setSyntheticLogThrottleWindowMs,
-} from '@/store/handlers/logThrottle';
+} from '@/features/logging/logThrottle';
 
 describe('logThrottle', () => {
   describe('clampThrottleWindowMs', () => {

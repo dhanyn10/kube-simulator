@@ -1,5 +1,5 @@
-﻿import { generateCanvasYaml } from '@/features/manifest';
-import { logger } from '@/lib/logger';
+import { generateCanvasYaml } from '@/features/manifest';
+import { logger } from '@/features/logging/logger';
 import React, { useCallback } from 'react';
 import { useFlowStore } from '@/store';
 import { hydrateNodes } from '@/store/nodeHelpers';
