@@ -7,7 +7,7 @@ import {
 } from '@/features/canvas/helpers';
 import { getPodMinimumSize } from '@/lib/podSizing';
 import { migrateNodeResourceLimitData } from '@/features/workload/resourceLimitItems';
-import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/store/handlers/nodeUtils';
+import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/features/nodes/nodeUtils';
 import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLayout';
 
 /** Attaches node mutation handlers to node data for inline editing. */

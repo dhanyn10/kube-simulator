@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Node } from '@xyflow/react';
-import { findLogicalPodMatch, updateReplicaDelta } from '@/store/handlers/nodeClipboardUtils';
+import { findLogicalPodMatch, updateReplicaDelta } from '@/features/nodes/nodeClipboardUtils';
 
 describe('clipboardUtils', () => {
   describe('findLogicalPodMatch', () => {

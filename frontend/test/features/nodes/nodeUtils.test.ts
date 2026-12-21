@@ -9,7 +9,7 @@ import {
   ensureUniqueResourceName,
   isDuplicateResourceName,
   resolveTargetInfo,
-} from '@/store/handlers/nodeUtils';
+} from '@/features/nodes/nodeUtils';
 
 describe('nodeUtils', () => {
   it('executes onDelete and onRename handlers', () => {

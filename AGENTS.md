@@ -59,6 +59,7 @@ Wave 5 moved whole **domain** modules out of `lib/`, not just UI areas:
 | `logging` | `lib/logger.ts`, `store/slices/createLogSlice.ts`, `store/handlers/logThrottle.ts`, `store/ui/simulationLogs.ts` | Domain is allowed to import only the `@/features/logging/logger` leaf (see `scripts/check-architecture.mjs`). Feature tests live in `test/features/logging/`. |
 | `workload` | `lib/hpaConfig.ts`, `lib/hpaItems.ts`, `lib/vpaItems.ts`, `lib/vpaRecommendation.ts`, `lib/vpaSimulation.ts`, `lib/vpaHistoryStorage.ts`, `lib/resourceLimitHelpers.ts`, `lib/resourceLimitItems.ts` | HPA/VPA and resource-limit helpers now live beside framework/resource-settings UI. Feature tests live in `test/features/workload/`. |
 | `iam` | `lib/rbacNodeHelpers.ts`, `lib/identityUtils.ts`, `store/ui/uiIamSlice.ts` | RBAC node helpers, identity utilities and the IAM store slice live with IAM UI. Feature tests live in `test/features/iam/`. |
+| `nodes` | `store/handlers/nodeActions.ts`, `nodeClipboardHandlers.ts`, `nodeClipboardUtils.ts`, `nodeConfigUtils.ts`, `nodeDragHandlers.ts`, `nodeDragUtils.ts`, `nodeResizeHandlers.ts`, `nodeUtils.ts` | Node action/drag/resize/clipboard handlers moved from `store/handlers/` into the nodes feature; `createNodeSlice` imports them directly. Feature tests live in `test/features/nodes/`. |
 
 `lib/` now holds only genuinely shared helpers. Feature tests live in
 `test/features/<name>/`, mirroring `src/features/<name>/`.

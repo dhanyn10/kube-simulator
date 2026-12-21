@@ -30,7 +30,10 @@ const LEGACY_PATHS: Record<string, string> = {
   workload: '@/activities/workload|@/components/Workload|@/lib/hpaConfig|@/lib/hpaItems|@/lib/vpaItems|'
     + '@/lib/vpaRecommendation|@/lib/vpaSimulation|@/lib/vpaHistoryStorage|'
     + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems',
-  nodes: '@/activities/nodes|@/components/Nodes',
+  nodes: '@/activities/nodes|@/components/Nodes|@/store/handlers/nodeActions|'
+    + '@/store/handlers/nodeClipboardHandlers|@/store/handlers/nodeClipboardUtils|'
+    + '@/store/handlers/nodeConfigUtils|@/store/handlers/nodeDragHandlers|'
+    + '@/store/handlers/nodeDragUtils|@/store/handlers/nodeResizeHandlers|@/store/handlers/nodeUtils',
   menubar: '@/activities/menubar|@/components/Layout/MenuBar',
   monitoring: '@/activities/monitoring|@/components/Monitoring',
   layout: '@/activities/layout|@/components/Layout',
@@ -103,6 +106,16 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/rbacNodeHelpers.ts',
     'lib/identityUtils.ts',
     'store/ui/uiIamSlice.ts',
+  ],
+  nodes: [
+    'store/handlers/nodeActions.ts',
+    'store/handlers/nodeClipboardHandlers.ts',
+    'store/handlers/nodeClipboardUtils.ts',
+    'store/handlers/nodeConfigUtils.ts',
+    'store/handlers/nodeDragHandlers.ts',
+    'store/handlers/nodeDragUtils.ts',
+    'store/handlers/nodeResizeHandlers.ts',
+    'store/handlers/nodeUtils.ts',
   ],
 };
 
