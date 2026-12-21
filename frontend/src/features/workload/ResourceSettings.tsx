@@ -1,6 +1,6 @@
 ﻿import { Layers } from 'lucide-react';
 import { cn, parseCPU, parseMemory, getPodQoSClass } from '@/lib/utils';
-import { ConfigLabel } from '@/features/ui/ConfigUI';
+import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { getResourceSettingItems } from './resourceSettingsHelpers';
 

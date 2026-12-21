@@ -1,9 +1,8 @@
-import { ReactNode } from 'react';
-import { cn, formatCPU, formatMemory } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { APP_VERSION } from '@/constants/config';
-import { Activity, X, Cpu, Database, ExternalLink, AlertTriangle, ZapOff } from 'lucide-react';
-import { LineChart } from './LineChart';
+import { Activity, X, Cpu, Database, ExternalLink } from 'lucide-react';
 import { useMonitoringDashboardHandler } from './useMonitoringDashboard';
+import { MonitoringWorkloadList } from './MonitoringWorkloadList';
 
 const getDashboardPanelClass = (isOverloaded: boolean, isDark: boolean): string => {
   if (isOverloaded) {
@@ -120,69 +119,7 @@ export const MonitoringDashboard = () => {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-6 max-h-[500px] custom-scrollbar">
-        {workloads.length === 0 ? (
-          <div className="h-40 flex flex-col items-center justify-center text-slate-500 gap-2">
-            <Activity size={24} className="opacity-20" />
-            <p className="text-[10px] uppercase font-bold tracking-tight">No deployments detected</p>
-          </div>
-        ) : (
-          workloads.map(dep => {
-            const points = simulationMetrics[dep.id] || [];
-            const lastPoint = points.at(-1);
-
-            const cpuData = points.map(p => p.cpuPercent);
-            const memData = points.map(p => p.memoryPercent);
-
-            return (
-              <div key={dep.id} className="space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-700/30 pb-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-violet-500" />
-                    <span className="text-[11px] font-mono font-bold text-violet-400">{dep.data.label as ReactNode}</span>
-                    {lastPoint?.isThrottled && (
-                      <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500 animate-pulse">
-                        <ZapOff size={10} />
-                        <span className="text-[8px] font-bold uppercase">Throttled</span>
-                      </div>
-                    )}
-                    {lastPoint?.isOOM && (
-                      <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-500 animate-bounce">
-                        <AlertTriangle size={10} />
-                        <span className="text-[8px] font-bold uppercase">OOM Risk</span>
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 uppercase">
-                    {(dep.data.replicas || 1) as ReactNode} Replicas
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                  <LineChart
-                    data={cpuData}
-                    color="blue"
-                    label="CPU Usage"
-                    valueFormatter={formatCPU}
-                    limitValue={lastPoint?.cpuLimit}
-                    currentValue={lastPoint?.cpuValue}
-                    referenceValue={lastPoint?.cpuRequest}
-                    isAlert={Boolean(lastPoint?.isThrottled || lastPoint?.isOOM)}
-                  />
-                  <LineChart
-                    data={memData}
-                    color="purple"
-                    label="Memory Usage"
-                    valueFormatter={formatMemory}
-                    limitValue={lastPoint?.memoryLimit}
-                    currentValue={lastPoint?.memoryValue}
-                    referenceValue={lastPoint?.memoryRequest}
-                    isAlert={Boolean(lastPoint?.isThrottled || lastPoint?.isOOM)}
-                  />
-                </div>
-              </div>
-            );
-          })
-        )}
+        <MonitoringWorkloadList workloads={workloads} simulationMetrics={simulationMetrics} />
       </div>
 
       {/* Footer */}

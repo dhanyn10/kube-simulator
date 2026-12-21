@@ -1,6 +1,6 @@
 ﻿import { Box } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ConfigSection } from '@/features/ui/ConfigUI';
+import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { getFrameworksForRuntime, getFrameworkButtonClass } from './frameworkHelpers';
 
 interface FrameworkSelectorProps {

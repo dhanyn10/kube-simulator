@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Box, Layers, RotateCcw, Server, Activity, Boxes, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ConfigSection, NumberStepper } from '@/features/ui/ConfigUI';
+import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControls';
 import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { useWorkloadConfigHandler } from './useWorkloadConfig';

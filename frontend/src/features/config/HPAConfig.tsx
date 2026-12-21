@@ -12,7 +12,8 @@ import {
 } from './hpaConfigHelpers';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/lib/hpaConfig';
 import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
-import { ConfigSection, ConfigLabel, NumberStepper, RangeInput, AdvancedSection } from '@/features/ui/ConfigUI';
+import { ConfigSection, NumberStepper, RangeInput, AdvancedSection } from '@/features/ui/ConfigSectionControls';
+import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 
 interface HPAConfigProps {

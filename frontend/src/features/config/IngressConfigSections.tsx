@@ -8,7 +8,8 @@ import {
   getIngressPortError,
   resolveIngressClusterIpServices,
 } from '@/lib/ingressPaths';
-import { ConfigInput, ConfigSection } from '@/features/ui/ConfigUI';
+import { ConfigInput } from '@/features/ui/ConfigFieldControls';
+import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { ValidationSummary } from '@/features/ui/ValidationSummary';
 import {
   cn,

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Network, Sparkles, Activity } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ConfigSection } from '@/features/ui/ConfigUI';
+import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { InternetProfileModal } from '@/features/modals/InternetProfileModal';
 import { calculateMinutePoint, calculateMinuteIndexFromX, calculateProfileHoverData, computeChartLayout, detectProfileInterval, ProfileHoverData } from '@/features/modals';
 import { useFlowStore } from '@/store/useFlowStore';
