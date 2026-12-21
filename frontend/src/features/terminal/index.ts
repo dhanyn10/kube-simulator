@@ -107,6 +107,7 @@ export * from './commands/commandHistoryRecord';
 export * from './useTerminalCommandSubmit';
 export * from './useTerminalLogs';
 export * from './useTerminalScroll';
+export * from './terminalSyncProtocol';
 export * from './useTerminalSync';
 export * from './liveUpdateCommands';
 export * from './commandFactory';
