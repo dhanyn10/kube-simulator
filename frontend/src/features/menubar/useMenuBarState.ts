@@ -2,10 +2,10 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useFlowStore, FlowState } from '@/store';
 import { validateHpaTargets } from '@/store/slices/simulationManager';
 import { buildMenuItems } from './menuBarItems';
-import type { MenuBarActionCallbacks, SettingsTabTarget } from './menuBarItems';
+import type { MenuBarActionCallbacks } from './menuBarItems';
 import { useMenuBarUpdateCheck } from './useMenuBarUpdateCheck';
 
-export type { SettingsTabTarget };
+export type { SettingsTabTarget } from './menuBarItems';
 
 export type MenuBarStateOptions = MenuBarActionCallbacks;
 
