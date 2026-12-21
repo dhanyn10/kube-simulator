@@ -2,14 +2,13 @@ import React, { useMemo, useState, useCallback, memo } from 'react';
 import { cn } from '@/lib/utils';
 import { TimeRangeFilter } from './types';
 import {
-  XAxisTick,
-  YAxisScaleTick,
   generateYAxisScale,
   generateXAxisTicks,
   getXAxisUnit,
   getIntervalCapacity,
   getScrubberTimeLabel,
-} from './chartHelpers';
+} from './chartAxisHelpers';
+import type { XAxisTick, YAxisScaleTick } from './chartAxisHelpers';
 import { SystemMonitorScrubber, type ScrubberSeriesValue } from './Scrubber';
 import { SystemMonitorCanvasRenderer, type CanvasSeriesItem } from './CanvasRenderer';
 

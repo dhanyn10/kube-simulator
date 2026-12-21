@@ -4,8 +4,11 @@ import {
   buildSvgPoints,
   buildAreaPath,
   CHART_PALETTE,
-  parseIntervalMinutes,
   aggregateMetricSeries,
+  dataToCoords,
+} from '@/features/monitoring/chartSeriesHelpers';
+import {
+  parseIntervalMinutes,
   getIntervalStepMinutes,
   getIntervalCapacity,
   getXAxisUnit,
@@ -16,13 +19,16 @@ import {
   getNiceCeiling,
   calculateDynamicYMax,
   generateYAxisScale,
-  dataToCoords,
+} from '@/features/monitoring/chartAxisHelpers';
+import {
   calculatePercentFromTop,
   getThresholdReferenceLines,
+} from '@/features/monitoring/chartThresholdHelpers';
+import {
   calculateNetworkMetrics,
   extractReplicaCounts,
   calculateReplicaSeries,
-} from '@/features/monitoring/chartHelpers';
+} from '@/features/monitoring/networkMetricsHelpers';
 import { SimulationMetricPoint } from '@/store/types';
 
 describe('chartHelpers', () => {

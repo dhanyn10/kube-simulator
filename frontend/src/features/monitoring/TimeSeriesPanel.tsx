@@ -6,12 +6,16 @@ import {
   CHART_PALETTE,
   calculateSeriesStats,
   aggregateMetricSeries,
+} from './chartSeriesHelpers';
+import {
   calculateDynamicYMax,
+  resolveScrubberPointValue,
+} from './chartAxisHelpers';
+import {
   getThresholdReferenceLines,
   resolveMemoryLimit,
-  resolveScrubberPointValue,
-  ThresholdReferenceLine,
-} from './chartHelpers';
+} from './chartThresholdHelpers';
+import type { ThresholdReferenceLine } from './chartThresholdHelpers';
 import {
   SystemMonitorPanelCard,
   SystemMonitorInteractiveChart,

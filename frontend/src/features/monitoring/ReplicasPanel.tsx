@@ -3,10 +3,12 @@ import { cn } from '@/lib/utils';
 import { BaseSystemMonitorPanelProps } from './types';
 import {
   calculateDynamicYMax,
+  resolveScrubberPointValue,
+} from './chartAxisHelpers';
+import {
   extractReplicaCounts,
   calculateReplicaSeries,
-  resolveScrubberPointValue,
-} from './chartHelpers';
+} from './networkMetricsHelpers';
 import {
   SystemMonitorPanelCard,
   SystemMonitorInteractiveChart,

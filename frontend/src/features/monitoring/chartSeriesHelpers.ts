@@ -1,0 +1,278 @@
+/**
+ * Series statistics, SVG geometry, and metric aggregation helpers for system-monitor charts.
+ */
+
+import type { SimulationMetricPoint } from '@/store/types';
+import type { TimeRangeFilter } from './types';
+import { parseIntervalMinutes, getIntervalCapacity } from './chartAxisHelpers';
+
+/**
+ * Fixed CSS color palette for network/replica series in the system-monitor charts.
+ */
+export const CHART_PALETTE = [
+  '#3b82f6', // blue
+  '#10b981', // emerald
+  '#a855f7', // purple
+  '#f97316', // orange
+  '#06b6d4', // cyan
+  '#ec4899', // pink
+];
+
+export interface SeriesStats {
+  id: string;
+  label: string;
+  color: string;
+  current: number;
+  min: number;
+  max: number;
+  avg: number;
+  isThrottled?: boolean;
+  isOOM?: boolean;
+}
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface AggregatedSeriesResult {
+  data: number[];
+  svgPoints: string;
+  areaPath: string;
+  currentVal: number;
+}
+
+/**
+ * Computes min, max, avg, and current values for a numeric series in a single O(N) pass.
+ */
+export const calculateSeriesStats = (
+  id: string,
+  label: string,
+  color: string,
+  data: number[],
+  lastPoint?: { isThrottled?: boolean; isOOM?: boolean }
+): SeriesStats => {
+  const len = data.length;
+  if (len === 0) {
+    return { id, label, color, current: 0, min: 0, max: 0, avg: 0 };
+  }
+  let min = data[0];
+  let max = data[0];
+  let sum = 0;
+  for (const v of data) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+    sum += v;
+  }
+  const current = Math.round(data[len - 1] || 0);
+  const avg = Math.round(sum / len);
+
+  return {
+    id,
+    label,
+    color,
+    current,
+    min: Math.round(min),
+    max: Math.round(max),
+    avg,
+    isThrottled: lastPoint?.isThrottled,
+    isOOM: lastPoint?.isOOM,
+  };
+};
+
+/**
+ * Maps an array of numeric data values to 2D screen coordinates streaming from right to left.
+ */
+export const dataToCoords = (
+  data: number[],
+  maxVal: number = 100,
+  viewWidth: number = 500,
+  viewHeight: number = 140,
+  capacity?: number
+): Point2D[] => {
+  if (data.length === 0) return [];
+  const count = data.length;
+  const effectiveCapacity = capacity ? Math.max(count, capacity) : Math.max(30, count);
+  const stepX = viewWidth / Math.max(1, effectiveCapacity - 1);
+
+  const coords = data.map((val, i) => {
+    const x = Math.max(0, Math.round(viewWidth - (count - 1 - i) * stepX));
+    const safeVal = Math.min(maxVal, Math.max(0, val));
+    const y = Math.round(viewHeight - (safeVal / maxVal) * (viewHeight - 10));
+    return { x, y };
+  });
+
+  if (coords.length === 1) {
+    coords.unshift({ x: Math.max(0, viewWidth - Math.round(stepX)), y: coords[0].y });
+  }
+
+  return coords;
+};
+
+/**
+ * Constructs an SVG path for area fill under the line, bounded between first point and viewWidth.
+ * High performance zero-split implementation.
+ */
+export const buildAreaPath = (
+  svgPoints: string,
+  viewWidth: number = 500,
+  viewHeight: number = 140
+): string => {
+  if (!svgPoints) return `M0,${viewHeight} L${viewWidth},${viewHeight} Z`;
+  const commaIdx = svgPoints.indexOf(',');
+  const firstX = commaIdx > 0 ? svgPoints.slice(0, commaIdx) : '0';
+  return `M${firstX},${viewHeight} L${svgPoints} L${viewWidth},${viewHeight} Z`;
+};
+
+/**
+ * Generates an SVG polyline points string from data points streaming from right to left
+ * (Windows Task Manager oscilloscope behavior) directly in a single pass without intermediate objects.
+ */
+export const buildSvgPoints = (
+  data: number[],
+  maxVal: number = 100,
+  viewWidth: number = 500,
+  viewHeight: number = 140,
+  capacity?: number
+): string => {
+  const count = data.length;
+  if (count === 0) return `0,${viewHeight} ${viewWidth},${viewHeight}`;
+
+  const effectiveCapacity = capacity ? Math.max(count, capacity) : Math.max(30, count);
+  const stepX = viewWidth / Math.max(1, effectiveCapacity - 1);
+  const heightFactor = (viewHeight - 10) / Math.max(1, maxVal);
+
+  if (count === 1) {
+    const safeVal = Math.min(maxVal, Math.max(0, data[0]));
+    const y = Math.round(viewHeight - safeVal * heightFactor);
+    const x0 = Math.max(0, viewWidth - Math.round(stepX));
+    return `${x0},${y} ${viewWidth},${y}`;
+  }
+
+  let result = '';
+  for (let i = 0; i < count; i++) {
+    const x = Math.max(0, Math.round(viewWidth - (count - 1 - i) * stepX));
+    const val = data[i];
+    const safeVal = Math.min(maxVal, Math.max(0, val));
+    const y = Math.round(viewHeight - safeVal * heightFactor);
+    if (i > 0) result += ' ';
+    result += x + ',' + y;
+  }
+  return result;
+};
+
+const collectMetricBuckets = (
+  points: SimulationMetricPoint[],
+  metricKey: keyof SimulationMetricPoint,
+  intervalMinutes: number,
+  dayBuckets: number
+) => {
+  let cycle = 0;
+  let lastRawMinute = -1;
+  const bucketSums = new Map<number, number>();
+  const bucketCounts = new Map<number, number>();
+
+  for (const p of points) {
+    const rawMin = p.minuteIndex ?? 0;
+    if (lastRawMinute >= 0 && rawMin < lastRawMinute) {
+      cycle++;
+    }
+    lastRawMinute = rawMin;
+
+    const minIdx = ((rawMin % 1440) + 1440) % 1440;
+    const bIdx = cycle * dayBuckets + Math.floor(minIdx / intervalMinutes);
+    const val = Number(p[metricKey]) || 0;
+
+    bucketSums.set(bIdx, (bucketSums.get(bIdx) || 0) + val);
+    bucketCounts.set(bIdx, (bucketCounts.get(bIdx) || 0) + 1);
+  }
+
+  return { bucketSums, bucketCounts };
+};
+
+const buildContiguousBucketAverages = (
+  bucketSums: Map<number, number>,
+  bucketCounts: Map<number, number>,
+  allBucketIndices: number[],
+  capacity: number
+): number[] => {
+  const firstB = allBucketIndices[0];
+  const maxB = allBucketIndices.at(-1)!;
+  const fullData: number[] = [];
+
+  let lastAvg = 0;
+  for (let b = firstB; b <= maxB; b++) {
+    const sum = bucketSums.get(b);
+    const count = bucketCounts.get(b);
+    if (count && count > 0 && sum !== undefined) {
+      lastAvg = sum / count;
+    }
+    fullData.push(Math.round(lastAvg * 10) / 10);
+  }
+
+  return fullData.slice(-capacity);
+};
+
+/**
+ * Aggregates simulation metric points based on specified interval,
+ * committing fixed points and streaming like Windows Task Manager oscilloscope.
+ * Fully cycle-aware: Day 2 never overwrites or re-averages Day 1.
+ */
+export const aggregateMetricSeries = (
+  points: SimulationMetricPoint[],
+  metricKey: keyof SimulationMetricPoint,
+  interval: TimeRangeFilter = '1h',
+  maxVal: number = 100,
+  viewWidth: number = 500,
+  viewHeight: number = 140
+): AggregatedSeriesResult => {
+  const defaultEmpty: AggregatedSeriesResult = {
+    data: [],
+    svgPoints: `0,${viewHeight} ${viewWidth},${viewHeight}`,
+    areaPath: `M0,${viewHeight} L${viewWidth},${viewHeight} Z`,
+    currentVal: 0,
+  };
+
+  if (!points || points.length === 0) {
+    return defaultEmpty;
+  }
+
+  const intervalMinutes = parseIntervalMinutes(interval);
+  const dayBuckets = Math.max(1, Math.round(1440 / intervalMinutes));
+  const capacity = getIntervalCapacity(interval);
+  const hasMinuteIndex = points.some((p) => typeof p.minuteIndex === 'number');
+
+  if (!hasMinuteIndex) {
+    const rawData = points.map((p) => Number(p[metricKey]) || 0);
+    const svgPoints = buildSvgPoints(rawData, maxVal, viewWidth, viewHeight, capacity);
+    const areaPath = buildAreaPath(svgPoints, viewWidth, viewHeight);
+    return {
+      data: rawData,
+      svgPoints,
+      areaPath,
+      currentVal: rawData.at(-1) || 0,
+    };
+  }
+
+  const { bucketSums, bucketCounts } = collectMetricBuckets(points, metricKey, intervalMinutes, dayBuckets);
+  const allBucketIndices = Array.from(bucketSums.keys()).sort((a, b) => a - b);
+  if (allBucketIndices.length === 0) {
+    return defaultEmpty;
+  }
+
+  const aggregatedData = buildContiguousBucketAverages(bucketSums, bucketCounts, allBucketIndices, capacity);
+
+  // Windows Task Manager oscilloscope: stream linear polyline from right to left
+  const svgPoints = buildSvgPoints(aggregatedData, maxVal, viewWidth, viewHeight, capacity);
+  const areaPath = buildAreaPath(svgPoints, viewWidth, viewHeight);
+
+  const latestRaw = points.at(-1);
+  const currentVal = latestRaw ? (Number(latestRaw[metricKey]) || 0) : 0;
+
+  return {
+    data: aggregatedData,
+    svgPoints,
+    areaPath,
+    currentVal,
+  };
+};
