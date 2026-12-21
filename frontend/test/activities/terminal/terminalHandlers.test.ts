@@ -8,11 +8,13 @@ import {
   handleGetStatefulSets,
   handleGetPvcs,
   handleGetCommands,
+} from '@/features/terminal/handlers/getHandlers';
+import {
   handleLogsCommand,
   handleHistoryCommand,
   handleHelpCommand,
-  handleDescribeCommand,
-} from '@/features/terminal/terminalHandlers';
+} from '@/features/terminal/handlers/commandInfo';
+import { handleDescribeCommand } from '@/features/terminal/handlers/describeCommands';
 
 describe('terminalHandlers', () => {
   describe('handleGetPods', () => {

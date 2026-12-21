@@ -5,7 +5,7 @@ import {
   handleKubectlConfigCommand,
   evaluateRbacForCommand,
 } from '@/features/terminal/terminalConfigCommands';
-import { CommandContext } from '@/features/terminal/terminalCommands';
+import type { CommandContext } from '@/features/terminal/commandContext';
 
 describe('terminalConfigCommands', () => {
   let mockCtx: CommandContext;

@@ -1,24 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import {
   getAutocompleteSuggestions,
-  trimSuggestionLabel,
+  resolveInlineCompletion,
+  getAutocompleteNodesSignature,
+} from '@/features/terminal/autocomplete/suggestions';
+import { trimSuggestionLabel } from '@/features/terminal/autocomplete/ranking';
+import {
   COMMAND_SPEC_TREE,
   ADMIN_SPEC_TREE,
+  ADMIN_SUGGESTIONS,
+  KUBECTL_TOP_COMMANDS,
+  CONFIG_SUBCOMMANDS,
+  GET_SUBCOMMANDS,
+  UTILITY_COMMANDS,
+} from '@/features/terminal/autocomplete/catalog';
+import {
   getPodNames,
   getDeploymentNames,
   getRoleNames,
   getRoleBindingNames,
   getConfigMapNames,
   getSecretNames,
-  ADMIN_SUGGESTIONS,
-  KUBECTL_TOP_COMMANDS,
-  CONFIG_SUBCOMMANDS,
-  GET_SUBCOMMANDS,
-  UTILITY_COMMANDS,
-  getKubectlSubcommandCandidates,
-  resolveInlineCompletion,
-  getAutocompleteNodesSignature,
-} from '@/features/terminal/terminalAutocomplete';
+} from '@/features/terminal/autocomplete/canvasNames';
+import { getKubectlSubcommandCandidates } from '@/features/terminal/autocomplete/candidates';
 import { Node } from '@xyflow/react';
 
 describe('terminalAutocomplete', () => {

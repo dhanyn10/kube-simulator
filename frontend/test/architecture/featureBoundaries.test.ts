@@ -16,6 +16,7 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
  */
 
 const SRC = join(__dirname, '../../src');
+const TEST = join(__dirname, '../../test');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
@@ -125,16 +126,38 @@ describe('architecture guard: migrated features', () => {
       .toEqual([]);
   });
 
-  it('keeps the terminal split-module facades available', () => {
+  it('has removed the terminal split-module facades and their imports', () => {
     const facades = [
-      'terminalAutocomplete.ts',
-      'terminalCommands.ts',
-      'terminalHandlers.ts',
-      'terminalLogUtils.ts',
+      'terminalAutocomplete',
+      'terminalCommands',
+      'terminalHandlers',
+      'terminalLogUtils',
     ];
+    const facadePattern = new RegExp(
+      `(?:^|/)(?:${facades.join('|')})(?:/|$)`
+    );
+
     for (const facade of facades) {
-      const fullPath = join(SRC, 'features', 'terminal', facade);
-      expect(existsSync(fullPath), `Missing terminal facade: ${facade}`).toBe(true);
+      const fullPath = join(SRC, 'features', 'terminal', `${facade}.ts`);
+      expect(existsSync(fullPath), `Removed terminal facade still exists: ${facade}.ts`).toBe(false);
     }
+
+    const offenders: string[] = [];
+    const files = [
+      ...listSourceFiles(SRC),
+      ...listSourceFiles(join(SRC, 'features', 'terminal')),
+      ...listSourceFiles(TEST),
+    ];
+
+    for (const file of files) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      const content = readFileSync(file, 'utf8');
+      const specifiers = [...content.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+      const bad = specifiers.filter((spec) => facadePattern.test(spec));
+      if (bad.length > 0) offenders.push(`${rel} -> ${bad.join(', ')}`);
+    }
+
+    expect(offenders, `Import leaf modules instead of removed terminal facades:\n${offenders.join('\n')}`)
+      .toEqual([]);
   });
 });

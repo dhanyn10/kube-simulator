@@ -6,7 +6,7 @@ import {
   useTerminalCommandSubmit,
 } from '@/features/terminal/useTerminalCommandSubmit';
 import { useFlowStore } from '@/store';
-import { CommandContext } from '@/features/terminal/terminalCommands';
+import type { CommandContext } from '@/features/terminal/commandContext';
 
 describe('useTerminalCommandSubmit', () => {
   const setTerminalSelectedResourceId = vi.fn();
