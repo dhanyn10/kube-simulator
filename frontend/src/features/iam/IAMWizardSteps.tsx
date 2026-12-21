@@ -1,86 +1,8 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { KubeIAMPolicy } from '@/types';
-import { DEFAULT_POLICIES, IAMStep, getStepBadgeClass, getStepTextClass, getPolicyRowClass } from '@/features/modals';
-
-export interface IAMStepperProps {
-  readonly currentStep: IAMStep;
-  readonly colorMode: string;
-  readonly isEditMode?: boolean;
-  readonly onReset: () => void;
-}
-
-/**
- * Horizontal stepper (left nav) of the IAM creation/edit wizard, with reset action.
- */
-export const IAMStepper: React.FC<IAMStepperProps> = ({ currentStep, colorMode, isEditMode = false, onReset }) => {
-  const isDark = colorMode === 'dark';
-
-  return (
-    <div className={cn('w-48 pr-4 border-r flex flex-col justify-between py-1', isDark ? 'border-slate-800' : 'border-slate-200')}>
-      <div className="space-y-6 relative">
-        <div className={cn('absolute left-3.5 top-3 bottom-3 w-0.5 -z-0', isDark ? 'bg-slate-800' : 'bg-slate-200')} />
-
-        <div className="flex items-start gap-3 relative z-10">
-          <div className={cn('w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors', getStepBadgeClass(1, currentStep, isDark))}>
-            {currentStep > 1 ? <Check size={14} /> : '1'}
-          </div>
-          <div>
-            <p className={cn('text-xs font-semibold', getStepTextClass(1, currentStep, isDark))}>
-              User Details
-            </p>
-            <p className={cn('text-[10px]', isDark ? 'text-slate-500' : 'text-slate-400')}>
-              Specify username
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3 relative z-10">
-          <div className={cn('w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors', getStepBadgeClass(2, currentStep, isDark))}>
-            {currentStep > 2 ? <Check size={14} /> : '2'}
-          </div>
-          <div>
-            <p className={cn('text-xs font-semibold', getStepTextClass(2, currentStep, isDark))}>
-              Set Permissions
-            </p>
-            <p className={cn('text-[10px]', isDark ? 'text-slate-500' : 'text-slate-400')}>
-              Access policies
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3 relative z-10">
-          <div className={cn('w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors', getStepBadgeClass(3, currentStep, isDark))}>
-            3
-          </div>
-          <div>
-            <p className={cn('text-xs font-semibold', getStepTextClass(3, currentStep, isDark))}>
-              {isEditMode ? 'Review & Update' : 'Review & Create'}
-            </p>
-            <p className={cn('text-[10px]', isDark ? 'text-slate-500' : 'text-slate-400')}>
-              Confirm details
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={onReset}
-        className={cn(
-          'flex items-center gap-1.5 text-xs transition-colors pt-4 border-t cursor-pointer',
-          isDark
-            ? 'border-slate-800 text-slate-400 hover:text-slate-200'
-            : 'border-slate-200 text-slate-500 hover:text-slate-800'
-        )}
-      >
-        <ArrowLeft size={12} />
-        {isEditMode ? 'Cancel Editing' : 'Cancel Wizard'}
-      </button>
-    </div>
-  );
-};
+import type { KubeIAMPolicy } from '@/types';
+import { DEFAULT_POLICIES, getPolicyRowClass } from '@/features/modals';
 
 export interface IAMStep1DetailsProps {
   readonly username: string;
@@ -323,67 +245,6 @@ export const IAMStep3Review: React.FC<IAMStep3ReviewProps> = ({
           </div>
         </div>
       </div>
-    </div>
-  );
-};
-
-export interface IAMWizardFooterProps {
-  readonly currentStep: IAMStep;
-  readonly colorMode: string;
-  readonly isEditMode?: boolean;
-  readonly onPrevious: () => void;
-  readonly onNext: () => void;
-  readonly onFinish: () => void;
-}
-
-/**
- * Footer actions for the IAM wizard (Previous/Next/Finish) with step indication.
- */
-export const IAMWizardFooter: React.FC<IAMWizardFooterProps> = ({
-  currentStep,
-  colorMode,
-  isEditMode = false,
-  onPrevious,
-  onNext,
-  onFinish,
-}) => {
-  const isDark = colorMode === 'dark';
-
-  return (
-    <div className={cn("flex items-center justify-between pt-4 border-t mt-4", isDark ? "border-slate-700/50" : "border-slate-200")}>
-      {currentStep > 1 ? (
-        <button
-          type="button"
-          onClick={onPrevious}
-          className={cn(
-            'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer',
-            isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-          )}
-        >
-          <ArrowLeft size={14} />
-          Previous
-        </button>
-      ) : <div />}
-
-      {currentStep < 3 ? (
-        <button
-          type="button"
-          onClick={onNext}
-          className="flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-sm cursor-pointer"
-        >
-          Next
-          <ArrowRight size={14} />
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onFinish}
-          className="flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-sm cursor-pointer"
-        >
-          <CheckCircle2 size={14} />
-          {isEditMode ? 'Update User' : 'Create User'}
-        </button>
-      )}
     </div>
   );
 };
