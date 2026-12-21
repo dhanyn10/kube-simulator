@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils';
 import { Modal } from './Modal';
 import {
   useInternetProfileModal,
-  HOURS_OF_DAY,
   ECOMMERCE_PROFILE
-} from './index';
+} from './useInternetProfileModal';
+import { HOURS_OF_DAY } from '@/lib/kubechart';
 import { isInternetConnectionRed } from '@/features/config';
 import { useFlowStore } from '@/store/useFlowStore';
 import { MiniCurvePreview, InteractiveTrafficChart } from '@/features/ui/ProfileChart';

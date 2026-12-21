@@ -5,7 +5,7 @@ import { ColorPalette } from '@/features/ui/ColorPalette';
 import {
   formatColorName,
   useEdgeConfigHandler
-} from './index';
+} from './useEdgeConfig';
 
 interface EdgeConfigProps {
   selectedEdge: any;

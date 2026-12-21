@@ -10,7 +10,7 @@ import {
   calculateMaxTrafficRange,
   generateTrafficRulerTicks,
   isInternetConnectionRed
-} from './index';
+} from './internetConfigHelpers';
 
 interface InternetConfigProps {
   readonly selectedNode: any;

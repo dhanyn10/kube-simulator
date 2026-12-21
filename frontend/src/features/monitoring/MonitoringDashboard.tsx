@@ -3,7 +3,7 @@ import { cn, formatCPU, formatMemory } from '@/lib/utils';
 import { APP_VERSION } from '@/constants/config';
 import { Activity, X, Cpu, Database, ExternalLink, AlertTriangle, ZapOff } from 'lucide-react';
 import { LineChart } from './LineChart';
-import { useMonitoringDashboardHandler } from './index';
+import { useMonitoringDashboardHandler } from './useMonitoringDashboard';
 
 const getDashboardPanelClass = (isOverloaded: boolean, isDark: boolean): string => {
   if (isOverloaded) {

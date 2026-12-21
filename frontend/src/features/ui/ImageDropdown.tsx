@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import {
   getOptionClasses,
-  useImageDropdown,
   ImageOption,
-} from './index';
+} from './imageDropdownHelpers';
+import { useImageDropdown } from './useImageDropdown';
 
 interface ImageDropdownProps {
   value: string;

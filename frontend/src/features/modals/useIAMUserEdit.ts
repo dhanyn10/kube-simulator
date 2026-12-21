@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFlowStore } from '@/store';
 import { KubeIAMPolicy, KubeIAMUser } from '@/types';
-import { DEFAULT_POLICIES, IAMStep, IAMAccessType } from './index';
+import { DEFAULT_POLICIES, IAMStep, IAMAccessType } from './useKubeIamWizard';
 
 export interface UseIAMUserEditParams {
   readonly user: KubeIAMUser;

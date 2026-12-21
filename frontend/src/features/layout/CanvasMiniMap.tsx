@@ -2,7 +2,7 @@ import React from 'react';
 import { Panel, MiniMap, type MiniMapNodeProps, type Node } from '@xyflow/react';
 import { ChevronLeft, ChevronUp, ChevronRight, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useCanvasMiniMap } from './index';
+import { useCanvasMiniMap } from './useCanvasMiniMap';
 import { useFlowStore } from '@/store';
 import { getDomMeasuredNodeSize } from '@/store/helpers';
 

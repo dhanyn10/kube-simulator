@@ -2,7 +2,8 @@ import React, { Fragment } from 'react';
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
 import { X as CloseIcon, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useAboutDialog, UpdateInfo } from './index';
+import { UpdateInfo } from './aboutDialogHelpers';
+import { useAboutDialog } from './useAboutDialog';
 
 interface AboutDialogProps {
   isOpen: boolean;

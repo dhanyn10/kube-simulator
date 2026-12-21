@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { ConfigSection, NumberStepper } from '@/features/ui/ConfigUI';
 import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
-import { useWorkloadConfigHandler } from './index';
+import { useWorkloadConfigHandler } from './useWorkloadConfig';
 import { getAssignedWorker } from '@/lib/workerNodeHelpers';
 import { WorkloadPodsModal } from '@/features/modals';
 

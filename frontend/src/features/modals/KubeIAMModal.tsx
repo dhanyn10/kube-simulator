@@ -3,7 +3,8 @@ import { UserCheck } from 'lucide-react';
 import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { KubeIAMUser } from '@/types';
-import { useKubeIamWizard, getAttachedRolesForUser } from './index';
+import { useKubeIamWizard } from './useKubeIamWizard';
+import { getAttachedRolesForUser } from './kubeIamHelpers';
 import {
   IAMUserDetailView,
   IAMUserListView,

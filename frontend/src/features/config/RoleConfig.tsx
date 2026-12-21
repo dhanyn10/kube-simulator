@@ -6,7 +6,7 @@ import {
   AVAILABLE_VERBS,
   getVerbButtonStyles,
   useRoleConfigHandler
-} from './index';
+} from './useRoleConfig';
 
 interface RoleConfigProps {
   data: K8sNodeData;

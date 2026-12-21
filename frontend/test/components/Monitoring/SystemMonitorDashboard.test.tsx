@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SystemMonitorDashboard } from '@/features/monitoring/Dashboard';
-import * as monitoringActivities from '@/features/monitoring';
+import * as monitoringActivities from '@/features/monitoring/useSystemMonitorDashboard';
 
 describe('SystemMonitorDashboard', () => {
   beforeEach(() => {
