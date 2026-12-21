@@ -9,7 +9,8 @@ import {
 import { HOURS_OF_DAY } from '@/lib/kubechart';
 import { isInternetConnectionRed } from '@/features/config';
 import { useFlowStore } from '@/store/useFlowStore';
-import { MiniCurvePreview, InteractiveTrafficChart } from '@/features/ui/ProfileChart';
+import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
+import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 
 interface InternetProfileModalProps {
   readonly isOpen: boolean;
