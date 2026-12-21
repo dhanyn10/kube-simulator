@@ -7,7 +7,7 @@ import {
 } from './handlers/commandInfo';
 import { handleGetCommands } from './handlers/getHandlers';
 import { handleDescribeCommand } from './handlers/describeCommands';
-import { handleKubectlConfigCommand } from './terminalConfigCommands';
+import { handleKubectlConfigCommand } from './commands/configCommands';
 import type { CommandHistoryEntry } from '@/types';
 
 /**

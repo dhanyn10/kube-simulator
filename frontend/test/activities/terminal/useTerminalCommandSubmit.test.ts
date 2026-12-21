@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import {
-  executeKubectlCommand,
-  executeTerminalCommandFromStore,
-  useTerminalCommandSubmit,
-} from '@/features/terminal/useTerminalCommandSubmit';
+import { executeKubectlCommand } from '@/features/terminal/commands/dispatchCommand';
+import { executeTerminalCommandFromStore } from '@/features/terminal/commands/commandHistoryRecord';
+import { useTerminalCommandSubmit } from '@/features/terminal/useTerminalCommandSubmit';
 import { useFlowStore } from '@/store';
 import type { CommandContext } from '@/features/terminal/commandContext';
 

@@ -132,6 +132,7 @@ describe('architecture guard: migrated features', () => {
       'terminalCommands',
       'terminalHandlers',
       'terminalLogUtils',
+      'terminalConfigCommands',
     ];
     const facadePattern = new RegExp(
       `(?:^|/)(?:${facades.join('|')})(?:/|$)`

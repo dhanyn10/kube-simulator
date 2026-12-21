@@ -57,7 +57,9 @@ export {
   handleDeletePodCommand,
 } from './commands/deleteCommands';
 export * from './execCommands';
-export * from './terminalConfigCommands';
+export * from './rbac/permissions';
+export * from './rbac/commandRbac';
+export * from './commands/configCommands';
 
 export {
   handleGetPods,
@@ -100,6 +102,8 @@ export type { TerminalCommandStatus, TerminalCommandMarker } from './log/logStyl
 export { printNodeEnvironment, printContainerEnv } from './log/envPrinters';
 
 export * from './useCommandDecorations';
+export * from './commands/dispatchCommand';
+export * from './commands/commandHistoryRecord';
 export * from './useTerminalCommandSubmit';
 export * from './useTerminalLogs';
 export * from './useTerminalScroll';

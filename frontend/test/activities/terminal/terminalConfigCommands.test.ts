@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { checkRbacPermission } from '@/features/terminal/rbac/permissions';
 import {
-  checkRbacPermission,
   deriveVerbAndResource,
-  handleKubectlConfigCommand,
   evaluateRbacForCommand,
-} from '@/features/terminal/terminalConfigCommands';
+} from '@/features/terminal/rbac/commandRbac';
+import { handleKubectlConfigCommand } from '@/features/terminal/commands/configCommands';
 import type { CommandContext } from '@/features/terminal/commandContext';
 
 describe('terminalConfigCommands', () => {

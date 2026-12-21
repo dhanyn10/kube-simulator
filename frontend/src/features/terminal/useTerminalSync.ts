@@ -3,7 +3,7 @@ import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import type { CommandHistoryEntry } from '@/types';
 import { sanitizeForBroadcast } from '@/features/layout/useSidebarSync';
-import { executeTerminalCommandFromStore } from './useTerminalCommandSubmit';
+import { executeTerminalCommandFromStore } from './commands/commandHistoryRecord';
 import { getAutocompleteNodesSignature } from './autocomplete/suggestions';
 
 /** BroadcastChannel name used to synchronize the detached terminal window. */
