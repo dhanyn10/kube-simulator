@@ -1,17 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Settings, Plus, Trash2, HelpCircle, TerminalSquare, ArrowLeft } from 'lucide-react';
-import { createPortal } from 'react-dom';
+import { Settings, Plus, ArrowLeft } from 'lucide-react';
 import { Modal } from './Modal';
 import { ConfigMapListView } from './ConfigMapListView';
 import { ConfigMapPrecedenceView } from './ConfigMapPrecedenceView';
-import { K8sConfigMapItem, K8sNodeData } from '@/types';
+import type { K8sConfigMapItem, K8sNodeData } from '@/types';
 import { cn } from '@/lib/utils';
 import { useConfigMapModal } from './useConfigMapModal';
 import {
-  findActiveKeyInfo,
   buildConfigMapItem,
   getPodReplicaGroupInfo,
-  PodReplicaGroupInfo,
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
   extractUniqueRawItems,
@@ -20,441 +17,40 @@ import { centerDropdownItem } from '@/lib/autocompleteUtils';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import {
-  OverviewItem,
   extractAllOverviewItems,
   filterOverviewItems,
 } from './attachedResourceOverviewHelpers';
-import { removeConfigMapFromLocal, persistConfigMapItem } from '@/storage/configMapStorage';
-import { ConfigMapComponentSection, ComponentOption } from './ConfigMapComponentSection';
+import type { OverviewItem } from './attachedResourceOverviewHelpers';
+import { persistConfigMapItem } from '@/storage/configMapStorage';
+import { ConfigMapComponentSection } from './ConfigMapComponentSection';
+import type { ComponentOption } from '@/lib/formTypes';
 import { ConfigMapImportDataDropdown } from './ConfigMapImportDataDropdown';
 import { ResourceModalFooter } from './ResourceModalFooter';
 import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';
+import {
+  findAllAttachedComponents,
+  syncNodesConfigMap,
+  mergeAttachedComponents,
+  getModalTitle,
+  getModalSubtitle,
+  removeConfigMapFromNodeOrStore,
+} from './configMapModalActions';
+import type {
+  ConfigMapModalMode,
+  ConfigMapModalProps,
+} from './configMapModalActions';
+import { ConfigMapRowItem } from './ConfigMapRowItem';
+import { ConfigMapAutocompletePortal } from './ConfigMapAutocompletePortal';
 
-export type ConfigMapModalMode = 'form' | 'list' | 'profile';
-
-export interface ConfigMapModalProps {
-  readonly isOpen: boolean;
-  readonly onClose: () => void;
-  readonly targetNodeId: string | null;
-  readonly targetNodeLabel?: string;
-  readonly initialConfigMap?: K8sConfigMapItem | null;
-  readonly initialViewMode?: 'form' | 'list';
-  readonly onSave: (configMapItem: K8sConfigMapItem) => void;
-}
-
-interface AutocompleteOptionItemProps {
-  readonly testId: string;
-  readonly primaryText: string;
-  readonly secondaryText?: string;
-  readonly badgeText?: string;
-  readonly isDark: boolean;
-  readonly index: number;
-  readonly onHover?: () => void;
-  readonly onSelect: () => void;
-}
-
-const AutocompleteOptionItem: React.FC<AutocompleteOptionItemProps> = ({
-  testId,
-  primaryText,
-  secondaryText,
-  badgeText,
-  isDark,
-  index,
-  onHover,
-  onSelect,
-}) => (
-  <button
-    type="button"
-    data-testid={testId}
-    data-item-index={index}
-    onMouseEnter={onHover}
-    onMouseDown={(e) => {
-      e.preventDefault();
-      onSelect();
-    }}
-    className={cn(
-      "w-full px-3 py-1.5 flex items-center justify-between text-left transition-colors cursor-pointer",
-      isDark ? "hover:bg-slate-800/80 text-slate-200" : "hover:bg-blue-50 text-slate-800"
-    )}
-  >
-    <div className="flex items-center gap-2 overflow-hidden">
-      <TerminalSquare size={12} className="text-teal-400 shrink-0" />
-      <span className="font-semibold text-[11px]">{primaryText}</span>
-    </div>
-    {badgeText && (
-      <span className={cn(
-        "text-[8px] uppercase px-1 py-0.5 rounded font-bold tracking-wider",
-        isDark ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-500"
-      )}>
-        {badgeText}
-      </span>
-    )}
-    {secondaryText && (
-      <span className="text-[10px] text-slate-400 truncate max-w-[140px]">
-        {secondaryText}
-      </span>
-    )}
-  </button>
-);
-
-function isNodeConfigMapAttached(
-  node: any,
-  cmId: string | undefined,
-  cmName: string | undefined,
-  resourceNames: readonly string[],
-  groupInfo: PodReplicaGroupInfo
-): boolean {
-  const nodeLabel = (node.data?.label as string) || node.id;
-  const hasConfigMapsArray = Array.isArray(node.data?.configMaps);
-
-  if (hasConfigMapsArray) {
-    return node.data.configMaps.some(
-      (c: any) => (cmId && c.id === cmId) || (cmName && c.name === cmName)
-    );
-  }
-
-  return resourceNames.some(
-    (r) =>
-      r === nodeLabel ||
-      r === node.id ||
-      (groupInfo.isGroup && (r === groupInfo.groupLabel || nodeLabel.startsWith(`${r}-`)))
-  );
-}
-
-/**
- * Finds all canvas nodes/groups attached to a ConfigMap (by `cmId` or `cmName`),
- * using replica-group info and optional comma-separated resource name filter.
- *
- * @param cmId - ConfigMap id (may be undefined).
- * @param cmName - ConfigMap name.
- * @param nodes - Canvas nodes.
- * @param resourceName - Optional comma-separated target resource name filter.
- * @returns Array of `ComponentOption` ({ id, label, type }) of attached components.
- */
-export function findAllAttachedComponents(
-  cmId: string | undefined,
-  cmName: string | undefined,
-  nodes: any[],
-  resourceName?: string
-): ComponentOption[] {
-  if (!cmId && !cmName) return [];
-
-  const results: ComponentOption[] = [];
-  const foundKeys = new Set<string>();
-  const resourceNames = resourceName
-    ? resourceName.split(',').map((s) => s.trim()).filter(Boolean)
-    : [];
-
-  nodes.forEach((node) => {
-    const groupInfo = getPodReplicaGroupInfo(node);
-    if (foundKeys.has(groupInfo.groupKey)) return;
-
-    if (isNodeConfigMapAttached(node, cmId, cmName, resourceNames, groupInfo)) {
-      foundKeys.add(groupInfo.groupKey);
-      results.push({
-        id: groupInfo.groupKey,
-        label: groupInfo.groupLabel,
-        type: node.type || 'Node',
-      });
-    }
-  });
-
-  return results;
-}
-
-/**
- * Syncs the configmap attachment list (`updateNodeData`) on all nodes: adds the new
- * configmap when the node is in `attachedIds` (or its replica group is), replaces when
- * already attached, or removes when detached but still listed.
- *
- * @param nodes - Canvas nodes.
- * @param targetId - Target node id (renamed cases).
- * @param cmName - New configmap name.
- * @param oldCmName - Previous configmap name (for rename).
- * @param configMapItem - The configmap item to sync.
- * @param attachedIds - Set of attached node/group ids.
- * @param updateNodeData - Callback to update node data.
- */
-export function syncNodesConfigMap(
-  nodes: any[],
-  targetId: string | undefined,
-  cmName: string,
-  oldCmName: string | undefined,
-  configMapItem: K8sConfigMapItem,
-  attachedIds: Set<string>,
-  updateNodeData: (id: string, data: any) => void
-) {
-  nodes.forEach((node) => {
-    const currentList: K8sConfigMapItem[] = node.data?.configMaps || [];
-    const isThisCm = (c: K8sConfigMapItem) =>
-      Boolean((targetId && c.id === targetId) || (cmName && c.name === cmName) || (oldCmName && c.name === oldCmName));
-    const hasThisCm = currentList.some(isThisCm);
-
-    const groupInfo = getPodReplicaGroupInfo(node);
-    const isAttached = attachedIds.has(node.id) || (groupInfo.isGroup && attachedIds.has(groupInfo.groupKey));
-
-    if (isAttached) {
-      const nextList = hasThisCm
-        ? currentList.map((c) => (isThisCm(c) ? configMapItem : c))
-        : [...currentList, configMapItem];
-      updateNodeData(node.id, { configMaps: nextList });
-    } else if (hasThisCm) {
-      updateNodeData(node.id, {
-        configMaps: currentList.filter((c) => !isThisCm(c)),
-      });
-    }
-  });
-}
-
-/**
- * Merges currently attached components with those found in `nodes` that are attached
- * to `sourceCm`, avoiding duplicates by component key.
- *
- * @param currentAttached - Existing `ComponentOption[]`.
- * @param sourceCm - Source configmap item.
- * @param nodes - Canvas nodes.
- * @returns Merged component options array.
- */
-export function mergeAttachedComponents(
-  currentAttached: readonly ComponentOption[],
-  sourceCm: K8sConfigMapItem,
-  nodes: any[]
-): ComponentOption[] {
-  const existingAttached = findAllAttachedComponents(
-    sourceCm.id,
-    sourceCm.name,
-    nodes,
-    sourceCm.resourceName
-  );
-  const combined = [...currentAttached];
-  existingAttached.forEach((comp) => {
-    if (!combined.some((c) => c.id === comp.id)) {
-      combined.push(comp);
-    }
-  });
-
-  return combined;
-}
-
-
-function getModalTitle(
-  mode: ConfigMapModalMode,
-  hasExistingItem: boolean,
-  selectedProfile: string
-): string {
-  if (mode === 'list') {
-    return 'Cluster ConfigMaps Overview';
-  }
-  if (mode === 'profile') {
-    return `ConfigMap Profile — ${selectedProfile}`;
-  }
-  if (hasExistingItem) {
-    return 'Edit ConfigMap';
-  }
-  return 'Attach ConfigMap';
-}
-
-function getModalSubtitle(
-  mode: ConfigMapModalMode,
-  filteredCount: number,
-  targetNodeLabel: string | undefined,
-  selectedProfile: string
-): string {
-  if (mode === 'list') {
-    const plural = filteredCount === 1 ? '' : 's';
-    return `${filteredCount} ConfigMap${plural} available across cluster`;
-  }
-  if (mode === 'profile') {
-    return `Canvas Profile: ${selectedProfile} • Evaluation Precedence Order`;
-  }
-  if (targetNodeLabel) {
-    return `Target card: ${targetNodeLabel}`;
-  }
-  return 'Configure Key-Value Data';
-}
-
-function removeConfigMapFromNodeOrStore(
-  item: OverviewItem,
-  nodes: any[],
-  updateNodeData: (id: string, data: any) => void,
-  deleteSavedConfigMap: (id: string) => void,
-  addLog: (level: 'info' | 'warn' | 'error', message: string, category?: string) => void
-): void {
-  if (item.ownerNode.id !== 'cluster-storage') {
-    const owner = nodes.find((n) => n.id === item.ownerNode.id);
-    if (owner) {
-      const currentList: any[] = owner.data?.configMaps || [];
-      const updatedList = currentList.filter((x) => x.id !== item.rawItem.id);
-      updateNodeData(item.ownerNode.id, { configMaps: updatedList });
-      addLog(
-        'info',
-        `[Attached Resource] Removed ConfigMap '${item.name}' from ${item.ownerNode.label}`,
-        'UI'
-      );
-    }
-  }
-  void removeConfigMapFromLocal(item.rawItem.id);
-  deleteSavedConfigMap(item.rawItem.id);
-}
-
-
-interface ConfigMapRowItemProps {
-  readonly row: { id: string; key: string; value: string };
-  readonly isDark: boolean;
-  readonly onFocusOrChange: (target: HTMLElement, rowId: string, field: 'key' | 'value', value?: string) => void;
-  readonly onRemove: (rowId: string) => void;
-}
-
-const ConfigMapRowItem: React.FC<ConfigMapRowItemProps> = ({
-  row,
-  isDark,
-  onFocusOrChange,
-  onRemove,
-}) => {
-  const matchedKeyInfo = findActiveKeyInfo(row.key);
-
-  return (
-    <div
-      className={cn(
-        "p-2 rounded-lg border space-y-2 transition-all",
-        isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-100 border-slate-200"
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <div className="flex-1">
-          <input
-            id={`cm-key-input-${row.id}`}
-            aria-label="Key"
-            type="text"
-            value={row.key}
-            onFocus={(e) => onFocusOrChange(e.currentTarget, row.id, 'key')}
-            onChange={(e) => onFocusOrChange(e.currentTarget, row.id, 'key', e.target.value)}
-            placeholder="e.g. PORT, LOG_LEVEL"
-            className={cn(
-              "w-full px-2.5 py-1.5 rounded border text-xs font-mono outline-none focus:ring-1 focus:ring-teal-500/50",
-              isDark
-                ? "bg-slate-950 border-slate-700 text-slate-200"
-                : "bg-slate-50 border-slate-300 text-slate-800"
-            )}
-          />
-        </div>
-
-        <div className="flex-1">
-          <input
-            id={`cm-val-input-${row.id}`}
-            aria-label="Value"
-            type="text"
-            value={row.value}
-            onFocus={(e) => onFocusOrChange(e.currentTarget, row.id, 'value')}
-            onChange={(e) => onFocusOrChange(e.currentTarget, row.id, 'value', e.target.value)}
-            placeholder="e.g. 80, INFO, enabled"
-            className={cn(
-              "w-full px-2.5 py-1.5 rounded border text-xs font-mono outline-none focus:ring-1 focus:ring-teal-500/50",
-              isDark
-                ? "bg-slate-950 border-slate-700 text-slate-100"
-                : "bg-slate-50 border-slate-300 text-slate-900"
-            )}
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onRemove(row.id)}
-          className="p-1.5 rounded hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer shrink-0"
-          title="Remove row"
-          aria-label="Remove row"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
-      </div>
-
-      {matchedKeyInfo?.hint && (
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-400 pl-1">
-          <HelpCircle className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-          <span>{matchedKeyInfo.hint}</span>
-        </div>
-      )}
-    </div>
-  );
-};
-
-interface ConfigMapAutocompletePortalProps {
-  readonly activeDropdown: { rowId: string; field: 'key' | 'value' } | null;
-  readonly dropdownPos: { top: number; left: number; width: number } | null;
-  readonly activeRowId: string | null;
-  readonly isDark: boolean;
-  readonly filteredKeys: Array<{ key: string; description?: string }>;
-  readonly filteredValues: readonly { value: string; description?: string }[];
-  readonly portalContainerRef: React.RefObject<HTMLDivElement | null>;
-  readonly setPortalSelectedIndex: (index: number) => void;
-  readonly onSelectKey: (key: string) => void;
-  readonly onSelectValue: (val: string) => void;
-}
-
-const ConfigMapAutocompletePortal: React.FC<ConfigMapAutocompletePortalProps> = ({
-  activeDropdown,
-  dropdownPos,
-  activeRowId,
-  isDark,
-  filteredKeys,
-  filteredValues,
-  portalContainerRef,
-  setPortalSelectedIndex,
-  onSelectKey,
-  onSelectValue,
-}) => {
-  if (!activeDropdown || !dropdownPos || !activeRowId || typeof document === 'undefined') {
-    return null;
-  }
-
-  return createPortal(
-    <div
-      ref={portalContainerRef}
-      id="configmap-autocomplete-portal"
-      data-testid="configmap-autocomplete-portal"
-      style={{
-        position: 'fixed',
-        top: `${dropdownPos.top}px`,
-        left: `${dropdownPos.left}px`,
-        width: `${dropdownPos.width}px`,
-        zIndex: 9999,
-      }}
-      className={cn(
-        "max-h-48 overflow-y-auto rounded-md shadow-2xl border font-mono text-[11px] divide-y custom-scrollbar animate-in fade-in-50 duration-100",
-        isDark
-          ? "bg-slate-900 border-slate-700 text-slate-200 divide-slate-800"
-          : "bg-white border-slate-200 text-slate-800 divide-slate-100"
-      )}
-    >
-      {activeDropdown.field === 'key' && filteredKeys.map((item, index) => (
-        <AutocompleteOptionItem
-          key={`portal-key-${item.key}`}
-          testId={`key-option-${item.key}`}
-          primaryText={item.key}
-          badgeText="KEY"
-          isDark={isDark}
-          index={index}
-          onHover={() => setPortalSelectedIndex(index)}
-          onSelect={() => onSelectKey(item.key)}
-        />
-      ))}
-
-      {activeDropdown.field === 'value' && filteredValues.map((opt, index) => (
-        <AutocompleteOptionItem
-          key={`portal-val-${opt.value}`}
-          testId={`val-option-${opt.value}`}
-          primaryText={opt.value}
-          secondaryText={opt.description}
-          isDark={isDark}
-          index={index}
-          onHover={() => setPortalSelectedIndex(index)}
-          onSelect={() => onSelectValue(opt.value)}
-        />
-      ))}
-    </div>,
-    document.body
-  );
-};
+export type {
+  ConfigMapModalMode,
+  ConfigMapModalProps,
+} from './configMapModalActions';
+export {
+  findAllAttachedComponents,
+  syncNodesConfigMap,
+  mergeAttachedComponents,
+} from './configMapModalActions';
 
 /**
  * Modal for creating/editing a ConfigMap (or editing its attached components),

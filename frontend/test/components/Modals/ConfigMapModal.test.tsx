@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ConfigMapModal, findAllAttachedComponents, syncNodesConfigMap, mergeAttachedComponents } from '@/features/modals/ConfigMapModal';
+import { ConfigMapModal } from '@/features/modals/ConfigMapModal';
+import {
+  findAllAttachedComponents,
+  syncNodesConfigMap,
+  mergeAttachedComponents,
+} from '@/features/modals/configMapModalActions';
 import { useFlowStore } from '@/store';
 import { K8sConfigMapItem } from '@/types';
 
