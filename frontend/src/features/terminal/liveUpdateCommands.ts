@@ -15,10 +15,10 @@ import {
 } from '@/lib/liveCommands';
 import {
   beginSharedCommandRecord,
-  executeKubectlCommand,
   finishSharedCommandRecord,
-} from './useTerminalCommandSubmit';
-import { CommandContext } from './terminalCommands';
+} from './commands/commandHistoryRecord';
+import { executeKubectlCommand } from './commands/dispatchCommand';
+import { CommandContext } from './commandContext';
 
 // Flag to prevent recursive dispatch loops when terminal commands themselves modify store
 let isDispatchingLiveCommand = false;

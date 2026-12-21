@@ -1,5 +1,5 @@
 import React from 'react';
-import { SuggestionItem } from './terminalAutocomplete';
+import type { SuggestionItem } from './autocomplete/types';
 
 export interface HandleTerminalKeyDownOptions {
   e: React.KeyboardEvent<HTMLInputElement>;

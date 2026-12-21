@@ -5,7 +5,7 @@ import React from 'react';
 import { RoleSettingsSection } from '@/features/config/RoleSettingsSection';
 import { useFlowStore } from '@/store';
 import { RoleNode } from '@/features/nodes/Role';
-import { handleGetRolesCommand, handleDescribeRoleCommand } from '@/features/terminal/terminalCommands';
+import { handleGetRolesCommand, handleDescribeRoleCommand } from '@/features/terminal/commands/roleCommands';
 
 // React Flow Mock wrapper
 vi.mock('@xyflow/react', async (importOriginal) => {

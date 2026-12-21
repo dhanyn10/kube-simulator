@@ -1,22 +1,15 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
 import type { TerminalSyncActions } from './useTerminalSync';
 import { useCommandDecorations } from './useCommandDecorations';
 import type { CommandDecoration } from './useCommandDecorations';
-import {
-  getAutocompleteSuggestions,
-  getAutocompleteNodesSignature,
-  SuggestionItem,
-  useTerminalCommandSubmit,
-  handleTerminalKeyDown,
-  useTerminalLogs,
-  getTabClass,
-  useTerminalScroll,
-  generateLogFilename,
-  exportLogFile,
-} from './index';
+import { useTerminalCommandSubmit } from './useTerminalCommandSubmit';
+import { useTerminalAutocomplete } from './hooks/useTerminalAutocomplete';
+import { useTerminalExport } from './hooks/useTerminalExport';
+import { useTerminalLogs, getTabClass } from './useTerminalLogs';
+import { useTerminalScroll } from './useTerminalScroll';
 import { TerminalLogBody } from './TerminalLogBody';
 import { TerminalPaginationBar } from './TerminalPaginationBar';
 import { TerminalCommandForm } from './TerminalCommandForm';
@@ -26,7 +19,6 @@ import { CommandOverviewRuler } from './CommandOverviewRuler';
 
 const EMPTY_LOG_LINES: string[] = [];
 const EMPTY_COMMAND_DECORATIONS: CommandDecoration[] = [];
-const EMPTY_SUGGESTIONS: SuggestionItem[] = [];
 
 /** Props for rendering the terminal panel in the canvas drawer or a detached window. */
 export interface TerminalPanelProps {
@@ -76,24 +68,6 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
   }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [selectedSubIndex, setSelectedSubIndex] = useState(0);
-  const [hasSuggestionFocus, setHasSuggestionFocus] = useState(false);
-  const suppressAutocompleteRef = useRef(false);
-  const commandInputRef = useRef<HTMLInputElement>(null);
-
-  /** Marks a suggestion as actively focused by keyboard navigation. */
-  const focusSuggestion = useCallback((index: number) => {
-    setSelectedIndex(index);
-    setHasSuggestionFocus(true);
-  }, []);
-
-  /** Previews a hovered suggestion without arming Enter acceptance. */
-  const hoverSuggestion = useCallback((index: number) => {
-    setSelectedIndex(index);
-    setHasSuggestionFocus(false);
-  }, []);
 
   const {
     commandInput,
@@ -164,161 +138,38 @@ const TerminalPanelContent = ({ isDetached = false, syncActions, onAttachTermina
   );
 
   /** Exports the currently active log lines to a client-side file download. */
-  const handleExportLogs = useCallback(() => {
-    const state = useFlowStore.getState();
-    const activeTab = state.terminalActiveTab;
-    const selectedNode = state.nodes.find(n => n.id === state.terminalSelectedResourceId);
-    const resourceLabel = selectedNode ? ((selectedNode.data?.label as string) || selectedNode.id) : undefined;
-    const filename = generateLogFilename(state.currentProject?.name, activeTab, resourceLabel);
-    let logsToExport: string[];
-    if (activeTab === 'activity') {
-      logsToExport = state.activityLogs;
-    } else if (state.terminalSelectedResourceId) {
-      logsToExport = state.terminalLogs[state.terminalSelectedResourceId] || [];
-    } else {
-      logsToExport = [];
-    }
-    exportLogFile(logsToExport, filename);
-  }, []);
+  const handleExportLogs = useTerminalExport();
 
   const isAdminAuthenticated = useFlowStore((state) => state.isAdminAuthenticated);
   const isAwaitingAdminPassword = useFlowStore((state) => state.isAwaitingAdminPassword);
 
-  const autocompleteNodesSignature = useMemo(
-    () => getAutocompleteNodesSignature(nodes),
-    [nodes]
-  );
-
-  const suggestions = useMemo(() => {
-    if (!commandInput.trim()) return EMPTY_SUGGESTIONS;
-    return getAutocompleteSuggestions(commandInput, nodes, isAdminAuthenticated, isAwaitingAdminPassword);
-  }, [commandInput, autocompleteNodesSignature, isAdminAuthenticated, isAwaitingAdminPassword]);
-
-  useEffect(() => {
-    if (suppressAutocompleteRef.current) {
-      setIsDropdownOpen(false);
-      return;
-    }
-    if (commandInput.trim().length > 0 && suggestions.length > 0) {
-      setIsDropdownOpen(true);
-    } else {
-      setIsDropdownOpen(false);
-      setSelectedIndex(0);
-      setSelectedSubIndex(0);
-      setHasSuggestionFocus(false);
-    }
-  }, [commandInput, suggestions]);
-
-  /** Handles raw text input changes and unsuppresses autocomplete menus. */
-  const handleInputChange = useCallback((val: string) => {
-    suppressAutocompleteRef.current = false;
-    setHasSuggestionFocus(false);
-    setSelectedIndex(0);
-    setSelectedSubIndex(0);
-    setCommandInput(val);
-  }, [setCommandInput]);
-
-  const activityTabClass = useMemo(() => getTabClass('activity', terminalActiveTab, colorMode), [terminalActiveTab, colorMode]);
-  const logsTabClass = useMemo(() => getTabClass('logs', terminalActiveTab, colorMode), [terminalActiveTab, colorMode]);
-
-  /** Sets whether history traversal is active to suppress autocomplete dropdown. */
-  const setIsNavigatingHistory = useCallback((navigating: boolean) => {
-    suppressAutocompleteRef.current = navigating;
-    if (navigating) setHasSuggestionFocus(false);
-  }, []);
-
-  /** Returns keyboard focus to the CLI input after a suggestion is applied. */
-  const focusCommandInput = useCallback(() => {
-    commandInputRef.current?.focus();
-  }, []);
-
-  /** Applies a selected autocomplete suggestion to the CLI command input. */
-  const handleSelectSuggestion = useCallback((item: SuggestionItem, podName?: string) => {
-    suppressAutocompleteRef.current = true;
-    if (podName) {
-      setCommandInput(`kubectl logs ${podName}`);
-    } else if (item.subItems && item.subItems.length > 0) {
-      const selectedPod = item.subItems[selectedSubIndex] || item.subItems[0];
-      setCommandInput(`kubectl logs ${selectedPod}`);
-    } else {
-      setCommandInput(item.value);
-    }
-    setIsDropdownOpen(false);
-    setHasSuggestionFocus(false);
-    focusCommandInput();
-  }, [focusCommandInput, selectedSubIndex, setCommandInput]);
-
-  /** Custom state setter for autocomplete dropdown visibility. */
-  const setDropdownOpenCustom = useCallback((open: boolean) => {
-    if (!open) {
-      suppressAutocompleteRef.current = true;
-      setHasSuggestionFocus(false);
-    }
-    setIsDropdownOpen(open);
-  }, []);
-
-  const footerRef = useRef<HTMLDivElement>(null);
-
-  // Click outside listener to dismiss autocomplete dropdown when clicking outside terminal input area
-  useEffect(() => {
-    if (!isDropdownOpen) return;
-
-    const handlePointerDown = (e: PointerEvent) => {
-      if (footerRef.current && !footerRef.current.contains(e.target as Node)) {
-        setDropdownOpenCustom(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [isDropdownOpen, setDropdownOpenCustom]);
-
-  /** Handles keydown keyboard events for navigation, autocomplete cycling, and history traversal. */
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    handleTerminalKeyDown({
-      e,
-      commandHistory,
-      historyIndex,
-      setHistoryIndex,
-      setCommandInput,
-      suggestions,
-      selectedIndex,
-      setSelectedIndex: focusSuggestion,
-      selectedSubIndex,
-      setSelectedSubIndex,
-      isDropdownOpen,
-      setIsDropdownOpen: setDropdownOpenCustom,
-      setIsNavigatingHistory,
-      isAwaitingAdminPassword,
-      onFocusInput: focusCommandInput,
-      acceptSuggestionOnEnter: hasSuggestionFocus,
-    });
-  }, [
+  const {
+    suggestions,
+    isDropdownOpen,
+    selectedIndex,
+    selectedSubIndex,
+    hasSuggestionFocus,
+    commandInputRef,
+    footerRef,
+    handleInputChange,
+    handleKeyDown,
+    handleSelectSuggestion,
+    handleCommandSubmit,
+    hoverSuggestion,
+  } = useTerminalAutocomplete({
+    commandInput,
+    setCommandInput,
     commandHistory,
     historyIndex,
     setHistoryIndex,
-    setCommandInput,
-    suggestions,
-    selectedIndex,
-    focusSuggestion,
-    selectedSubIndex,
-    setSelectedSubIndex,
-    isDropdownOpen,
-    setDropdownOpenCustom,
-    setIsNavigatingHistory,
+    processCommandSubmit,
+    nodes,
+    isAdminAuthenticated,
     isAwaitingAdminPassword,
-    focusCommandInput,
-    hasSuggestionFocus,
-  ]);
+  });
 
-  /** Handles terminal form submission on Enter key or button press. */
-  const handleCommandSubmit = useCallback((e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setHasSuggestionFocus(false);
-    processCommandSubmit(commandInput, setDropdownOpenCustom, setIsNavigatingHistory);
-  }, [commandInput, processCommandSubmit, setDropdownOpenCustom, setIsNavigatingHistory]);
+  const activityTabClass = useMemo(() => getTabClass('activity', terminalActiveTab, colorMode), [terminalActiveTab, colorMode]);
+  const logsTabClass = useMemo(() => getTabClass('logs', terminalActiveTab, colorMode), [terminalActiveTab, colorMode]);
 
   /** Clears logs in the owning window when detached. */
   const handleClearTerminalLogs = useCallback(() => {

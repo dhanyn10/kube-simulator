@@ -1,29 +1,39 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Node } from '@xyflow/react';
+import { handleAdminCommands } from '@/features/terminal/commands/adminCommands';
+import { handleApplyCommand } from '@/features/terminal/commands/applyCommand';
 import {
-  handleAdminCommands,
-  handleApplyCommand,
   handleScaleCommand,
   handleSetImageCommand,
   handleSetResourcesCommand,
+} from '@/features/terminal/commands/scaleSetCommands';
+import {
   handleRolloutStatusCommand,
   handleRolloutHistoryCommand,
   handleRolloutUndoCommand,
+} from '@/features/terminal/commands/rolloutCommands';
+import {
   handleDeletePodCommand,
   handleDeleteDeploymentCommand,
   handleDeleteServiceCommand,
-  handleGetAllCommand,
+} from '@/features/terminal/commands/deleteCommands';
+import { handleGetAllCommand } from '@/features/terminal/commands/getAllCommand';
+import {
   handleGetRolesCommand,
   handleDescribeRoleCommand,
-  handleDescribeDeploymentCommand,
+} from '@/features/terminal/commands/roleCommands';
+import {
   handleGetConfigMapsCommand,
   handleDescribeConfigMapCommand,
   handleGetSecretsCommand,
   handleDescribeSecretCommand,
+} from '@/features/terminal/commands/secretConfigMapCommands';
+import {
+  handleDescribeDeploymentCommand,
   handleExecCommand,
-  CommandContext
-} from '@/features/terminal/terminalCommands';
-import { printNodeEnvironment, printContainerEnv } from '@/features/terminal/terminalLogUtils';
+} from '@/features/terminal/execCommands';
+import type { CommandContext } from '@/features/terminal/commandContext';
+import { printNodeEnvironment, printContainerEnv } from '@/features/terminal/log/envPrinters';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 
 describe('terminalCommands', () => {

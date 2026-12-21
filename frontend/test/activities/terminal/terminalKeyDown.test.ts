@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { handleTerminalKeyDown } from '@/features/terminal/terminalKeyDown';
-import { SuggestionItem } from '@/features/terminal/terminalAutocomplete';
+import type { SuggestionItem } from '@/features/terminal/autocomplete/types';
 
 const createKeyboardEvent = (key: string, shiftKey = false, altKey = false) => {
   const preventDefault = vi.fn();

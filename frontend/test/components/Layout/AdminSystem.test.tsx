@@ -4,11 +4,12 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { MenuBar } from '@/features/menubar/MenuBar';
 import { useFlowStore } from '@/store';
-import { handleAdminCommands, CommandContext } from '@/features/terminal/terminalCommands';
+import { handleAdminCommands } from '@/features/terminal/commands/adminCommands';
+import type { CommandContext } from '@/features/terminal/commandContext';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 
 import { handleHelpCommand } from '@/features/terminal';
-import { getAutocompleteSuggestions } from '@/features/terminal/terminalAutocomplete';
+import { getAutocompleteSuggestions } from '@/features/terminal/autocomplete/suggestions';
 
 describe('Admin Authentication and Dev Commands System', () => {
   let logs: string[];

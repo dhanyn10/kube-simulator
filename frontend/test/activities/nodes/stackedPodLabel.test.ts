@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useBaseNodeHandler, getProgressSegmentStyles } from '@/features/nodes';
-import { getPodNames } from '@/features/terminal/terminalAutocomplete';
+import { getPodNames } from '@/features/terminal/autocomplete/canvasNames';
 import { useFlowStore } from '@/store';
 
 describe('Stacked Pod Label and Highlight Tests', () => {

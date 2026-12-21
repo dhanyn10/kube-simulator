@@ -16,6 +16,7 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
  */
 
 const SRC = join(__dirname, '../../src');
+const TEST = join(__dirname, '../../test');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
@@ -104,5 +105,60 @@ describe('architecture guard: migrated features', () => {
     }
 
     expect(offenders, `Merge duplicated imports:\n${offenders.join('\n')}`).toEqual([]);
+  });
+
+  it('does not import the terminal feature barrel from inside terminal', () => {
+    const offenders: string[] = [];
+    const localBarrelPattern = /^(?:\.\/|(?:\.\.\/)+)index$/;
+    const featureDir = join(SRC, 'features', 'terminal');
+
+    for (const file of listSourceFiles(featureDir)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      const content = readFileSync(file, 'utf8');
+      const specifiers = [...content.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+      const bad = specifiers.filter(
+        (spec) => spec === '@/features/terminal' || localBarrelPattern.test(spec)
+      );
+      if (bad.length > 0) offenders.push(`${rel} -> ${bad.join(', ')}`);
+    }
+
+    expect(offenders, `Import leaf modules instead of the feature barrel:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('has removed the terminal split-module facades and their imports', () => {
+    const facades = [
+      'terminalAutocomplete',
+      'terminalCommands',
+      'terminalHandlers',
+      'terminalLogUtils',
+      'terminalConfigCommands',
+    ];
+    const facadePattern = new RegExp(
+      `(?:^|/)(?:${facades.join('|')})(?:/|$)`
+    );
+
+    for (const facade of facades) {
+      const fullPath = join(SRC, 'features', 'terminal', `${facade}.ts`);
+      expect(existsSync(fullPath), `Removed terminal facade still exists: ${facade}.ts`).toBe(false);
+    }
+
+    const offenders: string[] = [];
+    const files = [
+      ...listSourceFiles(SRC),
+      ...listSourceFiles(join(SRC, 'features', 'terminal')),
+      ...listSourceFiles(TEST),
+    ];
+
+    for (const file of files) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      const content = readFileSync(file, 'utf8');
+      const specifiers = [...content.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+      const bad = specifiers.filter((spec) => facadePattern.test(spec));
+      if (bad.length > 0) offenders.push(`${rel} -> ${bad.join(', ')}`);
+    }
+
+    expect(offenders, `Import leaf modules instead of removed terminal facades:\n${offenders.join('\n')}`)
+      .toEqual([]);
   });
 });

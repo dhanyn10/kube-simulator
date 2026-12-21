@@ -1,21 +1,27 @@
 import { describe, it, expect } from 'vitest';
 import {
-  getLogLineColorClass,
-  formatLogLineContent,
-  compileLogHighlightPattern,
   getPodDisplayStatus,
+  findNodeByTargetName,
+  extractAttachedResources,
+} from '@/features/terminal/log/nodeLookup';
+import {
   formatCommandTimestamp,
   makeDivider,
   generateLogFilename,
-  findNodeByTargetName,
-  extractAttachedResources,
   exportLogFile,
-  printNodeEnvironment,
-  printContainerEnv,
+  toHistoryCommands,
+} from '@/features/terminal/log/logFormatting';
+import {
+  getLogLineColorClass,
+  formatLogLineContent,
+  compileLogHighlightPattern,
   deriveCommandMarkers,
   detectCommandStatus,
-  toHistoryCommands,
-} from '@/features/terminal/terminalLogUtils';
+} from '@/features/terminal/log/logStyling';
+import {
+  printNodeEnvironment,
+  printContainerEnv,
+} from '@/features/terminal/log/envPrinters';
 import { Node } from '@xyflow/react';
 
 describe('terminalLogUtils', () => {
