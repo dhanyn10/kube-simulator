@@ -7,7 +7,7 @@ import {
   HPA_DEFAULT_MAX_REPLICAS,
   HPA_DEFAULT_MIN_REPLICAS,
   HPA_DEFAULT_TARGET_CPU,
-} from '@/lib/hpaConfig';
+} from '@/features/workload/hpaConfig';
 
 /**
  * Prints detailed resource specifications and scheduled events for a matched canvas node.

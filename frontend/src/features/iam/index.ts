@@ -17,3 +17,6 @@ export * from './RoleSubjectsSection';
 export * from './RoleUserOptionRow';
 export * from './RuleCardRow';
 export * from './TagInput';
+export * from './rbacNodeHelpers';
+export * from './identityUtils';
+export * from './uiIamSlice';

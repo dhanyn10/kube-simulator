@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countHpaUsage, mergeEmbeddedHpaItems } from '@/lib/hpaItems';
+import { countHpaUsage, mergeEmbeddedHpaItems } from '@/features/workload/hpaItems';
 
 const node = (id: string, data: Record<string, any> = {}) => ({ id, data }) as any;
 

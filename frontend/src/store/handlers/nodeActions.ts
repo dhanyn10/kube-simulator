@@ -36,7 +36,7 @@ import {
   hasAttachedResourceChange,
   pickAttachedResourceValues,
 } from '@/lib/attachedResources';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 
 const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 

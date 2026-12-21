@@ -19,8 +19,8 @@ import {
   buildLiveEdgeDeletedCommand,
 } from '@/lib/liveCommands';
 import { runLiveCommand } from '@/store/handlers/liveCommandPort';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
-import { hasUsableHpaResources } from '@/lib/resourceLimitHelpers';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
+import { hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
 import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import {

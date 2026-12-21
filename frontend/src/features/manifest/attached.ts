@@ -8,7 +8,7 @@ import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { VerticalPodAutoscaler } from './types';
 import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kubernetes-types/rbac/v1';
 import { sanitizeName, getNamespace, sanitizeConfigKey } from './shared';
-import { resolveHpaReplicaBounds } from '@/lib/hpaConfig';
+import { resolveHpaReplicaBounds } from '@/features/workload/hpaConfig';
 
 /** Builds a ConfigMap manifest for a ConfigMap attached to a workload. */
 export const buildAttachedConfigMapManifest = (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateDigitalCertificate } from '@/lib/identityUtils';
+import { generateDigitalCertificate } from '@/features/iam/identityUtils';
 import { KubeIAMUser } from '@/types';
 
 describe('identityUtils', () => {

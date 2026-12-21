@@ -1,7 +1,7 @@
 import React from 'react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { QuickConnectDirection } from '@/lib/quickConnectHelpers';
 
 /**

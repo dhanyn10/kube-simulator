@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countVpaUsage, mergeEmbeddedVpaItems } from '@/lib/vpaItems';
+import { countVpaUsage, mergeEmbeddedVpaItems } from '@/features/workload/vpaItems';
 
 describe('vpaItems', () => {
   it('returns the library unchanged when nothing new is embedded', () => {

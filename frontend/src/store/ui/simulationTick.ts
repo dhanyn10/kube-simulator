@@ -6,7 +6,7 @@
 import type { Node } from '@xyflow/react';
 import type { LogLevel } from '@/store/types';
 import { logger } from '@/features/logging/logger';
-import { resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
+import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
 import { syncDeployment } from '@/store/nodeHelpers';
 import {
   calculateReachability,

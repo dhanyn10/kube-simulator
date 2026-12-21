@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleVpaRecommendation, hasVpaTarget } from '@/lib/vpaSimulation';
+import { handleVpaRecommendation, hasVpaTarget } from '@/features/workload/vpaSimulation';
 import {
   VPA_SAMPLE_WINDOW,
   clearVpaHistory,
   getVpaSamples,
   recordVpaSample,
-} from '@/lib/vpaRecommendation';
+} from '@/features/workload/vpaRecommendation';
 
 const makeDeployment = (data: Record<string, any> = {}) => ({
   id: 'dep-1',

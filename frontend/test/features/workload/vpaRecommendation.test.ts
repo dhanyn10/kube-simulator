@@ -10,8 +10,8 @@ import {
   recordVpaSample,
   serializeVpaHistory,
   type VpaSample,
-} from '@/lib/vpaRecommendation';
-import { hasVpaTarget } from '@/lib/vpaSimulation';
+} from '@/features/workload/vpaRecommendation';
+import { hasVpaTarget } from '@/features/workload/vpaSimulation';
 
 const sample = (t: number, cpuMilli: number, memMiB: number): VpaSample => ({ t, cpuMilli, memMiB });
 

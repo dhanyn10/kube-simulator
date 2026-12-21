@@ -3,7 +3,7 @@
  */
 
 import type { SimulationMetricPoint } from '@/store/types';
-import { HPA_DEFAULT_TARGET_CPU, normalizeHpaConfig } from '@/lib/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU, normalizeHpaConfig } from '@/features/workload/hpaConfig';
 import type { DeploymentSummary } from './types';
 
 export interface ThresholdReferenceLine {

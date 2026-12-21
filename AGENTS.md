@@ -57,13 +57,16 @@ Wave 5 moved whole **domain** modules out of `lib/`, not just UI areas:
 | `manifest` | `lib/manifestGenerator.ts` + `lib/manifest/` | `generateCanvasYaml` replaces the old `lib/utils` `generateYaml` bridge, which was deleted to remove the `lib → features` cycle. |
 | `canvas` | `lib/autoLayout.ts`, `lib/layoutGeometry.ts`, `lib/kubechart.ts`, `store/slices/createFlowSlice.ts`, `store/deploymentYogaLayout.ts`, `store/helpers.ts` | Flow slice and canvas store helpers moved out of `store/`; `store/index.ts` no longer re-exports helpers. Feature tests moved to `test/features/canvas/`. |
 | `logging` | `lib/logger.ts`, `store/slices/createLogSlice.ts`, `store/handlers/logThrottle.ts`, `store/ui/simulationLogs.ts` | Domain is allowed to import only the `@/features/logging/logger` leaf (see `scripts/check-architecture.mjs`). Feature tests live in `test/features/logging/`. |
+| `workload` | `lib/hpaConfig.ts`, `lib/hpaItems.ts`, `lib/vpaItems.ts`, `lib/vpaRecommendation.ts`, `lib/vpaSimulation.ts`, `lib/vpaHistoryStorage.ts`, `lib/resourceLimitHelpers.ts`, `lib/resourceLimitItems.ts` | HPA/VPA and resource-limit helpers now live beside framework/resource-settings UI. Feature tests live in `test/features/workload/`. |
+| `iam` | `lib/rbacNodeHelpers.ts`, `lib/identityUtils.ts`, `store/ui/uiIamSlice.ts` | RBAC node helpers, identity utilities and the IAM store slice live with IAM UI. Feature tests live in `test/features/iam/`. |
 
 `lib/` now holds only genuinely shared helpers. Feature tests live in
 `test/features/<name>/`, mirroring `src/features/<name>/`.
 
-Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`,
-`@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` — those modules stay in
-`lib/` and keep their own dedicated test paths.
+Note: `src/features/nodes/index.ts` still re-exports `@/lib/quickConnectHelpers`;
+that module stays in `lib/` and keeps its own dedicated test path.
+`@/lib/rbacNodeHelpers` and `@/lib/resourceLimitHelpers` moved to the `iam` and
+`workload` features respectively.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

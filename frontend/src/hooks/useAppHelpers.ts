@@ -8,8 +8,8 @@ import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/features/config/resourceLimitItemActions';
 import { saveHpaItem } from '@/features/config/hpaItemActions';
 import { saveVpaItem } from '@/features/config/vpaItemActions';
-import { loadVpaHistory } from '@/lib/vpaHistoryStorage';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
+import { loadVpaHistory } from '@/features/workload/vpaHistoryStorage';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { extractPodBaseName } from '@/features/nodes/baseNodeHelpers';
 import {

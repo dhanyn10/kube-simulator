@@ -1,5 +1,5 @@
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
-import { getHpaResourceStatus, getWorkloadHpaConfigs } from '@/lib/resourceLimitHelpers';
+import { getHpaResourceStatus, getWorkloadHpaConfigs } from '@/features/workload/resourceLimitHelpers';
 
 /**
  * Checks whether an HPA warning banner should be rendered above a Deployment card

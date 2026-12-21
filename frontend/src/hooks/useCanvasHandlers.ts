@@ -1,9 +1,9 @@
-﻿import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useReactFlow, Node, Edge } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { getAbsPos } from '@/lib/utils';
 import { generateCanvasYaml } from '@/features/manifest';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 
 function computeAutofocusZoom(node: Node) {
   let zoom = 1.5;

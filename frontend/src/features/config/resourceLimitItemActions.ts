@@ -11,7 +11,7 @@ import {
   mergeEmbeddedResourceLimitItems,
   normalizeResourceLimitItem,
   resolveResourceLimitItem,
-} from '@/lib/resourceLimitItems';
+} from '@/features/workload/resourceLimitItems';
 import {
   persistResourceLimitItem,
   removeResourceLimitFromLocal,

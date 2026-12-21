@@ -25,7 +25,7 @@ import {
   saveResourceLimitItem,
   saveResourceLimitOverride,
 } from '@/features/config/resourceLimitItemActions';
-import { resolveResourceLimitItem } from '@/lib/resourceLimitItems';
+import { resolveResourceLimitItem } from '@/features/workload/resourceLimitItems';
 
 const standard: K8sResourceLimitItem = {
   id: 'rl-1',

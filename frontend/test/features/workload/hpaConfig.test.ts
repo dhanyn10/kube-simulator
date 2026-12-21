@@ -8,7 +8,7 @@ import {
   resolveHpaReplicaBounds,
   resolvePrimaryHpaTarget,
   resolveWorkloadHpaConfigs,
-} from '@/lib/hpaConfig';
+} from '@/features/workload/hpaConfig';
 
 const node = (id: string, type: string, data: Record<string, any> = {}): Node =>
   ({ id, type, data, position: { x: 0, y: 0 } }) as Node;

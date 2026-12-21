@@ -9,7 +9,7 @@ import {
 import { syncDeployment, syncContainerSize } from '@/store/nodeHelpers';
 import type { FlowState } from '@/store/types';
 import { calculateOverlap, handlePodMoveToDeployment, handleGenericContainerMove } from './nodeDragUtils';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { calculateAlignmentGuides } from '@/store/handlers/canvasAlignmentHelpers';
 import { syncPvcRealtimeState } from '@/lib/pvcAnalysis';
 

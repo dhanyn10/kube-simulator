@@ -10,13 +10,13 @@ export * from './useBaseNode';
 export * from './useReplicaSetNode';
 export * from './useQuickConnect';
 export * from '@/lib/quickConnectHelpers';
-export * from '@/lib/rbacNodeHelpers';
+export * from '@/features/iam/rbacNodeHelpers';
 export * from './nodeProgressHelpers';
 export * from './nodeBadgeHelpers';
 export * from './deploymentNodeHelpers';
 export * from './useCanvasNodes';
 export * from './useResourceLimitNode';
-export * from '@/lib/resourceLimitHelpers';
+export * from '@/features/workload/resourceLimitHelpers';
 export * from './podSelfLayoutHelpers';
 
 export * from './BaseNode';

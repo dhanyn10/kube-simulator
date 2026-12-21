@@ -1,4 +1,4 @@
-﻿import { memo, useCallback } from 'react';
+import { memo, useCallback } from 'react';
 import { NodeProps, Handle, Position } from '@xyflow/react';
 import { ArrowsFromAxisHorizontalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
 import { SimpleResourceNode } from './SimpleResourceNode';
@@ -6,8 +6,8 @@ import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
-import { getHpaResourceStatus } from '@/lib/resourceLimitHelpers';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { getHpaResourceStatus } from '@/features/workload/resourceLimitHelpers';
 import { ProgressBar } from '@/features/monitoring/ProgressBar';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);

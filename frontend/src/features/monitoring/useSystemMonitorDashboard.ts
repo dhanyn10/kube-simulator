@@ -3,7 +3,7 @@ import { getBackendGateway } from '@/gateway';
 import { isWailsDesktop } from '@/lib/mocks';
 import { useFlowStore } from '@/store';
 import { SimulationMetricPoint } from '@/store/types';
-import { HPA_DEFAULT_TARGET_CPU, resolvePrimaryHpaTarget } from '@/lib/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU, resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
 import {
   TimeRangeFilter,
   DeploymentSummary,

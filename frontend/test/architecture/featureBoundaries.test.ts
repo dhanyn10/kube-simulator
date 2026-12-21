@@ -27,14 +27,16 @@ const MIGRATED_FEATURES = [
 const LEGACY_PATHS: Record<string, string> = {
   terminal: '@/activities/terminal|@/components/Terminal',
   edges: '@/activities/edges|@/components/Edges',
-  workload: '@/activities/workload|@/components/Workload',
+  workload: '@/activities/workload|@/components/Workload|@/lib/hpaConfig|@/lib/hpaItems|@/lib/vpaItems|'
+    + '@/lib/vpaRecommendation|@/lib/vpaSimulation|@/lib/vpaHistoryStorage|'
+    + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems',
   nodes: '@/activities/nodes|@/components/Nodes',
   menubar: '@/activities/menubar|@/components/Layout/MenuBar',
   monitoring: '@/activities/monitoring|@/components/Monitoring',
   layout: '@/activities/layout|@/components/Layout',
   config: '@/activities/config|@/components/Config',
   ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
-  iam: '@/components/IAM|@/components/Role',
+  iam: '@/components/IAM|@/components/Role|@/lib/rbacNodeHelpers|@/lib/identityUtils|@/store/ui/uiIamSlice',
   modals: '@/activities/modals|@/components/Modals',
   simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
     + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine',
@@ -86,6 +88,21 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/slices/createLogSlice.ts',
     'store/handlers/logThrottle.ts',
     'store/ui/simulationLogs.ts',
+  ],
+  workload: [
+    'lib/hpaConfig.ts',
+    'lib/hpaItems.ts',
+    'lib/vpaItems.ts',
+    'lib/vpaRecommendation.ts',
+    'lib/vpaSimulation.ts',
+    'lib/vpaHistoryStorage.ts',
+    'lib/resourceLimitHelpers.ts',
+    'lib/resourceLimitItems.ts',
+  ],
+  iam: [
+    'lib/rbacNodeHelpers.ts',
+    'lib/identityUtils.ts',
+    'store/ui/uiIamSlice.ts',
   ],
 };
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
-import { isNodeAccessForbidden } from '@/lib/rbacNodeHelpers';
+import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 
 /**
  * Computes the z-index a node effectively renders at by honoring its ancestors.

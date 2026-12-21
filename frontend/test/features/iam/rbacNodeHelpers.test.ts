@@ -4,7 +4,7 @@ import {
   isResourceAllowedByIamPolicies,
   isResourceAllowedByCanvasRoles,
   mapNodeTypeToResource,
-} from '@/lib/rbacNodeHelpers';
+} from '@/features/iam/rbacNodeHelpers';
 import { KubeIAMUser } from '@/types';
 
 describe('rbacNodeHelpers', () => {

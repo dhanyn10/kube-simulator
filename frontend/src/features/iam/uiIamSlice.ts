@@ -6,8 +6,8 @@ import { APP_VERSION } from '@/constants/config';
 import { safeRandom } from '@/lib/utils';
 import type { KubeIAMUser } from '@/types';
 import { purgeUserFromNodes, renameUserInNodeRoles } from '@/store/handlers/uiHelpers';
-import type { UiSlice } from './uiSliceTypes';
-import { saveSettingIfAvailable } from './uiSliceShared';
+import type { UiSlice } from '@/store/ui/uiSliceTypes';
+import { saveSettingIfAvailable } from '@/store/ui/uiSliceShared';
 
 type Picked = Pick<UiSlice,
   'activeIdentity'|'setActiveIdentity'|

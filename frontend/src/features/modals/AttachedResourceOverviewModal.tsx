@@ -3,7 +3,7 @@ import { Search, Edit2, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { useFlowStore } from '@/store';
 import { cn, getPodQoSClass } from '@/lib/utils';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { K8sConfigMapItem, K8sHpaItem, K8sNodeData, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, K8sVpaItem } from '@/types';
 import {
   OverviewItem,

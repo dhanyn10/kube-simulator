@@ -6,7 +6,7 @@ import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { cn, getPodQoSClass } from '@/lib/utils';
-import { normalizeResourceLimitItem } from '@/lib/resourceLimitItems';
+import { normalizeResourceLimitItem } from '@/features/workload/resourceLimitItems';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { ResourceRangeBar } from '@/features/ui/ResourceRangeBar';
 import { useResourceLimitModal } from './useResourceLimitModal';

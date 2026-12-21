@@ -4,7 +4,7 @@
  */
 
 import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, sanitizeSlug, parseCPU, parseMemory } from '@/lib/utils';
-import { getConnectedResourceLimitItem, getNodeResourceLimitItem } from '@/lib/resourceLimitItems';
+import { getConnectedResourceLimitItem, getNodeResourceLimitItem } from '@/features/workload/resourceLimitItems';
 
 /** Node types that can own child pods and produce workload manifests. */
 export const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
