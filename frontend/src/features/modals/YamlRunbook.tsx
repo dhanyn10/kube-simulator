@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Copy, Globe, Info, Terminal } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { YamlRunbookStep } from './yamlRunbookHelpers';
+import type { YamlRunbookStep } from './yamlRunbookModel';
 
 interface YamlRunbookProps {
   readonly steps: YamlRunbookStep[];
