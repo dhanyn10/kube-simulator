@@ -2,8 +2,8 @@ import { useState, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import { CommandContext } from './commandContext';
 import {
-  CommandContext,
   handleAdminCommands,
   handleApplyCommand,
   handleGetAllCommand,

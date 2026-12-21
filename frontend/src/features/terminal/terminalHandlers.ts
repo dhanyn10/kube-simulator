@@ -1,7 +1,7 @@
 import { Node } from '@xyflow/react';
 import { safeRandom } from '@/lib/utils';
 import { useFlowStore } from '@/store';
-import { CommandContext } from './terminalCommands';
+import { CommandContext } from './commandContext';
 import { CommandHistoryEntry, findNodeByTargetName, getPodDisplayStatus, printNodeEnvironment } from './terminalLogUtils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
 import {

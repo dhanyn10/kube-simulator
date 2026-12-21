@@ -2,29 +2,12 @@ import { Node } from '@xyflow/react';
 import { syncDeployment } from '@/store/nodeHelpers';
 import { extractAttachedResources, findNodeByTargetName, getPodDisplayStatus } from './terminalLogUtils';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
-import { K8sNodeData } from '@/types';
 import { DEFAULT_LOCAL_INGRESS_HOST } from '@/lib/utils';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/lib/hpaConfig';
+import { CommandContext, getNodeData } from './commandContext';
 
-const getNodeData = (node: Node): K8sNodeData => (node.data ?? {}) as K8sNodeData;
-
+export type { CommandContext } from './commandContext';
 export { handleDescribeDeploymentCommand, handleExecCommand } from './execCommands';
-
-export interface CommandContext {
-  cmd: string;
-  cmdLower: string;
-  nodes: Node[];
-  isSimulating: boolean;
-  updateNodeData: (id: string, data: any) => void;
-  addActivityLog: (line: string) => void;
-  deleteNodes: (nodes: Node[]) => void;
-  getStoreState: () => any;
-  setStoreState: (state: any) => void;
-  overridePrevReplicas?: number;
-  overridePrevImage?: string;
-  /** True when the command mirrors a canvas/UI change the store already applied. */
-  liveSync?: boolean;
-}
 
 const processAdminPasswordEntry = (cmd: string, ctx: CommandContext): boolean => {
   const enteredPassword = cmd.trim();

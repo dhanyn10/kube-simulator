@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { Box, CheckCircle2, Layers, Play, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { compileLogHighlightPattern, formatLogLineContent } from './index';
+import { compileLogHighlightPattern, formatLogLineContent } from './terminalLogUtils';
 import type { CommandDecoration } from './useCommandDecorations';
 
 export interface TerminalLogBodyProps {

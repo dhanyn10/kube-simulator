@@ -1,5 +1,5 @@
 import { findNodeByTargetName, printNodeEnvironment, printContainerEnv } from './terminalLogUtils';
-import { CommandContext } from './terminalCommands';
+import { CommandContext } from './commandContext';
 
 /**
  * Handles 'kubectl describe deployment [<name>]' commands.

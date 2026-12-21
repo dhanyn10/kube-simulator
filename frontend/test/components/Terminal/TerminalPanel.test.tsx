@@ -1,7 +1,8 @@
 ﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { TerminalPanel } from '@/features/terminal/TerminalPanel';
-import * as terminalActivities from '@/features/terminal';
+import * as terminalLogUtils from '@/features/terminal/terminalLogUtils';
+import * as terminalKeyDown from '@/features/terminal/terminalKeyDown';
 import {
   handleGetPods,
   handleGetDeployments,
@@ -1341,7 +1342,7 @@ describe('TerminalPanel', () => {
         });
       });
 
-      const exportLogSpy = vi.spyOn(terminalActivities, 'exportLogFile').mockImplementation(() => {});
+      const exportLogSpy = vi.spyOn(terminalLogUtils, 'exportLogFile').mockImplementation(() => {});
       const { unmount } = render(<TerminalPanel />);
 
       // Dispatch event with empty detail (line 81 branch false)
@@ -1373,7 +1374,7 @@ describe('TerminalPanel', () => {
         });
       });
 
-      const spy = vi.spyOn(terminalActivities, 'handleTerminalKeyDown').mockImplementation((opts) => {
+      const spy = vi.spyOn(terminalKeyDown, 'handleTerminalKeyDown').mockImplementation((opts) => {
         opts.setSelectedSubIndex?.(5);
         opts.setIsDropdownOpen?.(true);
       });

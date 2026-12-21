@@ -1,5 +1,5 @@
 import { Node } from '@xyflow/react';
-import { CommandContext } from './terminalCommands';
+import { CommandContext } from './commandContext';
 import {
   handleDescribeCommand,
   handleGetCommands,

@@ -1,4 +1,4 @@
-import { CommandContext } from './terminalCommands';
+import { CommandContext } from './commandContext';
 import { KubeIAMUser } from '@/types';
 import { getBackendGateway } from '@/gateway';
 

@@ -5,18 +5,13 @@ import { getBackendGateway } from '@/gateway';
 import type { TerminalSyncActions } from './useTerminalSync';
 import { useCommandDecorations } from './useCommandDecorations';
 import type { CommandDecoration } from './useCommandDecorations';
-import {
-  getAutocompleteSuggestions,
-  getAutocompleteNodesSignature,
-  SuggestionItem,
-  useTerminalCommandSubmit,
-  handleTerminalKeyDown,
-  useTerminalLogs,
-  getTabClass,
-  useTerminalScroll,
-  generateLogFilename,
-  exportLogFile,
-} from './index';
+import { getAutocompleteSuggestions, getAutocompleteNodesSignature } from './terminalAutocomplete';
+import type { SuggestionItem } from './terminalAutocomplete';
+import { useTerminalCommandSubmit } from './useTerminalCommandSubmit';
+import { handleTerminalKeyDown } from './terminalKeyDown';
+import { useTerminalLogs, getTabClass } from './useTerminalLogs';
+import { useTerminalScroll } from './useTerminalScroll';
+import { generateLogFilename, exportLogFile } from './terminalLogUtils';
 import { TerminalLogBody } from './TerminalLogBody';
 import { TerminalPaginationBar } from './TerminalPaginationBar';
 import { TerminalCommandForm } from './TerminalCommandForm';

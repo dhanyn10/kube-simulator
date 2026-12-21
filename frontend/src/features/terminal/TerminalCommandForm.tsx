@@ -1,7 +1,8 @@
 import React, { memo, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
-import { resolveInlineCompletion, SuggestionItem } from './index';
+import { resolveInlineCompletion } from './terminalAutocomplete';
+import type { SuggestionItem } from './terminalAutocomplete';
 import { AutocompleteItem } from './AutocompleteItem';
 import { centerDropdownItem, resolvePopupLayout, type PopupLayout } from '@/lib/autocompleteUtils';
 
