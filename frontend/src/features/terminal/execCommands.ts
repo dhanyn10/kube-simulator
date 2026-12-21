@@ -1,4 +1,5 @@
-import { findNodeByTargetName, printNodeEnvironment, printContainerEnv } from './terminalLogUtils';
+import { findNodeByTargetName } from './log/nodeLookup';
+import { printNodeEnvironment, printContainerEnv } from './log/envPrinters';
 import { CommandContext } from './commandContext';
 
 /**

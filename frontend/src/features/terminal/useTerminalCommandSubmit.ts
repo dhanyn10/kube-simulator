@@ -2,39 +2,42 @@ import { useState, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import type { CommandHistoryEntry } from '@/types';
 import { CommandContext } from './commandContext';
+import { handleAdminCommands } from './commands/adminCommands';
+import { handleApplyCommand } from './commands/applyCommand';
+import { handleGetAllCommand } from './commands/getAllCommand';
 import {
-  handleAdminCommands,
-  handleApplyCommand,
-  handleGetAllCommand,
   handleScaleCommand,
   handleSetImageCommand,
   handleSetResourcesCommand,
+} from './commands/scaleSetCommands';
+import {
   handleRolloutStatusCommand,
   handleRolloutHistoryCommand,
   handleRolloutUndoCommand,
+} from './commands/rolloutCommands';
+import {
   handleDeletePodCommand,
   handleDeleteDeploymentCommand,
   handleDeleteServiceCommand,
-  handleDescribeDeploymentCommand,
+} from './commands/deleteCommands';
+import {
   handleGetRolesCommand,
   handleDescribeRoleCommand,
+} from './commands/roleCommands';
+import {
   handleGetConfigMapsCommand,
   handleDescribeConfigMapCommand,
   handleGetSecretsCommand,
   handleDescribeSecretCommand,
-  handleExecCommand,
-} from './terminalCommands';
+} from './commands/secretConfigMapCommands';
+import { handleDescribeDeploymentCommand, handleExecCommand } from './execCommands';
 import { evaluateRbacForCommand } from './terminalConfigCommands';
 import { formatLiveSyncAck } from './liveSyncAck';
 import { createDefaultTerminalCommandFactory } from './commandFactory';
-import {
-  CommandHistoryEntry,
-  detectCommandStatus,
-  formatCommandTimestamp,
-  TerminalCommandStatus,
-  toHistoryCommands,
-} from './terminalLogUtils';
+import { detectCommandStatus, type TerminalCommandStatus } from './log/logStyling';
+import { formatCommandTimestamp, toHistoryCommands } from './log/logFormatting';
 
 /**
  * Executes a terminal command string through the full dispatch pipeline:

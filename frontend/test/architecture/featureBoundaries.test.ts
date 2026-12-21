@@ -105,4 +105,36 @@ describe('architecture guard: migrated features', () => {
 
     expect(offenders, `Merge duplicated imports:\n${offenders.join('\n')}`).toEqual([]);
   });
+
+  it('does not import the terminal feature barrel from inside terminal', () => {
+    const offenders: string[] = [];
+    const localBarrelPattern = /^(?:\.\/|(?:\.\.\/)+)index$/;
+    const featureDir = join(SRC, 'features', 'terminal');
+
+    for (const file of listSourceFiles(featureDir)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      const content = readFileSync(file, 'utf8');
+      const specifiers = [...content.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+      const bad = specifiers.filter(
+        (spec) => spec === '@/features/terminal' || localBarrelPattern.test(spec)
+      );
+      if (bad.length > 0) offenders.push(`${rel} -> ${bad.join(', ')}`);
+    }
+
+    expect(offenders, `Import leaf modules instead of the feature barrel:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('keeps the terminal split-module facades available', () => {
+    const facades = [
+      'terminalAutocomplete.ts',
+      'terminalCommands.ts',
+      'terminalHandlers.ts',
+      'terminalLogUtils.ts',
+    ];
+    for (const facade of facades) {
+      const fullPath = join(SRC, 'features', 'terminal', facade);
+      expect(existsSync(fullPath), `Missing terminal facade: ${facade}`).toBe(true);
+    }
+  });
 });

@@ -4,7 +4,7 @@ import { getBackendGateway } from '@/gateway';
 import type { CommandHistoryEntry } from '@/types';
 import { sanitizeForBroadcast } from '@/features/layout/useSidebarSync';
 import { executeTerminalCommandFromStore } from './useTerminalCommandSubmit';
-import { getAutocompleteNodesSignature } from './terminalAutocomplete';
+import { getAutocompleteNodesSignature } from './autocomplete/suggestions';
 
 /** BroadcastChannel name used to synchronize the detached terminal window. */
 export const TERMINAL_CHANNEL_NAME = 'terminal-sync-channel';

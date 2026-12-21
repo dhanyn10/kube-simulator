@@ -1,14 +1,14 @@
 import { Node } from '@xyflow/react';
 import { CommandContext } from './commandContext';
 import {
-  handleDescribeCommand,
-  handleGetCommands,
   handleHelpCommand,
   handleHistoryCommand,
   handleLogsCommand,
-} from './terminalHandlers';
+} from './handlers/commandInfo';
+import { handleGetCommands } from './handlers/getHandlers';
+import { handleDescribeCommand } from './handlers/describeCommands';
 import { handleKubectlConfigCommand } from './terminalConfigCommands';
-import { CommandHistoryEntry } from './terminalLogUtils';
+import type { CommandHistoryEntry } from '@/types';
 
 /**
  * Interface representing a CLI command handler in the terminal command factory system.

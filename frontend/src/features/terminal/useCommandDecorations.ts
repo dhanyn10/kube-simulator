@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { CommandHistoryEntry } from '@/types';
-import { deriveCommandMarkers, TerminalCommandMarker } from './terminalLogUtils';
+import { deriveCommandMarkers, type TerminalCommandMarker } from './log/logStyling';
 
 /** A command marker together with its relative position in the scrollable log area. */
 export interface CommandDecoration extends TerminalCommandMarker {

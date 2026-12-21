@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { TerminalSquare, Info, Terminal } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { SuggestionItem } from './terminalAutocomplete';
+import type { SuggestionItem } from './autocomplete/types';
 import { useFlowStore } from '@/store';
 
 export interface AutocompleteItemProps {

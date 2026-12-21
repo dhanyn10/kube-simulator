@@ -1,7 +1,7 @@
 ﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { TerminalPanel } from '@/features/terminal/TerminalPanel';
-import * as terminalLogUtils from '@/features/terminal/terminalLogUtils';
+import * as terminalLogFormatting from '@/features/terminal/log/logFormatting';
 import * as terminalKeyDown from '@/features/terminal/terminalKeyDown';
 import {
   handleGetPods,
@@ -1342,7 +1342,7 @@ describe('TerminalPanel', () => {
         });
       });
 
-      const exportLogSpy = vi.spyOn(terminalLogUtils, 'exportLogFile').mockImplementation(() => {});
+      const exportLogSpy = vi.spyOn(terminalLogFormatting, 'exportLogFile').mockImplementation(() => {});
       const { unmount } = render(<TerminalPanel />);
 
       // Dispatch event with empty detail (line 81 branch false)
