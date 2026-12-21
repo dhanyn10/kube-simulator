@@ -1,9 +1,8 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
-import { Activity, Edit2, ZoomIn, Clock, AlertTriangle } from 'lucide-react';
+import { Activity, Edit2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store/useFlowStore';
 import {
-  InternetProfileItem,
   calculateProfileChartData,
   calculateYValueFromPointer,
   calculateMinutePoint,
@@ -12,147 +11,20 @@ import {
   hasSubHourlyKeys,
   detectProfileInterval,
   resampleProfileHourly,
-  PROFILE_INTERVAL_OPTIONS,
-  ProfileHoverData
 } from '@/features/modals';
+import type { InternetProfileItem, ProfileHoverData } from '@/features/modals';
 import {
-  getMiniHoverDotClass,
   getGuideLineStroke,
   getPointFillClass,
 } from './profileChartHelpers';
-
-export interface MiniCurvePreviewProps {
-  readonly profile: InternetProfileItem;
-  readonly isApplied?: boolean;
-  readonly currentHourIndex?: number;
-  readonly currentMinuteIndex?: number;
-  readonly isRed?: boolean;
-}
-
-export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
-  profile,
-  isApplied,
-  currentHourIndex,
-  currentMinuteIndex,
-  isRed
-}) => {
-  const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
-
-  const width = 220;
-  const height = 55;
-  const padLeft = 10;
-  const padRight = 10;
-  const padTop = 10;
-  const padBottom = 10;
-
-  const intervalMinutes = useMemo(() => detectProfileInterval(profile.hourly), [profile.hourly]);
-
-  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
-    () =>
-      calculateProfileChartData(
-        profile,
-        width,
-        height,
-        { padLeft, padRight, padTop, padBottom },
-        intervalMinutes
-      ),
-    [profile, width, height, padLeft, padRight, padTop, padBottom, intervalMinutes]
-  );
-
-  const gradientId = `miniGrad-${profile.name.replaceAll(/\s+/g, '-')}`;
-
-  let minuteIdx = 0;
-  if (typeof currentMinuteIndex === 'number') {
-    minuteIdx = currentMinuteIndex;
-  } else if (typeof currentHourIndex === 'number') {
-    minuteIdx = currentHourIndex * 60;
-  }
-  const currentPt = calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop);
-  const currentVal = currentPt.val;
-  const currentHour = currentPt.hour;
-
-  const handlePointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relativeX = e.clientX - rect.left;
-    const relativeY = e.clientY - rect.top;
-
-    const data = calculateProfileHoverData(
-      relativeX,
-      relativeY,
-      rect.width,
-      rect.height,
-      padLeft,
-      chartWidth,
-      points
-    );
-    setHoverData(data);
-  };
-
-  const handlePointerLeave = () => {
-    setHoverData(null);
-  };
-
-  return (
-    <div className="relative w-full h-12 my-1">
-      <svg
-        role="img"
-        aria-label={`${profile.name} mini traffic profile preview`}
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-full overflow-visible cursor-pointer select-none"
-      >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-          </linearGradient>
-        </defs>
-        <path d={areaD} fill={`url(#${gradientId})`} />
-        <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" />
-
-        {/* Traffic Position Dot for Applied Profile (shown when not hovering) */}
-        {isApplied && !hoverData && (
-          <g key={`mini-traffic-dot-active-${minuteIdx}`} data-testid="mini-active-traffic-dot" className="group/minidot cursor-pointer">
-            <circle cx={currentPt.x} cy={currentPt.y} r="8" className="fill-transparent" />
-            <circle
-              cx={currentPt.x}
-              cy={currentPt.y}
-              r="3.5"
-              className={isRed ? "fill-rose-500 stroke-white dark:stroke-slate-900 transition-transform group-hover/minidot:scale-125" : "fill-blue-400 stroke-white dark:stroke-slate-900 transition-transform group-hover/minidot:scale-125"}
-              strokeWidth="1.5"
-            />
-            <title>{`${currentHour} - ${currentVal.toLocaleString()} req/min`}</title>
-          </g>
-        )}
-
-        {/* Hover Position Indicator Dot (Only 1 dot rendered, 100% aligned with cursor X position) */}
-        {hoverData && (
-          <g key={`mini-traffic-dot-hover-${hoverData.minuteIndex}`} data-testid="mini-hover-traffic-dot" className="cursor-pointer pointer-events-none">
-            <circle
-              cx={hoverData.x}
-              cy={hoverData.y}
-              r="4"
-              className={getMiniHoverDotClass(hoverData.minuteIndex === minuteIdx, isRed)}
-              strokeWidth="1.5"
-            />
-            <title>{`${hoverData.hourStr} - ${hoverData.val.toLocaleString()} req/min`}</title>
-          </g>
-        )}
-
-        {/* Strict Graph Canvas Hover Overlay Rect */}
-        <rect
-          data-testid="mini-chart-canvas-overlay"
-          x={padLeft}
-          y={padTop}
-          width={chartWidth}
-          height={chartHeight}
-          className="fill-transparent cursor-pointer pointer-events-auto"
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-        />
-      </svg>
-    </div>
-  );
-};
+import {
+  hydrateSubHourlyPoints,
+  hydrateMissingPoints,
+} from './profileChartHydration';
+import {
+  ChartControlsBar,
+  ResampleWarningOverlay,
+} from './ProfileChartControls';
 
 export interface InteractiveTrafficChartProps {
   readonly profile: InternetProfileItem;
@@ -165,159 +37,6 @@ export interface InteractiveTrafficChartProps {
   readonly onUpdateProfile?: (updatedProfile: InternetProfileItem) => void;
   readonly onUpdateName: (newName: string) => void;
 }
-
-const hydrateSubHourlyPoints = (
-  hourly: Record<string, number>,
-  newInterval: number
-): { updatedHourly: Record<string, number>; modified: boolean } => {
-  const totalSteps = Math.floor(1380 / newInterval);
-  const updatedHourly = { ...hourly };
-  let modified = false;
-
-  for (let i = 0; i <= totalSteps; i++) {
-    const minuteIdx = Math.min(1380, i * newInterval);
-    const hh = String(Math.floor(minuteIdx / 60)).padStart(2, '0');
-    const mm = String(minuteIdx % 60).padStart(2, '0');
-    const key = `${hh}:${mm}`;
-
-    if (updatedHourly[key] === undefined) {
-      const h1 = Math.min(22, Math.floor(minuteIdx / 60));
-      const mInH = minuteIdx - h1 * 60;
-      const frac = mInH / 60;
-      const k1 = `${String(h1).padStart(2, '0')}:00`;
-      const k2 = `${String(h1 + 1).padStart(2, '0')}:00`;
-      const v1 = hourly?.[k1] ?? 0;
-      const v2 = hourly?.[k2] ?? v1;
-      updatedHourly[key] = Math.round(v1 + frac * (v2 - v1));
-      modified = true;
-    }
-  }
-
-  return { updatedHourly, modified };
-};
-
-const hydrateMissingPoints = (
-  hourly: Record<string, number>,
-  points: Array<{ hour: string; val: number }>
-): { updatedHourly: Record<string, number>; modified: boolean } => {
-  const updatedHourly = { ...hourly };
-  let modified = false;
-
-  for (const pt of points) {
-    if (updatedHourly[pt.hour] === undefined) {
-      updatedHourly[pt.hour] = pt.val;
-      modified = true;
-    }
-  }
-
-  return { updatedHourly, modified };
-};
-
-export interface ResampleWarningOverlayProps {
-  readonly pendingInterval: number | null;
-  readonly onCancel: () => void;
-  readonly onConfirm: () => void;
-}
-
-export const ResampleWarningOverlay: React.FC<ResampleWarningOverlayProps> = ({
-  pendingInterval,
-  onCancel,
-  onConfirm,
-}) => {
-  if (pendingInterval === null) return null;
-
-  return (
-    <div
-      data-testid="interval-resample-warning-overlay"
-      className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200 rounded-xl"
-    >
-      <div className="flex items-center justify-center w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 mb-3 border border-amber-500/30">
-        <AlertTriangle size={24} />
-      </div>
-      <h4 className="text-sm font-bold text-slate-100 mb-1">
-        Simplify Data Warning
-      </h4>
-      <p className="text-xs text-slate-300 max-w-md mb-5 leading-relaxed">
-        Changing the interval will simplify your data to hourly reference points. Continue?
-      </p>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          data-testid="cancel-resample-btn"
-          onClick={onCancel}
-          className="px-4 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          data-testid="confirm-resample-btn"
-          onClick={onConfirm}
-          className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-xs font-bold text-slate-950 shadow-md transition-colors cursor-pointer"
-        >
-          Continue
-        </button>
-      </div>
-    </div>
-  );
-};
-
-interface ChartControlsBarProps {
-  readonly intervalMinutes: number;
-  readonly onIntervalChange: (newInterval: number) => void;
-  readonly zoomScale: number;
-  readonly onZoomChange: (newZoom: number) => void;
-  readonly isDark: boolean;
-  readonly colorMode: string;
-}
-
-const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
-  intervalMinutes,
-  onIntervalChange,
-  zoomScale,
-  onZoomChange,
-  isDark,
-  colorMode,
-}) => (
-  <div className={cn(
-    "flex flex-wrap items-center justify-between gap-4 mb-3 px-2 py-1.5 rounded-lg border text-xs",
-    isDark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"
-  )}>
-    <div className="flex items-center gap-2">
-      <Clock size={14} className="text-blue-500" />
-      <span className={cn("font-semibold", isDark ? "text-slate-300" : "text-slate-700")}>Interval:</span>
-      <select
-        value={intervalMinutes}
-        onChange={(e) => onIntervalChange(Number(e.target.value))}
-        className={cn(
-          "px-2 py-1 rounded border text-xs font-bold outline-none cursor-pointer transition-all",
-          colorMode === 'dark' ? "bg-slate-900 border-slate-700 text-blue-400" : "bg-white border-slate-300 text-blue-600"
-        )}
-      >
-        {PROFILE_INTERVAL_OPTIONS.map((opt) => (
-          <option key={opt.minutes} value={opt.minutes}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-    </div>
-
-    <div className="flex items-center gap-2 flex-1 max-w-xs justify-end">
-      <ZoomIn size={14} className="text-blue-500 shrink-0" />
-      <span className={cn("font-semibold text-[11px] shrink-0", isDark ? "text-slate-300" : "text-slate-700")}>Horizontal Zoom:</span>
-      <input
-        type="range"
-        min={100}
-        max={800}
-        step={10}
-        value={zoomScale}
-        onChange={(e) => onZoomChange(Number(e.target.value))}
-        className={cn("w-28 accent-blue-500 cursor-pointer h-1.5 rounded-lg", isDark ? "bg-slate-700" : "bg-slate-200")}
-      />
-      <span className={cn("font-mono text-[10px] w-10 text-right shrink-0", isDark ? "text-slate-400" : "text-slate-500")}>{zoomScale}%</span>
-    </div>
-  </div>
-);
 
 export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = ({
   profile,

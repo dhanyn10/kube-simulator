@@ -1,7 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { MiniCurvePreview, InteractiveTrafficChart, ResampleWarningOverlay } from '@/features/ui/ProfileChart';
+import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
+import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
+import { ResampleWarningOverlay } from '@/features/ui/ProfileChartControls';
 import { InternetProfileItem } from '@/features/modals';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
