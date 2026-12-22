@@ -1,6 +1,6 @@
 import { Node, Edge } from '@xyflow/react';
 import { getAssignedWorker, getWorkerForIndex } from './workerNodeHelpers';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   collectWorkloadChildPods,
   getConnectedWorkloadIds,

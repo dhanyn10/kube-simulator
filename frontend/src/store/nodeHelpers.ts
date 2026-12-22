@@ -6,7 +6,7 @@ import {
   resolveGlobalCollisions
 } from '@/features/canvas/helpers';
 import { getPodMinimumSize } from '@/features/canvas/podSizing';
-import { migrateNodeResourceLimitData } from '@/features/workload/resourceLimitItems';
+import { migrateNodeResourceLimitData } from '@/domain/k8s/resourceLimitItems';
 import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/features/nodes/nodeUtils';
 import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLayout';
 

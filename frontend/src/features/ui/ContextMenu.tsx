@@ -1,7 +1,7 @@
 import { FileCode, Terminal, Sun, Moon, Copy, Clipboard, Boxes, Box, Trash2 } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { useContextMenuHandler } from './useContextMenu';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import { ContextMenuItem } from './ContextMenuItem';
 
 interface ContextMenuProps {

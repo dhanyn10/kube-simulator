@@ -3,7 +3,7 @@ import { getAbsPos, sortNodes } from '@/features/canvas/helpers';
 import type { FlowState } from '@/store/types';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { calculateAlignmentGuides } from './canvasAlignmentHelpers';
-import { syncPvcRealtimeState } from '@/features/simulation/pvcAnalysis';
+import { syncPvcRealtimeState } from '@/domain/k8s/pvcAnalysis';
 import { findHoveredContainer, updateHoveredContainers } from './nodeDragContainerHelpers';
 import { reconcileDroppedNode } from './nodeDragReconcileHelpers';
 

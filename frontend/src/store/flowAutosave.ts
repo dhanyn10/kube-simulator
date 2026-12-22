@@ -4,7 +4,7 @@ import type { FlowState } from '@/store/types';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
-import { sanitizeNodesRuntimeState } from '@/features/simulation/simulationRuntimeState';
+import { sanitizeNodesRuntimeState } from '@/domain/k8s/simulationRuntimeState';
 import { flowStore } from './flowStore';
 
 /**

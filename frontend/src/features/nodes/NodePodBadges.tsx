@@ -1,5 +1,5 @@
 import { getPodBadgeVisibility } from './nodeBadgeHelpers';
-import { getAssignedWorker, WORKER_NODES } from '@/features/simulation/workerNodeHelpers';
+import { getAssignedWorker, WORKER_NODES } from '@/domain/k8s/workerNodeHelpers';
 import { classNames } from '@/lib/utils';
 
 interface NodePodBadgesProps {

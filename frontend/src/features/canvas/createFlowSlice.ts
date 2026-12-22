@@ -12,7 +12,7 @@ import type { FlowState } from '@/store/types';
 import { buildLiveEdgeCreatedCommand } from '@/features/terminal/liveCommands';
 import { runLiveCommand } from '@/features/terminal/liveCommandPort';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
-import { syncPvcRealtimeState } from '@/features/simulation/pvcAnalysis';
+import { syncPvcRealtimeState } from '@/domain/k8s/pvcAnalysis';
 import {
   resolveEdgeHandlesByPosition,
   findBestCandidateInDirection,
@@ -21,7 +21,7 @@ import {
 import {
   pruneConflictingServiceWorkloadEdges,
   resolveServiceWorkloadAttachment,
-} from '@/features/simulation/serviceSelectorResolver';
+} from '@/lib/serviceSelectorResolver';
 import { computeAutoLayout } from './autoLayout';
 import { emitRemovedEdgeCommands, reconcileNodeOnEdgeChange } from './flowEdgeHelpers';
 import { syncRoleRulesFromConnections } from './flowRoleHelpers';

@@ -2,7 +2,7 @@
  * Service target resolution helpers (selectors, StatefulSet detection, ports, and types).
  */
 
-import { resolveEffectiveServiceSelector } from '@/features/simulation/serviceSelectorResolver';
+import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
 import {
   sanitizeName,
   normalizeServiceType,

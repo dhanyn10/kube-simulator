@@ -1,7 +1,7 @@
 import { Node } from '@xyflow/react';
 import type { SimulationMetricPoint } from '@/store/types';
 import { K8sNodeData } from '@/types';
-import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/features/workload/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/domain/k8s/hpaConfig';
 import { getBackendGateway } from '@/gateway';
 
 // Centralize side-effect handlers. The channel is created lazily so importing

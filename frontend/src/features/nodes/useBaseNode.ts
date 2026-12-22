@@ -14,7 +14,7 @@ import {
   evaluateAutocompleteHover,
   formatDisplayLabel,
 } from './baseNodeHelpers';
-import { extractPodBaseName } from '@/features/workload/podReplicaGroupHelpers';
+import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
 
 /**
  * Custom hook encapsulating business logic, status styles, display label formatting,

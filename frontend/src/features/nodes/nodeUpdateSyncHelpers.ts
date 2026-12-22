@@ -13,7 +13,7 @@ import {
   EMPTY_ATTACHED_RESOURCE_PATCH,
   hasAttachedResourceChange,
   pickAttachedResourceValues,
-} from '@/features/workload/attachedResources';
+} from '@/domain/k8s/attachedResources';
 
 export const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 

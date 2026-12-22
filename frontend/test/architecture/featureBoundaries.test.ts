@@ -43,13 +43,12 @@ const LEGACY_PATHS: Record<string, string> = {
   config: '@/activities/config|@/components/Config|@/lib/ingressPaths|@/lib/localAccess|'
     + '@/store/handlers/ingressEdgeYaml',
   ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings|'
-    + '@/lib/autocompleteUtils|@/lib/canvasControls|@/lib/colors|@/lib/contextMenuUtils|'
-    + '@/lib/formTypes|@/lib/icons/ArrowsFromAxisIcons',
+    + '@/lib/colors|@/lib/icons/ArrowsFromAxisIcons',
   iam: '@/components/IAM|@/components/Role|@/lib/rbacNodeHelpers|@/lib/identityUtils|@/store/ui/uiIamSlice',
   modals: '@/activities/modals|@/components/Modals',
   simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
     + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine|'
-    + '@/lib/pvcAnalysis|@/lib/serviceSelectorResolver|@/lib/workerNodeHelpers|'
+    + '@/lib/pvcAnalysis|@/lib/workerNodeHelpers|'
     + '@/store/slices/simulationManager|@/store/ui/simulationRuntime|@/store/ui/simulationTick|'
     + '@/store/ui/simulationTiming',
   manifest: '@/lib/manifestGenerator|@/lib/manifest/',
@@ -88,7 +87,6 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/simulationTraffic.ts',
     'lib/domainSimulationEngine.ts',
     'lib/pvcAnalysis.ts',
-    'lib/serviceSelectorResolver.ts',
     'lib/workerNodeHelpers.ts',
     'store/slices/simulationManager.ts',
     'store/ui/simulationRuntime.ts',
@@ -145,11 +143,7 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/handlers/canvasAlignmentHelpers.ts',
   ],
   ui: [
-    'lib/autocompleteUtils.ts',
-    'lib/canvasControls.ts',
     'lib/colors.ts',
-    'lib/contextMenuUtils.ts',
-    'lib/formTypes.ts',
     'lib/icons/ArrowsFromAxisIcons.tsx',
   ],
   config: [
@@ -311,8 +305,8 @@ describe('architecture guard: migrated features', () => {
     }
 
     expect(
-      existsSync(join(SRC, 'features/workload/podReplicaGroupHelpers.ts')),
-      'workload/podReplicaGroupHelpers.ts should own pod replica naming/grouping'
+      existsSync(join(SRC, 'domain/k8s/podReplicaGroupHelpers.ts')),
+      'domain/k8s/podReplicaGroupHelpers.ts should own pod replica naming/grouping'
     ).toBe(true);
 
     const movedNames = Object.keys(relocated).map((oldPath) =>
@@ -472,6 +466,45 @@ describe('architecture guard: migrated features', () => {
     }
 
     expect(offenders, `Import leaf modules instead of removed terminal facades:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('keeps shared cross-feature helpers in the platform layers', () => {
+    const relocated: Record<string, string> = {
+      'features/workload/podReplicaGroupHelpers.ts': 'domain/k8s/podReplicaGroupHelpers.ts',
+      'features/workload/namespaceUtils.ts': 'domain/k8s/namespaceUtils.ts',
+      'features/workload/attachedResources.ts': 'domain/k8s/attachedResources.ts',
+      'features/workload/hpaConfig.ts': 'domain/k8s/hpaConfig.ts',
+      'features/workload/hpaItems.ts': 'domain/k8s/hpaItems.ts',
+      'features/workload/vpaItems.ts': 'domain/k8s/vpaItems.ts',
+      'features/workload/vpaRecommendation.ts': 'domain/k8s/vpaRecommendation.ts',
+      'features/workload/vpaSimulation.ts': 'domain/k8s/vpaSimulation.ts',
+      'features/workload/vpaHistoryStorage.ts': 'domain/k8s/vpaHistoryStorage.ts',
+      'features/workload/resourceLimitItems.ts': 'domain/k8s/resourceLimitItems.ts',
+      'features/workload/resourceLimitHelpers.ts': 'domain/k8s/resourceLimitHelpers.ts',
+      'features/simulation/workerNodeHelpers.ts': 'domain/k8s/workerNodeHelpers.ts',
+      'features/simulation/simulationRuntimeState.ts': 'domain/k8s/simulationRuntimeState.ts',
+      'features/simulation/pvcAnalysis.ts': 'domain/k8s/pvcAnalysis.ts',
+      'features/simulation/serviceSelectorResolver.ts': 'lib/serviceSelectorResolver.ts',
+      'features/ui/formTypes.ts': 'types/formTypes.ts',
+      'features/ui/autocompleteUtils.ts': 'lib/autocompleteUtils.ts',
+      'features/ui/contextMenuUtils.ts': 'hooks/contextMenuUtils.ts',
+      'features/ui/canvasControls.ts': 'constants/canvasControls.ts',
+    };
+
+    for (const [oldPath, newPath] of Object.entries(relocated)) {
+      expect(isGone(oldPath), `${oldPath} should live in ${newPath}`).toBe(true);
+      expect(existsSync(join(SRC, newPath)), `${newPath} should exist`).toBe(true);
+    }
+
+    const stalePattern = /from ['"]@\/features\/(?:workload\/(?:podReplicaGroupHelpers|namespaceUtils|attachedResources|hpaConfig|hpaItems|vpaItems|vpaRecommendation|vpaSimulation|vpaHistoryStorage|resourceLimitItems|resourceLimitHelpers)|simulation\/(?:workerNodeHelpers|simulationRuntimeState|pvcAnalysis|serviceSelectorResolver)|ui\/(?:formTypes|autocompleteUtils|contextMenuUtils|canvasControls))['"]/;
+    const offenders: string[] = [];
+    for (const file of [...listSourceFiles(SRC), ...listSourceFiles(TEST)]) {
+      if (stalePattern.test(readFileSync(file, 'utf8'))) {
+        offenders.push(relative(SRC, file).replaceAll('\\', '/'));
+      }
+    }
+    expect(offenders, `Import shared platform helpers from their new platform path:\n${offenders.join('\n')}`)
       .toEqual([]);
   });
 

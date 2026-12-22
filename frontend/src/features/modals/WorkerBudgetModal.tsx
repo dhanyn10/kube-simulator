@@ -3,7 +3,7 @@ import { CheckCircle } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import {
   WORKER_PRESETS,
   WorkerNodePreset,

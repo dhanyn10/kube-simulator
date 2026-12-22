@@ -3,9 +3,9 @@
  */
 
 import type { K8sConfigMapItem } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
-import { getPodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
-import type { PodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
+import type { ComponentOption } from '@/types/formTypes';
+import { getPodReplicaGroupInfo } from '@/domain/k8s/podReplicaGroupHelpers';
+import type { PodReplicaGroupInfo } from '@/domain/k8s/podReplicaGroupHelpers';
 import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 

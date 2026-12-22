@@ -4,9 +4,9 @@ import { useConfigMapModal } from './useConfigMapModal';
 import {
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
-} from '@/features/workload/podReplicaGroupHelpers';
+} from '@/domain/k8s/podReplicaGroupHelpers';
 import { extractUniqueRawItems } from './configMapModalHelpers';
-import { centerDropdownItem } from '@/features/ui/autocompleteUtils';
+import { centerDropdownItem } from '@/lib/autocompleteUtils';
 import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';
 import {
   extractAllOverviewItems,
@@ -16,7 +16,7 @@ import type { OverviewItem } from '@/features/workload/attachedResourceOverviewH
 import { findAllAttachedComponents } from './configMapModalActions';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import type { K8sConfigMapItem } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 import type { ConfigMapModalMode } from './configMapModalActions';
 import {
   addNewConfigMapFromList,

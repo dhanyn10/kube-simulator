@@ -1,6 +1,6 @@
 import React from 'react';
 import { classNames, getPodQoSClass } from '@/lib/utils';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { K8sResourceType } from '@/types';
 
 const ConfigMapDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => {

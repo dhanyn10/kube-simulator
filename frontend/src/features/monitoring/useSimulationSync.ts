@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { broadcastMetrics } from '@/features/simulation/simulationManager';
-import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
+import { resolvePrimaryHpaTarget } from '@/domain/k8s/hpaConfig';
 import { handleSimulationControl } from './simulationControlHelpers';
 
 interface SimulationSyncOptions {

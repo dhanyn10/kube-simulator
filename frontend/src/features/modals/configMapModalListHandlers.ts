@@ -5,7 +5,7 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { K8sConfigMapItem } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import type { ConfigRow } from './configMapModalHelpers';
 import { buildConfigMapItem } from './configMapModalHelpers';

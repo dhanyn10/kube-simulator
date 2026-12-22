@@ -4,7 +4,7 @@ import {
   getNodeResourceLimitItem,
   parseCpuQuantity,
   parseMemoryQuantity,
-} from '@/features/workload/resourceLimitItems';
+} from '@/domain/k8s/resourceLimitItems';
 
 const getLibraryItems = (): K8sResourceLimitItem[] => useFlowStore.getState().savedResourceLimits;
 

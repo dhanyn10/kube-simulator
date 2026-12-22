@@ -6,7 +6,7 @@ import {
   HPA_DEFAULT_MAX_REPLICAS,
   HPA_DEFAULT_MIN_REPLICAS,
   HPA_DEFAULT_TARGET_CPU,
-} from '@/features/workload/hpaConfig';
+} from '@/domain/k8s/hpaConfig';
 import { isDuplicateResourceName } from './nodeNamingHelpers';
 
 const handleRenamePod = (node: Node, rawClean: string, get: () => FlowState) => {

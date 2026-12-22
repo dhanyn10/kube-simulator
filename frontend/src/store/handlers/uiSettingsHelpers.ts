@@ -1,6 +1,6 @@
 import type { FlowState } from '@/store/types';
 import { normalizeCanvasGridSize } from '@/features/canvas/layoutGeometry';
-import { normalizeCanvasControlVisibility } from '@/features/ui/canvasControls';
+import { normalizeCanvasControlVisibility } from '@/constants/canvasControls';
 import { clampThrottleWindowMs } from '@/features/logging/logThrottle';
 
 /**

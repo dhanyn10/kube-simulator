@@ -129,9 +129,10 @@ their owning features:
 The profile chart math (`kubechart.ts`) was already moved to `ui` in E1.
 Pod naming and replica-group helpers (`extractPodBaseName`,
 `extractPodHashFromLabel`, `getPodReplicaGroupInfo`, workload component option
-helpers) live in `workload/podReplicaGroupHelpers.ts` so `modals` no longer
-depends on `nodes` for ConfigMap/Secret targeting. `extractPodBaseName` is
-imported from the workload leaf by `nodes`, `config`, and `hooks`.
+helpers) live in `domain/k8s/podReplicaGroupHelpers.ts` (see platform shared
+helpers below) so `modals` no longer depends on `nodes` for ConfigMap/Secret
+targeting. `extractPodBaseName` is imported from the domain leaf by `nodes`,
+`config`, `modals`, and `hooks`.
 
 ### Large-file splits (E4)
 
@@ -166,6 +167,24 @@ wails/mock ops modules), `App.tsx` (root `App*` subcomponents/hooks),
 `store/useFlowStore.ts` (`flowStore.ts`, `flowAutosave.ts`, `flowHistory.ts`),
 `constants/connections.ts`, and `types.ts` (`src/types/` topic files re-exported
 by `types.ts`). Every source file under `frontend/src` is now ≤300 lines.
+
+### Platform shared helpers (H)
+
+Cross-feature helpers that are not owned by one product feature live in the
+platform layers instead of a hub feature:
+
+| Moved from | New platform location |
+| --- | --- |
+| `workload/podReplicaGroupHelpers.ts`, `namespaceUtils.ts`, `attachedResources.ts` | `domain/k8s/` |
+| `workload/hpaConfig.ts`, `hpaItems.ts`, `vpaItems.ts`, `vpaRecommendation.ts`, `vpaSimulation.ts`, `vpaHistoryStorage.ts`, `resourceLimitItems.ts`, `resourceLimitHelpers.ts` | `domain/k8s/` |
+| `simulation/workerNodeHelpers.ts`, `simulationRuntimeState.ts`, `pvcAnalysis*` cluster | `domain/k8s/` |
+| `simulation/serviceSelectorResolver.ts`, `ui/autocompleteUtils.ts` | `lib/` |
+| `ui/canvasControls.ts` | `constants/canvasControls.ts` |
+| `ui/contextMenuUtils.ts` | `hooks/contextMenuUtils.ts` |
+| `ui/formTypes.ts` | `types/formTypes.ts` |
+
+The architecture guard asserts the old feature paths stay gone and are not
+imported again.
 
 ### Feature test layout (E5)
 

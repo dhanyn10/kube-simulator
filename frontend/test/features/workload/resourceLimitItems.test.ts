@@ -12,7 +12,7 @@ import {
   parseCpuQuantity,
   parseMemoryQuantity,
   resolveResourceLimitItem,
-} from '@/features/workload/resourceLimitItems';
+} from '@/domain/k8s/resourceLimitItems';
 import { K8sResourceLimitItem } from '@/types';
 
 const item: K8sResourceLimitItem = {

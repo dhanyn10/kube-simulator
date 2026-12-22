@@ -1,6 +1,6 @@
 import { Node, Edge } from '@xyflow/react';
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
-import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
+import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/domain/k8s/resourceLimitHelpers';
 
 export {
   resetSimulationNodes,

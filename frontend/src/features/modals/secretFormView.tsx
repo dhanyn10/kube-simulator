@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import type { K8sSecretItem } from '@/types';
-import type { ComponentOption, KeyValueItem } from '@/features/ui/formTypes';
+import type { ComponentOption, KeyValueItem } from '@/types/formTypes';
 import { KeyValueFormSection } from './KeyValueFormSection';
 import { ConfigMapComponentSection } from './ConfigMapComponentSection';
 import { SecretImportDataDropdown } from './SecretImportDataDropdown';

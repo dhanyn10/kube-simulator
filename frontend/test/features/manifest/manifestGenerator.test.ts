@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateYamlClientSide, isStatefulSetVolumeClaimTemplate, sanitizeConfigKey } from '@/features/manifest';
-import { getResourceLimitPatch } from '@/features/workload/resourceLimitItems';
+import { getResourceLimitPatch } from '@/domain/k8s/resourceLimitItems';
 import yaml from 'js-yaml';
 
 describe('manifestGenerator test suite', () => {

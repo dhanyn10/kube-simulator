@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useFlowStore } from '@/store';
 import type { K8sSecretItem } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 import {
   OverviewItem,
   extractAllOverviewItems,

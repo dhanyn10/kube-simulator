@@ -1,7 +1,7 @@
 import { Node } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
 import { K8sNodeData } from '@/types';
-import { clearSimulationRuntimeState, hasSimulationRuntimeState } from './simulationRuntimeState';
+import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/domain/k8s/simulationRuntimeState';
 
 const resetAutoscalerRuntime = (n: Node): Node => {
   const data = n.data as K8sNodeData;

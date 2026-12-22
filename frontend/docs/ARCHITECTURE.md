@@ -24,13 +24,14 @@ hooks / App.tsx / main.tsx        root + cross-window hooks (barrel consumers)
 
 | Layer | Location | Notes |
 | --- | --- | --- |
-| Domain rules | `src/domain/` | Must stay free of infrastructure/state/UI; only allowed feature import is `@/features/logging/logger`. |
-| Constants | `src/constants/` | Leaf module; no imports from other layers. |
-| Shared helpers | `src/lib/` | Must not depend on store, features, gateway or storage. |
+| Domain rules | `src/domain/` | Must stay free of infrastructure/state/UI; only allowed feature import is `@/features/logging/logger`. Owns shared K8s helpers: `k8s/podReplicaGroupHelpers`, `k8s/namespaceUtils`, `k8s/attachedResources`, `k8s/workerNodeHelpers`, `k8s/simulationRuntimeState`, `k8s/pvcAnalysis`, `k8s/hpaConfig`, `k8s/hpaItems`, `k8s/vpaItems`, `k8s/vpaRecommendation`, `k8s/vpaSimulation`, `k8s/vpaHistoryStorage`, `k8s/resourceLimitItems`, `k8s/resourceLimitHelpers`. |
+| Constants | `src/constants/` | Leaf module; no imports from other layers. Owns `canvasControls` definitions. |
+| Shared helpers | `src/lib/` | Must not depend on store, features, gateway or storage. Owns `autocompleteUtils` and `serviceSelectorResolver`. |
 | Infrastructure | `src/gateway/`, `src/storage/` | Wails/Mock adapters and persistence; only allowed feature imports are `@/features/logging/logger` and (for gateway) `@/features/manifest/assemble`. |
 | Application state | `src/store/` | Composition root for slices; may import feature leaf modules, never feature barrels. |
 | Product features | `src/features/<name>/` | Feature UI, hooks, helpers and feature-local state. |
-| Root / hooks | `src/App.tsx`, `src/main.tsx`, `src/hooks/` | The only consumers of feature barrels (`@/features/<name>`). |
+| Root / hooks | `src/App.tsx`, `src/main.tsx`, `src/hooks/` | The only consumers of feature barrels (`@/features/<name>`). `src/hooks/` owns `contextMenuUtils`. |
+| Shared types | `src/types/` | Topic files re-exported by `src/types.ts`; `src/types/formTypes.ts` holds `ComponentOption` / `KeyValueItem` / `FilterLevel`. |
 
 ## Features
 

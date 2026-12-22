@@ -7,7 +7,7 @@ import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { VerticalPodAutoscaler } from './types';
 import { sanitizeName, sanitizeConfigKey } from './sharedPrimitives';
 import { getNamespace } from './sharedGraph';
-import { resolveHpaReplicaBounds } from '@/features/workload/hpaConfig';
+import { resolveHpaReplicaBounds } from '@/domain/k8s/hpaConfig';
 
 /** Builds a ConfigMap manifest for a ConfigMap attached to a workload. */
 export const buildAttachedConfigMapManifest = (

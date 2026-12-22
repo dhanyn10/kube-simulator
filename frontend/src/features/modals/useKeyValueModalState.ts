@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { KeyValueItem } from '@/features/ui/formTypes';
+import type { KeyValueItem } from '@/types/formTypes';
 
 /**
  * Hook that tracks an editable list of key/value rows for key-value modals

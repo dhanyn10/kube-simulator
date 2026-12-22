@@ -2,7 +2,7 @@
 
 import { useFlowStore } from '@/store';
 import { K8sVpaItem } from '@/types';
-import { countVpaUsage, mergeEmbeddedVpaItems } from '@/features/workload/vpaItems';
+import { countVpaUsage, mergeEmbeddedVpaItems } from '@/domain/k8s/vpaItems';
 import {
   persistVpaItem,
   removeVpaFromLocal,

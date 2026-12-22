@@ -5,7 +5,7 @@
 
 import { Node, Edge } from '@xyflow/react';
 import { getAbsPos } from '@/lib/utils';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import { getConnectionError } from '@/constants/connections';
 
 /** Cardinal directions supported by the quick-connect gesture. */

@@ -1,5 +1,5 @@
 import type { Edge, Node } from '@xyflow/react';
-import { evaluatePvcRealtimeStatus } from '@/features/simulation/pvcAnalysis';
+import { evaluatePvcRealtimeStatus } from '@/domain/k8s/pvcAnalysis';
 import { buildConnectedIngressData } from './flowEdgeHelpers';
 
 /** Context passed while synchronizing nodes connected to an edited node. */

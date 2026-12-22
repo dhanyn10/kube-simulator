@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { X } from 'lucide-react';
 import { classNames } from '@/lib/utils';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 
-export type { ComponentOption } from '@/features/ui/formTypes';
+export type { ComponentOption } from '@/types/formTypes';
 
 type ComponentSectionAccentColor = 'teal' | 'indigo' | 'rose';
 

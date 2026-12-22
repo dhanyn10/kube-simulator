@@ -3,7 +3,7 @@ import { Save, FilePlus, Trash2, Loader2 } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { Modal } from '@/features/ui/Modal';
 import { useSaveModal } from './useSaveModal';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import { renderRecentProjectsBody } from './RecentProjectsRow';
 import { detectScenarioResources } from '@/features/scenarios/scenarioDetector';
 import { SaveModalHeader } from './SaveModalHeader';

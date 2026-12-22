@@ -1,10 +1,10 @@
 import { Node, Edge } from '@xyflow/react';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   collectIncomingEdges,
   resolveEffectiveServiceSelector,
   workloadMatchesServiceSelector,
-} from '@/features/simulation/serviceSelectorResolver';
+} from '@/lib/serviceSelectorResolver';
 
 export const WORKLOAD_ATTACHMENT_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 

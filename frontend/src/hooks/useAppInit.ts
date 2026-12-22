@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { getBackendGateway } from '@/gateway';
 import { useFlowStore } from '@/store';
 import { logger } from '@/features/logging/logger';
-import { loadVpaHistory } from '@/features/workload/vpaHistoryStorage';
+import { loadVpaHistory } from '@/domain/k8s/vpaHistoryStorage';
 
 /** Initializes app-wide state and side effects on mount. */
 export function useAppInit(

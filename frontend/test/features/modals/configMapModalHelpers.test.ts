@@ -13,7 +13,7 @@ import {
   resolveTargetOptionLabel,
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
-} from '@/features/workload/podReplicaGroupHelpers';
+} from '@/domain/k8s/podReplicaGroupHelpers';
 
 describe('configMapModalHelpers', () => {
   it('PREDEFINED_KEYS exports standard configmap keys', () => {

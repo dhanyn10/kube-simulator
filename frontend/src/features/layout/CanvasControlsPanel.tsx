@@ -15,7 +15,7 @@ import { useFlowStore } from '@/store';
 import {
   CANVAS_CONTROL_DEFINITIONS,
   type CanvasControlId,
-} from '@/features/ui/canvasControls';
+} from '@/constants/canvasControls';
 import { useCanvasControlActions } from './useCanvasControlActions';
 
 const CONTROL_ICONS: Record<CanvasControlId, LucideIcon> = {

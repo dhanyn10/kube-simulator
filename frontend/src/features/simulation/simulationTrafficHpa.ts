@@ -6,7 +6,7 @@ import {
   resolveHpaReplicaBounds,
   resolveWorkloadHpaConfigs,
   type ResolvedHpaConfig,
-} from '@/features/workload/hpaConfig';
+} from '@/domain/k8s/hpaConfig';
 
 /** Consecutive low-CPU ticks required before HPA removes a replica (~5 simulated minutes). */
 export const HPA_SCALE_DOWN_STABILIZATION_TICKS = 5;

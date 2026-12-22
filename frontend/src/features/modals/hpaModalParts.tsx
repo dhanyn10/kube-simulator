@@ -6,7 +6,7 @@ import {
   type ProfileColorMode,
 } from '@/features/workload/ProfileModalParts';
 import { K8sHpaItem } from '@/types';
-import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 
 const formatMemoryTarget = (value: number | undefined): string =>
   value ? `${value}%` : '—';

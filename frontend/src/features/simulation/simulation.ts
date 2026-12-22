@@ -4,7 +4,7 @@ import { SimulationContext, emitSimulationLog } from './simulationTypes';
 import { checkPvcReadiness } from './simulationPvc';
 import { calculateIncomingTraffic, calculateResourceMetrics, handleHpaScaling } from './simulationTraffic';
 import { handleOomCrashes } from './simulationRecovery';
-import { handleVpaRecommendation } from '@/features/workload/vpaSimulation';
+import { handleVpaRecommendation } from '@/domain/k8s/vpaSimulation';
 import {
   parseConfigMapSettings,
   handleChaosModeSimulation,

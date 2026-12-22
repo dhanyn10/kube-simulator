@@ -16,6 +16,5 @@ export { isServiceSelectorMatching, hasValidServiceSelectorTarget, hasValidIngre
 export { countConnectedPvcReplicas, handlePvcMultiAttachError, resolvePvcMultiAttachError, checkPvcReadiness, handleUnboundPvcs, handleBoundPvcs } from './simulationPvc';
 export { isSimulationWorkload, getReachableWorkloadCount, calculateIncomingTraffic, getInterpolatedProfileTraffic, updateInternetTraffic, calculateResponseLatencyMs, calculateResourceMetrics, HPA_SCALE_DOWN_STABILIZATION_TICKS, calculateDesiredReplicas, handleHpaScaling } from './simulationTraffic';
 export { scheduleRecovery, handleOomCrashes } from './simulationRecovery';
-export { SIMULATION_RUNTIME_FIELDS, SIMULATION_RUNTIME_DEFAULTS, hasSimulationRuntimeState, clearSimulationRuntimeState, stripSimulationRuntimeState, sanitizeNodesRuntimeState } from './simulationRuntimeState';
 export { parseConfigMapSettings, handleChaosModeSimulation, checkPortMismatch, logLogLevelStream, parseSecretSimulationSettings, checkSecretSimulationStatus, checkConfigMapSimulationStatus, processWorkloadSimulation } from './simulation';
 export { runDomainSimulationStep } from './domainSimulationEngine';

@@ -1,5 +1,5 @@
 import type { K8sNodeData } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 
 /**
  * Extracts base application name for Pod resource cards.

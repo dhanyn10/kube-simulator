@@ -5,7 +5,7 @@ import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/features/workload/resourceLimitItemActions';
 import { saveHpaItem } from '@/features/workload/hpaItemActions';
 import { saveVpaItem } from '@/features/workload/vpaItemActions';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { emitLiveRoleCommand, emitLiveHpaCommand } from '@/features/terminal';
 import {

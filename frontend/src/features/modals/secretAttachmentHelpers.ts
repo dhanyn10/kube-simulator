@@ -1,7 +1,7 @@
 import { K8sSecretItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import type { ComponentOption } from '@/features/ui/formTypes';
-import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
+import type { ComponentOption } from '@/types/formTypes';
+import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from '@/domain/k8s/podReplicaGroupHelpers';
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
 

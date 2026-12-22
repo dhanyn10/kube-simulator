@@ -2,7 +2,7 @@ import type { FlowState } from '@/store/types';
 import type { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
-import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/features/simulation/workerNodeHelpers';
+import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/domain/k8s/workerNodeHelpers';
 import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
 import { getSyntheticLogThrottle } from '@/features/logging/logThrottle';
 import { deduplicateOrAppendLogLines } from './logLineFormatting';

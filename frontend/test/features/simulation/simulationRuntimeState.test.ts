@@ -6,7 +6,7 @@ import {
   stripSimulationRuntimeState,
   sanitizeNodesRuntimeState,
   hasSimulationRuntimeState,
-} from '@/features/simulation';
+} from '@/domain/k8s/simulationRuntimeState';
 
 describe('simulationRuntimeState', () => {
   it('exposes a defined default for every runtime field', () => {

@@ -4,7 +4,7 @@ export {
   resolveTargetOptionLabel,
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
-} from '@/features/workload/podReplicaGroupHelpers';
+} from '@/domain/k8s/podReplicaGroupHelpers';
 export { extractUniqueRawItems } from './configMapModalHelpers';
 export {
   buildSecretItem,

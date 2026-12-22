@@ -14,7 +14,7 @@ import {
   syncWorkloadMetadata,
   ensureUniqueResourceName,
 } from './nodeUtils';
-import { syncPvcRealtimeState } from '@/features/simulation/pvcAnalysis';
+import { syncPvcRealtimeState } from '@/domain/k8s/pvcAnalysis';
 import { alignAllNodesToGrid as alignAllNodesToGridHelper } from '@/features/nodes/canvasAlignmentHelpers';
 import {
   buildLiveNodeCreatedCommand,

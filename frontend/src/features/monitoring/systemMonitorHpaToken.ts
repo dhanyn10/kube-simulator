@@ -1,4 +1,4 @@
-import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 
 export interface ParsedHpaToken {
   readonly hasHpa: boolean;

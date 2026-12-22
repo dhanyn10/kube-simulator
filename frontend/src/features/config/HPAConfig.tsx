@@ -10,8 +10,8 @@ import {
   HPA_TARGET_MIN_PERCENT,
   resolveMissingLimits,
 } from './hpaConfigHelpers';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/features/workload/hpaConfig';
-import { getHpaResourceStatus } from '@/features/workload/resourceLimitHelpers';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/domain/k8s/hpaConfig';
+import { getHpaResourceStatus } from '@/domain/k8s/resourceLimitHelpers';
 import { ConfigSection, NumberStepper, RangeInput, AdvancedSection } from '@/features/ui/ConfigSectionControls';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';

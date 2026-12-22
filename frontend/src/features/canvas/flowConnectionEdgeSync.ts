@@ -1,12 +1,12 @@
 import { addEdge } from '@xyflow/react';
 import type { Connection, Edge, Node } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
-import { syncPvcRealtimeState } from '@/features/simulation/pvcAnalysis';
+import { syncPvcRealtimeState } from '@/domain/k8s/pvcAnalysis';
 import { resolveEdgeHandlesByPosition } from '@/features/canvas/quickConnectHelpers';
 import {
   pruneConflictingServiceWorkloadEdges,
   resolveServiceWorkloadAttachment,
-} from '@/features/simulation/serviceSelectorResolver';
+} from '@/lib/serviceSelectorResolver';
 import { syncRoleRulesFromConnections } from './flowRoleHelpers';
 import { updateConnectedNodeState } from './flowConnectionNodeSync';
 

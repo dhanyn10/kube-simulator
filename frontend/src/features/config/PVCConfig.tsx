@@ -4,7 +4,7 @@ import { HardDrive, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { AdvancedSection, ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { ConfigInput } from '@/features/ui/ConfigFieldControls';
-import { analyzePvcWorkloadConnections } from '@/features/simulation/pvcAnalysis';
+import { analyzePvcWorkloadConnections } from '@/domain/k8s/pvcAnalysis';
 
 interface PVCConfigProps {
   selectedNode: any;

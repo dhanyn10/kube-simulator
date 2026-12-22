@@ -2,7 +2,7 @@ import React from 'react';
 import { Plus, ArrowLeft } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import type { K8sConfigMapItem } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 import { ConfigMapComponentSection } from './ConfigMapComponentSection';
 import { ConfigMapImportDataDropdown } from './ConfigMapImportDataDropdown';
 import { ConfigMapRowItem } from './ConfigMapRowItem';

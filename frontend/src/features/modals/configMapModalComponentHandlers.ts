@@ -6,8 +6,8 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { K8sConfigMapItem, K8sNodeData } from '@/types';
-import type { ComponentOption } from '@/features/ui/formTypes';
-import { getPodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
+import type { ComponentOption } from '@/types/formTypes';
+import { getPodReplicaGroupInfo } from '@/domain/k8s/podReplicaGroupHelpers';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { useFlowStore } from '@/store';
 import type { ConfigRow } from './configMapModalHelpers';

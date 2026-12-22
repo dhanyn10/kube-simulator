@@ -1,7 +1,7 @@
 import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
-import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from '@/features/workload/resourceLimitItems';
+import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from '@/domain/k8s/resourceLimitItems';
 import { evaluateImageResourceConsumption } from '@/constants/imageCharacteristics';
 import { SimulationContext } from './simulationTypes';
 

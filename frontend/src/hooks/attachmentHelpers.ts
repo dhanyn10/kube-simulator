@@ -1,6 +1,6 @@
 import { useFlowStore } from '@/store';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
-import { extractPodBaseName } from '@/features/workload/podReplicaGroupHelpers';
+import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
 import {
   emitLiveSecretCommand,
   emitLiveConfigMapCommand,

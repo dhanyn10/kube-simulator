@@ -1,4 +1,4 @@
-export { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+export { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 export {
   getConnectedWorkloadIds,
   collectWorkloadChildPods,

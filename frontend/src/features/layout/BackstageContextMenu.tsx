@@ -1,7 +1,7 @@
 import React from 'react';
 import { Sun, Moon, PackageOpen, FolderOpen, Trash2, X } from 'lucide-react';
 import { RecentFileItem } from './fileBackstageHelpers';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import {
   getContextMenuContainerClass,
   getContextMenuButtonClass,

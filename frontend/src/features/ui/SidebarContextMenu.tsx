@@ -1,7 +1,7 @@
 ﻿import { useRef } from 'react';
 import { Sun, Moon, X, ExternalLink } from 'lucide-react';
 import { classNames } from '@/lib/utils';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 
 export { useSidebarContextMenu } from './useSidebarContextMenu';
 

@@ -1,6 +1,6 @@
 import type { Edge } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import { getConnectionError } from '@/constants/connections';
 import { checkPvcTopologyError } from './flowConnectionSyncHelpers';
 

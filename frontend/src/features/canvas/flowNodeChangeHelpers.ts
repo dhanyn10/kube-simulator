@@ -2,7 +2,7 @@ import type { Node, NodeChange } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
 import type { K8sResourceLimitItem } from '@/types';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
-import { hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
+import { hasUsableHpaResources } from '@/domain/k8s/resourceLimitHelpers';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 
 const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);

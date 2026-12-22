@@ -1,7 +1,7 @@
 import { Node, Edge } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
-import { getAssignedWorker } from '@/features/simulation/workerNodeHelpers';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { getAssignedWorker } from '@/domain/k8s/workerNodeHelpers';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   WORKLOAD_ATTACHMENT_TYPES,
   hasValidIngressBackend,

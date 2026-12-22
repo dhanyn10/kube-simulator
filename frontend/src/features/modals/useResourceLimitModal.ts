@@ -6,7 +6,7 @@ import {
   normalizeResourceLimitItem,
   parseCpuQuantity,
   parseMemoryQuantity,
-} from '@/features/workload/resourceLimitItems';
+} from '@/domain/k8s/resourceLimitItems';
 
 /**
  * Custom hook managing form state, QoS validation, and saving logic for Resource Limit modal.

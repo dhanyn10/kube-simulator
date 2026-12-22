@@ -6,7 +6,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import { logger } from '@/features/logging/logger';
 import { calculateReachability } from './simulationReachability';
-import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
+import { resolvePrimaryHpaTarget } from '@/domain/k8s/hpaConfig';
 import { dispatchLiveCommand } from '@/features/terminal/liveCommandPort';
 import {
   broadcastMetrics,

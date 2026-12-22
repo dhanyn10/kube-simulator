@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import * as resourceLimitItems from '@/features/workload/resourceLimitItems';
+import * as resourceLimitItems from '@/domain/k8s/resourceLimitItems';
 import {
   clampReplicaRange,
   HPA_DEFAULT_MAX_REPLICAS,

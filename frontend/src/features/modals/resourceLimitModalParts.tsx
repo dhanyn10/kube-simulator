@@ -2,7 +2,7 @@ import React from 'react';
 import { classNames, getPodQoSClass } from '@/lib/utils';
 import { K8sResourceLimitItem } from '@/types';
 import type { ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
-import { normalizeResourceLimitItem } from '@/features/workload/resourceLimitItems';
+import { normalizeResourceLimitItem } from '@/domain/k8s/resourceLimitItems';
 import type { ColorMode } from './resourceLimitFormView';
 
 export type ModalMode = 'form' | 'list';

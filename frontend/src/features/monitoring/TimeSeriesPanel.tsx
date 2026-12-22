@@ -1,6 +1,6 @@
 import { useMemo, useCallback, memo } from 'react';
 import { classNames } from '@/lib/utils';
-import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { BaseSystemMonitorPanelProps } from './types';
 import {
   CHART_PALETTE,

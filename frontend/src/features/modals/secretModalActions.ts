@@ -1,6 +1,6 @@
 import type { K8sSecretItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import type { ComponentOption } from '@/types/formTypes';
 import { buildSecretItem, syncNodesSecret } from './secretModalHelpers';
 
 interface BuildSecretSaveItemParams {

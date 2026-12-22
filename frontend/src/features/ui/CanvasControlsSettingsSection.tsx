@@ -1,6 +1,6 @@
 import React from 'react';
 import { classNames } from '@/lib/utils';
-import { CANVAS_CONTROL_DEFINITIONS } from '@/features/ui/canvasControls';
+import { CANVAS_CONTROL_DEFINITIONS } from '@/constants/canvasControls';
 
 export interface CanvasControlsSettingsSectionProps {
   readonly colorMode: 'dark' | 'light';

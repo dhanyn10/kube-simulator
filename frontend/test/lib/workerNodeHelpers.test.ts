@@ -10,7 +10,7 @@ import {
   getWorkerNodeOptions,
   resolveServiceEndpointPods,
   pickKubeProxyRoute,
-} from '@/features/simulation/workerNodeHelpers';
+} from '@/domain/k8s/workerNodeHelpers';
 
 describe('workerNodeHelpers', () => {
   describe('WORKER_NODES & WORKER_NODE_OPTIONS', () => {

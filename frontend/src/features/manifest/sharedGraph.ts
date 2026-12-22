@@ -3,7 +3,7 @@
  */
 
 import { parseCPU, parseMemory } from '@/lib/utils';
-import { getConnectedResourceLimitItem, getNodeResourceLimitItem } from '@/features/workload/resourceLimitItems';
+import { getConnectedResourceLimitItem, getNodeResourceLimitItem } from '@/domain/k8s/resourceLimitItems';
 import { sanitizeName } from './sharedPrimitives';
 
 /** Builds source- and target-indexed edge maps for fast graph lookups. */
