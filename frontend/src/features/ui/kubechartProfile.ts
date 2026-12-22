@@ -143,7 +143,7 @@ export function getInterpolatedValueForMinute(
     return existingMinuteKeys[0].val;
   }
   if (low >= existingMinuteKeys.length) {
-    return existingMinuteKeys[existingMinuteKeys.length - 1].val;
+    return existingMinuteKeys.at(-1)!.val;
   }
 
   const prev = existingMinuteKeys[low - 1];
