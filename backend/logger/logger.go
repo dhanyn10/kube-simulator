@@ -48,6 +48,7 @@ var (
 	maxLogTotalBytes atomic.Int64
 )
 
+// init seeds the combined log-size cap with its hard ceiling until settings override it.
 func init() {
 	maxLogTotalBytes.Store(MaxLogTotalBytesCeiling)
 }
