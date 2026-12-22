@@ -36,6 +36,8 @@ type infraProjectFile struct {
 	YAML          string `json:"yaml"`
 }
 
+// validateProjectName checks that a project name is at most 120 characters long
+// and contains no ASCII control characters.
 func validateProjectName(name string) error {
 	if len(name) > 120 {
 		return fmt.Errorf("project name exceeds maximum length of 120 characters")
@@ -48,6 +50,9 @@ func validateProjectName(name string) error {
 	return nil
 }
 
+// validateInfraProjectData validates an exported .infra project payload: it must
+// be a JSON object with a supported schema version, non-empty canvas data, and
+// node/edge counts within the configured limits.
 func validateInfraProjectData(data []byte) error {
 	if len(data) == 0 {
 		return errors.New("project file is empty")
