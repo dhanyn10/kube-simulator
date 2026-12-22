@@ -8,7 +8,7 @@ import {
   setSimulationSpeedRuntime,
   startSimulationRuntime,
   stopSimulationRuntime,
-} from './simulationRuntime';
+} from '@/features/simulation/simulationRuntime';
 
 export type { UiSimulationSlice } from './uiSimulationSliceTypes';
 

@@ -3,9 +3,9 @@ import { renderHook, act } from '@testing-library/react';
 import { useSimulationSync } from '@/features/monitoring/useSimulationSync';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
-import { broadcastMetrics } from '@/store/slices/simulationManager';
+import { broadcastMetrics } from '@/features/simulation/simulationManager';
 
-vi.mock('@/store/slices/simulationManager', async (importOriginal) => {
+vi.mock('@/features/simulation/simulationManager', async (importOriginal) => {
   const actual = await importOriginal<any>();
   return { ...actual, broadcastMetrics: vi.fn() };
 });

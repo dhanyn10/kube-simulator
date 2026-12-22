@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal } from './Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
-import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import {
   ProfileFormBackButton,
   ProfileModalFooter,

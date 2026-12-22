@@ -1,4 +1,4 @@
-import { POD_MIN_DIMENSIONS } from '@/lib/podSizing';
+import { POD_MIN_DIMENSIONS } from '@/features/canvas/podSizing';
 
 export interface LayoutPoint {
   x: number;

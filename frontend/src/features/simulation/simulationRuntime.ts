@@ -5,16 +5,16 @@
 
 import type { Edge, Node } from '@xyflow/react';
 import { logger } from '@/features/logging/logger';
-import { calculateReachability } from '@/features/simulation';
+import { calculateReachability } from './simulationReachability';
 import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
-import { dispatchLiveCommand } from '@/store/handlers/liveCommandPort';
+import { dispatchLiveCommand } from '@/features/terminal/liveCommandPort';
 import {
   broadcastMetrics,
   getMetricsChannel,
   pauseSimulation,
   stopSimulation,
   validateHpaTargets,
-} from '../slices/simulationManager';
+} from './simulationManager';
 import {
   appendActivityLines,
   buildInitialActivity,
@@ -28,7 +28,7 @@ import type {
   FlowStateGetter,
   FlowStateSetter,
   SimulationIntervalRef,
-} from './simulationTypes';
+} from '@/store/ui/simulationTypes';
 
 /** Single active timer shared by all simulation runtime actions. */
 export const simulationInterval: SimulationIntervalRef = { current: null };

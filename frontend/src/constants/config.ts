@@ -41,7 +41,7 @@ export type RuntimeType = keyof typeof RUNTIMES;
 /** Identifier for a supported web server. */
 export type WebserverType = typeof WEBSERVERS[number]['id'];
 
-import { getImageCharacteristics, ImageCharacteristics } from '@/lib/imageCharacteristics';
+import { getImageCharacteristics, ImageCharacteristics } from './imageCharacteristics';
 
 /** A registry image entry shown in image pickers. */
 export interface RegistryImageItem {

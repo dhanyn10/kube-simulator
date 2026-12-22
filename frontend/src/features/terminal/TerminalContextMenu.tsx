@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useContextMenuPosition } from '@/lib/contextMenuUtils';
+import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 
 export interface TerminalContextMenuProps {

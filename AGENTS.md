@@ -62,9 +62,20 @@ Wave 5 moved whole **domain** modules out of `lib/`, not just UI areas:
 | `workload` | `lib/hpaConfig.ts`, `lib/hpaItems.ts`, `lib/vpaItems.ts`, `lib/vpaRecommendation.ts`, `lib/vpaSimulation.ts`, `lib/vpaHistoryStorage.ts`, `lib/resourceLimitHelpers.ts`, `lib/resourceLimitItems.ts` | HPA/VPA and resource-limit helpers now live beside framework/resource-settings UI. Feature tests live in `test/features/workload/`. |
 | `iam` | `lib/rbacNodeHelpers.ts`, `lib/identityUtils.ts`, `store/ui/uiIamSlice.ts` | RBAC node helpers, identity utilities and the IAM store slice live with IAM UI. Feature tests live in `test/features/iam/`. |
 | `nodes` | `store/handlers/nodeActions.ts`, `nodeClipboardHandlers.ts`, `nodeClipboardUtils.ts`, `nodeConfigUtils.ts`, `nodeDragHandlers.ts`, `nodeDragUtils.ts`, `nodeResizeHandlers.ts`, `nodeUtils.ts` | Node action/drag/resize/clipboard handlers moved from `store/handlers/` into the nodes feature; `createNodeSlice` imports them directly. Feature tests live in `test/features/nodes/`. |
+| `simulation` | `lib/pvcAnalysis.ts`, `lib/serviceSelectorResolver.ts`, `lib/workerNodeHelpers.ts`, `store/slices/simulationManager.ts`, `store/ui/simulationRuntime.ts`, `store/ui/simulationTick.ts`, `store/ui/simulationTiming.ts` | PVC analysis, service selector resolution, worker-node routing and the simulation runtime/tick loop now live with the simulation engine. `store/ui/simulationTypes.ts` stays in `store/` because it is typed against `FlowState` and imported by logging. |
+| `canvas` | `lib/podReplicaHelpers.ts`, `lib/podSizing.ts`, `lib/quickConnectHelpers.ts`, `lib/secretNodeHelpers.ts`, `store/layoutHelpers.ts` | Pod sizing/replica rendering, quick-connect geometry, secret node items and pod layout spacing moved beside the canvas layout engine. |
+| `workload` | `lib/attachedResources.ts`, `lib/namespaceUtils.ts` | Attached-resource descriptors and node namespace resolution are shared workload-domain helpers used by canvas, config, nodes and simulation. |
+| `ui` | `lib/autocompleteUtils.ts`, `lib/canvasControls.ts`, `lib/colors.ts`, `lib/contextMenuUtils.ts`, `lib/formTypes.ts`, `lib/icons/ArrowsFromAxisIcons.tsx` | Shared UI primitives (dropdown scrolling, canvas control definitions, color palette, context-menu positioning, form types, axis icons) moved under `ui/`. |
+| `config` | `lib/ingressPaths.ts`, `lib/localAccess.ts`, `store/handlers/ingressEdgeYaml.ts` | Ingress path/local-access helpers and the ingress backend-edge YAML sync now live with the ingress configuration UI. |
+| `terminal` | `lib/liveCommands.ts`, `store/handlers/liveCommandPort.ts` | Live Kube Console command builders and the dispatcher port moved into the terminal feature. |
+| `nodes` | `lib/nodeLookup.ts`, `store/handlers/canvasAlignmentHelpers.ts` | Node lookup and alignment-guide helpers moved beside node actions/drag handlers. |
+| `manifest` / `layout` / `menubar` | `lib/projectMapping.ts` (`layout`), `lib/tour.ts` (`menubar`) | Project mapping lives with backstage/save layout; the tour helper lives with the menubar. |
+| `constants` / `gateway` | `lib/imageCharacteristics.ts` (`constants`), `lib/mocks.ts` (`gateway`) | Static runtime image profiles are constants; Wails browser mocks are a gateway adapter fallback. |
 
-`lib/` now holds only genuinely shared helpers. Feature tests live in
-`test/features/<name>/`, mirroring `src/features/<name>/`.
+`lib/` now holds only genuinely shared helpers (`utils.ts`). `store/` keeps
+application state composition, `FlowState` types, `useFlowStore`, `nodeHelpers`
+(cross-feature orchestration), `uiHelpers` and the UI slices. Feature tests live
+in `test/features/<name>/`, mirroring `src/features/<name>/`.
 
 ### Feature boundaries (E1)
 
@@ -94,7 +105,7 @@ Cross-feature ownership moved during E1:
 
 `src/features/nodes/index.ts` no longer re-exports `quickConnectHelpers`,
 `rbacNodeHelpers`, or `resourceLimitHelpers`; import those from their owning
-modules (`@/lib/quickConnectHelpers`, `@/features/iam/rbacNodeHelpers`,
+modules (`@/features/canvas/quickConnectHelpers`, `@/features/iam/rbacNodeHelpers`,
 `@/features/workload/resourceLimitHelpers`) as leaf paths when crossing features.
 
 ### Shared platform (stays outside `features/`)
@@ -110,7 +121,7 @@ modules (`@/lib/quickConnectHelpers`, `@/features/iam/rbacNodeHelpers`,
 1. Producer → `addLog` / `addActivityLog` / `addTerminalLog` (store slices).
 2. Audit write (always complete) → `writeLogFields` → `App.WriteLogFields`.
 3. Go `logger.AppendCategorizedLogWithFields` → `history-*.jsonl` / `kubeconsole-*.jsonl`.
-4. UI throttling (display only) → `store/handlers/logThrottle.ts`.
+4. UI throttling (display only) → `features/logging/logThrottle.ts`.
 5. Settings > Logs (retention/size cap) → `features/logging/useLogRetentionSettings.ts`
    + `features/ui/LogRetentionSettingsSection.tsx`.
 

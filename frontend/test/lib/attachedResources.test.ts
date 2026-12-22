@@ -5,7 +5,7 @@ import {
   buildAttachedResourceClearPatch,
   hasAttachedResourceChange,
   pickAttachedResourceValues,
-} from '@/lib/attachedResources';
+} from '@/features/workload/attachedResources';
 
 describe('attachedResources', () => {
   it('keeps every attached field on its own value', () => {

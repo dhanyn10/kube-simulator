@@ -1,6 +1,6 @@
 import { K8sSecretItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import type { ComponentOption } from '@/lib/formTypes';
+import type { ComponentOption } from '@/features/ui/formTypes';
 import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from './configMapModalHelpers';
 import { OverviewItem } from './attachedResourceOverviewHelpers';
 import { removeSecretFromLocal } from '@/storage/secretStorage';

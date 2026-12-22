@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useFlowStore, FlowState } from '@/store';
-import { validateHpaTargets } from '@/store/slices/simulationManager';
+import { validateHpaTargets } from '@/features/simulation/simulationManager';
 import { buildMenuItems } from './menuBarItems';
 import type { MenuBarActionCallbacks } from './menuBarItems';
 import { useMenuBarUpdateCheck } from './useMenuBarUpdateCheck';

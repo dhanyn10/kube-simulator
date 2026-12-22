@@ -1,4 +1,4 @@
-import { POD_SEPARATED_THRESHOLD, POD_MEGA_THRESHOLD } from '@/lib/podReplicaHelpers';
+import { POD_SEPARATED_THRESHOLD, POD_MEGA_THRESHOLD } from './podReplicaHelpers';
 
 /** Returns horizontal and vertical pod spacing for a deployment layout. */
 export const getPodSpacing = (_isMegaPod?: boolean) => 20;

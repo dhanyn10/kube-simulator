@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Node } from '@xyflow/react';
-import { findNodeById } from '@/lib/nodeLookup';
+import { findNodeById } from '@/features/nodes/nodeLookup';
 
 const makeNode = (id: string, extra: Partial<Node> = {}): Node => ({
   id,

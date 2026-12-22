@@ -5,7 +5,7 @@ import type { Node, Edge } from '@xyflow/react';
 import * as yogaLayout from '@/features/canvas/deploymentYogaLayout';
 import * as nodeUtils from '@/features/nodes/nodeUtils';
 import { useFlowStore } from '@/store';
-// The store dispatches live CLI commands through `@/store/handlers/liveCommandPort`.
+// The store dispatches live CLI commands through `@/features/terminal/liveCommandPort`.
 // Importing the terminal feature registers its adapter, mirroring the app bootstrap.
 import '@/features/terminal/liveUpdateCommands';
 

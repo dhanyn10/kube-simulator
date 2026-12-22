@@ -19,8 +19,8 @@ import {
   syncWorkloadMetadata,
   ensureUniqueResourceName
 } from './nodeUtils';
-import { syncPvcRealtimeState } from '@/lib/pvcAnalysis';
-import { alignAllNodesToGrid as alignAllNodesToGridHelper } from '@/store/handlers/canvasAlignmentHelpers';
+import { syncPvcRealtimeState } from '@/features/simulation/pvcAnalysis';
+import { alignAllNodesToGrid as alignAllNodesToGridHelper } from '@/features/nodes/canvasAlignmentHelpers';
 import { formatPodName, sanitizeSlug } from '@/lib/utils';
 import {
   buildLiveNodeCreatedCommand,
@@ -28,14 +28,14 @@ import {
   buildLiveScaleCommand,
   buildLiveSetImageCommand,
   buildLiveSetResourcesCommand,
-} from '@/lib/liveCommands';
-import { runLiveCommand } from '@/store/handlers/liveCommandPort';
+} from '@/features/terminal/liveCommands';
+import { runLiveCommand } from '@/features/terminal/liveCommandPort';
 import {
   buildAttachedResourceClearPatch,
   EMPTY_ATTACHED_RESOURCE_PATCH,
   hasAttachedResourceChange,
   pickAttachedResourceValues,
-} from '@/lib/attachedResources';
+} from '@/features/workload/attachedResources';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 
 const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);

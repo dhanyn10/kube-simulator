@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculatePodWidth, calculatePodHeight, getPodMinimumSize, getPodVisibleBadges, calculatePodConfigMapVarsHeight, POD_MIN_DIMENSIONS } from '@/lib/podSizing';
+import { calculatePodWidth, calculatePodHeight, getPodMinimumSize, getPodVisibleBadges, calculatePodConfigMapVarsHeight, POD_MIN_DIMENSIONS } from '@/features/canvas/podSizing';
 
 describe('podSizing utils', () => {
   describe('calculatePodWidth', () => {

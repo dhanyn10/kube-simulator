@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { startTour } from '@/lib/tour';
+import { startTour } from '@/features/menubar/tour';
 import Shepherd from 'shepherd.js';
 
 const mockTourInstance = {

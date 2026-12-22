@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { getBackendGateway } from '@/gateway';
-import { isWailsDesktop } from '@/lib/mocks';
+import { isWailsDesktop } from '@/gateway/mocks';
 import { useFlowStore } from '@/store';
 import { SimulationMetricPoint } from '@/store/types';
 import { HPA_DEFAULT_TARGET_CPU, resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';

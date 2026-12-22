@@ -7,7 +7,7 @@ import {
   findBestCandidateInDirection,
   checkValidConnectionDirection,
   canConnectRule,
-} from '@/lib/quickConnectHelpers';
+} from '@/features/canvas/quickConnectHelpers';
 import * as connections from '@/constants/connections';
 import { getNodeConnectionGuidance } from '@/constants/connections';
 import { Node, Edge } from '@xyflow/react';

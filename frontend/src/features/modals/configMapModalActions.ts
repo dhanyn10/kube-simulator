@@ -3,7 +3,7 @@
  */
 
 import type { K8sConfigMapItem } from '@/types';
-import type { ComponentOption } from '@/lib/formTypes';
+import type { ComponentOption } from '@/features/ui/formTypes';
 import { getPodReplicaGroupInfo } from './configMapModalHelpers';
 import type { PodReplicaGroupInfo } from './configMapModalHelpers';
 import type { OverviewItem } from './attachedResourceOverviewHelpers';

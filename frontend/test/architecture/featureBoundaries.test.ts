@@ -26,27 +26,36 @@ const MIGRATED_FEATURES = [
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
-  terminal: '@/activities/terminal|@/components/Terminal',
+  terminal: '@/activities/terminal|@/components/Terminal|@/lib/liveCommands|@/store/handlers/liveCommandPort',
   edges: '@/activities/edges|@/components/Edges',
   workload: '@/activities/workload|@/components/Workload|@/lib/hpaConfig|@/lib/hpaItems|@/lib/vpaItems|'
     + '@/lib/vpaRecommendation|@/lib/vpaSimulation|@/lib/vpaHistoryStorage|'
-    + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems',
+    + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems|@/lib/attachedResources|'
+    + '@/lib/namespaceUtils',
   nodes: '@/activities/nodes|@/components/Nodes|@/store/handlers/nodeActions|'
     + '@/store/handlers/nodeClipboardHandlers|@/store/handlers/nodeClipboardUtils|'
     + '@/store/handlers/nodeConfigUtils|@/store/handlers/nodeDragHandlers|'
-    + '@/store/handlers/nodeDragUtils|@/store/handlers/nodeResizeHandlers|@/store/handlers/nodeUtils',
-  menubar: '@/activities/menubar|@/components/Layout/MenuBar',
+    + '@/store/handlers/nodeDragUtils|@/store/handlers/nodeResizeHandlers|@/store/handlers/nodeUtils|'
+    + '@/lib/nodeLookup|@/store/handlers/canvasAlignmentHelpers',
+  menubar: '@/activities/menubar|@/components/Layout/MenuBar|@/lib/tour',
   monitoring: '@/activities/monitoring|@/components/Monitoring',
-  layout: '@/activities/layout|@/components/Layout',
-  config: '@/activities/config|@/components/Config',
-  ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
+  layout: '@/activities/layout|@/components/Layout|@/lib/projectMapping',
+  config: '@/activities/config|@/components/Config|@/lib/ingressPaths|@/lib/localAccess|'
+    + '@/store/handlers/ingressEdgeYaml',
+  ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings|'
+    + '@/lib/autocompleteUtils|@/lib/canvasControls|@/lib/colors|@/lib/contextMenuUtils|'
+    + '@/lib/formTypes|@/lib/icons/ArrowsFromAxisIcons',
   iam: '@/components/IAM|@/components/Role|@/lib/rbacNodeHelpers|@/lib/identityUtils|@/store/ui/uiIamSlice',
   modals: '@/activities/modals|@/components/Modals',
   simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
-    + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine',
+    + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine|'
+    + '@/lib/pvcAnalysis|@/lib/serviceSelectorResolver|@/lib/workerNodeHelpers|'
+    + '@/store/slices/simulationManager|@/store/ui/simulationRuntime|@/store/ui/simulationTick|'
+    + '@/store/ui/simulationTiming',
   manifest: '@/lib/manifestGenerator|@/lib/manifest/',
   canvas: '@/lib/autoLayout|@/lib/layoutGeometry|@/lib/kubechart|@/store/slices/createFlowSlice|'
-    + '@/store/deploymentYogaLayout|@/store/helpers',
+    + '@/store/deploymentYogaLayout|@/store/helpers|@/lib/podReplicaHelpers|@/lib/podSizing|'
+    + '@/lib/quickConnectHelpers|@/lib/secretNodeHelpers|@/store/layoutHelpers',
   logging: '@/lib/logger|@/store/slices/createLogSlice|@/store/handlers/logThrottle|@/store/ui/simulationLogs',
 };
 
@@ -77,6 +86,13 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/simulationRuntimeState.ts',
     'lib/simulationTraffic.ts',
     'lib/domainSimulationEngine.ts',
+    'lib/pvcAnalysis.ts',
+    'lib/serviceSelectorResolver.ts',
+    'lib/workerNodeHelpers.ts',
+    'store/slices/simulationManager.ts',
+    'store/ui/simulationRuntime.ts',
+    'store/ui/simulationTick.ts',
+    'store/ui/simulationTiming.ts',
   ],
   manifest: ['lib/manifestGenerator.ts', 'lib/manifest'],
   canvas: [
@@ -86,6 +102,11 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/slices/createFlowSlice.ts',
     'store/deploymentYogaLayout.ts',
     'store/helpers.ts',
+    'lib/podReplicaHelpers.ts',
+    'lib/podSizing.ts',
+    'lib/quickConnectHelpers.ts',
+    'lib/secretNodeHelpers.ts',
+    'store/layoutHelpers.ts',
   ],
   logging: [
     'lib/logger.ts',
@@ -102,6 +123,8 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/vpaHistoryStorage.ts',
     'lib/resourceLimitHelpers.ts',
     'lib/resourceLimitItems.ts',
+    'lib/attachedResources.ts',
+    'lib/namespaceUtils.ts',
   ],
   iam: [
     'lib/rbacNodeHelpers.ts',
@@ -117,6 +140,27 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/handlers/nodeDragUtils.ts',
     'store/handlers/nodeResizeHandlers.ts',
     'store/handlers/nodeUtils.ts',
+    'lib/nodeLookup.ts',
+    'store/handlers/canvasAlignmentHelpers.ts',
+  ],
+  ui: [
+    'lib/autocompleteUtils.ts',
+    'lib/canvasControls.ts',
+    'lib/colors.ts',
+    'lib/contextMenuUtils.ts',
+    'lib/formTypes.ts',
+    'lib/icons/ArrowsFromAxisIcons.tsx',
+  ],
+  config: [
+    'lib/ingressPaths.ts',
+    'lib/localAccess.ts',
+    'store/handlers/ingressEdgeYaml.ts',
+  ],
+  layout: ['lib/projectMapping.ts'],
+  menubar: ['lib/tour.ts'],
+  terminal: [
+    'lib/liveCommands.ts',
+    'store/handlers/liveCommandPort.ts',
   ],
 };
 
@@ -213,6 +257,19 @@ describe('architecture guard: migrated features', () => {
         expect(isGone(location), `Legacy module should be deleted: src/${location}`).toBe(true);
       }
     }
+  });
+
+  it('has relocated shared lib modules out of lib and blocks their old paths', () => {
+    expect(isGone('lib/imageCharacteristics.ts'), 'imageCharacteristics should live in constants/').toBe(true);
+    expect(isGone('lib/mocks.ts'), 'mocks should live in gateway/').toBe(true);
+
+    const legacyPattern = /from '(?:@\/lib\/(?:imageCharacteristics|mocks)|\.\.?\/lib\/mocks(?:\.ts)?)'/;
+    const offenders: string[] = [];
+    for (const file of listSourceFiles(SRC)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      if (legacyPattern.test(readFileSync(file, 'utf8'))) offenders.push(rel);
+    }
+    expect(offenders, `Import relocated lib modules from their new home:\n${offenders.join('\n')}`).toEqual([]);
   });
 
   it('keeps a public barrel for every migrated feature', () => {

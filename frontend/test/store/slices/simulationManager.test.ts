@@ -10,7 +10,7 @@ import {
   setMetricsChannel,
   canStartSimulation,
   countReadyReplicas,
-} from '@/store/slices/simulationManager';
+} from '@/features/simulation/simulationManager';
 import { Node, Edge } from '@xyflow/react';
 
 describe('simulationManager', () => {

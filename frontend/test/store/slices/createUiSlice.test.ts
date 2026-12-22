@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useFlowStore } from '@/store';
-import { setMetricsChannel } from '@/store/slices/simulationManager';
+import { setMetricsChannel } from '@/features/simulation/simulationManager';
 import { APP_VERSION } from '@/constants/config';
 
 describe('createUiSlice', () => {

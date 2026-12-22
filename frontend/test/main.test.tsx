@@ -32,7 +32,7 @@ vi.mock('@wailsjs/runtime', () => ({
 }));
 
 const mockInitWailsMocks = vi.fn();
-vi.mock('@/lib/mocks', () => ({
+vi.mock('@/gateway/mocks', () => ({
   initWailsMocks: mockInitWailsMocks,
 }));
 
@@ -57,7 +57,7 @@ describe('main.tsx entry point', () => {
 
   it('initializes the application', async () => {
     const { createRoot } = await import('react-dom/client');
-    const { initWailsMocks } = await import('@/lib/mocks');
+    const { initWailsMocks } = await import('@/gateway/mocks');
 
     await import('@/main');
 

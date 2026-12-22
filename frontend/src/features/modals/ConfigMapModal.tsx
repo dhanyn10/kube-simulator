@@ -13,7 +13,7 @@ import {
   appendTargetComponentOption,
   extractUniqueRawItems,
 } from './configMapModalHelpers';
-import { centerDropdownItem } from '@/lib/autocompleteUtils';
+import { centerDropdownItem } from '@/features/ui/autocompleteUtils';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import {
@@ -23,7 +23,7 @@ import {
 import type { OverviewItem } from './attachedResourceOverviewHelpers';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { ConfigMapComponentSection } from './ConfigMapComponentSection';
-import type { ComponentOption } from '@/lib/formTypes';
+import type { ComponentOption } from '@/features/ui/formTypes';
 import { ConfigMapImportDataDropdown } from './ConfigMapImportDataDropdown';
 import { ResourceModalFooter } from './ResourceModalFooter';
 import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';

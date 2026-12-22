@@ -5,9 +5,9 @@
  * `store -> port <- activities` instead of `store -> activities`.
  */
 
-import type { LiveCommandOverrides, LiveCommandRequest } from '@/lib/liveCommands';
+import type { LiveCommandOverrides, LiveCommandRequest } from './liveCommands';
 
-export type { LiveCommandOverrides, LiveCommandRequest } from '@/lib/liveCommands';
+export type { LiveCommandOverrides, LiveCommandRequest } from './liveCommands';
 
 /** Port for dispatching live kubectl commands from store mutations. */
 export type LiveCommandDispatcher = (cmd: string, overrides?: LiveCommandOverrides) => void;

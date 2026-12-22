@@ -6,7 +6,7 @@ import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControl
 import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { useWorkloadConfigHandler } from './useWorkloadConfig';
-import { getAssignedWorker } from '@/lib/workerNodeHelpers';
+import { getAssignedWorker } from '@/features/simulation/workerNodeHelpers';
 import { WorkloadPodsModal } from './WorkloadPodsModal';
 
 interface WorkloadConfigProps {

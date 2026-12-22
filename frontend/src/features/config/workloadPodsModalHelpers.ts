@@ -4,7 +4,7 @@ import {
   WorkerNodeInfo,
   WORKER_NODES,
   getWorkerForIndex,
-} from '@/lib/workerNodeHelpers';
+} from '@/features/simulation/workerNodeHelpers';
 
 export interface WorkloadPodItem {
   index: number;

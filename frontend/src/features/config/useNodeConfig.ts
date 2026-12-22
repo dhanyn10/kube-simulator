@@ -7,7 +7,7 @@ import { sortNodes } from '@/features/canvas/helpers';
 import { syncDeployment } from '@/store/nodeHelpers';
 import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/features/nodes/nodeConfigUtils';
 import { isDuplicateResourceName } from '@/features/nodes/nodeUtils';
-import { syncIngressBackendEdges } from '@/store/handlers/ingressEdgeYaml';
+import { syncIngressBackendEdges } from '@/features/config/ingressEdgeYaml';
 import { extractPodBaseName } from '@/features/nodes/baseNodeHelpers';
 import { buildPodLabel, generateRandomHash, resolvePodHash, sanitizeSlug } from '@/lib/utils';
 

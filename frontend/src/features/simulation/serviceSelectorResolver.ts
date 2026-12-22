@@ -7,7 +7,7 @@
  * projects), and finally the Service name.
  */
 
-import { sanitizeSlug } from './utils';
+import { sanitizeSlug } from '@/lib/utils';
 
 const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 const CONTROLLER_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);

@@ -1,7 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Sun, Moon, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useContextMenuPosition } from '@/lib/contextMenuUtils';
+import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 
 export interface SystemMonitorContextMenuProps {

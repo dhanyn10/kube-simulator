@@ -1,6 +1,6 @@
 import React from 'react';
 import { Shield, Settings, Lock, Gauge } from 'lucide-react';
-import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { useFlowStore } from '@/store';
 import { getPodQoSClass } from '@/lib/utils';
 

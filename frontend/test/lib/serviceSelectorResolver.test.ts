@@ -7,7 +7,7 @@ import {
   resolveServiceWorkloadAttachment,
   resolveWorkloadSelectorLabel,
   workloadMatchesServiceSelector,
-} from '@/lib/serviceSelectorResolver';
+} from '@/features/simulation/serviceSelectorResolver';
 
 const node = (id: string, type: string, data: Record<string, any> = {}, extra: Record<string, any> = {}) => ({
   id,

@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { initWailsMocks, isWailsDesktop } from "@/lib/mocks";
+import { initWailsMocks, isWailsDesktop } from "@/gateway/mocks";
 import { APP_VERSION } from "@/constants/config";
 
 describe("initWailsMocks", () => {

@@ -4,7 +4,7 @@ import {
   fitWorkloadCardToPods,
   getAbsPos,
 } from '@/features/canvas/helpers';
-import { getPodMinimumSize } from '@/lib/podSizing';
+import { getPodMinimumSize } from '@/features/canvas/podSizing';
 import {
   WORKLOAD_POD_CONTAINERS,
   getContainerBounds,

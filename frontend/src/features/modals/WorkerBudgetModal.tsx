@@ -3,7 +3,7 @@ import { Cpu, Server, X, AlertTriangle, CheckCircle, Info, Zap, Sun, Moon } from
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
-import { useContextMenuPosition } from '@/lib/contextMenuUtils';
+import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import {
   WORKER_PRESETS,
   WorkerNodePreset,

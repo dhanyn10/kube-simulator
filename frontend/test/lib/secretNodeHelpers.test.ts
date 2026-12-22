@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getSecretNodeItems } from '@/lib/secretNodeHelpers';
+import { getSecretNodeItems } from '@/features/canvas/secretNodeHelpers';
 
 describe('getSecretNodeItems', () => {
   const ownEntries = [{ key: 'PASS', value: 'secret123' }];

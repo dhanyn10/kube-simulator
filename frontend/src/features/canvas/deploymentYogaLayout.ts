@@ -10,10 +10,10 @@ import {
   calculatePodAttachedHeight,
   calculatePodConfigMapVarsHeight,
   POD_MIN_DIMENSIONS
-} from '@/lib/podSizing';
-import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
-import { getSecretNodeItems } from '@/lib/secretNodeHelpers';
-import { getPodSpacing } from '@/store/layoutHelpers';
+} from '@/features/canvas/podSizing';
+import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
+import { getSecretNodeItems } from '@/features/canvas/secretNodeHelpers';
+import { getPodSpacing } from '@/features/canvas/layoutHelpers';
 
 /** Cached Yoga layout engine type used for deployment pod layout. */
 export type YogaEngine = Awaited<ReturnType<typeof loadYoga>>;

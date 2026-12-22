@@ -3,7 +3,7 @@ import { Network, Server, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
-import { WORKER_NODE_OPTIONS } from '@/lib/workerNodeHelpers';
+import { WORKER_NODE_OPTIONS } from '@/features/simulation/workerNodeHelpers';
 
 interface ExternalTrafficPolicySectionProps {
   data: any;

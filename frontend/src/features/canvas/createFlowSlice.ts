@@ -12,26 +12,26 @@ import {
 import type { FlowState } from '@/store/types';
 import type { K8sResourceLimitItem } from '@/types';
 import { getConnectionError, checkPvcTemplateTopologyConflict } from '@/constants/connections';
-import { resolveNodeNamespace } from '@/lib/namespaceUtils';
+import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
 import { safeRandom } from '@/lib/utils';
 import {
   buildLiveEdgeCreatedCommand,
   buildLiveEdgeDeletedCommand,
-} from '@/lib/liveCommands';
-import { runLiveCommand } from '@/store/handlers/liveCommandPort';
+} from '@/features/terminal/liveCommands';
+import { runLiveCommand } from '@/features/terminal/liveCommandPort';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
-import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/lib/pvcAnalysis';
+import { evaluatePvcRealtimeStatus, syncPvcRealtimeState } from '@/features/simulation/pvcAnalysis';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 import {
   resolveEdgeHandlesByPosition,
   findBestCandidateInDirection,
   QuickConnectDirection,
-} from '@/lib/quickConnectHelpers';
+} from '@/features/canvas/quickConnectHelpers';
 import {
   pruneConflictingServiceWorkloadEdges,
   resolveServiceWorkloadAttachment,
-} from '@/lib/serviceSelectorResolver';
+} from '@/features/simulation/serviceSelectorResolver';
 import { computeAutoLayout } from './autoLayout';
 
 export type { QuickConnectDirection };

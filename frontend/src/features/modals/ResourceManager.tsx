@@ -4,7 +4,7 @@ import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { Modal } from './Modal';
 import { DEFAULT_REGISTRY_IMAGES, type RegistryImageItem } from '@/constants/config';
-import { getImageCharacteristics } from '@/lib/imageCharacteristics';
+import { getImageCharacteristics } from '@/constants/imageCharacteristics';
 import type { K8sNodeData } from '@/types';
 
 /** Props interface for the ResourceManager modal component. */

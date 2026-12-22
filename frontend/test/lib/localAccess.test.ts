@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveIngressLocalAccess } from '@/lib/localAccess';
+import { resolveIngressLocalAccess } from '@/features/config/localAccess';
 
 const ingress = (overrides: Record<string, unknown> = {}) => ({
   id: 'ing-1',

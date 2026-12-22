@@ -1,5 +1,5 @@
 import { getPodBadgeVisibility } from './nodeBadgeHelpers';
-import { getAssignedWorker, WORKER_NODES } from '@/lib/workerNodeHelpers';
+import { getAssignedWorker, WORKER_NODES } from '@/features/simulation/workerNodeHelpers';
 import { cn } from '@/lib/utils';
 
 interface NodePodBadgesProps {

@@ -1,5 +1,5 @@
 import { getBackendGateway, WailsBackendGateway, IBackendGateway } from '@/gateway';
-import { isWailsDesktop } from '@/lib/mocks';
+import { isWailsDesktop } from '@/gateway/mocks';
 import { APP_VERSION } from '@/constants/config';
 import { logger } from '@/features/logging/logger';
 

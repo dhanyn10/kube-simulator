@@ -8,12 +8,10 @@ import type { LogLevel } from '@/store/types';
 import { logger } from '@/features/logging/logger';
 import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
 import { syncDeployment } from '@/store/nodeHelpers';
-import {
-  calculateReachability,
-  processWorkloadSimulation,
-  updateInternetTraffic,
-  type SimulationContext,
-} from '@/features/simulation';
+import { calculateReachability } from './simulationReachability';
+import { processWorkloadSimulation } from './simulation';
+import { updateInternetTraffic } from './simulationTraffic';
+import type { SimulationContext } from './simulationTypes';
 import {
   buildEdgeMaps,
   classifyNodes,
@@ -23,9 +21,9 @@ import {
   broadcastMetrics,
   hasMonitorError,
   pauseSimulation,
-} from '../slices/simulationManager';
+} from './simulationManager';
 import { handleTicksActivityLogs } from '@/features/logging/simulationLogs';
-import type { FlowStateGetter, SimulationTickParams } from './simulationTypes';
+import type { FlowStateGetter, SimulationTickParams } from '@/store/ui/simulationTypes';
 
 /** Transitions pending pods to ready after two ticks. */
 const updatePendingPods = (updatedNodes: Node[], get: FlowStateGetter): boolean => {

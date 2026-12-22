@@ -1,9 +1,9 @@
 import { Node } from '@xyflow/react';
-import { getWorkerForIndex } from '@/lib/workerNodeHelpers';
+import { getWorkerForIndex } from '@/features/simulation/workerNodeHelpers';
 import { K8sNodeData } from '@/types';
-import { EMPTY_ATTACHED_RESOURCE_PATCH } from '@/lib/attachedResources';
-import { getReplicaThresholds } from '@/store/layoutHelpers';
-import { getPodMinimumSize } from '@/lib/podSizing';
+import { EMPTY_ATTACHED_RESOURCE_PATCH } from '@/features/workload/attachedResources';
+import { getReplicaThresholds } from '@/features/canvas/layoutHelpers';
+import { getPodMinimumSize } from '@/features/canvas/podSizing';
 import { generateRandomHash, formatPodName } from '@/lib/utils';
 import {
   calculateDeploymentLayoutWithYoga,

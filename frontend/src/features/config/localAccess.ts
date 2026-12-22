@@ -4,7 +4,7 @@ import {
   normalizeIngressEnvironment,
   normalizeIngressPath,
   type IngressEnvironment,
-} from './utils';
+} from '@/lib/utils';
 
 /** Resolved local-access details for an Ingress, including URL and controller info. */
 export type IngressLocalAccess = {

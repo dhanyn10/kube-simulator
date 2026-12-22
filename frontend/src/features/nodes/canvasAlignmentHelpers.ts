@@ -6,7 +6,7 @@ import {
   getNodeSize,
   LayoutNodeLike,
   LayoutPoint,
-} from '@/features/canvas';
+} from '@/features/canvas/layoutGeometry';
 
 /** Alignment guide line coordinates shown while dragging a node. */
 export interface AlignmentGuideLines {

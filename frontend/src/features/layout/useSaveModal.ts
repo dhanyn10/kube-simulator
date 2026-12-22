@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { generateTimestampedProjectName } from '@/lib/projectMapping';
+import { generateTimestampedProjectName } from '@/features/layout/projectMapping';
 import { useFitView } from '@/hooks/useFitView';
 import { restoreRecentFile, deleteRecentFile, openRecentFileFolder, clearAllAutosaves } from './fileBackstageHelpers';
 import { useRecentFilesState } from './useRecentFilesState';

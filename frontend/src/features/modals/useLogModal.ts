@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { FilterLevel } from '@/lib/formTypes';
+import { FilterLevel } from '@/features/ui/formTypes';
 import { exportLogsToFile } from './logExport';
 
 /**
