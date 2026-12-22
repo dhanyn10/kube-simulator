@@ -699,6 +699,94 @@ describe('ProfileChart', () => {
       fireEvent.click(screen.getByTestId('confirm-resample-btn'));
       expect(onConfirm).toHaveBeenCalled();
     });
+
+    it('hydrates a finer interval from nearest sub-hourly anchors without a warning', () => {
+      const onUpdatePoint = vi.fn();
+      const onUpdateName = vi.fn();
+      const onUpdateProfile = vi.fn();
+      const profile: InternetProfileItem = {
+        ...dummyProfile,
+        hourly: { '00:00': 0, '00:30': 300, '01:00': 0 },
+      };
+
+      render(
+        <InteractiveTrafficChart
+          profile={profile}
+          colorMode="dark"
+          isApplied={false}
+          onUpdatePoint={onUpdatePoint}
+          onUpdateName={onUpdateName}
+          onUpdateProfile={onUpdateProfile}
+        />
+      );
+
+      const intervalSelect = screen.getByRole('combobox') as HTMLSelectElement;
+      expect(intervalSelect.value).toBe('30');
+      fireEvent.change(intervalSelect, { target: { value: '10' } });
+
+      expect(screen.queryByTestId('interval-resample-warning-overlay')).not.toBeInTheDocument();
+      expect(onUpdateProfile).toHaveBeenCalled();
+      const hydrated = onUpdateProfile.mock.calls[0][0].hourly;
+      expect(hydrated['00:10']).toBe(100);
+      expect(hydrated['00:20']).toBe(200);
+      expect(hydrated['00:40']).toBe(200);
+      expect(hydrated['00:50']).toBe(100);
+    });
+
+    it('resamples a coarser interval to the selected interval instead of always hourly', () => {
+      const onUpdatePoint = vi.fn();
+      const onUpdateName = vi.fn();
+      const onUpdateProfile = vi.fn();
+      const profile: InternetProfileItem = {
+        ...dummyProfile,
+        hourly: { '00:00': 0, '00:10': 100, '00:20': 200, '00:30': 300, '01:00': 0 },
+      };
+
+      render(
+        <InteractiveTrafficChart
+          profile={profile}
+          colorMode="dark"
+          isApplied={false}
+          onUpdatePoint={onUpdatePoint}
+          onUpdateName={onUpdateName}
+          onUpdateProfile={onUpdateProfile}
+        />
+      );
+
+      const intervalSelect = screen.getByRole('combobox') as HTMLSelectElement;
+      expect(intervalSelect.value).toBe('10');
+      fireEvent.change(intervalSelect, { target: { value: '30' } });
+      expect(screen.getByText(/30-minute reference points/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('confirm-resample-btn'));
+
+      expect(onUpdateProfile).toHaveBeenCalled();
+      const resampled = onUpdateProfile.mock.calls[0][0].hourly;
+      expect(Object.keys(resampled)).toHaveLength(47);
+      expect(resampled['00:30']).toBe(300);
+      expect(resampled['01:00']).toBe(0);
+      expect(resampled['00:10']).toBeUndefined();
+    });
+
+    it('supports keyboard point selection and value adjustment on the chart overlay', () => {
+      const onUpdatePoint = vi.fn();
+      const onUpdateName = vi.fn();
+
+      render(
+        <InteractiveTrafficChart
+          profile={dummyProfile}
+          colorMode="dark"
+          isApplied={false}
+          onUpdatePoint={onUpdatePoint}
+          onUpdateName={onUpdateName}
+        />
+      );
+
+      const overlay = screen.getByTestId('interactive-chart-canvas-overlay');
+      fireEvent.keyDown(overlay, { key: 'ArrowRight' });
+      expect(screen.getByTestId('interactive-hover-minute-indicator')).toBeInTheDocument();
+      fireEvent.keyDown(overlay, { key: 'ArrowUp' });
+      expect(onUpdatePoint).toHaveBeenCalledWith('01:00', expect.any(Number));
+    });
   });
 });
 

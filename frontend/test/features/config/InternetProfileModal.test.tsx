@@ -602,4 +602,26 @@ describe('InternetProfileModal', () => {
 
     expect(screen.getByText('No ID Internet')).toBeDefined();
   });
+
+  it('computes gallery min/max from sub-hourly keys as well', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      {
+        name: 'SubHourly Spike',
+        hourly: { '00:00': 100, '00:10': 5000 }
+      }
+    ]);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    expect(screen.getByText('5.0k')).toBeDefined();
+  });
 });

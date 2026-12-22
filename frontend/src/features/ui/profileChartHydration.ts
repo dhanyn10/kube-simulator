@@ -2,12 +2,18 @@
  * Pure data-hydration helpers for interactive traffic chart editing.
  */
 
+import {
+  getInterpolatedValueForMinute,
+  parseProfileMinuteAnchors,
+} from './kubechartProfile';
+
 export const hydrateSubHourlyPoints = (
   hourly: Record<string, number>,
   newInterval: number
 ): { updatedHourly: Record<string, number>; modified: boolean } => {
   const totalSteps = Math.floor(1380 / newInterval);
   const updatedHourly = { ...hourly };
+  const anchors = parseProfileMinuteAnchors(hourly, true);
   let modified = false;
 
   for (let i = 0; i <= totalSteps; i++) {
@@ -17,14 +23,7 @@ export const hydrateSubHourlyPoints = (
     const key = `${hh}:${mm}`;
 
     if (updatedHourly[key] === undefined) {
-      const h1 = Math.min(22, Math.floor(minuteIdx / 60));
-      const mInH = minuteIdx - h1 * 60;
-      const frac = mInH / 60;
-      const k1 = `${String(h1).padStart(2, '0')}:00`;
-      const k2 = `${String(h1 + 1).padStart(2, '0')}:00`;
-      const v1 = hourly?.[k1] ?? 0;
-      const v2 = hourly?.[k2] ?? v1;
-      updatedHourly[key] = Math.round(v1 + frac * (v2 - v1));
+      updatedHourly[key] = getInterpolatedValueForMinute(key, minuteIdx, hourly, anchors);
       modified = true;
     }
   }

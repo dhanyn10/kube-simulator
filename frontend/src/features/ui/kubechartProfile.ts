@@ -1,10 +1,39 @@
 import type { InternetProfileItem, TimeSeriesPoint } from './kubechartTypes';
 import {
-  HOURS_IN_DAY,
   MINUTES_IN_DAY,
   PROFILE_SPAN_MINUTES,
   formatMinuteToHHMM,
 } from './kubechartCore';
+
+/** Sorted minute anchor parsed from a profile hourly/daily map. */
+export interface ProfileMinuteAnchor {
+  minute: number;
+  val: number;
+}
+
+/**
+ * Parses a profile's HH:MM value map into sorted, finite minute anchors.
+ * Optionally appends the 24:00 loop endpoint that wraps back to the 00:00 value.
+ */
+export function parseProfileMinuteAnchors(
+  hourly: Record<string, number> = {},
+  includeLoop = false
+): ProfileMinuteAnchor[] {
+  const anchors = Object.keys(hourly)
+    .map((key) => {
+      const [h, m] = key.split(':').map(Number);
+      return { minute: (h || 0) * 60 + (m || 0), val: Number(hourly[key]) };
+    })
+    .filter((anchor) => Number.isFinite(anchor.minute) && Number.isFinite(anchor.val))
+    .sort((a, b) => a.minute - b.minute);
+
+  if (includeLoop && anchors.length > 0 && !anchors.some((anchor) => anchor.minute === 1440)) {
+    const first = anchors.find((anchor) => anchor.minute === 0) || anchors[0];
+    anchors.push({ minute: 1440, val: first.val });
+  }
+
+  return anchors;
+}
 
 /**
  * Calculates minute-level interpolated point coordinates on a profile chart path.
@@ -91,27 +120,34 @@ export function getInterpolatedValueForMinute(
     return 0;
   }
 
-  let prev: { minute: number; val: number } | undefined;
-  let next: { minute: number; val: number } | undefined;
+  let low = 0;
+  let high = existingMinuteKeys.length - 1;
 
-  for (const item of existingMinuteKeys) {
-    if (item.minute <= minuteIdx && (prev === undefined || item.minute >= prev.minute)) {
-      prev = item;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const anchor = existingMinuteKeys[mid];
+    if (!anchor || !Number.isFinite(anchor.minute)) {
+      return 0;
     }
-    if (item.minute >= minuteIdx && (next === undefined || item.minute <= next.minute)) {
-      next = item;
+    if (anchor.minute === minuteIdx) {
+      return anchor.val;
+    }
+    if (anchor.minute < minuteIdx) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
     }
   }
 
-  if (!prev && !next) {
-    return 0;
+  if (low === 0) {
+    return existingMinuteKeys[0].val;
   }
-  if (!prev) {
-    return next!.val;
+  if (low >= existingMinuteKeys.length) {
+    return existingMinuteKeys[existingMinuteKeys.length - 1].val;
   }
-  if (!next) {
-    return prev.val;
-  }
+
+  const prev = existingMinuteKeys[low - 1];
+  const next = existingMinuteKeys[low];
   if (prev.minute === next.minute) {
     return prev.val;
   }
@@ -120,29 +156,45 @@ export function getInterpolatedValueForMinute(
   return Math.round(prev.val + frac * (next.val - prev.val));
 }
 
-/**
- * Resamples and flattens a profile's hourly map down to strictly 24 hourly anchor points ('00:00' through '23:00').
- */
-export function resampleProfileHourly(profile: InternetProfileItem): InternetProfileItem {
-  const hourly = profile.hourly || {};
-  const existingMinuteKeys = Object.keys(hourly)
-    .map((k) => {
-      const [h, m] = k.split(':').map(Number);
-      return { key: k, minute: (h || 0) * 60 + (m || 0), val: hourly[k] };
-    })
-    .sort((a, b) => a.minute - b.minute);
-
+function resampleProfileForInterval(
+  profile: InternetProfileItem,
+  intervalMinutes: number,
+  includeLoop: boolean
+): InternetProfileItem {
+  const safeInterval = Math.max(1, Math.min(60, intervalMinutes));
+  const source = profile.hourly || profile.daily || {};
+  const existingMinuteKeys = parseProfileMinuteAnchors(source, includeLoop);
+  const totalSteps = Math.floor(1380 / safeInterval);
   const newHourly: Record<string, number> = {};
-  for (let i = 0; i < HOURS_IN_DAY; i++) {
-    const minuteIdx = i * 60;
+
+  for (let i = 0; i <= totalSteps; i++) {
+    const minuteIdx = Math.min(1380, i * safeInterval);
     const timeStr = formatMinuteToHHMM(minuteIdx);
-    newHourly[timeStr] = getInterpolatedValueForMinute(timeStr, minuteIdx, hourly, existingMinuteKeys);
+    newHourly[timeStr] = getInterpolatedValueForMinute(timeStr, minuteIdx, source, existingMinuteKeys);
   }
 
   return {
     ...profile,
     hourly: newHourly
   };
+}
+
+/**
+ * Resamples and flattens a profile's hourly map down to strictly 24 hourly anchor points ('00:00' through '23:00').
+ */
+export function resampleProfileHourly(profile: InternetProfileItem): InternetProfileItem {
+  return resampleProfileForInterval(profile, 60, false);
+}
+
+/**
+ * Resamples a profile to the selected interval using its nearest minute anchors
+ * (e.g. simplifies a 10-minute profile to 30-minute reference points).
+ */
+export function resampleProfileToInterval(
+  profile: InternetProfileItem,
+  intervalMinutes: number
+): InternetProfileItem {
+  return resampleProfileForInterval(profile, intervalMinutes, true);
 }
 
 /**
@@ -155,20 +207,7 @@ export function convertProfileToTimeSeries(
   const safeInterval = Math.max(1, Math.min(60, intervalMinutes));
   const totalSteps = Math.floor(PROFILE_SPAN_MINUTES / safeInterval);
   const hourly = profile.hourly || profile.daily || {};
-
-  const existingMinuteKeys = Object.keys(hourly)
-    .map((k) => {
-      const [h, m] = k.split(':').map(Number);
-      return { key: k, minute: (h || 0) * 60 + (m || 0), val: hourly[k] };
-    })
-    .sort((a, b) => a.minute - b.minute);
-
-  // Append 24:00 (1440) endpoint wrapping back to 00:00 for continuous 24h loop
-  const minuteKeysWithLoop = [...existingMinuteKeys];
-  if (existingMinuteKeys.length > 0 && !existingMinuteKeys.some((k) => k.minute === 1440)) {
-    const min0 = existingMinuteKeys.find((k) => k.minute === 0) || existingMinuteKeys[0];
-    minuteKeysWithLoop.push({ key: '24:00', minute: 1440, val: min0.val });
-  }
+  const minuteKeysWithLoop = parseProfileMinuteAnchors(hourly, true);
 
   return Array.from({ length: totalSteps + 1 }, (_, i) => {
     const minuteIdx = Math.min(PROFILE_SPAN_MINUTES, i * safeInterval);

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useId, useMemo, useState } from 'react';
 import {
   calculateProfileChartData,
   calculateMinutePoint,
@@ -17,7 +17,7 @@ export interface MiniCurvePreviewProps {
   readonly isRed?: boolean;
 }
 
-export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
+const MiniCurvePreviewInner: React.FC<MiniCurvePreviewProps> = ({
   profile,
   isApplied,
   currentHourIndex,
@@ -25,6 +25,8 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
   isRed
 }) => {
   const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
+  const rawGradientId = useId();
+  const gradientId = `miniGrad-${rawGradientId.replaceAll(':', '')}`;
 
   const width = 220;
   const height = 55;
@@ -33,7 +35,10 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
   const padTop = 10;
   const padBottom = 10;
 
-  const intervalMinutes = useMemo(() => detectProfileInterval(profile.hourly), [profile.hourly]);
+  const intervalMinutes = useMemo(
+    () => detectProfileInterval(profile.hourly || profile.daily || {}),
+    [profile.hourly, profile.daily]
+  );
 
   const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
     () =>
@@ -44,10 +49,8 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
         { padLeft, padRight, padTop, padBottom },
         intervalMinutes
       ),
-    [profile, width, height, padLeft, padRight, padTop, padBottom, intervalMinutes]
+    [profile.hourly, profile.daily, intervalMinutes]
   );
-
-  const gradientId = `miniGrad-${profile.name.replaceAll(/\s+/g, '-')}`;
 
   let minuteIdx = 0;
   if (typeof currentMinuteIndex === 'number') {
@@ -55,7 +58,10 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
   } else if (typeof currentHourIndex === 'number') {
     minuteIdx = currentHourIndex * 60;
   }
-  const currentPt = calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop);
+  const currentPt = useMemo(
+    () => calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop),
+    [points, minuteIdx, minVal, maxVal, chartHeight, padTop]
+  );
   const currentVal = currentPt.val;
   const currentHour = currentPt.hour;
 
@@ -119,7 +125,7 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
               cx={hoverData.x}
               cy={hoverData.y}
               r="4"
-              className={getMiniHoverDotClass(hoverData.minuteIndex === minuteIdx, isRed)}
+              className={getMiniHoverDotClass(hoverData.pointMinuteIndex === minuteIdx, isRed)}
               strokeWidth="1.5"
             />
             <title>{`${hoverData.hourStr} - ${hoverData.val.toLocaleString()} req/min`}</title>
@@ -141,3 +147,5 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
     </div>
   );
 };
+
+export const MiniCurvePreview = memo(MiniCurvePreviewInner);

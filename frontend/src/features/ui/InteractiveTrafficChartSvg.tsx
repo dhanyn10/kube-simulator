@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { classNames } from '@/lib/utils';
 import type { ChartPoint, ProfileHoverData } from './kubechartTypes';
 import type { TrafficYAxisTick } from './interactiveTrafficChartConfig';
@@ -30,6 +30,8 @@ interface InteractiveTrafficChartSvgProps {
   readonly isRed?: boolean;
   readonly onPointerMove: (e: React.PointerEvent) => void;
   readonly onPointerUp: (e: React.PointerEvent) => void;
+  readonly onPointerCancel: (e: React.PointerEvent) => void;
+  readonly onKeyboardKeyDown: (e: React.KeyboardEvent<SVGRectElement>) => void;
   readonly onGraphPointerMove: (e: React.PointerEvent<SVGRectElement>) => void;
   readonly onGraphPointerLeave: () => void;
   readonly onPointPointerDown: (hour: string, e: React.PointerEvent) => void;
@@ -60,10 +62,16 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
   isRed,
   onPointerMove,
   onPointerUp,
+  onPointerCancel,
+  onKeyboardKeyDown,
   onGraphPointerMove,
   onGraphPointerLeave,
   onPointPointerDown,
-}) => (
+}) => {
+  const rawGradientId = useId();
+  const gradientId = `detail-gradient-${rawGradientId.replaceAll(':', '')}`;
+
+  return (
   <svg
     ref={svgRef}
     role="img"
@@ -77,10 +85,11 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
     preserveAspectRatio="none"
     onPointerMove={onPointerMove}
     onPointerUp={onPointerUp}
+    onPointerCancel={onPointerCancel}
     className="overflow-visible select-none touch-none cursor-ns-resize"
   >
     <defs>
-      <linearGradient id="detailGradient" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.4" />
         <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
       </linearGradient>
@@ -131,7 +140,7 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
     />
 
     {/* Area fill */}
-    <path d={areaD} fill="url(#detailGradient)" />
+    <path d={areaD} fill={`url(#${gradientId})`} />
 
     {/* Curve line */}
     <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -143,9 +152,12 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
       y={padTop}
       width={chartWidth}
       height={chartHeight}
-      className="fill-transparent cursor-ns-resize pointer-events-auto"
+      tabIndex={0}
+      aria-label="Traffic profile chart. Use left and right arrows to select a time point, up and down arrows to adjust its traffic value, and Escape to clear selection."
+      className="fill-transparent cursor-ns-resize pointer-events-auto outline-none focus-visible:stroke-blue-500 focus-visible:stroke-2"
       onPointerMove={onGraphPointerMove}
       onPointerLeave={onGraphPointerLeave}
+      onKeyDown={onKeyboardKeyDown}
     />
 
     {/* Minute-level Active Traffic Indicator Dot (shown when not hovering and not dragging) */}
@@ -185,4 +197,5 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
       onPointerDown={onPointPointerDown}
     />
   </svg>
-);
+  );
+};

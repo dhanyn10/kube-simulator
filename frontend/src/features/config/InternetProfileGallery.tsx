@@ -1,9 +1,10 @@
+import { useMemo } from 'react';
 import { Plus, Trash2, Check, LayoutGrid, Eye, Pause, Square } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { ECOMMERCE_PROFILE, type InternetProfileItem } from './useInternetProfileModal';
-import { HOURS_OF_DAY } from '@/features/ui/kubechart';
 import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
 import { getApplyButtonClass, getProfileCardBgClass } from './internetProfileModalStyles';
+import { getProfileValueRange } from './internetConfigHelpers';
 
 interface InternetProfileGalleryProps {
   readonly profiles: InternetProfileItem[];
@@ -37,7 +38,16 @@ export const InternetProfileGallery = ({
   onStartCustomProfile,
   onPauseSimulation,
   onStopSimulation,
-}: InternetProfileGalleryProps) => (
+}: InternetProfileGalleryProps) => {
+  const profileRanges = useMemo(() => {
+    const ranges = new Map<string, { min: number; max: number }>();
+    for (const profile of profiles) {
+      ranges.set(profile.name, getProfileValueRange(profile));
+    }
+    return ranges;
+  }, [profiles]);
+
+  return (
   <>
     {/* Gallery Header */}
     <div className="flex items-center justify-between pb-2 border-b border-slate-700/50">
@@ -56,9 +66,9 @@ export const InternetProfileGallery = ({
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {profiles.map((p) => {
         const isApplied = p.name === activeProfileName;
-        const values = HOURS_OF_DAY.map((h) => p.hourly?.[h] ?? 0);
-        const minVal = Math.min(...values);
-        const maxVal = Math.max(...values);
+        const range = profileRanges.get(p.name) ?? { min: 0, max: 0 };
+        const minVal = range.min;
+        const maxVal = range.max;
 
         return (
           <div
@@ -115,8 +125,8 @@ export const InternetProfileGallery = ({
               <MiniCurvePreview
                 profile={p}
                 isApplied={isApplied}
-                currentHourIndex={currentHourIndex}
-                currentMinuteIndex={currentMinuteIndex}
+                currentHourIndex={isApplied ? currentHourIndex : undefined}
+                currentMinuteIndex={isApplied ? currentMinuteIndex : undefined}
                 isRed={isRed}
               />
             </div>
@@ -247,4 +257,5 @@ export const InternetProfileGallery = ({
       </div>
     </div>
   </>
-);
+  );
+};

@@ -675,6 +675,60 @@ describe('InternetConfig', () => {
     expect(screen.getByText('req/min')).toBeDefined();
   });
 
+  it('maps chart clicks and keyboard seeking to the exact chart minute', async () => {
+    const profileNode = {
+      id: 'int-seek',
+      type: 'Internet',
+      data: {
+        label: 'Internet Seek',
+        currentHourIndex: 6,
+        currentMinuteIndex: 360,
+        displaySettings: { traffic: true },
+        connectionProfile: {
+          name: 'Seek Profile',
+          hourly: { '00:00': 100, '01:00': 200 }
+        }
+      }
+    };
+
+    render(
+      <InternetConfig
+        selectedNode={profileNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+      />
+    );
+
+    const overlayRect = screen.getByTestId('readonly-chart-canvas-overlay');
+    vi.spyOn(overlayRect, 'getBoundingClientRect').mockReturnValue({
+      width: 224,
+      height: 64,
+      top: 8,
+      left: 8,
+      bottom: 72,
+      right: 232,
+      x: 8,
+      y: 8,
+      toJSON: () => {}
+    });
+
+    await act(async () => {
+      fireEvent.click(overlayRect, { clientX: 64 });
+    });
+    expect(performUpdate).toHaveBeenLastCalledWith(expect.objectContaining({
+      currentMinuteIndex: 360,
+      currentHourIndex: 6,
+    }));
+
+    await act(async () => {
+      fireEvent.keyDown(overlayRect, { key: 'ArrowRight' });
+    });
+    expect(performUpdate).toHaveBeenLastCalledWith(expect.objectContaining({
+      currentMinuteIndex: 375,
+      currentHourIndex: 6,
+    }));
+  });
+
   it('broadcasts modal request when in detached right sidebar window mode', async () => {
     try {
       globalThis.history.pushState({}, '', '?mode=sidebar-right');

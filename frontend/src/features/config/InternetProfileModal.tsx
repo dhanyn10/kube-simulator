@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Globe } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { useInternetProfileModal } from './useInternetProfileModal';
@@ -42,7 +42,10 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   const pauseSimulation = useFlowStore((state) => state.pauseSimulation);
   const stopSimulation = useFlowStore((state) => state.stopSimulation);
 
-  const isRed = isInternetConnectionRed(selectedNode?.id ?? '', edges, nodes, activeSimulationEdges);
+  const isRed = useMemo(
+    () => isInternetConnectionRed(selectedNode?.id ?? '', edges, nodes, activeSimulationEdges),
+    [selectedNode?.id, edges, nodes, activeSimulationEdges]
+  );
 
   const {
     colorMode,

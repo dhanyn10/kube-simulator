@@ -13,6 +13,7 @@ import {
   hasSubHourlyKeys,
   detectProfileInterval,
   resampleProfileHourly,
+  resampleProfileToInterval,
   computeChartLayout,
   convertProfileToTimeSeries,
   computeYAxisTicks,
@@ -524,5 +525,39 @@ describe('kubechart library', () => {
 
     // 5. Normal interpolation between anchors
     expect(getInterpolatedValueForMinute('01:30', 90, {}, anchors)).toBe(150);
+  });
+
+  it('returns snapped pointMinuteIndex separately from cursor minuteIndex', () => {
+    const { points, chartWidth } = calculateProfileChartData(
+      dummyProfile,
+      200,
+      100,
+      { padLeft: 10, padRight: 10, padTop: 10, padBottom: 10 },
+      60
+    );
+    const hover = calculateProfileHoverData(22.86, 50, 180, 80, 10, chartWidth, points);
+    expect(hover).not.toBeNull();
+    expect(hover?.hourStr).toBe('03:00');
+    expect(hover?.minuteIndex).toBe(183);
+    expect(hover?.pointMinuteIndex).toBe(180);
+  });
+
+  it('resamples profile to the selected interval and keeps exact anchors', () => {
+    const profile = {
+      name: 'Mixed Interval',
+      hourly: { '00:00': 100, '00:10': 100, '00:20': 200, '00:30': 300, '01:00': 0 }
+    };
+    const resampled30 = resampleProfileToInterval(profile, 30);
+    expect(Object.keys(resampled30.hourly)).toHaveLength(47);
+    expect(resampled30.hourly['00:00']).toBe(100);
+    expect(resampled30.hourly['00:30']).toBe(300);
+    expect(resampled30.hourly['01:00']).toBe(0);
+    expect(resampled30.hourly['00:10']).toBeUndefined();
+
+    const resampled60 = resampleProfileToInterval(profile, 60);
+    expect(Object.keys(resampled60.hourly)).toHaveLength(24);
+    expect(resampled60.hourly['00:00']).toBe(100);
+    expect(resampled60.hourly['01:00']).toBe(0);
+    expect(resampled60.hourly['00:30']).toBeUndefined();
   });
 });

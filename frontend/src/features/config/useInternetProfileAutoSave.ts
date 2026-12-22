@@ -33,6 +33,8 @@ export const useInternetProfileAutoSave = ({
   const savedStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isFirstDetailRender = useRef<boolean>(true);
   const lastSavedDetailJsonRef = useRef<string>('');
+  const latestDetailProfileRef = useRef<InternetProfileItem>(detailProfile);
+  latestDetailProfileRef.current = detailProfile;
   const initialDetailProfileNameRef = useRef<string>('');
 
   const cancelPendingAutoSave = useCallback(() => {
@@ -109,16 +111,17 @@ export const useInternetProfileAutoSave = ({
 
       if (!isAutoSaveEnabled) return;
 
-      if (JSON.stringify(detailProfile) === lastSavedDetailJsonRef.current) {
-        return;
-      }
-
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
       }
 
       autoSaveTimerRef.current = setTimeout(() => {
-        void executeAutoSave(detailProfile);
+        autoSaveTimerRef.current = null;
+        const latestDetail = latestDetailProfileRef.current;
+        if (JSON.stringify(latestDetail) === lastSavedDetailJsonRef.current) {
+          return;
+        }
+        void executeAutoSave(latestDetail);
       }, 3000);
     } else {
       isFirstDetailRender.current = true;

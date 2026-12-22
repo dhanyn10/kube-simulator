@@ -44,7 +44,7 @@ export const InteractiveTrafficChartHeader: React.FC<InteractiveTrafficChartHead
         Min: <strong className={isDark ? "text-slate-200" : "text-slate-800"}>{Math.min(...values).toLocaleString()}</strong>
       </span>
       <span className={classNames(isDark ? "text-slate-400" : "text-slate-500")}>
-        Peak: <strong className="text-blue-500">{Math.max(...values).toLocaleString()}</strong> users
+        Peak: <strong className="text-blue-500">{Math.max(...values).toLocaleString()}</strong> req/min
       </span>
     </div>
   </div>

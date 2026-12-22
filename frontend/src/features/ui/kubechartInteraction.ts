@@ -68,6 +68,21 @@ export function calculateYValueFromPointer(
   return Math.max(10, Math.min(maxVal, calculatedVal));
 }
 
+function resolvePointMinuteIndex(point: { hour: string; minuteIdx?: number }, fallback: number): number {
+  if (typeof point.minuteIdx === 'number') {
+    return point.minuteIdx;
+  }
+  const parts = point.hour.split(':');
+  if (parts.length === 2) {
+    const hours = Number(parts[0]);
+    const minutes = Number(parts[1]);
+    if (Number.isFinite(hours) && Number.isFinite(minutes)) {
+      return hours * 60 + minutes;
+    }
+  }
+  return fallback;
+}
+
 /**
  * Calculates exact hover point data (100% aligned with cursor X position) for traffic profile charts.
  * Returns null if the pointer is outside the valid graph bounds.
@@ -79,7 +94,7 @@ export function calculateProfileHoverData(
   rectHeight: number,
   padLeft: number,
   chartWidth: number,
-  points: { x: number; y: number; val: number; hour: string }[]
+  points: { x: number; y: number; val: number; hour: string; minuteIdx?: number }[]
 ): ProfileHoverData | null {
   if (
     relativeX < 0 ||
@@ -116,6 +131,7 @@ export function calculateProfileHoverData(
     y: targetPoint.y,
     val: targetPoint.val,
     hourStr: targetPoint.hour,
-    minuteIndex: totalMinutes
+    minuteIndex: totalMinutes,
+    pointMinuteIndex: resolvePointMinuteIndex(targetPoint, totalMinutes)
   };
 }
