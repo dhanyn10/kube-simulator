@@ -10,13 +10,17 @@
  *   lib / gateway / storage      (infrastructure)
  *        ^
  *        |
- *   store                        (application state; must not know about UI features)
+ *   store                        (application state / composition root for slices)
  *        ^
  *        |
- *   activities                   (feature hooks; must not know about UI components)
+ *   features/<name>              (product features; leaf imports across features)
  *        ^
  *        |
- *   components                   (presentation)
+ *   hooks / App.tsx              (root + cross-window hooks; the only barrel consumers)
+ *
+ * Feature barrels (`@/features/<name>`) are public API for root files and
+ * `src/hooks` only; every other consumer must import a leaf module
+ * (`@/features/<name>/<module>`).
  *
  * Run with `pnpm arch:check`. Exits non-zero when a forbidden import is found.
  */
@@ -40,8 +44,7 @@ const LAYERS = new Set([
   'gateway',
   'storage',
   'store',
-  'activities',
-  'components',
+  'features',
   'hooks',
   'scenarios',
 ]);
@@ -59,32 +62,29 @@ const RULES = [
   },
   {
     from: 'lib',
-    forbidden: ['store', 'activities', 'components', 'gateway', 'storage'],
+    forbidden: ['store', 'features', 'gateway', 'storage'],
     reason: 'lib must not depend on state, features, UI or infrastructure adapters',
   },
   {
     from: 'gateway',
-    forbidden: ['store', 'activities', 'components', 'domain', 'storage'],
+    forbidden: ['store', 'domain', 'storage', 'features'],
+    allowedModules: ['@/features/logging/logger', '@/features/manifest/assemble'],
     reason: 'gateway is an infrastructure adapter and must stay below state/features',
   },
   {
     from: 'storage',
-    forbidden: ['store', 'activities', 'components', 'domain'],
+    forbidden: ['store', 'domain', 'features'],
+    allowedModules: ['@/features/logging/logger'],
     reason: 'storage is an infrastructure adapter and must stay below state/features',
   },
   {
-    from: 'store',
-    forbidden: ['activities', 'components'],
-    reason: 'store must not import feature hooks or UI components (use a port instead)',
-  },
-  {
-    from: 'activities',
-    forbidden: ['components'],
-    reason: 'feature hooks must not import UI components (extract shared types/helpers)',
+    from: 'features',
+    allowed: ['features', 'store', 'lib', 'domain', 'constants', 'gateway', 'storage', 'hooks', 'scenarios'],
+    reason: 'features may only depend on shared platform layers and other features',
   },
   {
     from: 'constants',
-    forbidden: ['store', 'activities', 'components', 'gateway', 'domain', 'storage'],
+    forbidden: ['store', 'features', 'gateway', 'domain', 'storage', 'hooks'],
     reason: 'constants must stay a leaf module',
   },
 ];
@@ -156,16 +156,18 @@ const evaluateEdge = (fromLayer, toLayer, specifier) => {
   const rule = RULES.find((candidate) => candidate.from === fromLayer);
   if (!rule) return null;
 
+  const isAllowedModule = (rule.allowedModules ?? []).some((module) =>
+    specifier === module || specifier.startsWith(`${module}/`)
+  );
+
   if (rule.allowed) {
     const isAllowedLayer = rule.allowed.includes(toLayer);
-    const isAllowedModule = (rule.allowedModules ?? []).some((module) =>
-      specifier === module || specifier.startsWith(`${module}/`)
-    );
     if (isAllowedLayer || isAllowedModule) return null;
     return rule.reason;
   }
 
-  return (rule.forbidden ?? []).includes(toLayer) ? rule.reason : null;
+  if (!(rule.forbidden ?? []).includes(toLayer)) return null;
+  return isAllowedModule ? null : rule.reason;
 };
 
 /** Returns the owning feature for an absolute path inside `src/features/`. */
@@ -320,8 +322,42 @@ const findFeatureCycles = (featureEdges) => {
   return cycles;
 };
 
+const FEATURE_BARREL_IMPORT_PATTERN = /^@\/features\/[a-z0-9-]+$/;
+
+/**
+ * Feature barrels are public API for root files (`src/*.tsx?`) and `src/hooks`
+ * only. Every other layer (store, gateway, storage, domain, lib, constants,
+ * scenarios) must import a leaf module instead.
+ */
+const checkFeatureBarrelConsumers = () => {
+  const barrelViolations = [];
+
+  for (const file of collectSourceFiles(SRC_DIR)) {
+    const rel = toPosix(relative(SRC_DIR, file));
+    if (rel.startsWith('features/')) continue;
+
+    const isRootFile = !rel.includes('/');
+    if (isRootFile || layerOfPath(file) === 'hooks') continue;
+
+    const content = readFileSync(file, 'utf8');
+    const lines = content.split('\n');
+    for (const specifier of extractSpecifiers(content)) {
+      if (!FEATURE_BARREL_IMPORT_PATTERN.test(specifier)) continue;
+      barrelViolations.push({
+        file: rel,
+        line: findSpecifierLine(lines, specifier),
+        specifier,
+        message: 'feature barrels are public API for root files and hooks only; import a feature leaf module',
+      });
+    }
+  }
+
+  return barrelViolations;
+};
+
 const { featureViolations, featureEdges } = checkFeatureBoundaries();
 violations.push(...featureViolations);
+violations.push(...checkFeatureBarrelConsumers());
 
 for (const cycle of findFeatureCycles(featureEdges)) {
   violations.push({

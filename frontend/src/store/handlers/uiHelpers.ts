@@ -3,7 +3,7 @@ import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
 import { pickKubeProxyRoute, resolveServiceEndpointPods } from '@/features/simulation/workerNodeHelpers';
-import { normalizeCanvasGridSize } from '@/features/canvas';
+import { normalizeCanvasGridSize } from '@/features/canvas/layoutGeometry';
 import { normalizeCanvasControlVisibility } from '@/features/ui/canvasControls';
 import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
 import { getSyntheticLogThrottle, clampThrottleWindowMs } from '@/features/logging/logThrottle';

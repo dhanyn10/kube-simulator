@@ -2,7 +2,7 @@ import { logger, setLogConsumer } from '@/features/logging/logger';
 import { getBackendGateway } from '@/gateway';
 import { createStore, useStore } from 'zustand';
 import type { FlowState } from '@/store/types';
-import { createFlowSlice } from '@/features/canvas';
+import { createFlowSlice } from '@/features/canvas/createFlowSlice';
 import { createDeploymentSlice } from '@/store/slices/createDeploymentSlice';
 import { createNodeSlice } from '@/store/slices/createNodeSlice';
 import { createUiSlice } from '@/store/slices/createUiSlice';
@@ -10,7 +10,7 @@ import { createLogSlice } from '@/features/logging/createLogSlice';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
-import { sanitizeNodesRuntimeState } from '@/features/simulation';
+import { sanitizeNodesRuntimeState } from '@/features/simulation/simulationRuntimeState';
 
 /**
  * Formats a Date object into an autosave key with format: autosave-ddmmyyyyhis

@@ -20,8 +20,10 @@
 
 ## Architecture Map
 
-The frontend is migrating toward feature-based ("screaming") structure. Look in
-`src/features/<name>/` first when a change belongs to a product feature.
+The frontend follows a feature-based ("screaming") structure. Look in
+`src/features/<name>/` first when a change belongs to a product feature. See
+`frontend/docs/ARCHITECTURE.md` for the layer diagram, dependency rules, and
+guard commands (`pnpm arch:check` + `test/architecture/featureBoundaries.test.ts`).
 
 ### Migrated features
 | Feature | Location | Import as |

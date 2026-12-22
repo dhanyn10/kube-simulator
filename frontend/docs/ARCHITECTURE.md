@@ -1,0 +1,79 @@
+# Frontend Architecture
+
+The frontend follows a feature-based ("screaming") architecture. Product code
+lives under `src/features/<name>/`; shared platform code stays at the top level
+of `src/`.
+
+## Layers
+
+```
+types / constants / domain        core (no outward dependencies)
+        ^        ^
+        |        |
+lib / gateway / storage           infrastructure
+        ^
+        |
+store                             application state / slice composition root
+        ^
+        |
+features/<name>                   product features
+        ^
+        |
+hooks / App.tsx / main.tsx        root + cross-window hooks (barrel consumers)
+```
+
+| Layer | Location | Notes |
+| --- | --- | --- |
+| Domain rules | `src/domain/` | Must stay free of infrastructure/state/UI; only allowed feature import is `@/features/logging/logger`. |
+| Constants | `src/constants/` | Leaf module; no imports from other layers. |
+| Shared helpers | `src/lib/` | Must not depend on store, features, gateway or storage. |
+| Infrastructure | `src/gateway/`, `src/storage/` | Wails/Mock adapters and persistence; only allowed feature imports are `@/features/logging/logger` and (for gateway) `@/features/manifest/assemble`. |
+| Application state | `src/store/` | Composition root for slices; may import feature leaf modules, never feature barrels. |
+| Product features | `src/features/<name>/` | Feature UI, hooks, helpers and feature-local state. |
+| Root / hooks | `src/App.tsx`, `src/main.tsx`, `src/hooks/` | The only consumers of feature barrels (`@/features/<name>`). |
+| Scenarios | `src/scenarios/` | Static scenario data and detector; depends on `lib` only. |
+
+## Features
+
+All product features are migrated and live in `src/features/<name>/`:
+
+`terminal`, `edges`, `workload`, `nodes`, `menubar`, `monitoring`, `layout`,
+`config`, `ui`, `iam`, `modals`, `simulation`, `manifest`, `canvas`, `logging`.
+
+### Feature boundaries
+
+- **Barrels**: `src/features/<name>/index.ts` is the public API for root files
+  (`src/*.tsx?`) and `src/hooks/` only. Any other consumer imports a leaf module
+  (`@/features/<name>/<module>`).
+- **Cross-feature imports** use leaf modules only — never another feature's
+  barrel and never a relative path across features.
+- **Feature barrels** only re-export modules owned by that feature (`./...`).
+- **Dependency cycles** between features are forbidden.
+- Inside a feature, helpers are split into cohesive sibling modules; the
+  original module stays as the public entrypoint (see the E4 table in
+  `AGENTS.md`).
+
+## State ownership
+
+`src/store/` composes slices that are implemented in features (for example
+`createFlowSlice` from `canvas`, `createLogSlice` from `logging`, or
+`uiIamSlice` from `iam`). The store imports those feature leaf modules as a
+composition root; features may read state and dispatch actions through
+`@/store`.
+
+## Tests
+
+- Feature tests mirror the source layout: `test/features/<name>/`.
+- Platform tests stay under `test/hooks/`, `test/store/`, `test/lib/`,
+  `test/domain/`, `test/gateway/`, `test/storage/`, `test/constants/`,
+  `test/integration/` and `test/scenarios/`.
+- Legacy `test/activities/` and `test/components/` directories are gone.
+
+## Guards
+
+| Guard | Command / location | Enforces |
+| --- | --- | --- |
+| Layer boundary check | `pnpm arch:check` (`scripts/check-architecture.mjs`) | Layer import direction, feature boundaries, barrel consumers, dependency cycles. |
+| Architecture tests | `pnpm test` (`test/architecture/featureBoundaries.test.ts`) | Legacy path removal, feature barrels/leaves, cycle-free graph, barrel consumers, test layout mirroring. |
+
+Run both after moving or adding modules across features or layers.

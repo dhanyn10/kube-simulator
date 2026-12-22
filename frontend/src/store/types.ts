@@ -1,4 +1,4 @@
-import { FlowSlice } from '@/features/canvas';
+import { FlowSlice } from '@/features/canvas/createFlowSlice';
 import { DeploymentSlice } from '@/store/slices/createDeploymentSlice';
 import type { UiSlice } from '@/store/ui/uiSliceTypes';
 import { LogSlice } from '@/features/logging/createLogSlice';

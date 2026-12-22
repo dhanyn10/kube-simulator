@@ -5,14 +5,14 @@ import { dirname, join, relative } from 'node:path';
 const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
 /**
- * Architecture guard (Wave 0 of the screaming-architecture rollout).
+ * Architecture guard for the screaming-architecture layout.
  *
- * The `terminal` feature now lives in `src/features/terminal`. Legacy paths
- * (`src/activities/terminal`, `src/components/Terminal`) are kept only as
- * re-export shims so existing importers keep working while they migrate.
+ * All product features live in `src/features/<name>/` and expose a public
+ * barrel (`index.ts`) for root files and `src/hooks` only. Feature tests mirror
+ * the source layout under `test/features/<name>/`.
  *
- * These tests fail if new code starts depending on the legacy paths again,
- * which would silently cancel the migration.
+ * These tests fail if legacy paths, cross-feature barrels/relative imports,
+ * dependency cycles, or misplaced test files reappear.
  */
 
 const SRC = join(__dirname, '../../src');
@@ -412,6 +412,29 @@ describe('architecture guard: migrated features', () => {
   it('has no circular dependencies between features', () => {
     const cycles = findCycles(collectFeatureEdges());
     expect(cycles, `Break feature dependency cycles:\n${cycles.join('\n')}`).toEqual([]);
+  });
+
+  it('imports feature barrels only from root files and hooks', () => {
+    const offenders: string[] = [];
+    const barrelPattern = /from\s+['"]@\/features\/([a-z0-9-]+)['"]/g;
+
+    for (const file of listSourceFiles(SRC)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      if (rel.startsWith('features/')) continue;
+
+      const isRootFile = !rel.includes('/');
+      if (isRootFile || rel.split('/')[0] === 'hooks') continue;
+
+      const content = readFileSync(file, 'utf8');
+      barrelPattern.lastIndex = 0;
+      let match = barrelPattern.exec(content);
+      while (match) {
+        offenders.push(`${rel} -> @/features/${match[1]}`);
+        match = barrelPattern.exec(content);
+      }
+    }
+
+    expect(offenders, `Import feature leaf modules instead of barrels:\n${offenders.join('\n')}`).toEqual([]);
   });
 
   it('has removed the terminal split-module facades and their imports', () => {
