@@ -1,10 +1,10 @@
 import { Network, Server, SlidersHorizontal } from 'lucide-react';
-import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from './SettingsModalShell';
+import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/features/modals/SettingsModalShell';
 import {
   ServiceGeneralSection,
   ServiceExposureSection,
   type ServiceSectionProps,
-} from '@/features/config/ServiceConfigSections';
+} from './ServiceConfigSections';
 
 export type ServiceSettingsTab = 'general' | 'exposure';
 

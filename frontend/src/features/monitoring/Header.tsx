@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Play, Pause, Square, Clock, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { WindowControls } from '@/features/layout';
+import { WindowControls } from '@/features/ui/WindowControls';
 import { TimeRangeFilter, SimulationSpeed, SystemMonitorColorMode } from './types';
 
 interface SystemMonitorHeaderProps {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { IAMStep } from '@/features/modals';
+import type { IAMStep } from './useKubeIamWizard';
 
 export interface IAMWizardFooterProps {
   readonly currentStep: IAMStep;

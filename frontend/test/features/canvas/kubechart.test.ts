@@ -18,7 +18,7 @@ import {
   computeYAxisTicks,
   resolvePadding,
   getInterpolatedValueForMinute
-} from '@/features/canvas';
+} from '@/features/ui';
 
 describe('kubechart library', () => {
   const dummyProfile = {

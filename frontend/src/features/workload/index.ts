@@ -16,3 +16,7 @@ export * from './vpaSimulation';
 export * from './vpaHistoryStorage';
 export * from './resourceLimitHelpers';
 export * from './resourceLimitItems';
+export * from './hpaItemActions';
+export * from './vpaItemActions';
+export * from './resourceLimitItemActions';
+export * from './libraryItemActions';

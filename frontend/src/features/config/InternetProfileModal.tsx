@@ -1,13 +1,13 @@
 import React from 'react';
 import { Globe, Plus, Trash2, Check, Sparkles, LayoutGrid, ArrowLeft, Eye, Shuffle, Pause, Square, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Modal } from './Modal';
+import { Modal } from '@/features/modals/Modal';
 import {
   useInternetProfileModal,
   ECOMMERCE_PROFILE
 } from './useInternetProfileModal';
-import { HOURS_OF_DAY } from '@/features/canvas';
-import { isInternetConnectionRed } from '@/features/config';
+import { HOURS_OF_DAY } from '@/features/ui/kubechart';
+import { isInternetConnectionRed } from './internetConfigHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
 import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';

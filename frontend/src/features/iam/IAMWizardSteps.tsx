@@ -2,7 +2,8 @@ import React from 'react';
 import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { KubeIAMPolicy } from '@/types';
-import { DEFAULT_POLICIES, getPolicyRowClass } from '@/features/modals';
+import { DEFAULT_POLICIES } from './useKubeIamWizard';
+import { getPolicyRowClass } from './kubeIamHelpers';
 
 export interface IAMStep1DetailsProps {
   readonly username: string;

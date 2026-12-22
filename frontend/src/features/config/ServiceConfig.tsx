@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import {
   ServiceSettingsModal,
   type ServiceSettingsTab,
-} from '@/features/modals/ServiceSettingsModal';
+} from './ServiceSettingsModal';
 import { ServiceCoreSections, type ServiceSectionProps } from './ServiceConfigSections';
 
 export { SERVICE_TYPE_OPTIONS } from './ServiceConfigSections';

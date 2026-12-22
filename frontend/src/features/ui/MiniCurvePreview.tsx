@@ -4,8 +4,9 @@ import {
   calculateMinutePoint,
   calculateProfileHoverData,
   detectProfileInterval,
-} from '@/features/modals';
-import type { InternetProfileItem, ProfileHoverData } from '@/features/modals';
+  type InternetProfileItem,
+  type ProfileHoverData,
+} from './kubechart';
 import { getMiniHoverDotClass } from './profileChartHelpers';
 
 export interface MiniCurvePreviewProps {

@@ -9,7 +9,7 @@ const mockBroadcastAddNode = vi.fn();
 const mockBroadcastAttachSidebar = vi.fn();
 const mockBroadcastUpdateNodeData = vi.fn();
 
-vi.mock('@/features/layout/useSidebarSync', () => ({
+vi.mock('@/hooks/useSidebarSync', () => ({
   useSidebarSync: () => ({
     broadcastAddNode: mockBroadcastAddNode,
     broadcastAttachSidebar: mockBroadcastAttachSidebar,

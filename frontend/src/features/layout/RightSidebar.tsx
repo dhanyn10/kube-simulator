@@ -15,8 +15,9 @@ import {
 } from 'lucide-react';
 import { HistoryPanel } from '@/features/monitoring/HistoryPanel';
 import { cn } from '@/lib/utils';
-import { NodeConfig, EdgeConfig } from '@/features/config';
-import { ResourceBudget } from '@/features/monitoring';
+import { NodeConfig } from '@/features/config/NodeConfig';
+import { EdgeConfig } from '@/features/config/EdgeConfig';
+import { ResourceBudget } from '@/features/monitoring/ResourceBudget';
 import { SidebarContextMenu } from '@/features/ui/SidebarContextMenu';
 import {
   TabType,

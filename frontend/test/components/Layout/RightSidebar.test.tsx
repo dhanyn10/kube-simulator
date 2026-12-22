@@ -4,13 +4,16 @@ import { RightSidebar, SettingsPanel } from '@/features/layout/RightSidebar';
 import { useFlowStore } from '@/store';
 
 // Mock Config components to avoid deep rendering issues
-vi.mock('@/features/config', () => ({
+vi.mock('@/features/config/NodeConfig', () => ({
   NodeConfig: () => <div data-testid="node-config">Node Config</div>,
+}));
+
+vi.mock('@/features/config/EdgeConfig', () => ({
   EdgeConfig: () => <div data-testid="edge-config">Edge Config</div>,
 }));
 
 // Mock ResourceBudget
-vi.mock('@/features/monitoring', () => ({
+vi.mock('@/features/monitoring/ResourceBudget', () => ({
   ResourceBudget: () => <div data-testid="resource-budget">Resource Budget</div>,
 }));
 

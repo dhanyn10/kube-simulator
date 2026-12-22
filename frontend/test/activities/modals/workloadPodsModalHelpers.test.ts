@@ -5,7 +5,7 @@ import {
   buildWorkloadPodList,
   getWorkerDistribution,
   filterWorkloadPods,
-} from '@/features/modals/workloadPodsModalHelpers';
+} from '@/features/config/workloadPodsModalHelpers';
 
 describe('workloadPodsModalHelpers', () => {
   describe('resolveWorkloadController', () => {

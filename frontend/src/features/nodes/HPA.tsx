@@ -5,7 +5,7 @@ import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation';
+import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation/simulationTraffic';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { getHpaResourceStatus } from '@/features/workload/resourceLimitHelpers';
 import { ProgressBar } from '@/features/monitoring/ProgressBar';

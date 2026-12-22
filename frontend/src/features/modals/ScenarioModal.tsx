@@ -10,8 +10,8 @@ import {
   ResourceBadgeList,
 } from '@/scenarios';
 import { hydrateNodes } from '@/store/nodeHelpers';
-import { registerEmbeddedResourceLimitItems } from '@/features/config/resourceLimitItemActions';
-import { registerEmbeddedHpaItems } from '@/features/config/hpaItemActions';
+import { registerEmbeddedResourceLimitItems } from '@/features/workload/resourceLimitItemActions';
+import { registerEmbeddedHpaItems } from '@/features/workload/hpaItemActions';
 import { Modal } from './Modal';
 import { useFitView } from '@/hooks/useFitView';
 

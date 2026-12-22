@@ -2,6 +2,10 @@
  * IAM feature — Kubernetes RBAC subjects, roles and IAM user management.
  */
 export * from './roleModalHelpers';
+export * from './kubeIamHelpers';
+export * from './useKubeIamWizard';
+export * from './useIAMUserEdit';
+export * from './useRoleModal';
 export * from './IAMSystemAdminCard';
 export * from './IAMUserCard';
 export * from './IAMUserDetailCards';

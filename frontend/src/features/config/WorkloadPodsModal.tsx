@@ -14,12 +14,12 @@ import {
   X,
   Info,
 } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/modals/Modal';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControls';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
-import { NodeNameInput } from '@/features/config/NodeConfig';
+import { NodeNameInput } from './NodeConfig';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import {
@@ -30,7 +30,7 @@ import {
   WorkloadPodItem,
   WorkerDistributionCount,
 } from './workloadPodsModalHelpers';
-import { useWorkloadConfigHandler } from '@/features/config';
+import { useWorkloadConfigHandler } from './useWorkloadConfig';
 
 export interface WorkloadPodsModalProps {
   readonly isOpen: boolean;

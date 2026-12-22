@@ -1,4 +1,4 @@
-﻿import { isWorkloadNodeUnready } from '@/features/simulation';
+﻿import { isWorkloadNodeUnready } from '@/features/simulation/simulationReachability';
 
 /**
  * Helper function to check if a node or its children are not ready.

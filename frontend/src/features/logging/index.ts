@@ -10,3 +10,5 @@ export * from './logger';
 export * from './logThrottle';
 export * from './createLogSlice';
 export * from './simulationLogs';
+export * from './logRetentionHelpers';
+export * from './useLogRetentionSettings';

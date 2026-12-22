@@ -1,6 +1,6 @@
 import { Globe, Route, SlidersHorizontal } from 'lucide-react';
-import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from './SettingsModalShell';
-import { IngressPathsForm } from '@/features/config/IngressPathsForm';
+import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/features/modals/SettingsModalShell';
+import { IngressPathsForm } from './IngressPathsForm';
 import {
   IngressBackendSection,
   IngressClassSection,
@@ -9,7 +9,7 @@ import {
   IngressTlsSection,
   IngressValidationSummary,
   type IngressSectionProps,
-} from '@/features/config/IngressConfigSections';
+} from './IngressConfigSections';
 
 export type IngressSettingsTab = 'general' | 'paths';
 

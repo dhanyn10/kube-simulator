@@ -3,12 +3,10 @@ import { ShieldCheck } from 'lucide-react';
 import { Modal } from './Modal';
 import { K8sRoleItem } from '@/types';
 import { cn } from '@/lib/utils';
-import { useRoleModal } from './useRoleModal';
-import {
-  RoleModalHeaderHint,
-  RoleSubjectsSection,
-  RoleRulesSection,
-} from '@/features/iam';
+import { useRoleModal } from '@/features/iam/useRoleModal';
+import { RoleModalHeaderHint } from '@/features/iam/RoleModalHeaderHint';
+import { RoleSubjectsSection } from '@/features/iam/RoleSubjectsSection';
+import { RoleRulesSection } from '@/features/iam/RoleRulesSection';
 
 export interface RoleModalProps {
   readonly isOpen: boolean;

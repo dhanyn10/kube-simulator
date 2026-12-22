@@ -7,7 +7,7 @@ import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { useWorkloadConfigHandler } from './useWorkloadConfig';
 import { getAssignedWorker } from '@/lib/workerNodeHelpers';
-import { WorkloadPodsModal } from '@/features/modals';
+import { WorkloadPodsModal } from './WorkloadPodsModal';
 
 interface WorkloadConfigProps {
   selectedNode: any;

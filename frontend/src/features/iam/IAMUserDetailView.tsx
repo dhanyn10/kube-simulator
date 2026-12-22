@@ -3,8 +3,7 @@ import { User, Trash2, CheckCircle2, ArrowLeft, UserCheck, Edit3 } from 'lucide-
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import type { KubeIAMPolicy, KubeIAMUser } from '@/types';
-import type { AttachedRoleInfo } from '@/features/modals';
-import { formatDateWithSeconds } from '@/features/modals';
+import { formatDateWithSeconds, type AttachedRoleInfo } from './kubeIamHelpers';
 import { IAMUserEditView } from './IAMUserEditView';
 import {
   IAMUserSummaryCards,

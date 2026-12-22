@@ -9,7 +9,9 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import { logger } from '@/features/logging/logger';
-import { Sidebar, RightSidebar, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, useSidebarSync, getFinalCanvasBgColor, isAnyModalOverlayOpen } from '@/features/layout';
+import { Sidebar, RightSidebar, FileBackstageView, CanvasControlsPanel, CanvasMiniMap, AlignmentGuideOverlay, DetachedLeftSidebar, DetachedRightSidebar, SaveModal, getFinalCanvasBgColor, isAnyModalOverlayOpen } from '@/features/layout';
+import { useSidebarSync } from '@/hooks/useSidebarSync';
+import { InternetProfileModal } from '@/features/config';
 import { TerminalPanel, DetachedTerminal, useTerminalSync } from '@/features/terminal';
 import { MenuBar } from '@/features/menubar';
 import { ContextMenu, SidebarContextMenu, useGlobalContextMenu } from '@/features/ui';
@@ -28,10 +30,8 @@ import {
   ResourceLimitModal,
   KubeIAMModal,
   WorkerBudgetModal,
-  SaveModal,
   TerminalCommandTreeModal,
   AttachedResourceOverviewModal,
-  InternetProfileModal,
   ResourceManager,
 } from '@/features/modals';
 import {

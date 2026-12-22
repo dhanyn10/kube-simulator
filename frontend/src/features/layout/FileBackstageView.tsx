@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { WindowControls } from './WindowControls';
+import { WindowControls } from '@/features/ui/WindowControls';
 import { BackstageSidebar } from './BackstageSidebar';
 import { BackstageHomeTab } from './BackstageHomeTab';
 import { BackstageSettingsTab } from './BackstageSettingsTab';

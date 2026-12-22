@@ -1,15 +1,15 @@
 import React from 'react';
 import { Save, Folder, FilePlus, Sun, Moon, PackageOpen, FolderOpen, Trash2, X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Modal } from './Modal';
+import { Modal } from '@/features/modals/Modal';
 import { useSaveModal } from './useSaveModal';
 import { useContextMenuPosition } from '@/lib/contextMenuUtils';
 import {
   formatDateModified,
   getHeaderProfileName,
   RecentFileItem as RecentProjectItem,
-} from '@/features/layout/fileBackstageHelpers';
-import { renderRecentProjectsBody } from '@/features/layout/RecentProjectsRow';
+} from './fileBackstageHelpers';
+import { renderRecentProjectsBody } from './RecentProjectsRow';
 import { detectScenarioResources, ResourceBadgeList, DetectedResource } from '@/scenarios';
 
 export interface SaveModalProps {

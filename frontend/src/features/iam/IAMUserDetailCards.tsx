@@ -2,8 +2,7 @@ import React from 'react';
 import { UserCheck, Clock, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { KubeIAMPolicy, KubeIAMUser } from '@/types';
-import type { AttachedRoleInfo } from '@/features/modals';
-import { getLastUsedActivityClass } from '@/features/modals';
+import { getLastUsedActivityClass, type AttachedRoleInfo } from './kubeIamHelpers';
 
 export interface IAMUserSummaryCardsProps {
   readonly user: KubeIAMUser;

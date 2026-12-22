@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -17,6 +17,7 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
 
 const SRC = join(__dirname, '../../src');
 const TEST = join(__dirname, '../../test');
+const FEATURES_DIR = join(SRC, 'features');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
@@ -121,6 +122,69 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
 
 const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));
 
+const FEATURE_SET = new Set<string>(MIGRATED_FEATURES);
+
+const extractSpecifiers = (content: string): string[] =>
+  [...content.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
+
+const featureOfFile = (file: string): string | null => {
+  const rel = relative(FEATURES_DIR, file).replaceAll('\\', '/');
+  if (rel.startsWith('..')) return null;
+  return rel.split('/')[0] || null;
+};
+
+const featureTargetOf = (specifier: string, fromFile: string): string | null => {
+  if (specifier.startsWith('@/features/')) {
+    return specifier.slice('@/features/'.length).split('/')[0] || null;
+  }
+  if (specifier.startsWith('.')) {
+    return featureOfFile(join(dirname(fromFile), specifier));
+  }
+  return null;
+};
+
+const collectFeatureEdges = (): Map<string, Set<string>> => {
+  const edges = new Map<string, Set<string>>();
+  for (const feature of MIGRATED_FEATURES) {
+    for (const file of listSourceFiles(join(FEATURES_DIR, feature))) {
+      const content = readFileSync(file, 'utf8');
+      for (const specifier of extractSpecifiers(content)) {
+        const target = featureTargetOf(specifier, file);
+        if (!target || target === feature || !FEATURE_SET.has(target)) continue;
+        if (!edges.has(feature)) edges.set(feature, new Set());
+        edges.get(feature)!.add(target);
+      }
+    }
+  }
+  return edges;
+};
+
+const findCycles = (edges: Map<string, Set<string>>): string[] => {
+  const state = new Map<string, number>();
+  const stack: string[] = [];
+  const cycles: string[] = [];
+
+  const visit = (node: string): void => {
+    state.set(node, 1);
+    stack.push(node);
+    for (const next of edges.get(node) ?? []) {
+      const nextState = state.get(next) ?? 0;
+      if (nextState === 0) visit(next);
+      else if (nextState === 1) {
+        const start = stack.indexOf(next);
+        cycles.push([...stack.slice(start), next].join(' -> '));
+      }
+    }
+    stack.pop();
+    state.set(node, 2);
+  };
+
+  for (const node of edges.keys()) {
+    if ((state.get(node) ?? 0) === 0) visit(node);
+  }
+  return cycles;
+};
+
 describe('architecture guard: migrated features', () => {
   it('does not import migrated features through their legacy paths', () => {
     const offenders: string[] = [];
@@ -197,6 +261,46 @@ describe('architecture guard: migrated features', () => {
 
     expect(offenders, `Import leaf modules instead of the feature barrel:\n${offenders.join('\n')}`)
       .toEqual([]);
+  });
+
+  it('does not re-export foreign modules from feature barrels', () => {
+    const offenders: string[] = [];
+
+    for (const feature of MIGRATED_FEATURES) {
+      const barrel = join(FEATURES_DIR, feature, 'index.ts');
+      const content = readFileSync(barrel, 'utf8');
+      for (const specifier of extractSpecifiers(content)) {
+        if (!specifier.startsWith('./')) offenders.push(`${feature}/index.ts -> ${specifier}`);
+      }
+    }
+
+    expect(offenders, `Feature barrels must only re-export their own modules:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('imports cross-feature modules through leaf paths instead of feature barrels', () => {
+    const offenders: string[] = [];
+
+    for (const feature of MIGRATED_FEATURES) {
+      for (const file of listSourceFiles(join(FEATURES_DIR, feature))) {
+        const rel = relative(SRC, file).replaceAll('\\', '/');
+        const content = readFileSync(file, 'utf8');
+        for (const specifier of extractSpecifiers(content)) {
+          const target = featureTargetOf(specifier, file);
+          if (!target || target === feature || !FEATURE_SET.has(target)) continue;
+          if (specifier === `@/features/${target}` || specifier.startsWith('.')) {
+            offenders.push(`${rel} -> ${specifier}`);
+          }
+        }
+      }
+    }
+
+    expect(offenders, `Import leaf modules across features:\n${offenders.join('\n')}`).toEqual([]);
+  });
+
+  it('has no circular dependencies between features', () => {
+    const cycles = findCycles(collectFeatureEdges());
+    expect(cycles, `Break feature dependency cycles:\n${cycles.join('\n')}`).toEqual([]);
   });
 
   it('has removed the terminal split-module facades and their imports', () => {

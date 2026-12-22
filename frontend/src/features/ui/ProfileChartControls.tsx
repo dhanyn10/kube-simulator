@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Clock, ZoomIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PROFILE_INTERVAL_OPTIONS } from '@/features/modals';
+import { PROFILE_INTERVAL_OPTIONS } from './kubechart';
 
 export interface ResampleWarningOverlayProps {
   readonly pendingInterval: number | null;

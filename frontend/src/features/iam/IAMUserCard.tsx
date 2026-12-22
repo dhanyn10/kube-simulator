@@ -2,7 +2,7 @@ import React from 'react';
 import { User, Trash2, CheckCircle2, UserCheck, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { KubeIAMUser } from '@/types';
-import { getUserCardBgClass } from '@/features/modals';
+import { getUserCardBgClass } from './kubeIamHelpers';
 
 export interface IAMUserCardProps {
   readonly user: KubeIAMUser;

@@ -16,7 +16,7 @@ import { useHpaModal } from './useHpaModal';
 import {
   deleteHpaLibraryItem,
   duplicateHpaLibraryItem,
-} from '@/features/config/hpaItemActions';
+} from '@/features/workload/hpaItemActions';
 
 type ModalMode = 'form' | 'list';
 

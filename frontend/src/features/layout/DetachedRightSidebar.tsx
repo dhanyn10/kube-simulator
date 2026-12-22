@@ -1,6 +1,6 @@
 import React from 'react';
 import { RightSidebar } from './RightSidebar';
-import { useSidebarSync } from './useSidebarSync';
+import { useSidebarSync } from '@/hooks/useSidebarSync';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { ArrowDownLeft, X } from 'lucide-react';

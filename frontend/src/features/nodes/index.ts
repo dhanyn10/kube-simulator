@@ -2,21 +2,18 @@
  * Nodes feature — public API.
  *
  * Groups canvas node behaviour (hooks/helpers) and the node components that
- * render them. Shared `@/lib` helpers used to be re-exported from this barrel;
- * that is preserved so existing consumers keep working.
+ * render them. Shared helpers are imported from their owning feature or `@/lib`
+ * directly instead of being re-exported here.
  */
 export * from './baseNodeHelpers';
 export * from './useBaseNode';
 export * from './useReplicaSetNode';
 export * from './useQuickConnect';
-export * from '@/lib/quickConnectHelpers';
-export * from '@/features/iam/rbacNodeHelpers';
 export * from './nodeProgressHelpers';
 export * from './nodeBadgeHelpers';
 export * from './deploymentNodeHelpers';
 export * from './useCanvasNodes';
 export * from './useResourceLimitNode';
-export * from '@/features/workload/resourceLimitHelpers';
 export * from './podSelfLayoutHelpers';
 export * from './nodeActions';
 export * from './nodeClipboardHandlers';

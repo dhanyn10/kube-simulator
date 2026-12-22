@@ -14,7 +14,7 @@ import { extractAllOverviewItems } from './attachedResourceOverviewHelpers';
 import {
   deleteResourceLimitLibraryItem,
   duplicateResourceLimitLibraryItem,
-} from '@/features/config/resourceLimitItemActions';
+} from '@/features/workload/resourceLimitItemActions';
 import { CPU_OPTIONS, MEMORY_OPTIONS } from '@/constants/config';
 
 type ColorMode = 'dark' | 'light';

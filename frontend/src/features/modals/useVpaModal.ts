@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { K8sVpaItem, VpaUpdateMode } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
-import { createVpaItemId } from '@/features/config/vpaItemActions';
+import { createVpaItemId } from '@/features/workload/vpaItemActions';
 
 /**
  * Form state and save logic for the VPA modal (mirrors `useHpaModal`).

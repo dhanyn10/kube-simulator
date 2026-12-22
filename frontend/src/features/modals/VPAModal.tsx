@@ -16,7 +16,7 @@ import { useVpaModal } from './useVpaModal';
 import {
   deleteVpaLibraryItem,
   duplicateVpaLibraryItem,
-} from '@/features/config/vpaItemActions';
+} from '@/features/workload/vpaItemActions';
 
 type ModalMode = 'form' | 'list';
 

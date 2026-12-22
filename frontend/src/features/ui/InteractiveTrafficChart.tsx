@@ -11,8 +11,9 @@ import {
   hasSubHourlyKeys,
   detectProfileInterval,
   resampleProfileHourly,
-} from '@/features/modals';
-import type { InternetProfileItem, ProfileHoverData } from '@/features/modals';
+  type InternetProfileItem,
+  type ProfileHoverData,
+} from './kubechart';
 import {
   getGuideLineStroke,
   getPointFillClass,

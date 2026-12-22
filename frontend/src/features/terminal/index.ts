@@ -78,7 +78,6 @@ export {
 export { handleDescribeCommand } from './handlers/describeCommands';
 export * from './terminalKeyDown';
 
-export type { CommandHistoryEntry } from '@/types';
 export {
   findNodeByTargetName,
   extractAttachedResources,
