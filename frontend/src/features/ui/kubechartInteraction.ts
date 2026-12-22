@@ -1,0 +1,121 @@
+import type { ProfileHoverData } from './kubechartTypes';
+import { HOURS_OF_DAY, PROFILE_SPAN_MINUTES } from './kubechartCore';
+
+/**
+ * Calculates dynamic label step stride so time labels on the X-axis adapt cleanly
+ * based on chart pixel width and interval density without crowding or colliding.
+ */
+export function calculateDynamicLabelStep(
+  chartWidth: number,
+  totalPoints: number,
+  minSpacingPx: number = 50
+): number {
+  if (totalPoints <= 1 || chartWidth <= 0) return 1;
+  const pixelsPerPoint = chartWidth / (totalPoints - 1);
+  return Math.max(1, Math.ceil(minSpacingPx / pixelsPerPoint));
+}
+
+/**
+ * Calculates hour index from a mouse/pointer event X coordinate over the chart width.
+ */
+export function calculateHourIndexFromX(
+  mouseX: number,
+  rectWidth: number,
+  width: number,
+  padLeft: number,
+  padRight: number,
+  chartWidth: number
+): number {
+  const relativeX = (mouseX / rectWidth) * width;
+  const clampedX = Math.max(padLeft, Math.min(width - padRight, relativeX));
+  const ratio = (clampedX - padLeft) / chartWidth;
+  return Math.min(23, Math.max(0, Math.round(ratio * (HOURS_OF_DAY.length - 1))));
+}
+
+/**
+ * Calculates minute index (0..1439) from a mouse/pointer event X coordinate over the chart width.
+ */
+export function calculateMinuteIndexFromX(
+  mouseX: number,
+  rectWidth: number,
+  width: number,
+  padLeft: number,
+  padRight: number,
+  chartWidth: number
+): number {
+  const relativeX = (mouseX / rectWidth) * width;
+  const clampedX = Math.max(padLeft, Math.min(width - padRight, relativeX));
+  const ratio = (clampedX - padLeft) / chartWidth;
+  return Math.min(PROFILE_SPAN_MINUTES, Math.max(0, Math.round(ratio * PROFILE_SPAN_MINUTES)));
+}
+
+/**
+ * Calculates new Y value when dragging a chart point on the interactive profile chart.
+ */
+export function calculateYValueFromPointer(
+  clientY: number,
+  rectHeight: number,
+  height: number,
+  padTop: number,
+  chartHeight: number,
+  minVal: number,
+  maxVal: number
+): number {
+  const svgY = (clientY / rectHeight) * height;
+  const clampedY = Math.max(padTop, Math.min(padTop + chartHeight, svgY));
+  const ratio = (padTop + chartHeight - clampedY) / chartHeight;
+  const calculatedVal = Math.round(minVal + ratio * (maxVal - minVal));
+  return Math.max(10, Math.min(maxVal, calculatedVal));
+}
+
+/**
+ * Calculates exact hover point data (100% aligned with cursor X position) for traffic profile charts.
+ * Returns null if the pointer is outside the valid graph bounds.
+ */
+export function calculateProfileHoverData(
+  relativeX: number,
+  relativeY: number,
+  rectWidth: number,
+  rectHeight: number,
+  padLeft: number,
+  chartWidth: number,
+  points: { x: number; y: number; val: number; hour: string }[]
+): ProfileHoverData | null {
+  if (
+    relativeX < 0 ||
+    relativeX > rectWidth ||
+    relativeY < 0 ||
+    relativeY > rectHeight ||
+    rectWidth <= 0 ||
+    rectHeight <= 0 ||
+    !points ||
+    points.length === 0
+  ) {
+    return null;
+  }
+
+  const ratio = Math.max(0, Math.min(1, relativeX / rectWidth));
+  const cursorSvgX = padLeft + ratio * chartWidth;
+
+  let closestIndex = 0;
+  let minDiff = Infinity;
+
+  for (let i = 0; i < points.length; i++) {
+    const diff = Math.abs(points[i].x - cursorSvgX);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closestIndex = i;
+    }
+  }
+
+  const targetPoint = points[closestIndex];
+  const totalMinutes = Math.min(PROFILE_SPAN_MINUTES, Math.max(0, Math.round(ratio * PROFILE_SPAN_MINUTES)));
+
+  return {
+    x: targetPoint.x,
+    y: targetPoint.y,
+    val: targetPoint.val,
+    hourStr: targetPoint.hour,
+    minuteIndex: totalMinutes
+  };
+}

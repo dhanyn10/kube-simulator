@@ -148,6 +148,11 @@ feature while keeping the original module as the public entrypoint.
 | `modals/WorkerBudgetModal.tsx` | `workerBudgetModalParts.tsx`, `WorkerBudgetContextMenu.tsx` |
 | `modals/ConfigMapModal.tsx` | `ConfigMapFormView.tsx`, `configMapModalHandlers.ts`, `useConfigMapModalContainer.ts` |
 
+A follow-up batch split the remaining >300-line feature modules in `ui`,
+`config`, `simulation`, `manifest`, `layout`, `modals`, `nodes`, `canvas`,
+`terminal`, `workload`, and `iam` into sibling helpers/subcomponents. Every
+source file under `src/features/` is now ≤300 lines.
+
 ### Feature test layout (E5)
 
 Feature tests live in `test/features/<name>/`, mirroring `src/features/<name>/`.
