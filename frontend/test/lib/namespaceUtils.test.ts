@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Node } from '@xyflow/react';
-import { resolveNodeNamespace } from '@/lib/namespaceUtils';
+import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
 
 describe('namespaceUtils - resolveNodeNamespace', () => {
   it('returns default when node is null or undefined', () => {

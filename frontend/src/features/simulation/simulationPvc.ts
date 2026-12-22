@@ -7,7 +7,7 @@ import {
   getPvcValidationErrorMsg,
   PvcNamespaceConflict,
   PvcTemplateConflict,
-} from '@/lib/pvcAnalysis';
+} from '@/features/simulation/pvcAnalysis';
 
 const findConnectedPVCs = (dep: Node, ctx: SimulationContext): Node[] => {
   const childPods = dep.type === 'Pod' ? [dep] : (ctx.childPodMap?.get(dep.id) || []);

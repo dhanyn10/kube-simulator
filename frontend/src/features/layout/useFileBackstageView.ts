@@ -3,7 +3,7 @@ import { useFlowStore } from '@/store';
 import { useFitView } from '@/hooks/useFitView';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
-import { sanitizeNodesRuntimeState } from '@/features/simulation';
+import { sanitizeNodesRuntimeState } from '@/features/simulation/simulationRuntimeState';
 import {
   BackstageTab,
   restoreRecentFile,

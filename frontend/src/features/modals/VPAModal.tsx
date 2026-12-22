@@ -1,22 +1,22 @@
 import React from 'react';
-import { Modal } from './Modal';
-import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
+import { Modal } from '@/features/ui/Modal';
+import { RecordedProfileList, type ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
-import { ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import {
   ProfileFormBackButton,
   ProfileModalFooter,
   profileFormInputClass,
   useRecordedProfileModal,
   type ProfileColorMode,
-} from './ProfileModalParts';
+} from '@/features/workload/ProfileModalParts';
 import { K8sVpaItem, VpaUpdateMode } from '@/types';
 import { useFlowStore } from '@/store';
 import { useVpaModal } from './useVpaModal';
 import {
   deleteVpaLibraryItem,
   duplicateVpaLibraryItem,
-} from '@/features/config/vpaItemActions';
+} from '@/features/workload/vpaItemActions';
 
 type ModalMode = 'form' | 'list';
 

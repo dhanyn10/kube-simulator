@@ -3,10 +3,10 @@
  */
 
 import type { K8sConfigMapItem } from '@/types';
-import type { ComponentOption } from '@/lib/formTypes';
-import { getPodReplicaGroupInfo } from './configMapModalHelpers';
-import type { PodReplicaGroupInfo } from './configMapModalHelpers';
-import type { OverviewItem } from './attachedResourceOverviewHelpers';
+import type { ComponentOption } from '@/features/ui/formTypes';
+import { getPodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
+import type { PodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
+import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 
 export type ConfigMapModalMode = 'form' | 'list' | 'profile';

@@ -4,7 +4,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { ResampleWarningOverlay } from '@/features/ui/ProfileChartControls';
-import { InternetProfileItem } from '@/features/modals';
+import { InternetProfileItem } from '@/features/ui';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

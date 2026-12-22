@@ -2,7 +2,7 @@ import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
 import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from '@/features/workload/resourceLimitItems';
-import { evaluateImageResourceConsumption } from '@/lib/imageCharacteristics';
+import { evaluateImageResourceConsumption } from '@/constants/imageCharacteristics';
 import { SimulationContext, updateNodeData } from './simulationTypes';
 import { isInternetConnectionRed } from './simulationReachability';
 import {

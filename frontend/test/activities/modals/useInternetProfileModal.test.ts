@@ -6,8 +6,8 @@ import {
   generateRandomHourlyValues,
   ECOMMERCE_PROFILE,
   InternetProfileItem
-} from '@/features/modals/useInternetProfileModal';
-import { HOURS_OF_DAY } from '@/features/canvas';
+} from '@/features/config/useInternetProfileModal';
+import { HOURS_OF_DAY } from '@/features/ui';
 
 const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();

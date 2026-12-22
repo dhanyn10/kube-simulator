@@ -5,7 +5,7 @@
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import type { CommandHistoryEntry } from '@/types';
-import { sanitizeForBroadcast } from '@/features/layout/useSidebarSync';
+import { sanitizeForBroadcast } from '@/hooks/useSidebarSync';
 import { executeTerminalCommandFromStore } from './commands/commandHistoryRecord';
 
 /** BroadcastChannel name used to synchronize the detached terminal window. */

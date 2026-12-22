@@ -2,7 +2,7 @@
 import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
 import { SimulationContext, updateNodeData, emitSimulationLog } from './simulationTypes';
-import { getImageCharacteristics } from '@/lib/imageCharacteristics';
+import { getImageCharacteristics } from '@/constants/imageCharacteristics';
 
 /**
  * Schedules automated recovery for crashing pods after a delay based on restartPolicy.

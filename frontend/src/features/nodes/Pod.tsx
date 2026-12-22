@@ -5,8 +5,8 @@ import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { PodConfigMapVars } from './PodConfigMapVars';
-import { getAssignedWorker, WORKER_NODES } from '@/lib/workerNodeHelpers';
-import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
+import { getAssignedWorker, WORKER_NODES } from '@/features/simulation/workerNodeHelpers';
+import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 import { cn } from '@/lib/utils';
 import { usePodOverlapAutoCorrection } from './podSelfLayoutHelpers';
 

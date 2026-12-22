@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -17,6 +17,7 @@ const capitalize = (value: string): string => value.charAt(0).toUpperCase() + va
 
 const SRC = join(__dirname, '../../src');
 const TEST = join(__dirname, '../../test');
+const FEATURES_DIR = join(SRC, 'features');
 
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
@@ -25,27 +26,36 @@ const MIGRATED_FEATURES = [
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
-  terminal: '@/activities/terminal|@/components/Terminal',
+  terminal: '@/activities/terminal|@/components/Terminal|@/lib/liveCommands|@/store/handlers/liveCommandPort',
   edges: '@/activities/edges|@/components/Edges',
   workload: '@/activities/workload|@/components/Workload|@/lib/hpaConfig|@/lib/hpaItems|@/lib/vpaItems|'
     + '@/lib/vpaRecommendation|@/lib/vpaSimulation|@/lib/vpaHistoryStorage|'
-    + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems',
+    + '@/lib/resourceLimitHelpers|@/lib/resourceLimitItems|@/lib/attachedResources|'
+    + '@/lib/namespaceUtils',
   nodes: '@/activities/nodes|@/components/Nodes|@/store/handlers/nodeActions|'
     + '@/store/handlers/nodeClipboardHandlers|@/store/handlers/nodeClipboardUtils|'
     + '@/store/handlers/nodeConfigUtils|@/store/handlers/nodeDragHandlers|'
-    + '@/store/handlers/nodeDragUtils|@/store/handlers/nodeResizeHandlers|@/store/handlers/nodeUtils',
-  menubar: '@/activities/menubar|@/components/Layout/MenuBar',
+    + '@/store/handlers/nodeDragUtils|@/store/handlers/nodeResizeHandlers|@/store/handlers/nodeUtils|'
+    + '@/lib/nodeLookup|@/store/handlers/canvasAlignmentHelpers',
+  menubar: '@/activities/menubar|@/components/Layout/MenuBar|@/lib/tour',
   monitoring: '@/activities/monitoring|@/components/Monitoring',
-  layout: '@/activities/layout|@/components/Layout',
-  config: '@/activities/config|@/components/Config',
-  ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings',
+  layout: '@/activities/layout|@/components/Layout|@/lib/projectMapping',
+  config: '@/activities/config|@/components/Config|@/lib/ingressPaths|@/lib/localAccess|'
+    + '@/store/handlers/ingressEdgeYaml',
+  ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings|'
+    + '@/lib/autocompleteUtils|@/lib/canvasControls|@/lib/colors|@/lib/contextMenuUtils|'
+    + '@/lib/formTypes|@/lib/icons/ArrowsFromAxisIcons',
   iam: '@/components/IAM|@/components/Role|@/lib/rbacNodeHelpers|@/lib/identityUtils|@/store/ui/uiIamSlice',
   modals: '@/activities/modals|@/components/Modals',
   simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
-    + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine',
+    + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine|'
+    + '@/lib/pvcAnalysis|@/lib/serviceSelectorResolver|@/lib/workerNodeHelpers|'
+    + '@/store/slices/simulationManager|@/store/ui/simulationRuntime|@/store/ui/simulationTick|'
+    + '@/store/ui/simulationTiming',
   manifest: '@/lib/manifestGenerator|@/lib/manifest/',
   canvas: '@/lib/autoLayout|@/lib/layoutGeometry|@/lib/kubechart|@/store/slices/createFlowSlice|'
-    + '@/store/deploymentYogaLayout|@/store/helpers',
+    + '@/store/deploymentYogaLayout|@/store/helpers|@/lib/podReplicaHelpers|@/lib/podSizing|'
+    + '@/lib/quickConnectHelpers|@/lib/secretNodeHelpers|@/store/layoutHelpers',
   logging: '@/lib/logger|@/store/slices/createLogSlice|@/store/handlers/logThrottle|@/store/ui/simulationLogs',
 };
 
@@ -76,6 +86,13 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/simulationRuntimeState.ts',
     'lib/simulationTraffic.ts',
     'lib/domainSimulationEngine.ts',
+    'lib/pvcAnalysis.ts',
+    'lib/serviceSelectorResolver.ts',
+    'lib/workerNodeHelpers.ts',
+    'store/slices/simulationManager.ts',
+    'store/ui/simulationRuntime.ts',
+    'store/ui/simulationTick.ts',
+    'store/ui/simulationTiming.ts',
   ],
   manifest: ['lib/manifestGenerator.ts', 'lib/manifest'],
   canvas: [
@@ -85,6 +102,11 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/slices/createFlowSlice.ts',
     'store/deploymentYogaLayout.ts',
     'store/helpers.ts',
+    'lib/podReplicaHelpers.ts',
+    'lib/podSizing.ts',
+    'lib/quickConnectHelpers.ts',
+    'lib/secretNodeHelpers.ts',
+    'store/layoutHelpers.ts',
   ],
   logging: [
     'lib/logger.ts',
@@ -101,6 +123,8 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/vpaHistoryStorage.ts',
     'lib/resourceLimitHelpers.ts',
     'lib/resourceLimitItems.ts',
+    'lib/attachedResources.ts',
+    'lib/namespaceUtils.ts',
   ],
   iam: [
     'lib/rbacNodeHelpers.ts',
@@ -116,10 +140,94 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/handlers/nodeDragUtils.ts',
     'store/handlers/nodeResizeHandlers.ts',
     'store/handlers/nodeUtils.ts',
+    'lib/nodeLookup.ts',
+    'store/handlers/canvasAlignmentHelpers.ts',
+  ],
+  ui: [
+    'lib/autocompleteUtils.ts',
+    'lib/canvasControls.ts',
+    'lib/colors.ts',
+    'lib/contextMenuUtils.ts',
+    'lib/formTypes.ts',
+    'lib/icons/ArrowsFromAxisIcons.tsx',
+  ],
+  config: [
+    'lib/ingressPaths.ts',
+    'lib/localAccess.ts',
+    'store/handlers/ingressEdgeYaml.ts',
+  ],
+  layout: ['lib/projectMapping.ts'],
+  menubar: ['lib/tour.ts'],
+  terminal: [
+    'lib/liveCommands.ts',
+    'store/handlers/liveCommandPort.ts',
   ],
 };
 
 const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));
+
+const FEATURE_SET = new Set<string>(MIGRATED_FEATURES);
+
+const extractSpecifiers = (content: string): string[] =>
+  [...content.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
+
+const featureOfFile = (file: string): string | null => {
+  const rel = relative(FEATURES_DIR, file).replaceAll('\\', '/');
+  if (rel.startsWith('..')) return null;
+  return rel.split('/')[0] || null;
+};
+
+const featureTargetOf = (specifier: string, fromFile: string): string | null => {
+  if (specifier.startsWith('@/features/')) {
+    return specifier.slice('@/features/'.length).split('/')[0] || null;
+  }
+  if (specifier.startsWith('.')) {
+    return featureOfFile(join(dirname(fromFile), specifier));
+  }
+  return null;
+};
+
+const collectFeatureEdges = (): Map<string, Set<string>> => {
+  const edges = new Map<string, Set<string>>();
+  for (const feature of MIGRATED_FEATURES) {
+    for (const file of listSourceFiles(join(FEATURES_DIR, feature))) {
+      const content = readFileSync(file, 'utf8');
+      for (const specifier of extractSpecifiers(content)) {
+        const target = featureTargetOf(specifier, file);
+        if (!target || target === feature || !FEATURE_SET.has(target)) continue;
+        if (!edges.has(feature)) edges.set(feature, new Set());
+        edges.get(feature)!.add(target);
+      }
+    }
+  }
+  return edges;
+};
+
+const findCycles = (edges: Map<string, Set<string>>): string[] => {
+  const state = new Map<string, number>();
+  const stack: string[] = [];
+  const cycles: string[] = [];
+
+  const visit = (node: string): void => {
+    state.set(node, 1);
+    stack.push(node);
+    for (const next of edges.get(node) ?? []) {
+      const nextState = state.get(next) ?? 0;
+      if (nextState === 0) visit(next);
+      else if (nextState === 1) {
+        const start = stack.indexOf(next);
+        cycles.push([...stack.slice(start), next].join(' -> '));
+      }
+    }
+    stack.pop();
+    state.set(node, 2);
+  };
+
+  for (const node of edges.keys()) {
+    if ((state.get(node) ?? 0) === 0) visit(node);
+  }
+  return cycles;
+};
 
 describe('architecture guard: migrated features', () => {
   it('does not import migrated features through their legacy paths', () => {
@@ -149,6 +257,73 @@ describe('architecture guard: migrated features', () => {
         expect(isGone(location), `Legacy module should be deleted: src/${location}`).toBe(true);
       }
     }
+  });
+
+  it('has relocated shared lib modules out of lib and blocks their old paths', () => {
+    expect(isGone('lib/imageCharacteristics.ts'), 'imageCharacteristics should live in constants/').toBe(true);
+    expect(isGone('lib/mocks.ts'), 'mocks should live in gateway/').toBe(true);
+
+    const legacyPattern = /from '(?:@\/lib\/(?:imageCharacteristics|mocks)|\.\.?\/lib\/mocks(?:\.ts)?)'/;
+    const offenders: string[] = [];
+    for (const file of listSourceFiles(SRC)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      if (legacyPattern.test(readFileSync(file, 'utf8'))) offenders.push(rel);
+    }
+    expect(offenders, `Import relocated lib modules from their new home:\n${offenders.join('\n')}`).toEqual([]);
+  });
+
+  it('has relocated modals domain helpers and primitives to their owning features', () => {
+    const relocated: Record<string, string> = {
+      'features/modals/yamlManifestModel.ts': 'manifest',
+      'features/modals/yamlReadinessPolicy.ts': 'manifest',
+      'features/modals/yamlReadinessWarnings.ts': 'manifest',
+      'features/modals/yamlRunbookBuilder.ts': 'manifest',
+      'features/modals/yamlRunbookCleanupSteps.ts': 'manifest',
+      'features/modals/yamlRunbookLocalSteps.ts': 'manifest',
+      'features/modals/yamlRunbookModel.ts': 'manifest',
+      'features/modals/yamlRunbookPrerequisiteSteps.ts': 'manifest',
+      'features/modals/yamlSearchHelpers.ts': 'manifest',
+      'features/modals/YamlModal.tsx': 'manifest',
+      'features/modals/YamlRunbook.tsx': 'manifest',
+      'features/modals/YamlManifestSidebar.tsx': 'manifest',
+      'features/modals/YamlModalStepper.tsx': 'manifest',
+      'features/modals/YamlModalFooter.tsx': 'manifest',
+      'features/modals/YamlSearchBar.tsx': 'manifest',
+      'features/modals/KubeIAMModal.tsx': 'iam',
+      'features/modals/RoleModal.tsx': 'iam',
+      'features/modals/Modal.tsx': 'ui',
+      'features/modals/SettingsModalShell.tsx': 'ui',
+      'features/modals/attachedResourceOverviewHelpers.ts': 'workload',
+      'features/modals/attachedResourceListHelpers.ts': 'workload',
+      'features/modals/ProfileModalParts.tsx': 'workload',
+      'features/modals/RecordedProfileList.tsx': 'workload',
+    };
+
+    for (const [oldPath, feature] of Object.entries(relocated)) {
+      const fileName = oldPath.split('/').pop()!;
+      expect(isGone(oldPath), `${oldPath} should live in ${feature}/`).toBe(true);
+      expect(
+        existsSync(join(SRC, 'features', feature, fileName)),
+        `${feature}/${fileName} should exist`
+      ).toBe(true);
+    }
+
+    expect(
+      existsSync(join(SRC, 'features/workload/podReplicaGroupHelpers.ts')),
+      'workload/podReplicaGroupHelpers.ts should own pod replica naming/grouping'
+    ).toBe(true);
+
+    const movedNames = Object.keys(relocated).map((oldPath) =>
+      oldPath.split('/').pop()!.replace(/\.tsx?$/, '')
+    );
+    const legacyPattern = new RegExp(`from ['"]@/features/modals/(?:${movedNames.join('|')})['"]`);
+    const offenders: string[] = [];
+    for (const file of [...listSourceFiles(SRC), ...listSourceFiles(TEST)]) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      if (legacyPattern.test(readFileSync(file, 'utf8'))) offenders.push(rel);
+    }
+    expect(offenders, `Import relocated modals modules from their new home:\n${offenders.join('\n')}`)
+      .toEqual([]);
   });
 
   it('keeps a public barrel for every migrated feature', () => {
@@ -197,6 +372,46 @@ describe('architecture guard: migrated features', () => {
 
     expect(offenders, `Import leaf modules instead of the feature barrel:\n${offenders.join('\n')}`)
       .toEqual([]);
+  });
+
+  it('does not re-export foreign modules from feature barrels', () => {
+    const offenders: string[] = [];
+
+    for (const feature of MIGRATED_FEATURES) {
+      const barrel = join(FEATURES_DIR, feature, 'index.ts');
+      const content = readFileSync(barrel, 'utf8');
+      for (const specifier of extractSpecifiers(content)) {
+        if (!specifier.startsWith('./')) offenders.push(`${feature}/index.ts -> ${specifier}`);
+      }
+    }
+
+    expect(offenders, `Feature barrels must only re-export their own modules:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('imports cross-feature modules through leaf paths instead of feature barrels', () => {
+    const offenders: string[] = [];
+
+    for (const feature of MIGRATED_FEATURES) {
+      for (const file of listSourceFiles(join(FEATURES_DIR, feature))) {
+        const rel = relative(SRC, file).replaceAll('\\', '/');
+        const content = readFileSync(file, 'utf8');
+        for (const specifier of extractSpecifiers(content)) {
+          const target = featureTargetOf(specifier, file);
+          if (!target || target === feature || !FEATURE_SET.has(target)) continue;
+          if (specifier === `@/features/${target}` || specifier.startsWith('.')) {
+            offenders.push(`${rel} -> ${specifier}`);
+          }
+        }
+      }
+    }
+
+    expect(offenders, `Import leaf modules across features:\n${offenders.join('\n')}`).toEqual([]);
+  });
+
+  it('has no circular dependencies between features', () => {
+    const cycles = findCycles(collectFeatureEdges());
+    expect(cycles, `Break feature dependency cycles:\n${cycles.join('\n')}`).toEqual([]);
   });
 
   it('has removed the terminal split-module facades and their imports', () => {

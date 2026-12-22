@@ -23,8 +23,8 @@ import { DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize } from '@/features/ca
 import {
   DEFAULT_CANVAS_CONTROL_VISIBILITY,
   isCanvasControlId,
-} from '@/lib/canvasControls';
-import { getMetricsChannel } from '../slices/simulationManager';
+} from '@/features/ui/canvasControls';
+import { getMetricsChannel } from '@/features/simulation/simulationManager';
 import type { UiSlice } from './uiSliceTypes';
 import { saveSettingIfAvailable } from './uiSliceShared';
 

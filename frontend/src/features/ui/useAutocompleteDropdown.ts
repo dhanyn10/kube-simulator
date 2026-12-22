@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { centerDropdownItem } from '@/lib/autocompleteUtils';
+import { centerDropdownItem } from '@/features/ui/autocompleteUtils';
 
 export interface UseAutocompleteDropdownProps {
   selectedIndex: number;

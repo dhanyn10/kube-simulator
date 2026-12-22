@@ -1,4 +1,4 @@
-import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
+import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 
 /**
  * Decides which informational badges a Pod card renders.

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Edit2, Trash2 } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
 import { cn, getPodQoSClass } from '@/lib/utils';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
@@ -10,10 +10,10 @@ import {
   extractAllOverviewItems,
   filterOverviewItems,
   getResourceOverviewMeta,
-} from './attachedResourceOverviewHelpers';
+} from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
-import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/features/config/resourceLimitItemActions';
+import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/features/workload/resourceLimitItemActions';
 
 export interface AttachedResourceOverviewModalProps {
   readonly type: K8sResourceType | null;

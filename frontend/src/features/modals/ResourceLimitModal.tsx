@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Gauge, AlertTriangle, ArrowLeft } from 'lucide-react';
-import { Modal } from './Modal';
-import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
+import { Modal } from '@/features/ui/Modal';
+import { RecordedProfileList, type ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
 import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
@@ -10,11 +10,11 @@ import { normalizeResourceLimitItem } from '@/features/workload/resourceLimitIte
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { ResourceRangeBar } from '@/features/ui/ResourceRangeBar';
 import { useResourceLimitModal } from './useResourceLimitModal';
-import { extractAllOverviewItems } from './attachedResourceOverviewHelpers';
+import { extractAllOverviewItems } from '@/features/workload/attachedResourceOverviewHelpers';
 import {
   deleteResourceLimitLibraryItem,
   duplicateResourceLimitLibraryItem,
-} from '@/features/config/resourceLimitItemActions';
+} from '@/features/workload/resourceLimitItemActions';
 import { CPU_OPTIONS, MEMORY_OPTIONS } from '@/constants/config';
 
 type ColorMode = 'dark' | 'light';

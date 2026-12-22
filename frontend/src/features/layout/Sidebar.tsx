@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Layers, Network, Folder, Search, Globe, ChevronDown, ChevronRight, Database, HardDrive, Settings, Lock, ShieldCheck, UserCheck, Cpu, Route, Gauge, ExternalLink } from 'lucide-react';
-import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
+import { ArrowsFromAxisHorizontalIcon, ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { K8sResourceType } from '@/types';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
@@ -15,7 +15,7 @@ import {
   handleSidebarDragStart,
   handleSidebarDragEnd,
 } from './sidebarHelpers';
-import { useSidebarSync } from './useSidebarSync';
+import { useSidebarSync } from '@/hooks/useSidebarSync';
 
 interface SidebarProps {
   readonly onAddNode: (type: K8sResourceType, position?: { x: number; y: number }) => void;

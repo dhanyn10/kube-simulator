@@ -1,13 +1,13 @@
 ﻿import { Node, Edge } from '@xyflow/react';
 import { SimulationContext } from './simulationTypes';
 import { K8sNodeData } from '@/types';
-import { getAssignedWorker } from '@/lib/workerNodeHelpers';
-import { resolveNodeNamespace } from '@/lib/namespaceUtils';
+import { getAssignedWorker } from '@/features/simulation/workerNodeHelpers';
+import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
 import {
   collectIncomingEdges,
   resolveEffectiveServiceSelector,
   workloadMatchesServiceSelector,
-} from '@/lib/serviceSelectorResolver';
+} from '@/features/simulation/serviceSelectorResolver';
 
 const WORKLOAD_ATTACHMENT_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 

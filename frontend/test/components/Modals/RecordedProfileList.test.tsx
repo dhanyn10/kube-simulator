@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Gauge } from 'lucide-react';
-import { RecordedProfileList, ProfileDetailColumn } from '@/features/modals/RecordedProfileList';
-import type { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
+import { RecordedProfileList, ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
+import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 
 const makeRow = (overrides: Partial<OverviewItem> = {}): OverviewItem => ({
   id: 'prof-1',

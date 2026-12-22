@@ -6,7 +6,7 @@ import {
   checkHorizontalMatch,
   calculateAlignmentGuides,
   alignAllNodesToGrid,
-} from '@/store/handlers/canvasAlignmentHelpers';
+} from '@/features/nodes/canvasAlignmentHelpers';
 
 describe('canvasAlignmentHelpers', () => {
   it('getNodeBounds calculates correct bounding boxes', () => {

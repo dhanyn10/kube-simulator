@@ -1,4 +1,4 @@
-import { OverviewItem } from './attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { K8sConfigMapItem, K8sSecretItem } from '@/types';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';

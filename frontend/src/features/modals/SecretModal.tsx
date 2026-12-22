@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Lock, ArrowLeft } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { K8sSecretItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
@@ -25,7 +25,7 @@ import {
   OverviewItem,
   extractAllOverviewItems,
   filterOverviewItems,
-} from './attachedResourceOverviewHelpers';
+} from '@/features/workload/attachedResourceOverviewHelpers';
 import { ConfigMapComponentSection, ComponentOption } from './ConfigMapComponentSection';
 import { SecretImportDataDropdown } from './SecretImportDataDropdown';
 import { SecretListView } from './SecretListView';

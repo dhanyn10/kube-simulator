@@ -2,7 +2,7 @@ import React from 'react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
-import { QuickConnectDirection } from '@/lib/quickConnectHelpers';
+import { QuickConnectDirection } from '@/features/canvas/quickConnectHelpers';
 
 /**
  * Quick-connect affordance for a canvas node.

@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = resolve(SCRIPT_DIR, '..', 'src');
+const FEATURES_DIR = resolve(SRC_DIR, 'features');
 
 const SOURCE_EXTENSIONS = ['.ts', '.tsx'];
 const IGNORED_DIRS = new Set(['node_modules', 'dist', 'wailsjs']);
@@ -167,6 +168,40 @@ const evaluateEdge = (fromLayer, toLayer, specifier) => {
   return (rule.forbidden ?? []).includes(toLayer) ? rule.reason : null;
 };
 
+/** Returns the owning feature for an absolute path inside `src/features/`. */
+const featureOfPath = (absolutePath) => {
+  const rel = toPosix(relative(FEATURES_DIR, absolutePath));
+  if (rel.startsWith('..')) return null;
+  const [owner] = rel.split('/');
+  return owner || null;
+};
+
+/** True for `src/features/<feature>/index.ts` barrels. */
+const isFeatureBarrel = (absolutePath) => {
+  const rel = toPosix(relative(FEATURES_DIR, absolutePath));
+  const parts = rel.split('/');
+  return parts.length === 2 && parts[1] === 'index.ts';
+};
+
+/** Resolves an import specifier to the feature it targets, or null when it is not feature-bound. */
+const resolveFeatureTarget = (specifier, fromFile) => {
+  if (specifier.startsWith('@/features/')) {
+    return specifier.slice('@/features/'.length).split('/')[0] || null;
+  }
+  if (specifier.startsWith('.')) {
+    return featureOfPath(resolve(dirname(fromFile), specifier));
+  }
+  return null;
+};
+
+/** Returns the 1-based line containing a specifier, or 0 when not found. */
+const findSpecifierLine = (lines, specifier) => {
+  const index = lines.findIndex(
+    (line) => line.includes(`'${specifier}'`) || line.includes(`"${specifier}"`)
+  );
+  return index >= 0 ? index + 1 : 0;
+};
+
 const violations = [];
 
 for (const file of collectSourceFiles(SRC_DIR)) {
@@ -183,15 +218,118 @@ for (const file of collectSourceFiles(SRC_DIR)) {
     const reason = evaluateEdge(fromLayer, toLayer, specifier);
     if (!reason) continue;
 
-    const lineIndex = lines.findIndex((line) => line.includes(`'${specifier}'`) || line.includes(`"${specifier}"`));
-
     violations.push({
       file: toPosix(relative(SRC_DIR, file)),
-      line: lineIndex >= 0 ? lineIndex + 1 : 0,
+      line: findSpecifierLine(lines, specifier),
       specifier,
       message: `${fromLayer} -> ${toLayer} is forbidden: ${reason}`,
     });
   }
+}
+
+/** Collects feature-boundary violations and cross-feature edges. */
+const checkFeatureBoundaries = () => {
+  const featureViolations = [];
+  const featureEdges = [];
+
+  for (const file of collectSourceFiles(FEATURES_DIR)) {
+    const owner = featureOfPath(file);
+    if (!owner) continue;
+
+    const content = readFileSync(file, 'utf8');
+    const lines = content.split('\n');
+    const barrel = isFeatureBarrel(file);
+
+    for (const specifier of extractSpecifiers(content)) {
+      const line = findSpecifierLine(lines, specifier);
+      const relativeFile = toPosix(relative(SRC_DIR, file));
+
+      if (barrel && !specifier.startsWith('./')) {
+        featureViolations.push({
+          file: relativeFile,
+          line,
+          specifier,
+          message: 'feature barrels must only re-export modules owned by their feature',
+        });
+      }
+
+      const target = resolveFeatureTarget(specifier, file);
+      if (!target || target === owner) continue;
+
+      if (!barrel && specifier === `@/features/${target}`) {
+        featureViolations.push({
+          file: relativeFile,
+          line,
+          specifier,
+          message: 'cross-feature imports must target a leaf module instead of a feature barrel',
+        });
+      }
+
+      if (!barrel && specifier.startsWith('.')) {
+        featureViolations.push({
+          file: relativeFile,
+          line,
+          specifier,
+          message: 'cross-feature relative imports are forbidden; use @/features/<feature>/<module>',
+        });
+      }
+
+      featureEdges.push({ from: owner, to: target, file: relativeFile, line, specifier });
+    }
+  }
+
+  return { featureViolations, featureEdges };
+};
+
+/** Finds every directed cycle in the feature dependency graph. */
+const findFeatureCycles = (featureEdges) => {
+  const graph = new Map();
+  for (const edge of featureEdges) {
+    if (!graph.has(edge.from)) graph.set(edge.from, []);
+    graph.get(edge.from).push(edge);
+  }
+
+  const state = new Map();
+  const stack = [];
+  const cycles = [];
+
+  const visit = (node) => {
+    state.set(node, 1);
+    stack.push(node);
+
+    for (const edge of graph.get(node) ?? []) {
+      const nextState = state.get(edge.to) ?? 0;
+      if (nextState === 0) {
+        visit(edge.to);
+        continue;
+      }
+      if (nextState === 1) {
+        const start = stack.indexOf(edge.to);
+        cycles.push({ path: [...stack.slice(start), edge.to], edge });
+      }
+    }
+
+    stack.pop();
+    state.set(node, 2);
+  };
+
+  for (const node of graph.keys()) {
+    if ((state.get(node) ?? 0) === 0) visit(node);
+  }
+
+  return cycles;
+};
+
+const { featureViolations, featureEdges } = checkFeatureBoundaries();
+violations.push(...featureViolations);
+
+for (const cycle of findFeatureCycles(featureEdges)) {
+  violations.push({
+    file: cycle.edge.file,
+    line: cycle.edge.line,
+    specifier: cycle.edge.specifier,
+    message: `feature dependency cycle: ${cycle.path.join(' -> ')}`,
+  });
 }
 
 if (violations.length === 0) {

@@ -13,8 +13,8 @@ import {
   exportLogFile,
   handleHistoryCommand,
   formatCommandTimestamp,
-  CommandHistoryEntry,
 } from '@/features/terminal';
+import type { CommandHistoryEntry } from '@/types';
 import { useFlowStore } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
 import '@testing-library/jest-dom';

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import {
   IngressSettingsModal,
   type IngressSettingsTab,
-} from '@/features/modals/IngressSettingsModal';
+} from './IngressSettingsModal';
 import {
   IngressBackendSection,
   IngressClassSection,

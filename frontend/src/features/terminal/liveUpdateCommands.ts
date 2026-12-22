@@ -1,5 +1,5 @@
 import { useFlowStore } from '@/store';
-import { registerLiveCommandDispatcher, runLiveCommand } from '@/store/handlers/liveCommandPort';
+import { registerLiveCommandDispatcher, runLiveCommand } from './liveCommandPort';
 import {
   buildLiveConfigMapCommand,
   buildLiveEdgeCreatedCommand,
@@ -12,7 +12,7 @@ import {
   buildLiveSecretCommand,
   buildLiveSetImageCommand,
   buildLiveSetResourcesCommand,
-} from '@/lib/liveCommands';
+} from './liveCommands';
 import {
   beginSharedCommandRecord,
   finishSharedCommandRecord,
@@ -207,5 +207,5 @@ export const emitLiveEdgeDeletedCommand = (
 };
 
 // Register this module as the live-command adapter consumed by the store through
-// `@/store/handlers/liveCommandPort`.
+// `./liveCommandPort`.
 registerLiveCommandDispatcher(dispatchLiveCommand);

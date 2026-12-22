@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 import { ConfigMapListView, getInitialColumnVisibility } from '@/features/modals/ConfigMapListView';
-import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 
 describe('ConfigMapListView', () => {
   const mockOnSearchChange = vi.fn();

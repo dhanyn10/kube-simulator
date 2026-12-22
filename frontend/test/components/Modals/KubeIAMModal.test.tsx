@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { KubeIAMModal } from '@/features/modals/KubeIAMModal';
+import { KubeIAMModal } from '@/features/iam/KubeIAMModal';
 import { useFlowStore } from '@/store';
 
 describe('KubeIAMModal component', () => {

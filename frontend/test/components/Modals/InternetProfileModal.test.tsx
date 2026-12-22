@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import React from 'react';
-import { InternetProfileModal } from '@/features/modals/InternetProfileModal';
-import { ECOMMERCE_PROFILE } from '@/features/modals';
-import { HOURS_OF_DAY } from '@/features/canvas';
+import { InternetProfileModal } from '@/features/config/InternetProfileModal';
+import { ECOMMERCE_PROFILE } from '@/features/config';
+import { HOURS_OF_DAY } from '@/features/ui';
 import { useFlowStore } from '@/store/useFlowStore';
-import * as kubechart from '@/features/canvas';
+import * as kubechart from '@/features/ui';
 
 
 const mockGetInternetProfiles = vi.fn();

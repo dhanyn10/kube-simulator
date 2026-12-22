@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import type { PopupLayout } from '@/lib/autocompleteUtils';
+import type { PopupLayout } from '@/features/ui/autocompleteUtils';
 import type { SuggestionItem } from '../autocomplete/types';
 import { AutocompleteItem } from '../AutocompleteItem';
 

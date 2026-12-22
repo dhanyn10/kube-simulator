@@ -1,8 +1,8 @@
 import React from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { IAMStep } from '@/features/modals';
-import { getStepBadgeClass, getStepTextClass } from '@/features/modals';
+import type { IAMStep } from './useKubeIamWizard';
+import { getStepBadgeClass, getStepTextClass } from './kubeIamHelpers';
 
 export interface IAMStepperProps {
   readonly currentStep: IAMStep;

@@ -7,8 +7,8 @@ import {
   bytesToMegabytes,
   formatBytes,
   getLogUsageBarClass,
-  useLogRetentionSettings,
-} from '@/features/modals';
+} from '@/features/logging/logRetentionHelpers';
+import { useLogRetentionSettings } from '@/features/logging/useLogRetentionSettings';
 import { DEFAULT_SYNTHETIC_LOG_THROTTLE_MS } from '@/features/logging/logThrottle';
 
 export interface LogRetentionSettingsSectionProps {

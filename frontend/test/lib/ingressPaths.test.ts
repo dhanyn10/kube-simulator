@@ -9,7 +9,7 @@ import {
   haveIngressPathsChanged,
   resolveIngressClusterIpServices,
   resolveIngressNamespaceId,
-} from '@/lib/ingressPaths';
+} from '@/features/config/ingressPaths';
 
 describe('ingressPaths', () => {
   describe('resolveIngressNamespaceId', () => {

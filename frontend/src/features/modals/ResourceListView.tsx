@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Search, Edit2, Trash2, SlidersHorizontal, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { OverviewItem } from './attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';
 import {

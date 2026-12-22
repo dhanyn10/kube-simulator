@@ -4,7 +4,7 @@ import { K8sNodeData, K8sHpaItem } from '@/types';
 import { HPAModal } from '@/features/modals/HPAModal';
 import { HPAListModal } from '@/features/modals/HPAListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
-import { detachHpaItem, saveHpaItem } from './hpaItemActions';
+import { detachHpaItem, saveHpaItem } from '@/features/workload/hpaItemActions';
 
 interface HPASettingsSectionProps {
   data: K8sNodeData;

@@ -8,7 +8,7 @@ import { createUiSimulationSlice } from '../ui/uiSimulationSlice';
 import { createUiTerminalSlice } from '../ui/uiTerminalSlice';
 
 export type { MiniMapPosition, UiSlice } from '../ui/uiSliceTypes';
-export { getSimulationIntervalDuration } from '../ui/simulationTiming';
+export { getSimulationIntervalDuration } from '@/features/simulation/simulationTiming';
 
 /**
  * Composes the UI state domains while preserving the original `UiSlice` shape.

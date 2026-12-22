@@ -8,7 +8,7 @@ import {
   haveIngressPathsChanged,
   resolveIngressClusterIpServices,
   type IngressPathRowErrors,
-} from '@/lib/ingressPaths';
+} from '@/features/config/ingressPaths';
 import { cn, normalizeIngressPath, safeRandom } from '@/lib/utils';
 
 interface IngressPathsFormProps {

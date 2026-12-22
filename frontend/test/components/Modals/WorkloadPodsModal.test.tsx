@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { WorkloadPodsModal } from '@/features/modals/WorkloadPodsModal';
+import { WorkloadPodsModal } from '@/features/config/WorkloadPodsModal';
 import { useFlowStore } from '@/store';
 import { DEFAULT_REGISTRY_IMAGES } from '@/constants/config';
 

@@ -8,7 +8,7 @@ vi.mock('@wailsjs/runtime', () => ({
   BrowserOpenURL: vi.fn(),
 }));
 
-vi.mock('@/lib/tour', () => ({
+vi.mock('@/features/menubar/tour', () => ({
   startTour: vi.fn(),
 }));
 

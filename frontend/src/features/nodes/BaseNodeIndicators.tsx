@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { getPodReplicaInfo } from '@/lib/podReplicaHelpers';
+import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 import { getActiveBarClass, getSegmentClass } from './nodeProgressHelpers';
 
 /**

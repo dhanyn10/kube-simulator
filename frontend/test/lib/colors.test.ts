@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getMaterialColor, MATERIAL_COLORS } from '@/lib/colors';
+import { getMaterialColor, MATERIAL_COLORS } from '@/features/ui/colors';
 
 describe('colors lib', () => {
   it('should return correct hex for valid material color name', () => {

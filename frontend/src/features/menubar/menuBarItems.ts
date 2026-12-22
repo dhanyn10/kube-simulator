@@ -3,9 +3,9 @@ import {
   Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid, RefreshCw, ScrollText
 } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { startTour } from '@/lib/tour';
+import { startTour } from '@/features/menubar/tour';
 import { getBackendGateway } from '@/gateway';
-import { DEFAULT_CANVAS_GRID_SIZE } from '@/features/canvas';
+import { DEFAULT_CANVAS_GRID_SIZE } from '@/features/canvas/layoutGeometry';
 import type { MenuItem } from './menuBarDropdownHelpers';
 import { saveResourceLayout } from './menuBarActions';
 

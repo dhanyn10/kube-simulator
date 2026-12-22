@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { initWailsMocks } from '@/lib/mocks';
+import { initWailsMocks } from '@/gateway/mocks';
 import { useFlowStore } from '@/store/useFlowStore';
 
 // Canonical list of all IPC methods exposed by the Go Wails backend (App struct in app.go)

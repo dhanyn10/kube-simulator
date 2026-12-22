@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { adjustContextMenuPosition, useContextMenuPosition } from '@/lib/contextMenuUtils';
+import { adjustContextMenuPosition, useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 
 describe('adjustContextMenuPosition', () => {
   const viewport = { innerWidth: 1024, innerHeight: 768 };

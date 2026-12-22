@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { centerDropdownItem, resolvePopupLayout } from '@/lib/autocompleteUtils';
+import { centerDropdownItem, resolvePopupLayout } from '@/features/ui/autocompleteUtils';
 
 describe('autocompleteUtils centerDropdownItem', () => {
   let container: HTMLDivElement;

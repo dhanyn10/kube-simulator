@@ -1,7 +1,7 @@
 ﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useFlowStore } from '@/store';
 import { generateYamlClientSide } from '@/features/manifest';
-import { evaluatePvcRealtimeStatus } from '@/lib/pvcAnalysis';
+import { evaluatePvcRealtimeStatus } from '@/features/simulation/pvcAnalysis';
 import {
   isServiceSelectorMatching,
   hasValidServiceSelectorTarget,

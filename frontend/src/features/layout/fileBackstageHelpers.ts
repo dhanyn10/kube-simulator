@@ -1,12 +1,12 @@
 import { useFlowStore } from '@/store';
 import { setCurrentSessionAutosaveKey } from '@/store/useFlowStore';
-import { mapProjectNodes, mapProjectEdges } from '@/lib/projectMapping';
+import { mapProjectNodes, mapProjectEdges } from '@/features/layout/projectMapping';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/features/logging/logger';
 import { getBackendGateway, WailsBackendGateway, IBackendGateway } from '@/gateway';
-import { isWailsDesktop } from '@/lib/mocks';
-import { registerEmbeddedResourceLimitItems } from '@/features/config/resourceLimitItemActions';
-import { registerEmbeddedHpaItems } from '@/features/config/hpaItemActions';
+import { isWailsDesktop } from '@/gateway/mocks';
+import { registerEmbeddedResourceLimitItems } from '@/features/workload/resourceLimitItemActions';
+import { registerEmbeddedHpaItems } from '@/features/workload/hpaItemActions';
 
 export type BackstageTab = 'home' | 'settings-view' | 'settings-canvas';
 

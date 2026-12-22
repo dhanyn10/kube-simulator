@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFlowStore } from '@/store';
-import { useKubeIamWizard, DEFAULT_POLICIES } from '@/features/modals/useKubeIamWizard';
+import { useKubeIamWizard, DEFAULT_POLICIES } from '@/features/iam/useKubeIamWizard';
 
 describe('useKubeIamWizard', () => {
   beforeEach(() => {

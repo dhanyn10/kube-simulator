@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 import { ResourcePrecedenceView } from '@/features/modals/ResourcePrecedenceView';
-import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
 
 describe('ResourcePrecedenceView (Secret)', () => {

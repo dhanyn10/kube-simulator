@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { Bell, Trash2 } from 'lucide-react';
 import { LogToolbar } from '@/features/ui/LogToolbar';
 import { LogRow } from '@/features/ui/LogRow';

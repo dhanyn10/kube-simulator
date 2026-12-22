@@ -3,7 +3,7 @@ import {
   POD_SEPARATED_THRESHOLD,
   POD_MEGA_THRESHOLD,
   getPodReplicaInfo,
-} from '@/lib/podReplicaHelpers';
+} from '@/features/canvas/podReplicaHelpers';
 
 describe('podReplicaHelpers', () => {
   it('exports correct threshold constants', () => {

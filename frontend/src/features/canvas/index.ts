@@ -8,7 +8,6 @@
 
 export * from './autoLayout';
 export * from './layoutGeometry';
-export * from './kubechart';
 export * from './createFlowSlice';
 export * from './deploymentYogaLayout';
 export * from './helpers';

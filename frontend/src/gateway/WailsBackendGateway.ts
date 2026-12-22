@@ -14,7 +14,7 @@ import * as wailsApp from '@wailsjs/go/main/App.js';
 import * as wailsRuntime from '@wailsjs/runtime';
 import { Window } from '@wailsio/runtime';
 import * as appBindings from '@bindings/build-wails/app';
-import { isWailsDesktop } from '../lib/mocks';
+import { isWailsDesktop } from './mocks';
 import { APP_VERSION } from '@/constants/config';
 import { logger } from '@/features/logging/logger';
 

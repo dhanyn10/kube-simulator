@@ -7,7 +7,7 @@ import {
   getIngressPathRowErrors,
   getIngressPortError,
   resolveIngressClusterIpServices,
-} from '@/lib/ingressPaths';
+} from '@/features/config/ingressPaths';
 import { ConfigInput } from '@/features/ui/ConfigFieldControls';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { ValidationSummary } from '@/features/ui/ValidationSummary';
@@ -21,7 +21,7 @@ import {
   normalizeIngressPath,
   type IngressEnvironment,
 } from '@/lib/utils';
-import { resolveIngressLocalAccess, type IngressLocalAccess } from '@/lib/localAccess';
+import { resolveIngressLocalAccess, type IngressLocalAccess } from '@/features/config/localAccess';
 
 interface IngressNodeProps {
   readonly selectedNode: any;

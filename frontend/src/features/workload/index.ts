@@ -16,3 +16,14 @@ export * from './vpaSimulation';
 export * from './vpaHistoryStorage';
 export * from './resourceLimitHelpers';
 export * from './resourceLimitItems';
+export * from './hpaItemActions';
+export * from './vpaItemActions';
+export * from './resourceLimitItemActions';
+export * from './libraryItemActions';
+export * from './podReplicaGroupHelpers';
+export * from './attachedResourceOverviewHelpers';
+export * from './attachedResourceListHelpers';
+export * from './ProfileModalParts';
+// `RecordedProfileList` re-declares `ProfileAccent`/`ProfileColorMode` with a
+// different shape; re-export only its remaining public API to avoid a clash.
+export { RecordedProfileList } from './RecordedProfileList';

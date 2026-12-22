@@ -1,14 +1,14 @@
 import React from 'react';
-import { ArrowsFromAxisHorizontalIcon } from '@/lib/icons/ArrowsFromAxisIcons';
-import { Modal } from './Modal';
-import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
+import { ArrowsFromAxisHorizontalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
+import { Modal } from '@/features/ui/Modal';
+import { RecordedProfileList, type ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
 import {
   ProfileFormBackButton,
   ProfileModalFooter,
   profileFormInputClass,
   useRecordedProfileModal,
   type ProfileColorMode,
-} from './ProfileModalParts';
+} from '@/features/workload/ProfileModalParts';
 import { K8sHpaItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
@@ -16,7 +16,7 @@ import { useHpaModal } from './useHpaModal';
 import {
   deleteHpaLibraryItem,
   duplicateHpaLibraryItem,
-} from '@/features/config/hpaItemActions';
+} from '@/features/workload/hpaItemActions';
 
 type ModalMode = 'form' | 'list';
 

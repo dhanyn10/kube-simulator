@@ -2,7 +2,7 @@
  * Constants, validation, styling, and selector helpers for Service config sections.
  */
 
-import { resolveNodeNamespace } from '@/lib/namespaceUtils';
+import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
 
 export interface ServiceSectionProps {
   readonly selectedNode: any;

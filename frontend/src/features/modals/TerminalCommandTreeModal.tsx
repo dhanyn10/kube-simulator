@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Terminal, Search, ChevronRight, ChevronDown, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import {
   COMMAND_TREE_DATA,
   CommandTreeNode,

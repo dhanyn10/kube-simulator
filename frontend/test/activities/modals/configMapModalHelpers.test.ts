@@ -5,13 +5,15 @@ import {
   filterKeysByQuery,
   filterValuesByQuery,
   buildConfigMapItem,
+  extractUniqueRawItems,
+} from '@/features/modals/configMapModalHelpers';
+import {
   extractPodHashFromLabel,
   getPodReplicaGroupInfo,
   resolveTargetOptionLabel,
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
-  extractUniqueRawItems,
-} from '@/features/modals/configMapModalHelpers';
+} from '@/features/workload/podReplicaGroupHelpers';
 
 describe('configMapModalHelpers', () => {
   it('PREDEFINED_KEYS exports standard configmap keys', () => {

@@ -3,7 +3,7 @@ import {
   mapProjectNodes,
   mapProjectEdges,
   generateTimestampedProjectName,
-} from '@/lib/projectMapping';
+} from '@/features/layout/projectMapping';
 
 describe('resourceManagerHelpers', () => {
   describe('mapProjectNodes', () => {

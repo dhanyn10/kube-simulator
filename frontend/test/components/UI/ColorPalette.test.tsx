@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ColorPalette } from '@/features/ui/ColorPalette';
-import { MATERIAL_COLORS } from '@/lib/colors';
+import { MATERIAL_COLORS } from '@/features/ui/colors';
 
 describe('ColorPalette', () => {
   it('renders all material color buttons with correct titles and background colors', () => {

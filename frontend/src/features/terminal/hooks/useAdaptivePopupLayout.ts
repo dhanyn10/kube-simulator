@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { centerDropdownItem, resolvePopupLayout, type PopupLayout } from '@/lib/autocompleteUtils';
+import { centerDropdownItem, resolvePopupLayout, type PopupLayout } from '@/features/ui/autocompleteUtils';
 
 const measurePopupLayout = (
   container: HTMLDivElement | null,

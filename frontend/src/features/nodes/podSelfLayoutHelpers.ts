@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { isChildPodOf, syncDeployment } from '@/store/nodeHelpers';
-import { getPodMinimumSize } from '@/lib/podSizing';
+import { getPodMinimumSize } from '@/features/canvas/podSizing';
 import { K8sNodeData } from '@/types';
 import type { FlowState } from '@/store/types';
 

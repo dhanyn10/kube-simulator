@@ -3,7 +3,7 @@ import { NodeProps } from '@xyflow/react';
 import { Lock } from 'lucide-react';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
-import { getSecretNodeItems, SecretNodeEntry } from '@/lib/secretNodeHelpers';
+import { getSecretNodeItems, SecretNodeEntry } from '@/features/canvas/secretNodeHelpers';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 
