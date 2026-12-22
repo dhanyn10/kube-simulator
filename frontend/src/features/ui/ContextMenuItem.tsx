@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
-export interface ContextMenuItemProps {
+interface ContextMenuItemProps {
   readonly icon: LucideIcon;
   readonly iconClassName?: string;
   readonly label: string;
@@ -16,7 +16,7 @@ const getContextMenuItemClass = (colorMode: 'dark' | 'light', danger: boolean): 
   if (danger) {
     return "w-full px-3 py-2 text-xs flex items-center gap-3 transition-colors text-red-500 hover:bg-red-500 hover:text-white focus:bg-red-500 focus:text-white focus:outline-none disabled:opacity-30 disabled:pointer-events-none";
   }
-  return cn(
+  return classNames(
     "w-full px-3 py-2 text-xs flex items-center gap-3 transition-colors",
     "disabled:opacity-30 disabled:pointer-events-none",
     colorMode === 'dark'
@@ -49,7 +49,7 @@ export const ContextMenuItem = ({
     {shortcut ? (
       <div className="context-menu-row">
         <span className="font-medium">{label}</span>
-        <span className={cn("text-[10px] opacity-50", danger && "uppercase")}>{shortcut}</span>
+        <span className={classNames("text-[10px] opacity-50", danger && "uppercase")}>{shortcut}</span>
       </div>
     ) : (
       <span className="font-medium">{label}</span>

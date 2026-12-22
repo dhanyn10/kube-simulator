@@ -2,14 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { K8sResourceType } from '@/types';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { AutocompleteDropdown, AutocompleteSuggestion } from '@/features/ui/AutocompleteDropdown';
 import { getContainerFocusBorderClass } from './roleModalHelpers';
 
 /**
  * Props for TagInput component.
  */
-export interface TagInputProps {
+interface TagInputProps {
   readonly id?: string;
   readonly tags: readonly string[];
   readonly onChange: (tags: string[]) => void;
@@ -168,7 +168,7 @@ export const TagInput: React.FC<TagInputProps> = ({
     <div ref={containerRef} className="relative space-y-1">
       <label
         htmlFor={id}
-        className={cn(
+        className={classNames(
           "min-h-[38px] p-1.5 rounded-lg border flex flex-wrap items-center gap-1.5 cursor-text transition-all",
           getContainerFocusBorderClass(isFocused, colorMode),
           colorMode === 'dark' ? "bg-slate-900 text-slate-100" : "bg-white text-slate-900"
@@ -177,7 +177,7 @@ export const TagInput: React.FC<TagInputProps> = ({
         {tags.map((tag, idx) => (
           <span
             key={`tag-${tag}-${idx}`}
-            className={cn(
+            className={classNames(
               "px-2 py-0.5 rounded-md text-xs font-mono font-semibold flex items-center gap-1 border shadow-xs transition-all animate-in fade-in zoom-in-95 duration-150",
               effectiveTagBgClass
             )}
@@ -214,7 +214,7 @@ export const TagInput: React.FC<TagInputProps> = ({
             setSelectedIndex(0);
           }}
           placeholder={tags.length === 0 ? placeholder : ''}
-          className={cn(
+          className={classNames(
             "flex-1 min-w-[120px] bg-transparent text-xs font-mono outline-none py-0.5 px-1",
             colorMode === 'dark' ? "text-slate-100 placeholder-slate-500" : "text-slate-800 placeholder-slate-400"
           )}

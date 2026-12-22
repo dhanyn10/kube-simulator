@@ -13,7 +13,7 @@ import { calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLay
  * @param get Store state getter
  * @returns Sorted array of canvas nodes
  */
-export const handleAdditionSync = (newNode: Node, nodes: Node[], get: () => FlowState) => {
+const handleAdditionSync = (newNode: Node, nodes: Node[], get: () => FlowState) => {
   if (newNode?.parentId && newNode?.type === 'Pod') {
     const parent = nodes.find(n => n.id === newNode.parentId);
     if (parent?.type === 'Deployment' || parent?.type === 'StatefulSet' || parent?.type === 'ReplicaSet') {
@@ -69,7 +69,7 @@ export const computeNodeDimensions = (
 
 // -- ACTION IMPLEMENTATIONS --
 
-export const parseTransformValue = (transform: string, prefix: string): string | null => {
+const parseTransformValue = (transform: string, prefix: string): string | null => {
   const startIdx = transform.indexOf(prefix);
   if (startIdx === -1) return null;
   const valueStart = startIdx + prefix.length;
@@ -78,7 +78,7 @@ export const parseTransformValue = (transform: string, prefix: string): string |
   return transform.slice(valueStart, endIdx);
 };
 
-export const parseViewportTransform = (transform: string): { x: number; y: number; zoom: number } => {
+const parseViewportTransform = (transform: string): { x: number; y: number; zoom: number } => {
   let x = 0;
   let y = 0;
   let zoom = 1;

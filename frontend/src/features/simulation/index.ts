@@ -9,20 +9,12 @@
  * (`@/domain/k8s/simulationContext`) so the engine has a stable port.
  */
 
-export * from './simulationTypes';
-export * from './simulationReachability';
-export * from './simulationPvc';
-export * from './simulationTraffic';
-export * from './simulationRecovery';
-export * from './simulationRuntimeState';
-export {
-  parseConfigMapSettings,
-  handleChaosModeSimulation,
-  checkPortMismatch,
-  logLogLevelStream,
-  parseSecretSimulationSettings,
-  checkSecretSimulationStatus,
-  checkConfigMapSimulationStatus,
-  processWorkloadSimulation,
-} from './simulation';
+
+export type { SimulationContext } from './simulationTypes';
+export { updateNodeData, emitSimulationLog } from './simulationTypes';
+export { isServiceSelectorMatching, hasValidServiceSelectorTarget, hasValidIngressBackend, calculateReachability, isWorkloadNodeUnready, isInternetConnectionUnhealthy, isInternetConnectionRed } from './simulationReachability';
+export { countConnectedPvcReplicas, handlePvcMultiAttachError, resolvePvcMultiAttachError, checkPvcReadiness, handleUnboundPvcs, handleBoundPvcs } from './simulationPvc';
+export { isSimulationWorkload, getReachableWorkloadCount, calculateIncomingTraffic, getInterpolatedProfileTraffic, updateInternetTraffic, calculateResponseLatencyMs, calculateResourceMetrics, HPA_SCALE_DOWN_STABILIZATION_TICKS, calculateDesiredReplicas, handleHpaScaling } from './simulationTraffic';
+export { scheduleRecovery, handleOomCrashes } from './simulationRecovery';
+export { parseConfigMapSettings, handleChaosModeSimulation, checkPortMismatch, logLogLevelStream, parseSecretSimulationSettings, checkSecretSimulationStatus, checkConfigMapSimulationStatus, processWorkloadSimulation } from './simulation';
 export { runDomainSimulationStep } from './domainSimulationEngine';

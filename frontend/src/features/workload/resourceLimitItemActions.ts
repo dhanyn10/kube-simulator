@@ -11,7 +11,7 @@ import {
   mergeEmbeddedResourceLimitItems,
   normalizeResourceLimitItem,
   resolveResourceLimitItem,
-} from '@/features/workload/resourceLimitItems';
+} from '@/domain/k8s/resourceLimitItems';
 import {
   persistResourceLimitItem,
   removeResourceLimitFromLocal,

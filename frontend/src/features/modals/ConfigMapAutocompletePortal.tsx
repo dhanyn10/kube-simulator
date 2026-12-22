@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { TerminalSquare } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface AutocompleteOptionItemProps {
   readonly testId: string;
@@ -33,7 +33,7 @@ const AutocompleteOptionItem: React.FC<AutocompleteOptionItemProps> = ({
       e.preventDefault();
       onSelect();
     }}
-    className={cn(
+    className={classNames(
       "w-full px-3 py-1.5 flex items-center justify-between text-left transition-colors cursor-pointer",
       isDark ? "hover:bg-slate-800/80 text-slate-200" : "hover:bg-blue-50 text-slate-800"
     )}
@@ -43,7 +43,7 @@ const AutocompleteOptionItem: React.FC<AutocompleteOptionItemProps> = ({
       <span className="font-semibold text-[11px]">{primaryText}</span>
     </div>
     {badgeText && (
-      <span className={cn(
+      <span className={classNames(
         "text-[8px] uppercase px-1 py-0.5 rounded font-bold tracking-wider",
         isDark ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-500"
       )}>
@@ -99,7 +99,7 @@ export const ConfigMapAutocompletePortal: React.FC<ConfigMapAutocompletePortalPr
         width: `${dropdownPos.width}px`,
         zIndex: 9999,
       }}
-      className={cn(
+      className={classNames(
         "max-h-48 overflow-y-auto rounded-md shadow-2xl border font-mono text-[11px] divide-y custom-scrollbar animate-in fade-in-50 duration-100",
         isDark
           ? "bg-slate-900 border-slate-700 text-slate-200 divide-slate-800"

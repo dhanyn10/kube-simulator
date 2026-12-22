@@ -2,7 +2,7 @@ import { useReactFlow } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { useFitView } from '@/hooks/useFitView';
 import { calculateFitViewport } from '@/features/canvas/layoutGeometry';
-import type { CanvasControlId } from '@/features/ui/canvasControls';
+import type { CanvasControlId } from '@/constants/canvasControls';
 
 /**
  * Builds the action handlers for each canvas control button

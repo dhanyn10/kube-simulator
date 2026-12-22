@@ -6,7 +6,7 @@ export const POD_SEPARATED_THRESHOLD = 3;
 export const POD_MEGA_THRESHOLD = 100;
 
 /** Computed replica counts and rendering flags for a Pod card. */
-export interface PodReplicaInfo {
+interface PodReplicaInfo {
   replicas: number;
   parentReplicas: number;
   totalReplicas: number;

@@ -1,9 +1,9 @@
 import { memo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { CommandDecoration } from './useCommandDecorations';
 
 /** Props for the terminal command overview ruler. */
-export interface CommandOverviewRulerProps {
+interface CommandOverviewRulerProps {
   /** Command markers with their relative scroll positions. */
   decorations: CommandDecoration[];
   /** Scrolls the activity log to the selected command. */
@@ -48,7 +48,7 @@ export const CommandOverviewRuler = memo(({
           title={label}
           aria-label={label}
           style={{ top: `${decoration.topPercent}%` }}
-          className={cn(
+          className={classNames(
             'pointer-events-auto absolute right-0.5 h-1 w-1.5 -translate-y-1/2 rounded-sm transition-all hover:h-1.5 hover:w-2.5',
             tickClass
           )}

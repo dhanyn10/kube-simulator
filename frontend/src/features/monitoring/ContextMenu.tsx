@@ -1,10 +1,10 @@
 import React, { useRef, useEffect } from 'react';
 import { Sun, Moon, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { classNames } from '@/lib/utils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 
-export interface SystemMonitorContextMenuProps {
+interface SystemMonitorContextMenuProps {
   readonly x: number;
   readonly y: number;
   readonly isDark: boolean;
@@ -44,7 +44,7 @@ export const SystemMonitorContextMenu: React.FC<SystemMonitorContextMenuProps> =
       aria-label="System monitor context menu"
       data-testid="system-monitor-context-menu"
       style={{ top: position.top, left: position.left }}
-      className={cn(
+      className={classNames(
         "fixed z-50 min-w-[160px] py-1 rounded-lg border text-xs shadow-xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-100 select-none",
         isDark
           ? "bg-slate-900/95 border-slate-700/80 text-slate-200 shadow-black/50"
@@ -59,7 +59,7 @@ export const SystemMonitorContextMenu: React.FC<SystemMonitorContextMenuProps> =
           onToggleTheme();
           onCloseMenu();
         }}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors cursor-pointer",
           isDark ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-700"
         )}
@@ -68,7 +68,7 @@ export const SystemMonitorContextMenu: React.FC<SystemMonitorContextMenuProps> =
         <span>Change Theme</span>
       </button>
 
-      <div className={cn("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
+      <div className={classNames("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
 
       <button
         type="button"
@@ -78,7 +78,7 @@ export const SystemMonitorContextMenu: React.FC<SystemMonitorContextMenuProps> =
           onCloseMenu();
           onCloseWindow();
         }}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors cursor-pointer",
           isDark ? "text-rose-400 hover:bg-slate-800" : "text-rose-600 hover:bg-slate-100"
         )}

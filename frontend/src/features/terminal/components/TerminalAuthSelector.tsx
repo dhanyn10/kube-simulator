@@ -1,6 +1,6 @@
 import { ShieldCheck } from 'lucide-react';
 import type { KubeIAMUser } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface TerminalAuthSelectorProps {
   isDark: boolean;
@@ -22,7 +22,7 @@ export const TerminalAuthSelector = ({
       type="button"
       onClick={() => setKubeIamModalOpen(true)}
       title="Open Kube IAM Management"
-      className={cn(
+      className={classNames(
         "p-1 rounded transition-colors flex items-center gap-1 text-[10px] font-mono font-semibold",
         isDark ? "hover:bg-slate-800 text-emerald-400" : "hover:bg-slate-200 text-emerald-600"
       )}
@@ -34,7 +34,7 @@ export const TerminalAuthSelector = ({
       data-testid="terminal-identity-select"
       value={activeIdentity}
       onChange={(e) => setActiveIdentity(e.target.value)}
-      className={cn(
+      className={classNames(
         "border rounded px-2 py-0.5 text-[10px] font-mono focus:outline-none focus:border-emerald-500/50",
         isDark
           ? "bg-slate-900 text-emerald-400 border-slate-800"

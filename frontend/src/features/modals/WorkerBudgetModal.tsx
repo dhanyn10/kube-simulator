@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { CheckCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import {
   WORKER_PRESETS,
   WorkerNodePreset,
@@ -112,7 +112,7 @@ export const WorkerBudgetModal: React.FC<WorkerBudgetModalProps> = ({
     >
       <div
         data-testid="worker-budget-modal"
-        className={cn(
+        className={classNames(
           "modal-container animate-in fade-in zoom-in duration-200 w-full max-w-3xl h-[80vh]",
           isDark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white border-slate-200 text-slate-800"
         )}
@@ -163,12 +163,12 @@ export const WorkerBudgetModal: React.FC<WorkerBudgetModalProps> = ({
           />
         </div>
 
-        <div className={cn("p-4 border-t flex items-center justify-end gap-2.5", isDark ? "border-slate-800 bg-slate-950/40" : "border-slate-200 bg-slate-50")}>
+        <div className={classNames("p-4 border-t flex items-center justify-end gap-2.5", isDark ? "border-slate-800 bg-slate-950/40" : "border-slate-200 bg-slate-50")}>
           <button
             type="button"
             data-testid="worker-budget-cancel-btn"
             onClick={handleClose}
-            className={cn("px-4 py-2 rounded-xl text-xs font-bold border transition-colors", isDark ? "border-slate-800 hover:bg-slate-800 text-slate-300" : "border-slate-200 hover:bg-slate-100 text-slate-700")}
+            className={classNames("px-4 py-2 rounded-xl text-xs font-bold border transition-colors", isDark ? "border-slate-800 hover:bg-slate-800 text-slate-300" : "border-slate-200 hover:bg-slate-100 text-slate-700")}
           >
             Cancel
           </button>

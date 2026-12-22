@@ -1,5 +1,5 @@
 
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { Activity, Layers } from 'lucide-react';
 import { Node } from '@xyflow/react';
@@ -10,8 +10,8 @@ import {
   HPA_TARGET_MIN_PERCENT,
   resolveMissingLimits,
 } from './hpaConfigHelpers';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/features/workload/hpaConfig';
-import { getHpaResourceStatus } from '@/features/workload/resourceLimitHelpers';
+import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/domain/k8s/hpaConfig';
+import { getHpaResourceStatus } from '@/domain/k8s/resourceLimitHelpers';
 import { ConfigSection, NumberStepper, RangeInput, AdvancedSection } from '@/features/ui/ConfigSectionControls';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
@@ -103,8 +103,8 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
   return (
     <div className="space-y-4">
       {/* Validation Status */}
-      <div className={cn("p-2 rounded border flex items-center gap-2", status.container)}>
-        <div className={cn("w-2 h-2 rounded-full animate-pulse", status.dot)} />
+      <div className={classNames("p-2 rounded border flex items-center gap-2", status.container)}>
+        <div className={classNames("w-2 h-2 rounded-full animate-pulse", status.dot)} />
         <span className="text-[10px] font-bold">
           {status.text}
         </span>

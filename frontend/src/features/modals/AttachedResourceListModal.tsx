@@ -2,13 +2,11 @@
 import { Edit2, Trash2, Plus, LucideIcon } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { getItemActionTitles } from '@/features/workload/attachedResourceListHelpers';
 import type { BaseAttachedItem } from '@/features/workload/attachedResourceListHelpers';
 
-export type { BaseAttachedItem };
-
-export interface AttachedResourceListModalProps<T extends BaseAttachedItem> {
+interface AttachedResourceListModalProps<T extends BaseAttachedItem> {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly title: string;
@@ -64,7 +62,7 @@ export function AttachedResourceListModal<T extends BaseAttachedItem>({
           onClose();
           onAddNewItem();
         }}
-        className={cn(
+        className={classNames(
           "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-all shadow-sm cursor-pointer",
           buttonBgColorClass
         )}
@@ -74,7 +72,7 @@ export function AttachedResourceListModal<T extends BaseAttachedItem>({
       <button
         type="button"
         onClick={onClose}
-        className={cn(
+        className={classNames(
           "modal-outline-btn",
           colorMode === 'dark'
             ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -108,7 +106,7 @@ export function AttachedResourceListModal<T extends BaseAttachedItem>({
             return (
               <div
                 key={`attached-modal-item-${item.id}`}
-                className={cn(
+                className={classNames(
                   "p-3 rounded-xl border flex items-center justify-between gap-3 transition-colors",
                   colorMode === 'dark'
                     ? "bg-slate-950/70 border-slate-800 hover:border-slate-700"
@@ -117,8 +115,8 @@ export function AttachedResourceListModal<T extends BaseAttachedItem>({
               >
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Icon size={14} className={cn(iconColorClass, "shrink-0")} />
-                    <span className={cn("font-mono font-bold text-xs truncate", iconColorClass)}>
+                    <Icon size={14} className={classNames(iconColorClass, "shrink-0")} />
+                    <span className={classNames("font-mono font-bold text-xs truncate", iconColorClass)}>
                       {item.name}
                     </span>
                   </div>
@@ -132,7 +130,7 @@ export function AttachedResourceListModal<T extends BaseAttachedItem>({
                       onClose();
                       onEditItem(item);
                     }}
-                    className={cn("p-1.5 rounded-lg text-slate-400 transition-colors cursor-pointer", hoverIconColorClass)}
+                    className={classNames("p-1.5 rounded-lg text-slate-400 transition-colors cursor-pointer", hoverIconColorClass)}
                     title={editTitle}
                   >
                     <Edit2 size={13} />

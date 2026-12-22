@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import * as resourceLimitItems from '@/features/workload/resourceLimitItems';
+import * as resourceLimitItems from '@/domain/k8s/resourceLimitItems';
 import {
   hasResourceLimitAttachedOrConnected,
   hasUsableHpaResources,
   getHpaResourceStatus,
   getActiveHpaMetrics,
-} from '@/features/workload/resourceLimitHelpers';
+} from '@/domain/k8s/resourceLimitHelpers';
 import { Node, Edge } from '@xyflow/react';
 
 describe('resourceLimitHelpers', () => {

@@ -5,7 +5,7 @@ import {
   buildAttachedResourceClearPatch,
   hasAttachedResourceChange,
   pickAttachedResourceValues,
-} from '@/features/workload/attachedResources';
+} from '@/domain/k8s/attachedResources';
 
 describe('attachedResources', () => {
   it('keeps every attached field on its own value', () => {

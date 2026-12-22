@@ -10,12 +10,12 @@ import {
   RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import {
   CANVAS_CONTROL_DEFINITIONS,
   type CanvasControlId,
-} from '@/features/ui/canvasControls';
+} from '@/constants/canvasControls';
 import { useCanvasControlActions } from './useCanvasControlActions';
 
 const CONTROL_ICONS: Record<CanvasControlId, LucideIcon> = {
@@ -40,7 +40,7 @@ export const CanvasControlsPanel: React.FC = () => {
   const controlActions = useCanvasControlActions();
 
   const isDark = colorMode === 'dark';
-  const btnClass = cn(
+  const btnClass = classNames(
     'p-2 rounded-md transition-colors shadow-xl cursor-pointer',
     isDark
       ? 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400'
@@ -70,7 +70,7 @@ export const CanvasControlsPanel: React.FC = () => {
                 type="button"
                 onClick={controlActions[definition.id]}
                 disabled={isDisabled}
-                className={cn(
+                className={classNames(
                   btnClass,
                   isDisabled && 'opacity-40 cursor-not-allowed',
                   isAutofocusControl &&

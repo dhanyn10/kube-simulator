@@ -4,7 +4,7 @@ import {
   WorkerNodeInfo,
   WORKER_NODES,
   getWorkerForIndex,
-} from '@/features/simulation/workerNodeHelpers';
+} from '@/domain/k8s/workerNodeHelpers';
 
 export interface WorkloadPodItem {
   index: number;

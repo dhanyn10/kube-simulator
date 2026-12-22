@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
-import { CANVAS_CONTROL_DEFINITIONS } from '@/features/ui/canvasControls';
+import { classNames } from '@/lib/utils';
+import { CANVAS_CONTROL_DEFINITIONS } from '@/constants/canvasControls';
 
 export interface CanvasControlsSettingsSectionProps {
   readonly colorMode: 'dark' | 'light';
@@ -40,7 +40,7 @@ export const CanvasControlsSettingsSection: React.FC<CanvasControlsSettingsSecti
           <label
             key={definition.id}
             htmlFor={`canvas-control-toggle-${definition.id}`}
-            className={cn(labelClass)}
+            className={classNames(labelClass)}
           >
             <span className="text-sm font-medium">{definition.title}</span>
             <input

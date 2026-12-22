@@ -1,7 +1,7 @@
 import React from 'react';
 import { Panel, MiniMap, type MiniMapNodeProps, type Node } from '@xyflow/react';
 import { ChevronLeft, ChevronUp, ChevronRight, ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useCanvasMiniMap } from './useCanvasMiniMap';
 import { useFlowStore } from '@/store';
 import { getDomMeasuredNodeSize } from '@/features/canvas/helpers';
@@ -89,7 +89,7 @@ export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
 
   return (
     <g
-      className={cn('react-flow__minimap-node cursor-pointer', className, selected && 'opacity-90')}
+      className={classNames('react-flow__minimap-node cursor-pointer', className, selected && 'opacity-90')}
       onClick={onClick ? (e) => onClick(e, id) : undefined}
     >
       <rect
@@ -142,7 +142,7 @@ export const getMiniMapNodeColor = (
 export const CanvasMiniMap: React.FC = () => {
   const { minimapPosition, colorMode, moveToPosition } = useCanvasMiniMap();
 
-  const arrowBtnClass = cn(
+  const arrowBtnClass = classNames(
     'absolute w-7 h-7 rounded-md flex items-center justify-center shadow-lg z-20 cursor-pointer transition-all duration-200 opacity-0 group-hover:opacity-100 hover:scale-110',
     colorMode === 'dark'
       ? 'bg-slate-800 text-slate-200 border border-slate-700 hover:bg-blue-600 hover:text-white hover:border-blue-500'
@@ -154,7 +154,7 @@ export const CanvasMiniMap: React.FC = () => {
       <div className="relative group w-[200px] h-[150px]">
         <MiniMap
           position={minimapPosition}
-          className={cn(
+          className={classNames(
             'rounded-lg shadow-2xl !m-0 !w-full !h-full',
             colorMode === 'dark' ? '!bg-slate-900 !border-slate-800' : '!bg-slate-100 !border-slate-300'
           )}
@@ -173,7 +173,7 @@ export const CanvasMiniMap: React.FC = () => {
             <button
               type="button"
               onClick={() => moveToPosition('bottom-left')}
-              className={cn(arrowBtnClass, 'right-full mr-2 top-1/2 -translate-y-1/2')}
+              className={classNames(arrowBtnClass, 'right-full mr-2 top-1/2 -translate-y-1/2')}
               title="Move MiniMap to Bottom Left"
               aria-label="Move MiniMap to Bottom Left"
               data-testid="minimap-arrow-left"
@@ -184,7 +184,7 @@ export const CanvasMiniMap: React.FC = () => {
             <button
               type="button"
               onClick={() => moveToPosition('top-right')}
-              className={cn(arrowBtnClass, 'bottom-full mb-2 left-1/2 -translate-x-1/2')}
+              className={classNames(arrowBtnClass, 'bottom-full mb-2 left-1/2 -translate-x-1/2')}
               title="Move MiniMap to Top Right"
               aria-label="Move MiniMap to Top Right"
               data-testid="minimap-arrow-up"
@@ -198,7 +198,7 @@ export const CanvasMiniMap: React.FC = () => {
           <button
             type="button"
             onClick={() => moveToPosition('bottom-right')}
-            className={cn(arrowBtnClass, 'left-full ml-2 top-1/2 -translate-y-1/2')}
+            className={classNames(arrowBtnClass, 'left-full ml-2 top-1/2 -translate-y-1/2')}
             title="Move MiniMap right to Bottom Right"
             aria-label="Move MiniMap right to Bottom Right"
             data-testid="minimap-arrow-right"
@@ -211,7 +211,7 @@ export const CanvasMiniMap: React.FC = () => {
           <button
             type="button"
             onClick={() => moveToPosition('bottom-right')}
-            className={cn(arrowBtnClass, 'top-full mt-2 left-1/2 -translate-x-1/2')}
+            className={classNames(arrowBtnClass, 'top-full mt-2 left-1/2 -translate-x-1/2')}
             title="Move MiniMap down to Bottom Right"
             aria-label="Move MiniMap down to Bottom Right"
             data-testid="minimap-arrow-down"

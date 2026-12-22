@@ -33,7 +33,7 @@ export const sanitizeAndUpdateServiceSelector = (
   return updatedData;
 };
 
-export const collectWorkloadPortSyncTargets = (
+const collectWorkloadPortSyncTargets = (
   target: Node,
   updatedData: K8sNodeData,
   nodes: Node[]

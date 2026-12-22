@@ -1,6 +1,6 @@
 import React from 'react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { QuickConnectDirection } from '@/features/canvas/quickConnectHelpers';
 
@@ -31,7 +31,7 @@ export function useQuickConnect(nodeId: string, color: string = 'blue') {
     colorClasses = `bg-${color}-500/20 hover:bg-${color}-500/40 text-${color}-400 focus:ring-${color}-500/50`;
   }
 
-  let arrowStyle = cn(
+  let arrowStyle = classNames(
     'absolute flex items-center justify-center w-5 h-5 rounded-full transition-all cursor-pointer opacity-0 group-hover:opacity-100 z-20 border-none outline-none focus:ring-2',
     colorClasses
   );

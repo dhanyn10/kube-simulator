@@ -1,9 +1,9 @@
 import { LayoutGrid, Rows3 } from 'lucide-react';
 import { PodLayoutMode } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
-export interface WorkloadPodLayoutToggleProps {
+interface WorkloadPodLayoutToggleProps {
   readonly nodeId: string;
   readonly mode?: PodLayoutMode;
   readonly colorMode: string;
@@ -35,7 +35,7 @@ export const WorkloadPodLayoutToggle = ({
         useFlowStore.getState().updateNodeData(nodeId, { podLayoutMode: nextMode });
       }}
       onMouseDown={(event) => event.stopPropagation()}
-      className={cn(
+      className={classNames(
         'nodrag nopan nowheel p-1 rounded transition-all',
         colorMode === 'dark'
           ? 'hover:bg-slate-700 text-slate-500 hover:text-violet-400'

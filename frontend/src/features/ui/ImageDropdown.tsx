@@ -1,5 +1,5 @@
 import { Search, Globe, Box, ChevronDown, Info, Plus, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import {
   getOptionClasses,
@@ -44,7 +44,7 @@ const ImageOptionItem = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         "rounded-lg border transition-all duration-150 overflow-hidden",
         containerClass
       )}
@@ -53,7 +53,7 @@ const ImageOptionItem = ({
         <button
           type="button"
           onClick={() => handleSelectOption(opt.name)}
-          className={cn(
+          className={classNames(
             "flex-1 flex items-center justify-between text-left text-[11px] font-mono truncate transition-colors py-0.5 px-1 rounded",
             getOptionClasses(opt.name, value, colorMode)
           )}
@@ -70,7 +70,7 @@ const ImageOptionItem = ({
             <Check size={12} className="text-blue-500 shrink-0" />
           ) : (
             <span
-              className={cn(
+              className={classNames(
                 "text-[7px] px-1 py-0.2 rounded font-bold uppercase tracking-wider shrink-0 font-sans",
                 opt.source === 'local' ? "bg-emerald-500/10 text-emerald-500" : "bg-blue-500/10 text-blue-500"
               )}
@@ -88,7 +88,7 @@ const ImageOptionItem = ({
             onOpenInfo(opt.name);
           }}
           title={`View ${opt.name} in Resource Manager`}
-          className={cn(
+          className={classNames(
             "p-1 rounded text-slate-400 hover:text-blue-400 transition-colors shrink-0",
             colorMode === 'dark' ? "hover:bg-slate-800" : "hover:bg-slate-200"
           )}
@@ -127,7 +127,7 @@ const OptionsList = ({
         <button
           type="button"
           onClick={handleUseCustomImage}
-          className={cn(
+          className={classNames(
             "w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition-colors",
             colorMode === 'dark' ? "hover:bg-blue-600/10 hover:text-blue-400" : "hover:bg-blue-50 hover:text-blue-600"
           )}
@@ -207,7 +207,7 @@ export const ImageDropdown = ({ value, onChange, colorMode }: ImageDropdownProps
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-1.8 rounded-lg border text-left flex items-center justify-between text-xs outline-none transition-all duration-200 group font-mono",
           colorMode === 'dark'
             ? "bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-200 focus:border-blue-500/50"
@@ -217,25 +217,25 @@ export const ImageDropdown = ({ value, onChange, colorMode }: ImageDropdownProps
         <span className="truncate pr-4">
           {value || <span className="text-slate-500 not-italic font-sans">Select container image...</span>}
         </span>
-        <ChevronDown size={14} className={cn("text-slate-500 group-hover:text-slate-400 transition-transform duration-200", isOpen && "rotate-180")} />
+        <ChevronDown size={14} className={classNames("text-slate-500 group-hover:text-slate-400 transition-transform duration-200", isOpen && "rotate-180")} />
       </button>
 
       {isOpen && (
-        <div className={cn(
+        <div className={classNames(
           "absolute left-0 right-0 mt-1.5 rounded-xl border shadow-2xl z-50 p-2 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150",
           colorMode === 'dark'
             ? "bg-slate-950/95 border-slate-800 backdrop-blur-lg shadow-black/80"
             : "bg-white/95 border-slate-200 backdrop-blur-lg shadow-slate-200/50"
         )}>
           <div className="relative mb-2">
-            <Search size={12} className={cn("search-input-icon-sm", colorMode === 'dark' ? "text-slate-500" : "text-slate-400")} />
+            <Search size={12} className={classNames("search-input-icon-sm", colorMode === 'dark' ? "text-slate-500" : "text-slate-400")} />
             <input
               ref={inputRef}
               type="text"
               placeholder="Search or type custom image..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={cn(
+              className={classNames(
                 "w-full pl-8 pr-2 py-1.5 text-xs outline-none rounded-lg border font-mono transition-all",
                 colorMode === 'dark'
                   ? "bg-slate-900 border-slate-800 text-slate-200 placeholder:text-slate-600 focus:border-blue-500/50"

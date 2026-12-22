@@ -4,7 +4,7 @@ import { Network } from 'lucide-react';
 import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: string): boolean => {
   if (serviceType === 'LoadBalancer' && n.type === 'Ingress') {
@@ -103,7 +103,7 @@ export const ServiceNode = memo((props: NodeProps) => {
             {isIngressTarget ? "Routing Target" : "Selector"}
           </span>
           <div
-            className={cn(
+            className={classNames(
               "text-[9px] font-mono mt-0.5 break-all font-bold",
               isSelectorValid ? "" : "text-rose-400"
             )}

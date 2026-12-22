@@ -1,13 +1,13 @@
 ﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useFlowStore } from '@/store';
 import { generateYamlClientSide } from '@/features/manifest';
-import { evaluatePvcRealtimeStatus } from '@/features/simulation/pvcAnalysis';
+import { evaluatePvcRealtimeStatus } from '@/domain/k8s/pvcAnalysis';
 import {
   isServiceSelectorMatching,
   hasValidServiceSelectorTarget,
   hasValidIngressBackend,
 } from '@/features/simulation';
-import { scenarios } from '@/scenarios';
+import { scenarios } from '@/features/scenarios';
 import type { Node, Edge } from '@xyflow/react';
 
 describe('Canvas UI & Workflow Integration Tests', () => {

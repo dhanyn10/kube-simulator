@@ -2,7 +2,7 @@
 
 import { useFlowStore } from '@/store';
 import { K8sHpaItem } from '@/types';
-import { countHpaUsage, mergeEmbeddedHpaItems } from '@/features/workload/hpaItems';
+import { countHpaUsage, mergeEmbeddedHpaItems } from '@/domain/k8s/hpaItems';
 import {
   persistHpaItem,
   removeHpaFromLocal,

@@ -1,9 +1,9 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Plus, Trash2 } from 'lucide-react';
-import type { KeyValueItem } from '@/features/ui/formTypes';
+import type { KeyValueItem } from '@/types/formTypes';
 
-export type { KeyValueItem } from '@/features/ui/formTypes';
+export type { KeyValueItem } from '@/types/formTypes';
 
 interface KeyValueFormSectionProps {
   items: KeyValueItem[];
@@ -52,7 +52,7 @@ export const KeyValueFormSection: React.FC<KeyValueFormSectionProps> = ({
         <button
           type="button"
           onClick={onAddField}
-          className={cn("flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer", textColor)}
+          className={classNames("flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer", textColor)}
         >
           <Plus size={13} /> Add Key-Value
         </button>
@@ -62,7 +62,7 @@ export const KeyValueFormSection: React.FC<KeyValueFormSectionProps> = ({
         {items.map((item) => (
           <div
             key={item.id}
-            className={cn(
+            className={classNames(
               "flex items-center gap-2 p-2 rounded-lg border",
               colorMode === 'dark' ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200"
             )}
@@ -72,7 +72,7 @@ export const KeyValueFormSection: React.FC<KeyValueFormSectionProps> = ({
               value={item.key}
               onChange={(e) => onUpdateField(item.id, 'key', e.target.value)}
               placeholder={keyPlaceholder}
-              className={cn(
+              className={classNames(
                 "flex-1 px-2.5 py-1.5 rounded-md border text-xs font-mono outline-none focus:ring-1",
                 ringColor,
                 colorMode === 'dark' ? "bg-slate-900 border-slate-700 text-slate-100" : "bg-white border-slate-300 text-slate-900"
@@ -84,7 +84,7 @@ export const KeyValueFormSection: React.FC<KeyValueFormSectionProps> = ({
               value={item.value}
               onChange={(e) => onUpdateField(item.id, 'value', e.target.value)}
               placeholder={valuePlaceholder}
-              className={cn(
+              className={classNames(
                 "flex-1 px-2.5 py-1.5 rounded-md border text-xs font-mono outline-none focus:ring-1",
                 ringColor,
                 colorMode === 'dark' ? "bg-slate-900 border-slate-700 text-slate-100" : "bg-white border-slate-300 text-slate-900"

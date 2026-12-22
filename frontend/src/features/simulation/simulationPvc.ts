@@ -7,7 +7,7 @@ import {
   getPvcValidationErrorMsg,
   PvcNamespaceConflict,
   PvcTemplateConflict,
-} from '@/features/simulation/pvcAnalysis';
+} from '@/domain/k8s/pvcAnalysis';
 
 const findConnectedPVCs = (dep: Node, ctx: SimulationContext): Node[] => {
   const childPods = dep.type === 'Pod' ? [dep] : (ctx.childPodMap?.get(dep.id) || []);
@@ -32,7 +32,7 @@ const findConnectedPVCs = (dep: Node, ctx: SimulationContext): Node[] => {
 };
 
 /** PVC replica, pod, worker, and conflict data produced by a simulation check. */
-export interface PvcSimulationCountResult {
+interface PvcSimulationCountResult {
   totalReplicas: number;
   connectedEdges: Edge[];
   connectedPods: Node[];

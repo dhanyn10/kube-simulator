@@ -1,5 +1,5 @@
 import { Minus, Square, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useWindowControls } from './useWindowControls';
 
 interface WindowControlsProps {
@@ -24,7 +24,7 @@ export const WindowControls = ({ colorMode, onClose }: WindowControlsProps) => {
         data-wml-window="Minimise"
         onClick={handleMinimize}
         onMouseDown={(e) => e.stopPropagation()}
-        className={cn(
+        className={classNames(
           "wails-no-drag w-11 h-10 flex items-center justify-center transition-colors text-slate-500",
           colorMode === 'dark' ? "hover:bg-slate-800 hover:text-slate-200" : "hover:bg-slate-200 hover:text-slate-700"
         )}
@@ -37,7 +37,7 @@ export const WindowControls = ({ colorMode, onClose }: WindowControlsProps) => {
         data-wml-window="ToggleMaximise"
         onClick={handleMaximize}
         onMouseDown={(e) => e.stopPropagation()}
-        className={cn(
+        className={classNames(
           "wails-no-drag w-11 h-10 flex items-center justify-center transition-colors text-slate-500",
           colorMode === 'dark' ? "hover:bg-slate-800 hover:text-slate-200" : "hover:bg-slate-200 hover:text-slate-700"
         )}

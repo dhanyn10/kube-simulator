@@ -3,7 +3,7 @@ import { useFlowStore } from '@/store';
 import { KubeIAMPolicy, KubeIAMUser } from '@/types';
 import { DEFAULT_POLICIES, IAMStep, IAMAccessType } from './useKubeIamWizard';
 
-export interface UseIAMUserEditParams {
+interface UseIAMUserEditParams {
   readonly user: KubeIAMUser;
   readonly onFinish: (username: string, policies: KubeIAMPolicy[]) => void;
 }

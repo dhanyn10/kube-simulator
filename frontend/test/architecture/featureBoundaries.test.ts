@@ -5,14 +5,14 @@ import { dirname, join, relative } from 'node:path';
 const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
 /**
- * Architecture guard (Wave 0 of the screaming-architecture rollout).
+ * Architecture guard for the screaming-architecture layout.
  *
- * The `terminal` feature now lives in `src/features/terminal`. Legacy paths
- * (`src/activities/terminal`, `src/components/Terminal`) are kept only as
- * re-export shims so existing importers keep working while they migrate.
+ * All product features live in `src/features/<name>/` and expose a public
+ * barrel (`index.ts`) for root files and `src/hooks` only. Feature tests mirror
+ * the source layout under `test/features/<name>/`.
  *
- * These tests fail if new code starts depending on the legacy paths again,
- * which would silently cancel the migration.
+ * These tests fail if legacy paths, cross-feature barrels/relative imports,
+ * dependency cycles, or misplaced test files reappear.
  */
 
 const SRC = join(__dirname, '../../src');
@@ -22,7 +22,7 @@ const FEATURES_DIR = join(SRC, 'features');
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
   'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
-  'simulation', 'manifest', 'canvas', 'logging',
+  'simulation', 'manifest', 'canvas', 'logging', 'scenarios',
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -43,13 +43,12 @@ const LEGACY_PATHS: Record<string, string> = {
   config: '@/activities/config|@/components/Config|@/lib/ingressPaths|@/lib/localAccess|'
     + '@/store/handlers/ingressEdgeYaml',
   ui: '@/activities/ui|@/components/UI|@/components/Log|@/components/Settings|'
-    + '@/lib/autocompleteUtils|@/lib/canvasControls|@/lib/colors|@/lib/contextMenuUtils|'
-    + '@/lib/formTypes|@/lib/icons/ArrowsFromAxisIcons',
+    + '@/lib/colors|@/lib/icons/ArrowsFromAxisIcons',
   iam: '@/components/IAM|@/components/Role|@/lib/rbacNodeHelpers|@/lib/identityUtils|@/store/ui/uiIamSlice',
   modals: '@/activities/modals|@/components/Modals',
   simulation: '@/lib/simulation|@/lib/simulationTypes|@/lib/simulationPvc|@/lib/simulationReachability|'
     + '@/lib/simulationRecovery|@/lib/simulationRuntimeState|@/lib/simulationTraffic|@/lib/domainSimulationEngine|'
-    + '@/lib/pvcAnalysis|@/lib/serviceSelectorResolver|@/lib/workerNodeHelpers|'
+    + '@/lib/pvcAnalysis|@/lib/workerNodeHelpers|'
     + '@/store/slices/simulationManager|@/store/ui/simulationRuntime|@/store/ui/simulationTick|'
     + '@/store/ui/simulationTiming',
   manifest: '@/lib/manifestGenerator|@/lib/manifest/',
@@ -57,6 +56,7 @@ const LEGACY_PATHS: Record<string, string> = {
     + '@/store/deploymentYogaLayout|@/store/helpers|@/lib/podReplicaHelpers|@/lib/podSizing|'
     + '@/lib/quickConnectHelpers|@/lib/secretNodeHelpers|@/store/layoutHelpers',
   logging: '@/lib/logger|@/store/slices/createLogSlice|@/store/handlers/logThrottle|@/store/ui/simulationLogs',
+  scenarios: '@/scenarios',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
@@ -87,7 +87,6 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/simulationTraffic.ts',
     'lib/domainSimulationEngine.ts',
     'lib/pvcAnalysis.ts',
-    'lib/serviceSelectorResolver.ts',
     'lib/workerNodeHelpers.ts',
     'store/slices/simulationManager.ts',
     'store/ui/simulationRuntime.ts',
@@ -144,11 +143,7 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'store/handlers/canvasAlignmentHelpers.ts',
   ],
   ui: [
-    'lib/autocompleteUtils.ts',
-    'lib/canvasControls.ts',
     'lib/colors.ts',
-    'lib/contextMenuUtils.ts',
-    'lib/formTypes.ts',
     'lib/icons/ArrowsFromAxisIcons.tsx',
   ],
   config: [
@@ -162,6 +157,7 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/liveCommands.ts',
     'store/handlers/liveCommandPort.ts',
   ],
+  scenarios: ['scenarios'],
 };
 
 const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));
@@ -309,8 +305,8 @@ describe('architecture guard: migrated features', () => {
     }
 
     expect(
-      existsSync(join(SRC, 'features/workload/podReplicaGroupHelpers.ts')),
-      'workload/podReplicaGroupHelpers.ts should own pod replica naming/grouping'
+      existsSync(join(SRC, 'domain/k8s/podReplicaGroupHelpers.ts')),
+      'domain/k8s/podReplicaGroupHelpers.ts should own pod replica naming/grouping'
     ).toBe(true);
 
     const movedNames = Object.keys(relocated).map((oldPath) =>
@@ -414,6 +410,29 @@ describe('architecture guard: migrated features', () => {
     expect(cycles, `Break feature dependency cycles:\n${cycles.join('\n')}`).toEqual([]);
   });
 
+  it('imports feature barrels only from root files and hooks', () => {
+    const offenders: string[] = [];
+    const barrelPattern = /from\s+['"]@\/features\/([a-z0-9-]+)['"]/g;
+
+    for (const file of listSourceFiles(SRC)) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      if (rel.startsWith('features/')) continue;
+
+      const isRootFile = !rel.includes('/');
+      if (isRootFile || rel.split('/')[0] === 'hooks') continue;
+
+      const content = readFileSync(file, 'utf8');
+      barrelPattern.lastIndex = 0;
+      let match = barrelPattern.exec(content);
+      while (match) {
+        offenders.push(`${rel} -> @/features/${match[1]}`);
+        match = barrelPattern.exec(content);
+      }
+    }
+
+    expect(offenders, `Import feature leaf modules instead of barrels:\n${offenders.join('\n')}`).toEqual([]);
+  });
+
   it('has removed the terminal split-module facades and their imports', () => {
     const facades = [
       'terminalAutocomplete',
@@ -448,5 +467,69 @@ describe('architecture guard: migrated features', () => {
 
     expect(offenders, `Import leaf modules instead of removed terminal facades:\n${offenders.join('\n')}`)
       .toEqual([]);
+  });
+
+  it('keeps shared cross-feature helpers in the platform layers', () => {
+    const relocated: Record<string, string> = {
+      'features/workload/podReplicaGroupHelpers.ts': 'domain/k8s/podReplicaGroupHelpers.ts',
+      'features/workload/namespaceUtils.ts': 'domain/k8s/namespaceUtils.ts',
+      'features/workload/attachedResources.ts': 'domain/k8s/attachedResources.ts',
+      'features/workload/hpaConfig.ts': 'domain/k8s/hpaConfig.ts',
+      'features/workload/hpaItems.ts': 'domain/k8s/hpaItems.ts',
+      'features/workload/vpaItems.ts': 'domain/k8s/vpaItems.ts',
+      'features/workload/vpaRecommendation.ts': 'domain/k8s/vpaRecommendation.ts',
+      'features/workload/vpaSimulation.ts': 'domain/k8s/vpaSimulation.ts',
+      'features/workload/vpaHistoryStorage.ts': 'domain/k8s/vpaHistoryStorage.ts',
+      'features/workload/resourceLimitItems.ts': 'domain/k8s/resourceLimitItems.ts',
+      'features/workload/resourceLimitHelpers.ts': 'domain/k8s/resourceLimitHelpers.ts',
+      'features/simulation/workerNodeHelpers.ts': 'domain/k8s/workerNodeHelpers.ts',
+      'features/simulation/simulationRuntimeState.ts': 'domain/k8s/simulationRuntimeState.ts',
+      'features/simulation/pvcAnalysis.ts': 'domain/k8s/pvcAnalysis.ts',
+      'features/simulation/serviceSelectorResolver.ts': 'lib/serviceSelectorResolver.ts',
+      'features/ui/formTypes.ts': 'types/formTypes.ts',
+      'features/ui/autocompleteUtils.ts': 'lib/autocompleteUtils.ts',
+      'features/ui/contextMenuUtils.ts': 'hooks/contextMenuUtils.ts',
+      'features/ui/canvasControls.ts': 'constants/canvasControls.ts',
+    };
+
+    for (const [oldPath, newPath] of Object.entries(relocated)) {
+      expect(isGone(oldPath), `${oldPath} should live in ${newPath}`).toBe(true);
+      expect(existsSync(join(SRC, newPath)), `${newPath} should exist`).toBe(true);
+    }
+
+    const stalePattern = /from ['"]@\/features\/(?:workload\/(?:podReplicaGroupHelpers|namespaceUtils|attachedResources|hpaConfig|hpaItems|vpaItems|vpaRecommendation|vpaSimulation|vpaHistoryStorage|resourceLimitItems|resourceLimitHelpers)|simulation\/(?:workerNodeHelpers|simulationRuntimeState|pvcAnalysis|serviceSelectorResolver)|ui\/(?:formTypes|autocompleteUtils|contextMenuUtils|canvasControls))['"]/;
+    const offenders: string[] = [];
+    for (const file of [...listSourceFiles(SRC), ...listSourceFiles(TEST)]) {
+      if (stalePattern.test(readFileSync(file, 'utf8'))) {
+        offenders.push(relative(SRC, file).replaceAll('\\', '/'));
+      }
+    }
+    expect(offenders, `Import shared platform helpers from their new platform path:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
+  it('mirrors feature tests under test/features and has removed legacy test directories', () => {
+    expect(existsSync(join(TEST, 'activities')), 'Legacy test/activities directory should be removed').toBe(false);
+    expect(existsSync(join(TEST, 'components')), 'Legacy test/components directory should be removed').toBe(false);
+
+    const featuresTestRoot = join(TEST, 'features');
+    const testFeatureDirs = readdirSync(featuresTestRoot).filter((entry) =>
+      statSync(join(featuresTestRoot, entry)).isDirectory()
+    );
+
+    for (const dir of testFeatureDirs) {
+      expect(FEATURE_SET.has(dir), `test/features/${dir} must map to a migrated feature`).toBe(true);
+      expect(
+        existsSync(join(SRC, 'features', dir)),
+        `src/features/${dir} must exist for test/features/${dir}`
+      ).toBe(true);
+    }
+
+    for (const feature of MIGRATED_FEATURES) {
+      expect(
+        testFeatureDirs.includes(feature),
+        `Feature "${feature}" must have tests under test/features/${feature}`
+      ).toBe(true);
+    }
   });
 });

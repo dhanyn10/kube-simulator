@@ -5,9 +5,9 @@ import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { PodConfigMapVars } from './PodConfigMapVars';
-import { getAssignedWorker, WORKER_NODES } from '@/features/simulation/workerNodeHelpers';
+import { getAssignedWorker, WORKER_NODES } from '@/domain/k8s/workerNodeHelpers';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { usePodOverlapAutoCorrection } from './podSelfLayoutHelpers';
 
 /**
@@ -40,7 +40,7 @@ export const PodNode = memo((props: NodeProps) => {
           <div className="flex justify-between items-center text-[9px] font-mono gap-1">
             <span className={colorMode === 'dark' ? "text-slate-500 shrink-0" : "text-slate-400 shrink-0"}>node:</span>
             <span
-              className={cn("font-bold truncate text-right min-w-0 font-mono", workerInfo.badgeText)}
+              className={classNames("font-bold truncate text-right min-w-0 font-mono", workerInfo.badgeText)}
               title={`Worker Node: ${workerInfo.name} (${workerInfo.ip})`}
             >
               {workerInfo.name}

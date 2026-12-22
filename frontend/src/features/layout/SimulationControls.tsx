@@ -1,8 +1,8 @@
 ﻿import { Play, Pause, Square } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useSimulationControls } from './useSimulationControls';
 
-export { getSimulationButtonTitle, getSimulationButtonClass, getStopButtonClass } from './useSimulationControls';
+export { getSimulationButtonTitle, getSimulationButtonClass } from './useSimulationControls';
 
 interface SimulationControlsProps {
   readonly isSimulating: boolean;
@@ -52,7 +52,7 @@ const SimulationPlaybackButtonGroup = ({
   return (
     <div
       data-testid="simulation-button-group"
-      className={cn(
+      className={classNames(
         'inline-flex rounded-md shadow-sm overflow-hidden divide-x',
         isDark ? 'divide-slate-800' : 'divide-slate-200'
       )}
@@ -63,7 +63,7 @@ const SimulationPlaybackButtonGroup = ({
           onClick={handlePause}
           disabled={!hasInternet}
           title={pauseTitle}
-          className={cn(
+          className={classNames(
             'h-7 px-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-all rounded-l-md rounded-r-none shadow-sm',
             buttonClass
           )}
@@ -77,7 +77,7 @@ const SimulationPlaybackButtonGroup = ({
           onClick={() => handleStart()}
           disabled={!canStart}
           title={resumeTitle}
-          className={cn(
+          className={classNames(
             'h-7 px-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-all rounded-l-md rounded-r-none shadow-sm',
             buttonClass
           )}
@@ -91,7 +91,7 @@ const SimulationPlaybackButtonGroup = ({
         onClick={stopSimulation}
         disabled={!hasInternet}
         title="Stop Simulation"
-        className={cn(
+        className={classNames(
           'h-7 px-3 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-all rounded-r-md rounded-l-none shadow-sm',
           stopButtonClass
         )}
@@ -134,7 +134,7 @@ const SimulationSpeedControls = ({
   return (
     <div
       data-testid="speed-controls-group"
-      className={cn(
+      className={classNames(
         'flex items-center p-0.5 rounded-md border text-xs font-mono font-black animate-in fade-in duration-200',
         isDark ? 'bg-slate-950/80 border-slate-800' : 'bg-slate-100 border-slate-300'
       )}
@@ -146,7 +146,7 @@ const SimulationSpeedControls = ({
           onClick={() => setSimulationSpeed(opt.speed)}
           data-testid={opt.testId}
           title={opt.title}
-          className={cn(
+          className={classNames(
             'px-2 py-1 rounded transition-colors flex items-center gap-0.5',
             getSpeedButtonClass(simulationSpeed === opt.speed, isDark)
           )}
@@ -199,7 +199,7 @@ export const SimulationControls = ({
   return (
     <div
       id="simulation-controls"
-      className={cn(
+      className={classNames(
         'wails-no-drag flex items-center rounded-lg border p-0.5 shadow-sm gap-1',
         isDark ? 'bg-slate-900/50 border-slate-700/50' : 'bg-white border-slate-200'
       )}
@@ -224,7 +224,7 @@ export const SimulationControls = ({
           onClick={() => handleStart()}
           disabled={!canStart}
           title={title}
-          className={cn(
+          className={classNames(
             'h-7 px-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider transition-all rounded-md shadow-sm',
             buttonClass
           )}

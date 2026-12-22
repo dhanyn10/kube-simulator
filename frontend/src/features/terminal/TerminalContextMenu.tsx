@@ -1,11 +1,11 @@
 import { useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ExternalLink } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { classNames } from '@/lib/utils';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 
-export interface TerminalContextMenuProps {
+interface TerminalContextMenuProps {
   x: number;
   y: number;
   onClose: () => void;
@@ -62,7 +62,7 @@ export const TerminalContextMenu = ({
       aria-label="Terminal context menu"
       data-testid="terminal-context-menu"
       style={{ top: position.top, left: position.left }}
-      className={cn(
+      className={classNames(
         "fixed z-[700] min-w-[170px] p-1 rounded-md border shadow-2xl outline-none select-none text-[12px] font-sans",
         isDark
           ? "bg-[#1f242c] border-slate-700/80 text-slate-200"
@@ -84,7 +84,7 @@ export const TerminalContextMenu = ({
             e.stopPropagation();
             item.onToggle();
           }}
-          className={cn(
+          className={classNames(
             "w-full px-2 py-1.5 rounded-[3px] text-xs flex items-center gap-2 transition-colors text-left cursor-pointer outline-none",
             isDark
               ? "hover:bg-blue-600 text-slate-200 hover:text-white"
@@ -110,7 +110,7 @@ export const TerminalContextMenu = ({
             onDetachTerminal();
             onClose();
           }}
-          className={cn(
+          className={classNames(
             "w-full px-2 py-1.5 rounded-[3px] text-xs flex items-center gap-2 transition-colors text-left cursor-pointer outline-none",
             isDark
               ? "hover:bg-blue-600 text-slate-200 hover:text-white"

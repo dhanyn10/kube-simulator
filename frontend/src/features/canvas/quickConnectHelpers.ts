@@ -5,14 +5,14 @@
 
 import { Node, Edge } from '@xyflow/react';
 import { getAbsPos } from '@/lib/utils';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import { getConnectionError } from '@/constants/connections';
 
 /** Cardinal directions supported by the quick-connect gesture. */
 export type QuickConnectDirection = 'top' | 'bottom' | 'left' | 'right';
 
 /** Result of resolving the best quick-connect target and edge orientation. */
-export interface QuickConnectCandidateResult {
+interface QuickConnectCandidateResult {
   targetNode: Node;
   edgeSource: Node;
   edgeTarget: Node;
@@ -28,7 +28,7 @@ export const getNodeAbsCenter = (node: Node, nodes: Node[]) => {
 };
 
 /** Checks whether a target center lies within the angular cone of a direction. */
-export const isDirectionMatch = (
+const isDirectionMatch = (
   sourceCenter: { x: number; y: number },
   targetCenter: { x: number; y: number },
   direction: QuickConnectDirection

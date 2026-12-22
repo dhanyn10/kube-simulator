@@ -9,7 +9,7 @@ export interface CommandDecoration extends TerminalCommandMarker {
 }
 
 /** Result of {@link useCommandDecorations}. */
-export interface UseCommandDecorationsResult {
+interface UseCommandDecorationsResult {
   /** Markers to render in the gutter and the overview ruler. */
   decorations: CommandDecoration[];
   /** Attaches a rendered log line to the decoration position tracker. */

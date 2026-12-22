@@ -3,12 +3,12 @@ import {
   clearVpaHistory,
   getVpaSamples,
   recordVpaSample,
-} from '@/features/workload/vpaRecommendation';
+} from '@/domain/k8s/vpaRecommendation';
 import {
   loadVpaHistory,
   persistVpaHistory,
   scheduleVpaHistoryPersist,
-} from '@/features/workload/vpaHistoryStorage';
+} from '@/domain/k8s/vpaHistoryStorage';
 
 type StoreMap = Map<string, unknown>;
 

@@ -1,0 +1,186 @@
+import { memo } from 'react';
+import { classNames } from '@/lib/utils';
+import type { XAxisTick, YAxisScaleTick } from './chartAxisHelpers';
+
+interface SystemMonitorAxisBottomProps {
+  xTicks: XAxisTick[];
+  isDark?: boolean;
+  unit?: string;
+}
+
+const getTickAlignmentClass = (idx: number, total: number): string => {
+  if (idx === 0) return 'translate-x-0 items-start';
+  if (idx === total - 1) return '-translate-x-full items-end';
+  return '-translate-x-1/2 items-center';
+};
+
+const resolveAxisScaleLabels = (xTicks: XAxisTick[], unit: string) => {
+  if (xTicks.length < 2) {
+    return { stepText: '1m / div', windowText: `0 ${unit}` };
+  }
+  const stepVal = Math.abs(xTicks[1].minute - xTicks[0].minute) || 1;
+  const totalVal = Math.abs(xTicks.at(-1)?.minute ?? 0);
+  const suffix = unit.toLowerCase() === 'hours' ? 'h' : 'm';
+  return {
+    stepText: `${stepVal}${suffix} / div`,
+    windowText: `${totalVal} ${unit}`,
+  };
+};
+
+/**
+ * Bottom time-axis labels (step + total window text), adapts to dense tick counts.
+ */
+export const SystemMonitorAxisBottom = memo(({
+  xTicks,
+  isDark = true,
+  unit = 'Minutes',
+}: SystemMonitorAxisBottomProps) => {
+  const isDense = xTicks.length > 13;
+  const { stepText, windowText } = resolveAxisScaleLabels(xTicks, unit);
+
+  return (
+    <div className={classNames(
+      "relative text-[9px] font-mono -mt-1 pb-1.5 border-b select-none",
+      isDark ? "border-slate-800/40 text-slate-500" : "border-slate-200 text-slate-600"
+    )}>
+      {/* 1:1 Precision-Aligned Tick Ruler Row */}
+      <div className="relative h-4 w-full">
+        {xTicks.map((t, idx) => {
+          const isAlternate = idx % 2 !== 0 && idx !== xTicks.length - 1;
+          const hideClass = isDense && isAlternate ? 'hidden 2xl:inline-block opacity-55 text-[8px]' : '';
+          const alignClass = getTickAlignmentClass(idx, xTicks.length);
+
+          return (
+            <div
+              key={`x-axis-${t.minute}-${idx}`}
+              style={{ left: `${t.percent}%` }}
+              className={classNames('absolute top-0 flex flex-col leading-none', alignClass)}
+            >
+              <span
+                className={classNames(
+                  'w-px h-1 mb-0.5',
+                  isDark ? 'bg-slate-700/80' : 'bg-slate-300',
+                  isDense && isAlternate && 'h-0.5 opacity-50'
+                )}
+              />
+              <span className={classNames('transition-opacity whitespace-nowrap', hideClass)}>
+                {t.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Google Maps Style Scale Bar & Unit Legend Row */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 w-full mt-1 px-0.5 text-[8px] font-mono">
+        <div className="flex items-center gap-1.5">
+          {/* Visual Google Maps Scale Bracket |---| */}
+          <span
+            aria-hidden="true"
+            className={classNames(
+              'inline-block w-4 h-1.5 border-x border-b',
+              isDark ? 'border-blue-400/70' : 'border-blue-600/70'
+            )}
+          />
+          <span className={classNames('tracking-wide', isDark ? 'text-slate-400' : 'text-slate-600')}>
+            Scale: <strong className={isDark ? 'text-blue-400' : 'text-blue-600'}>{stepText}</strong>
+          </span>
+        </div>
+
+        <span className={classNames(
+          "tracking-widest uppercase font-semibold",
+          isDark ? "text-slate-400" : "text-slate-500"
+        )}>
+          {unit}
+        </span>
+
+        <span className={classNames('tracking-wide', isDark ? 'text-slate-400' : 'text-slate-600')}>
+          Window: <strong className={isDark ? 'text-slate-300' : 'text-slate-700'}>{windowText}</strong>
+        </span>
+      </div>
+    </div>
+  );
+});
+
+SystemMonitorAxisBottom.displayName = 'SystemMonitorAxisBottom';
+
+interface SystemMonitorYScaleOverlayProps {
+  ticks: YAxisScaleTick[];
+  isDark?: boolean;
+}
+
+/**
+ * Left-aligned Y-scale overlay labels for the system-monitor chart.
+ */
+export const SystemMonitorYScaleOverlay = memo(({ ticks, isDark = true }: SystemMonitorYScaleOverlayProps) => (
+  <div className={classNames(
+    "absolute left-1.5 inset-y-1.5 flex flex-col justify-between pointer-events-none z-10 text-[8px] font-mono select-none",
+    isDark ? "text-slate-400" : "text-slate-600"
+  )}>
+    {ticks.map((tick, idx) => (
+      <span
+        key={`y-tick-${tick.value}-${idx}`}
+        className={classNames(
+          "px-1 py-0.5 rounded border shadow-sm",
+          isDark ? "bg-[#111217]/85 border-slate-800/80 text-slate-400" : "bg-white/95 border-slate-300 text-slate-700"
+        )}
+      >
+        {tick.label}
+      </span>
+    ))}
+  </div>
+));
+
+SystemMonitorYScaleOverlay.displayName = 'SystemMonitorYScaleOverlay';
+
+interface SystemMonitorVerticalGridProps {
+  xTicks: XAxisTick[];
+  isDark?: boolean;
+}
+
+/**
+ * Vertical grid lines behind the chart at X-axis tick positions (denser spacing when >13 ticks).
+ */
+export const SystemMonitorVerticalGrid = memo(({ xTicks, isDark = true }: SystemMonitorVerticalGridProps) => {
+  const isDense = xTicks.length > 13;
+  return (
+    <div className={classNames(
+      "absolute inset-0 pointer-events-none",
+      isDark ? "opacity-15" : "opacity-25"
+    )}>
+      {xTicks.map((t, idx) => {
+        const isMinor = isDense && idx % 2 !== 0 && idx !== xTicks.length - 1;
+        return (
+          <div
+            key={`vgrid-${t.minute}-${idx}`}
+            className={classNames(
+              "absolute inset-y-0 border-l",
+              isDark ? "border-slate-500" : "border-slate-300",
+              isMinor && "border-dashed opacity-50"
+            )}
+            style={{ left: `${t.percent}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+});
+
+SystemMonitorVerticalGrid.displayName = 'SystemMonitorVerticalGrid';
+
+interface SystemMonitorHorizontalGridProps {
+  isDark?: boolean;
+}
+
+/**
+ * Horizontal grid lines (3 dividers) behind the chart.
+ */
+export const SystemMonitorHorizontalGrid = memo(({ isDark = true }: SystemMonitorHorizontalGridProps) => (
+  <div className={classNames("absolute inset-0 flex flex-col justify-between p-2 pointer-events-none", isDark ? "opacity-20" : "opacity-30")}>
+    <div className={classNames("border-t w-full", isDark ? "border-slate-500" : "border-slate-300")} />
+    <div className={classNames("border-t w-full", isDark ? "border-slate-500" : "border-slate-300")} />
+    <div className={classNames("border-t w-full", isDark ? "border-slate-500" : "border-slate-300")} />
+  </div>
+));
+
+SystemMonitorHorizontalGrid.displayName = 'SystemMonitorHorizontalGrid';

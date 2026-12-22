@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo } from 'react';
 import { Node } from '@xyflow/react';
 import { Box, CheckCircle2, Layers, Play, XCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { compileLogHighlightPattern, formatLogLineContent } from './log/logStyling';
 import type { CommandDecoration } from './useCommandDecorations';
 
@@ -58,7 +58,7 @@ const TerminalLogLine = memo(({
           data-testid={`command-status-${lineIndex}`}
           title={decorationStatus === 'failure' ? 'Command failed' : 'Command succeeded'}
           aria-label={decorationStatus === 'failure' ? 'Command failed' : 'Command succeeded'}
-          className={cn(
+          className={classNames(
             'mt-0.5 shrink-0',
             decorationStatus === 'failure' ? 'text-rose-500' : 'text-emerald-500'
           )}
@@ -100,7 +100,7 @@ export const TerminalLogBody = memo(({
 
   if (!isSimulating && terminalActiveTab === 'activity' && activeLogs.length === 0) {
     return (
-      <div className={cn(
+      <div className={classNames(
         "terminal-empty-state",
         colorMode === 'dark' ? "text-slate-600" : "text-slate-400"
       )}>
@@ -122,7 +122,7 @@ export const TerminalLogBody = memo(({
 
   if (terminalActiveTab === 'logs' && loggableResources.length === 0) {
     return (
-      <div className={cn(
+      <div className={classNames(
         "terminal-empty-state",
         colorMode === 'dark' ? "text-slate-600" : "text-slate-400"
       )}>
@@ -137,7 +137,7 @@ export const TerminalLogBody = memo(({
 
   if (paginatedLogs.length === 0) {
     return (
-      <div className={cn(
+      <div className={classNames(
         "h-full flex items-center justify-center",
         colorMode === 'dark' ? "text-slate-600" : "text-slate-400"
       )}>

@@ -1,6 +1,6 @@
 import { Node, Edge } from '@xyflow/react';
 
-export interface WorkloadPvcInfo {
+interface WorkloadPvcInfo {
   isConnectedToPvc: boolean;
   connectedPvcAccessMode?: string;
   isMultiReplicaRwoPvc: boolean;
@@ -58,7 +58,7 @@ export const checkWorkloadConnectedPvc = (
     connectedPvcName: (pvcNode?.data?.label as string) || pvcNode?.id,
   };
 };
-export interface WorkloadHpaInfo {
+interface WorkloadHpaInfo {
   isControlled: boolean;
   hpaName?: string;
   minReplicas?: number;

@@ -16,12 +16,12 @@ export interface YAxisScaleTick {
   percentFromTop: number;
 }
 
-export interface YAxisScale {
+interface YAxisScale {
   maxVal: number;
   ticks: YAxisScaleTick[];
 }
 
-export interface XAxisScaleMeta {
+interface XAxisScaleMeta {
   unit: string;
   stepLabel: string;
   windowLabel: string;

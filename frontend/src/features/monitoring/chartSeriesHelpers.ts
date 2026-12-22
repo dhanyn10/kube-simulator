@@ -18,7 +18,7 @@ export const CHART_PALETTE = [
   '#ec4899', // pink
 ];
 
-export interface SeriesStats {
+interface SeriesStats {
   id: string;
   label: string;
   color: string;
@@ -30,12 +30,12 @@ export interface SeriesStats {
   isOOM?: boolean;
 }
 
-export interface Point2D {
+interface Point2D {
   x: number;
   y: number;
 }
 
-export interface AggregatedSeriesResult {
+interface AggregatedSeriesResult {
   data: number[];
   svgPoints: string;
   areaPath: string;

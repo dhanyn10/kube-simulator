@@ -54,13 +54,13 @@ export const getSimulationButtonClass = (
 /**
  * Returns the CSS class names for the stop simulation button.
  */
-export const getStopButtonClass = (hasHpaValidationError: boolean): string => {
+const getStopButtonClass = (hasHpaValidationError: boolean): string => {
   return hasHpaValidationError
     ? 'bg-red-600 animate-pulse text-white'
     : 'bg-red-500 text-white hover:bg-red-600';
 };
 
-export interface UseSimulationControlsProps {
+interface UseSimulationControlsProps {
   readonly isSimulating: boolean;
   readonly isPaused?: boolean;
   readonly hasInternet: boolean;

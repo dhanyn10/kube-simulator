@@ -1,13 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { X } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import type { ComponentOption } from '@/features/ui/formTypes';
+import { classNames } from '@/lib/utils';
+import type { ComponentOption } from '@/types/formTypes';
 
-export type { ComponentOption } from '@/features/ui/formTypes';
+export type { ComponentOption } from '@/types/formTypes';
 
-export type ComponentSectionAccentColor = 'teal' | 'indigo' | 'rose';
+type ComponentSectionAccentColor = 'teal' | 'indigo' | 'rose';
 
-export interface ConfigMapComponentSectionProps {
+interface ConfigMapComponentSectionProps {
   readonly attachedComponents: readonly ComponentOption[];
   readonly availableComponents: readonly ComponentOption[];
   readonly onRemoveComponent: (componentId: string) => void;
@@ -136,7 +136,7 @@ export const ConfigMapComponentSection: React.FC<ConfigMapComponentSectionProps>
       <div className="relative">
         <div
           data-testid="configmap-tagify-container"
-          className={cn(
+          className={classNames(
             "min-h-[38px] p-1.5 rounded-lg border flex flex-wrap items-center gap-1.5 cursor-text transition-all",
             getContainerBorderClass(isFocused, isDark, accentColor)
           )}
@@ -145,7 +145,7 @@ export const ConfigMapComponentSection: React.FC<ConfigMapComponentSectionProps>
             <span
               key={`attached-comp-${comp.id}`}
               data-testid={`attached-component-tag-${comp.id}`}
-              className={cn(
+              className={classNames(
                 "px-2 py-0.5 rounded-md text-xs font-medium flex items-center gap-1.5 border shadow-xs transition-all animate-in fade-in zoom-in-95 duration-150 select-none",
                 getAttachedTagClass(isDark, accentColor)
               )}
@@ -191,7 +191,7 @@ export const ConfigMapComponentSection: React.FC<ConfigMapComponentSectionProps>
                 ? "Attach component (e.g. Deployment, Pod)..."
                 : "Add more components..."
             }
-            className={cn(
+            className={classNames(
               "flex-1 min-w-[120px] bg-transparent text-xs outline-none py-1 px-1",
               isDark ? "text-slate-100 placeholder:text-slate-500" : "text-slate-900 placeholder:text-slate-400"
             )}
@@ -202,7 +202,7 @@ export const ConfigMapComponentSection: React.FC<ConfigMapComponentSectionProps>
         {isFocused && (
           <div
             data-testid="tagify-suggestions-dropdown"
-            className={cn(
+            className={classNames(
               "absolute left-0 right-0 mt-1 rounded-lg border shadow-2xl p-1 z-30 max-h-48 overflow-y-auto custom-scrollbar animate-in fade-in-50 zoom-in-95 duration-100",
               isDark
                 ? "bg-slate-900 border-slate-700 text-slate-200"
@@ -226,13 +226,13 @@ export const ConfigMapComponentSection: React.FC<ConfigMapComponentSectionProps>
                     handleSelect(comp);
                   }}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={cn(
+                  className={classNames(
                     "w-full px-3 py-1.5 flex items-center justify-between text-left rounded transition-colors cursor-pointer",
                     getSuggestionItemClass(idx === selectedIndex, isDark, accentColor)
                   )}
                 >
                   <div className="flex items-center gap-2 overflow-hidden">
-                    <span className={cn(
+                    <span className={classNames(
                       "text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded",
                       getSuggestionTypeBadgeClass(isDark, accentColor)
                     )}>

@@ -1,5 +1,5 @@
 import { Sliders, Eye, Grid, LayoutGrid, ScrollText } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Modal } from '@/features/ui/Modal';
 import { useSettingsModal, type SettingsTab } from './useSettingsModal';
 import { ViewLayoutSettingsSection } from '@/features/ui/ViewLayoutSettingsSection';
@@ -64,14 +64,14 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
     >
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Sidebar Menu */}
-        <div className={cn(
+        <div className={classNames(
           "w-44 border-r p-4 space-y-1 shrink-0 flex flex-col overflow-y-auto custom-scrollbar",
           colorMode === 'dark' ? "bg-slate-900/50 border-slate-800" : "bg-slate-50 border-slate-200"
         )}>
           <button
             type="button"
             onClick={() => setActiveTab('view')}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
               getTabClass('view')
             )}
@@ -83,7 +83,7 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
           <button
             type="button"
             onClick={() => setActiveTab('canvas')}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
               getTabClass('canvas')
             )}
@@ -95,7 +95,7 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
           <button
             type="button"
             onClick={() => setActiveTab('utilities')}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
               getTabClass('utilities')
             )}
@@ -107,7 +107,7 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
           <button
             type="button"
             onClick={() => setActiveTab('logs')}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
               getTabClass('logs')
             )}

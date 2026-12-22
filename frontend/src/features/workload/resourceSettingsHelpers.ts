@@ -1,6 +1,6 @@
 import { CPU_OPTIONS, MEMORY_OPTIONS } from '@/constants/config';
 
-export interface ResourceSettingItem {
+interface ResourceSettingItem {
   type?: string;
   field: string;
   label?: string;

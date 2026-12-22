@@ -17,7 +17,7 @@ export interface LayoutNodeLike {
   positionAbsolute?: LayoutPoint;
 }
 
-export interface LayoutBounds {
+interface LayoutBounds {
   minX: number;
   minY: number;
   maxX: number;
@@ -26,13 +26,13 @@ export interface LayoutBounds {
   height: number;
 }
 
-export interface FitViewport {
+interface FitViewport {
   x: number;
   y: number;
   zoom: number;
 }
 
-export interface FitViewportOptions {
+interface FitViewportOptions {
   padding?: number;
   minZoom?: number;
   maxZoom?: number;
@@ -44,8 +44,8 @@ export const DEFAULT_FIT_PADDING = 0.05;
 export const DEFAULT_FIT_MIN_ZOOM = 0.5;
 export const DEFAULT_FIT_MAX_ZOOM = 1.2;
 export const DEFAULT_CANVAS_GRID_SIZE = 24;
-export const MIN_CANVAS_GRID_SIZE = 8;
-export const MAX_CANVAS_GRID_SIZE = 64;
+const MIN_CANVAS_GRID_SIZE = 8;
+const MAX_CANVAS_GRID_SIZE = 64;
 
 /** Normalizes a canvas grid snap size into a safe rounded pixel range. */
 export const normalizeCanvasGridSize = (value: unknown): number => {

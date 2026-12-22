@@ -1,10 +1,10 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { HardDrive, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { AdvancedSection, ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { ConfigInput } from '@/features/ui/ConfigFieldControls';
-import { analyzePvcWorkloadConnections } from '@/features/simulation/pvcAnalysis';
+import { analyzePvcWorkloadConnections } from '@/domain/k8s/pvcAnalysis';
 
 interface PVCConfigProps {
   selectedNode: any;
@@ -91,13 +91,13 @@ export const PVCConfig = ({
                   type="button"
                   disabled={isDisabledOption}
                   onClick={() => !isDisabledOption && performUpdate({ accessMode: mode.value })}
-                  className={cn(
+                  className={classNames(
                     "flex flex-col items-start p-2 rounded border text-left transition-all w-full",
                     modeClasses
                   )}
                 >
                   <span className="text-[10px] font-bold">{mode.label}</span>
-                  <span className={cn(
+                  <span className={classNames(
                     "text-[8px] leading-tight mt-0.5",
                     data.accessMode === mode.value && !isDisabledOption ? "text-orange-100" : "text-slate-500"
                   )}>
@@ -106,7 +106,7 @@ export const PVCConfig = ({
                 </button>
 
                 {isDisabledOption && (
-                  <div className={cn(
+                  <div className={classNames(
                     "p-2 rounded text-[9px] border leading-tight flex items-start gap-1.5",
                     colorMode === 'dark'
                       ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
@@ -137,7 +137,7 @@ export const PVCConfig = ({
           <select
             value={data.storageClass || 'standard'}
             onChange={(e) => performUpdate({ storageClass: e.target.value })}
-            className={cn(
+            className={classNames(
               "w-full text-[10px] p-2 rounded border outline-none",
               colorMode === 'dark' ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-slate-50 border-slate-200 text-slate-800"
             )}

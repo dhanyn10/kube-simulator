@@ -2,7 +2,7 @@
  * Constants, validation, styling, and selector helpers for Service config sections.
  */
 
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 
 export interface ServiceSectionProps {
   readonly selectedNode: any;
@@ -26,7 +26,7 @@ export interface SelectorDropdownOption {
   port?: number;
 }
 
-export interface ServicePortFieldConfig {
+interface ServicePortFieldConfig {
   readonly title: string;
   readonly inputTestId: string;
   readonly errorTestId: string;

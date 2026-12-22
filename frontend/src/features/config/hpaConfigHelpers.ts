@@ -1,8 +1,8 @@
 import { K8sNodeData } from '@/types';
-import { parseCpuQuantity, parseMemoryQuantity } from '@/features/workload/resourceLimitItems';
+import { parseCpuQuantity, parseMemoryQuantity } from '@/domain/k8s/resourceLimitItems';
 
 /** Re-exported creation default; the single source lives in `lib/hpaConfig`. */
-export { HPA_DEFAULT_MAX_REPLICAS } from '@/features/workload/hpaConfig';
+export { HPA_DEFAULT_MAX_REPLICAS } from '@/domain/k8s/hpaConfig';
 export const HPA_TARGET_MIN_PERCENT = 1;
 export const HPA_TARGET_MAX_PERCENT = 100;
 

@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface TerminalSearchFilterProps {
   isDark: boolean;
@@ -13,13 +13,13 @@ export const TerminalSearchFilter = ({
   setSearchQuery,
 }: TerminalSearchFilterProps) => (
   <div data-testid="terminal-filter-section" className="relative w-36">
-    <Search size={10} className={cn("search-input-icon-sm", isDark ? "text-slate-500" : "text-slate-400")} />
+    <Search size={10} className={classNames("search-input-icon-sm", isDark ? "text-slate-500" : "text-slate-400")} />
     <input
       type="text"
       placeholder="Filter logs..."
       value={searchQuery}
       onChange={(e) => setSearchQuery(e.target.value)}
-      className={cn(
+      className={classNames(
         "w-full border rounded pl-7 pr-2 py-0.5 text-[10px] outline-none focus:border-blue-500/50",
         isDark
           ? "bg-slate-900/60 border-slate-800 text-slate-300 placeholder-slate-600"

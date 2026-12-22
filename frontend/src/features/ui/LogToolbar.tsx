@@ -1,10 +1,10 @@
 import React, { useRef, useEffect } from 'react';
 import { Search, Trash2, CheckSquare, Square, MinusSquare, ChevronDown, FolderOpen, Filter } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { LogEntry } from '@/store/types';
-import type { FilterLevel } from '@/features/ui/formTypes';
+import type { FilterLevel } from '@/types/formTypes';
 
-export type { FilterLevel } from '@/features/ui/formTypes';
+export type { FilterLevel } from '@/types/formTypes';
 
 interface TabProps {
   type: FilterLevel;
@@ -33,13 +33,13 @@ const Tab = ({ type, label, count, activeFilter, setActiveFilter, colorMode }: T
     <button
       type="button"
       onClick={() => setActiveFilter(type)}
-      className={cn(
+      className={classNames(
         "px-2.5 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5",
         buttonClass
       )}
     >
       {label}
-      <span className={cn(
+      <span className={classNames(
         "px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums",
         badgeClass
       )}>
@@ -135,7 +135,7 @@ export const LogToolbar: React.FC<LogToolbarProps> = ({
             <button
               type="button"
               onClick={onHandleSelectAll}
-              className={cn(
+              className={classNames(
                 "p-1.5 rounded hover:bg-slate-500/10 transition-colors flex items-center",
                 selectedIds.size > 0 ? "text-blue-500" : "text-slate-500"
               )}
@@ -147,7 +147,7 @@ export const LogToolbar: React.FC<LogToolbarProps> = ({
             <button
               type="button"
               onClick={() => setIsSelectMenuOpen(!isSelectMenuOpen)}
-              className={cn(
+              className={classNames(
                 "p-1 rounded hover:bg-slate-500/10 transition-colors",
                 isSelectMenuOpen ? "text-slate-200" : "text-slate-500"
               )}
@@ -157,7 +157,7 @@ export const LogToolbar: React.FC<LogToolbarProps> = ({
             </button>
 
             {isSelectMenuOpen && (
-              <div className={cn(
+              <div className={classNames(
                 "absolute top-full left-0 mt-1 w-32 py-1 rounded-md shadow-2xl border z-[60]",
                 isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"
               )}>
@@ -166,7 +166,7 @@ export const LogToolbar: React.FC<LogToolbarProps> = ({
                     type="button"
                     key={type}
                     onClick={() => onSelectByType(type)}
-                    className={cn(
+                    className={classNames(
                       "w-full px-3 py-1.5 text-left text-xs capitalize hover:bg-blue-500/10 transition-colors",
                       isDark ? "text-slate-300 hover:text-blue-400" : "text-slate-600 hover:text-blue-600"
                     )}
@@ -215,7 +215,7 @@ export const LogToolbar: React.FC<LogToolbarProps> = ({
               <select
                 value={activeScopeFilter}
                 onChange={(e) => setActiveScopeFilter(e.target.value)}
-                className={cn(
+                className={classNames(
                   "bg-transparent outline-none cursor-pointer pr-1 text-xs font-medium",
                   isDark ? "text-slate-300" : "text-slate-700"
                 )}
@@ -245,7 +245,7 @@ export const LogToolbar: React.FC<LogToolbarProps> = ({
               placeholder="Search logs..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={cn(
+              className={classNames(
                 "w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none focus:ring-2 focus:ring-blue-500/50 transition-all",
                 isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-200 text-slate-800"
               )}

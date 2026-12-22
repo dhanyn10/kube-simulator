@@ -1,6 +1,6 @@
 import { calculateResourceTotals, calculateWorkloadLimitMetrics } from './resourceBudgetHelpers';
 
-export interface LocalHardwareSpecs {
+interface LocalHardwareSpecs {
   readonly cpuCores: number;
   readonly memoryGb: number;
 }
@@ -30,7 +30,7 @@ export const getLocalHardwareSpecs = (): LocalHardwareSpecs => {
   return { cpuCores: cores, memoryGb };
 };
 
-export interface ClusterBudgetCalculationParams {
+interface ClusterBudgetCalculationParams {
   readonly workerCount: number;
   readonly vCpuPerWorker: number;
   readonly memoryGbPerWorker: number;
@@ -38,9 +38,9 @@ export interface ClusterBudgetCalculationParams {
   readonly localHardware?: LocalHardwareSpecs;
 }
 
-export type BudgetStatusLevel = 'safe' | 'warning' | 'danger';
+type BudgetStatusLevel = 'safe' | 'warning' | 'danger';
 
-export interface ClusterBudgetResult {
+interface ClusterBudgetResult {
   readonly workerCount: number;
   readonly vCpuPerWorker: number;
   readonly memoryGbPerWorker: number;

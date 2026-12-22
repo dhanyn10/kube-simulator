@@ -14,11 +14,16 @@
 ## Testing
 - Run Vitest tests with `cd frontend && pnpm test`.
 - Run Go backend tests with `go test -v ./...`.
+- Feature tests live under `test/features/<name>/`, mirroring `src/features/<name>/`.
+  Legacy `test/activities/` and `test/components/` directories are removed (E5);
+  platform tests stay under `test/hooks`, `test/store`, `test/lib`, etc.
 
 ## Architecture Map
 
-The frontend is migrating toward feature-based ("screaming") structure. Look in
-`src/features/<name>/` first when a change belongs to a product feature.
+The frontend follows a feature-based ("screaming") structure. Look in
+`src/features/<name>/` first when a change belongs to a product feature. See
+`frontend/docs/ARCHITECTURE.md` for the layer diagram, dependency rules, and
+guard commands (`pnpm arch:check` + `test/architecture/featureBoundaries.test.ts`).
 
 ### Migrated features
 | Feature | Location | Import as |
@@ -38,6 +43,7 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | K8s manifest generation + YAML viewer/runbook/readiness helpers | `src/features/manifest/` | `@/features/manifest` |
 | Canvas graph layout, geometry & flow slice | `src/features/canvas/` | `@/features/canvas` |
 | Application logging, throttling, retention & log slice | `src/features/logging/` | `@/features/logging` |
+| Canvas scenario catalog + resource detector | `src/features/scenarios/` | `@/features/scenarios` |
 
 **Migration complete.** `src/features/` now holds every product feature; the
 former `src/activities/` and `src/components/` trees are gone. Shared platform
@@ -123,9 +129,10 @@ their owning features:
 The profile chart math (`kubechart.ts`) was already moved to `ui` in E1.
 Pod naming and replica-group helpers (`extractPodBaseName`,
 `extractPodHashFromLabel`, `getPodReplicaGroupInfo`, workload component option
-helpers) live in `workload/podReplicaGroupHelpers.ts` so `modals` no longer
-depends on `nodes` for ConfigMap/Secret targeting. `extractPodBaseName` is
-imported from the workload leaf by `nodes`, `config`, and `hooks`.
+helpers) live in `domain/k8s/podReplicaGroupHelpers.ts` (see platform shared
+helpers below) so `modals` no longer depends on `nodes` for ConfigMap/Secret
+targeting. `extractPodBaseName` is imported from the domain leaf by `nodes`,
+`config`, `modals`, and `hooks`.
 
 ### Large-file splits (E4)
 
@@ -142,6 +149,50 @@ feature while keeping the original module as the public entrypoint.
 | `modals/ResourcePrecedenceView.tsx` | `ResourcePrecedenceGroupCard.tsx`, `ResourcePrecedenceTable.tsx`, `resourcePrecedenceViewHelpers.ts` |
 | `modals/WorkerBudgetModal.tsx` | `workerBudgetModalParts.tsx`, `WorkerBudgetContextMenu.tsx` |
 | `modals/ConfigMapModal.tsx` | `ConfigMapFormView.tsx`, `configMapModalHandlers.ts`, `useConfigMapModalContainer.ts` |
+
+A follow-up batch split the remaining >300-line feature modules in `ui`,
+`config`, `simulation`, `manifest`, `layout`, `modals`, `nodes`, `canvas`,
+`terminal`, `workload`, and `iam` into sibling helpers/subcomponents. Every
+source file under `src/features/` is now ≤300 lines.
+
+`src/lib/utils.ts` is a thin entrypoint re-exporting `classNames.ts`,
+`stringHelpers.ts`, `ingressHostHelpers.ts`, and `resourceUnits.ts`. The
+`safeRandom` primitive and pod-naming helpers stay defined in `utils.ts` so
+existing `vi.spyOn(utils, 'safeRandom')` tests keep working.
+
+A platform batch then split the remaining >300-line modules:
+`gateway/WailsBackendGateway.ts` + `gateway/MockBackendGateway.ts` (per-domain
+wails/mock ops modules), `App.tsx` (root `App*` subcomponents/hooks),
+`hooks/useAppHelpers.ts`, `store/handlers/uiHelpers.ts`,
+`store/useFlowStore.ts` (`flowStore.ts`, `flowAutosave.ts`, `flowHistory.ts`),
+`constants/connections.ts`, and `types.ts` (`src/types/` topic files re-exported
+by `types.ts`). Every source file under `frontend/src` is now ≤300 lines.
+
+### Platform shared helpers (H)
+
+Cross-feature helpers that are not owned by one product feature live in the
+platform layers instead of a hub feature:
+
+| Moved from | New platform location |
+| --- | --- |
+| `workload/podReplicaGroupHelpers.ts`, `namespaceUtils.ts`, `attachedResources.ts` | `domain/k8s/` |
+| `workload/hpaConfig.ts`, `hpaItems.ts`, `vpaItems.ts`, `vpaRecommendation.ts`, `vpaSimulation.ts`, `vpaHistoryStorage.ts`, `resourceLimitItems.ts`, `resourceLimitHelpers.ts` | `domain/k8s/` |
+| `simulation/workerNodeHelpers.ts`, `simulationRuntimeState.ts`, `pvcAnalysis*` cluster | `domain/k8s/` |
+| `simulation/serviceSelectorResolver.ts`, `ui/autocompleteUtils.ts` | `lib/` |
+| `ui/canvasControls.ts` | `constants/canvasControls.ts` |
+| `ui/contextMenuUtils.ts` | `hooks/contextMenuUtils.ts` |
+| `ui/formTypes.ts` | `types/formTypes.ts` |
+
+The architecture guard asserts the old feature paths stay gone and are not
+imported again.
+
+### Feature test layout (E5)
+
+Feature tests live in `test/features/<name>/`, mirroring `src/features/<name>/`.
+Each migrated feature has its own test directory and every directory under
+`test/features/` maps to a migrated feature. The former `test/activities/` and
+`test/components/` trees were removed; the architecture guard
+(`test/architecture/featureBoundaries.test.ts`) enforces this layout.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

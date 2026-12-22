@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, cn, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, parsePodHashFromLabel, resolvePodHash, buildPodLabel, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
+import { isValidRfc1123Host, isLocalhostHost, DEFAULT_LOCAL_INGRESS_HOST, parseCPU, parseMemory, formatCPU, formatMemory, getAbsPos, randomId, validateResourceLimits, getPodQoSClass, classNames, trimDashes, sanitizeSlug, cleanProjectName, generateRandomHash, formatPodName, parsePodHashFromLabel, resolvePodHash, buildPodLabel, beautifyYaml, toWindowsDisplayPath } from '@/lib/utils';
 
 describe('utils', () => {
   describe('trimDashes', () => {
@@ -104,10 +104,6 @@ describe('utils', () => {
     it('merges tailwind classes', () => {
       expect(classNames('bg-red-500', 'p-4')).toBe('bg-red-500 p-4');
       expect(classNames('p-2', 'p-4')).toBe('p-4'); // tailwind-merge in action
-    });
-
-    it('cn remains a transition alias of classNames', () => {
-      expect(cn).toBe(classNames);
     });
   });
 

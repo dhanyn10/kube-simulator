@@ -1,175 +1,15 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
-import { Search, Link2, Pencil, Copy, Trash2, type LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Search } from 'lucide-react';
+import { classNames } from '@/lib/utils';
 import type { OverviewItem } from './attachedResourceOverviewHelpers';
+import {
+  ACCENTS,
+  matchesSearch,
+  type RecordedProfileListProps,
+} from './recordedProfileListModel';
+import { ProfileTableRow } from './RecordedProfileListRow';
 
-export type ProfileColorMode = 'dark' | 'light';
-export type ProfileAccent = 'purple' | 'fuchsia' | 'emerald';
-
-/** One resource-specific table column rendered after the shared location columns. */
-export interface ProfileDetailColumn {
-  readonly key: string;
-  readonly label: string;
-  readonly render: (row: OverviewItem) => React.ReactNode;
-}
-
-interface RecordedProfileListProps {
-  readonly colorMode: ProfileColorMode;
-  readonly rows: OverviewItem[];
-  readonly search: string;
-  readonly onSearchChange: (value: string) => void;
-  readonly activeProfileId?: string;
-  readonly accent: ProfileAccent;
-  readonly icon: LucideIcon;
-  readonly emptyText: string;
-  readonly detailColumns: ProfileDetailColumn[];
-  readonly onReuse: (row: OverviewItem) => void;
-  readonly onEdit: (row: OverviewItem) => void;
-  readonly onDuplicate: (row: OverviewItem) => void;
-  readonly onDelete: (row: OverviewItem) => void;
-}
-
-const ACCENTS: Record<ProfileAccent, {
-  name: string;
-  badge: string;
-  actionHover: string;
-  activeRowDark: string;
-  activeRowLight: string;
-  focusBorder: string;
-}> = {
-  purple: {
-    name: 'text-purple-400',
-    badge: 'border-purple-500/30 text-purple-300',
-    actionHover: 'hover:text-purple-300 hover:bg-purple-500/10',
-    activeRowDark: 'bg-purple-500/5',
-    activeRowLight: 'bg-purple-50/60',
-    focusBorder: 'focus:border-purple-500',
-  },
-  fuchsia: {
-    name: 'text-fuchsia-400',
-    badge: 'border-fuchsia-500/30 text-fuchsia-300',
-    actionHover: 'hover:text-fuchsia-300 hover:bg-fuchsia-500/10',
-    activeRowDark: 'bg-fuchsia-500/5',
-    activeRowLight: 'bg-fuchsia-50/60',
-    focusBorder: 'focus:border-fuchsia-500',
-  },
-  emerald: {
-    name: 'text-emerald-400',
-    badge: 'border-emerald-500/30 text-emerald-300',
-    actionHover: 'hover:text-emerald-300 hover:bg-emerald-500/10',
-    activeRowDark: 'bg-emerald-500/5',
-    activeRowLight: 'bg-emerald-50/60',
-    focusBorder: 'focus:border-emerald-500',
-  },
-};
-
-const matchesSearch = (row: OverviewItem, term: string): boolean =>
-  row.name.toLowerCase().includes(term) ||
-  (row.profileName ?? '').toLowerCase().includes(term) ||
-  row.ownerNode.label.toLowerCase().includes(term) ||
-  row.ownerNode.type.toLowerCase().includes(term);
-
-const ProfileRowActions: React.FC<{
-  readonly accent: ProfileAccent;
-  readonly onReuse: () => void;
-  readonly onEdit: () => void;
-  readonly onDuplicate: () => void;
-  readonly onDelete: () => void;
-}> = ({ accent, onReuse, onEdit, onDuplicate, onDelete }) => {
-  const actionClass = cn(
-    'p-1.5 rounded-lg text-slate-400 transition-colors cursor-pointer',
-    ACCENTS[accent].actionHover
-  );
-
-  return (
-    <div className="flex items-center justify-end gap-1">
-      <button type="button" onClick={onReuse} title="Reuse this recorded profile" className={actionClass}>
-        <Link2 size={13} />
-      </button>
-      <button type="button" onClick={onEdit} title="Edit this recorded profile" className={actionClass}>
-        <Pencil size={13} />
-      </button>
-      <button type="button" onClick={onDuplicate} title="Duplicate profile" className={actionClass}>
-        <Copy size={13} />
-      </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        title="Delete from recorded profiles"
-        className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
-      >
-        <Trash2 size={13} />
-      </button>
-    </div>
-  );
-};
-
-const ProfileTableRow: React.FC<{
-  readonly row: OverviewItem;
-  readonly colorMode: ProfileColorMode;
-  readonly accent: ProfileAccent;
-  readonly isActive: boolean;
-  readonly detailColumns: ProfileDetailColumn[];
-  readonly onReuse: () => void;
-  readonly onEdit: () => void;
-  readonly onDuplicate: () => void;
-  readonly onDelete: () => void;
-}> = ({ row, colorMode, accent, isActive, detailColumns, onReuse, onEdit, onDuplicate, onDelete }) => {
-  const colors = ACCENTS[accent];
-  const colBorderClass = colorMode === 'dark' ? 'border-r border-slate-700/70' : 'border-r border-slate-300';
-
-  return (
-    <tr
-      key={`profile-row-${row.ownerNode.id}-${row.id}`}
-      className={cn(
-        'group transition-colors',
-        colorMode === 'dark' ? 'hover:bg-slate-900/60' : 'hover:bg-slate-50',
-        isActive && (colorMode === 'dark' ? colors.activeRowDark : colors.activeRowLight)
-      )}
-    >
-      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn('font-mono font-bold break-words', colors.name)}>{row.name}</span>
-          {isActive && (
-            <span className={cn('text-[9px] badge-chip uppercase shrink-0', colors.badge)}>Active</span>
-          )}
-        </div>
-      </td>
-      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass, colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-        {row.profileName || '—'}
-      </td>
-      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn('break-words', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-            {row.ownerNode.label}
-          </span>
-          <span className={cn('text-[9px] badge-chip font-medium shrink-0', colors.badge)}>
-            {row.ownerNode.type}
-          </span>
-        </div>
-      </td>
-      {detailColumns.map((column) => (
-        <td key={column.key} className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
-          {column.render(row)}
-        </td>
-      ))}
-      <td className={cn(
-        'py-2 px-3 sticky right-0 z-10 border-l transition-colors',
-        colorMode === 'dark'
-          ? 'bg-slate-950 border-slate-800 group-hover:bg-slate-900'
-          : 'bg-white border-slate-200 group-hover:bg-slate-50'
-      )}>
-        <ProfileRowActions
-          accent={accent}
-          onReuse={onReuse}
-          onEdit={onEdit}
-          onDuplicate={onDuplicate}
-          onDelete={onDelete}
-        />
-      </td>
-    </tr>
-  );
-};
+export type { ProfileColorMode, ProfileAccent, ProfileDetailColumn } from './recordedProfileListModel';
 
 /**
  * Shared searchable table for recorded reusable profiles (HPA, Resource Limit, ...).
@@ -254,7 +94,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
           placeholder="Search by profile, canvas, or target element..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className={cn(
+          className={classNames(
             'w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors',
             colorMode === 'dark'
               ? 'bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500'
@@ -266,7 +106,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
 
       {filteredRows.length === 0 ? (
         <div className="text-center py-10 px-4">
-          <Icon size={32} className={cn('mx-auto mb-2 opacity-30', colors.name)} />
+          <Icon size={32} className={classNames('mx-auto mb-2 opacity-30', colors.name)} />
           <p className="text-xs text-slate-400 font-medium">{emptyText}</p>
         </div>
       ) : (
@@ -281,12 +121,12 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
               ))}
               <col style={{ width: 124 }} />
             </colgroup>
-            <thead className={cn(
+            <thead className={classNames(
               'sticky top-0 z-10',
               colorMode === 'dark' ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'
             )}>
               <tr>
-                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                <th className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   <span>Profile</span>
                   <button
                     type="button"
@@ -295,7 +135,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                     className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
-                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                <th className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   <span>Canvas Location</span>
                   <button
                     type="button"
@@ -304,7 +144,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                     className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
-                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                <th className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   <span>Target Element</span>
                   <button
                     type="button"
@@ -314,7 +154,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                   />
                 </th>
                 {detailColumns.map((column) => (
-                  <th key={column.key} className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                  <th key={column.key} className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                     <span>{column.label}</span>
                     <button
                       type="button"
@@ -324,7 +164,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                     />
                   </th>
                 ))}
-                <th className={cn(
+                <th className={classNames(
                   'py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l border-b',
                   colorMode === 'dark'
                     ? 'bg-slate-900 border-slate-700'

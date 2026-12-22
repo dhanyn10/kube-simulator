@@ -1,13 +1,13 @@
 import React from 'react';
 import { GripVertical, Edit2, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { checkIsKeyOverridden } from './configMapPrecedenceHelpers';
 import { getItemDataPairs } from './resourcePrecedenceViewHelpers';
 
 export const PrecedenceTableHeader: React.FC<{ readonly isDark: boolean }> = ({ isDark }) => (
   <thead
-    className={cn(
+    className={classNames(
       "text-[10px] uppercase font-bold tracking-wider select-none border-b",
       isDark ? "bg-slate-900/90 text-slate-400 border-slate-800" : "bg-slate-100 text-slate-600 border-slate-200"
     )}
@@ -66,7 +66,7 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
       key={`precedence-row-${item.id}-${kv.key}-${kvIdx}`}
       onDragOver={(e) => onDragOver(e, cmIndex)}
       onDrop={(e) => onDrop(e, cmIndex)}
-      className={cn(
+      className={classNames(
         "text-xs transition-colors group",
         isLastRowOfCm ? "border-b border-slate-700/60" : "border-b border-slate-800/30",
         isDark ? "hover:bg-slate-800/30" : "hover:bg-slate-50",
@@ -80,7 +80,7 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
             {dragHandleButton}
             <span
               data-testid={`${prefix}-id-${item.id}`}
-              className={cn("font-semibold truncate block max-w-[150px]", accentColor === 'rose' ? "text-rose-400" : "text-teal-400")}
+              className={classNames("font-semibold truncate block max-w-[150px]", accentColor === 'rose' ? "text-rose-400" : "text-teal-400")}
             >
               {item.name || item.id}
             </span>
@@ -192,7 +192,7 @@ export const ComponentRowGroup: React.FC<ComponentRowGroupProps> = ({
       data-testid={`${prefix}-drag-handle-${item.id}`}
       aria-label={`Drag to reorder ${item.id}`}
       title={`Drag to reorder ${resourceType} (or use Up/Down arrow keys)`}
-      className={cn(
+      className={classNames(
         "p-1 rounded cursor-grab active:cursor-grabbing transition-all shrink-0 text-slate-400 opacity-60 group-hover:opacity-100 focus:opacity-100",
         dragHover
       )}
@@ -207,7 +207,7 @@ export const ComponentRowGroup: React.FC<ComponentRowGroupProps> = ({
         type="button"
         title={`Edit ${resourceType} ${item.name || item.id}`}
         onClick={() => onEditItem(item)}
-        className={cn("p-1.5 rounded text-slate-400 transition-colors cursor-pointer", editHover)}
+        className={classNames("p-1.5 rounded text-slate-400 transition-colors cursor-pointer", editHover)}
       >
         <Edit2 size={13} />
       </button>
@@ -228,7 +228,7 @@ export const ComponentRowGroup: React.FC<ComponentRowGroupProps> = ({
         key={`precedence-empty-${item.id}`}
         onDragOver={(e) => onDragOver(e, cmIndex)}
         onDrop={(e) => onDrop(e, cmIndex)}
-        className={cn(
+        className={classNames(
           "border-b transition-colors group",
           isDark ? "border-slate-800/80 hover:bg-slate-800/30" : "border-slate-200 hover:bg-slate-50",
           isDragging && "opacity-40",
@@ -240,7 +240,7 @@ export const ComponentRowGroup: React.FC<ComponentRowGroupProps> = ({
             {dragHandleButton}
             <span
               data-testid={`${prefix}-id-${item.id}`}
-              className={cn("font-semibold truncate block max-w-[150px]", accentColor === 'rose' ? "text-rose-400" : "text-teal-400")}
+              className={classNames("font-semibold truncate block max-w-[150px]", accentColor === 'rose' ? "text-rose-400" : "text-teal-400")}
             >
               {item.name || item.id}
             </span>

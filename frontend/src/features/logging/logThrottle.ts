@@ -49,7 +49,7 @@ export const normalizeLogSignature = (line: string): string =>
     .trim();
 
 /** Outcome of a throttle check for a single line. */
-export interface ThrottleDecision {
+interface ThrottleDecision {
   /** Whether the line should be appended to the UI feed. */
   emit: boolean;
   /** Number of identical lines suppressed since the last emitted line. */
@@ -62,7 +62,7 @@ interface ThrottleRecord {
 }
 
 /** A stateful throttle instance. */
-export interface LogThrottle {
+interface LogThrottle {
   shouldEmit(resourceId: string, line: string, nowMs: number): ThrottleDecision;
   reset(): void;
 }

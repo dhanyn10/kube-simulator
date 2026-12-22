@@ -1,9 +1,9 @@
 import React from 'react';
 import { Layers } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { K8sSecretItem } from '@/types';
 
-export interface SecretImportDataDropdownProps {
+interface SecretImportDataDropdownProps {
   readonly isOpen: boolean;
   readonly onToggleOpen: () => void;
   readonly existingSecrets: readonly K8sSecretItem[];
@@ -31,7 +31,7 @@ export const SecretImportDataDropdown: React.FC<SecretImportDataDropdownProps> =
         type="button"
         data-testid="btn-add-from-existing-sec"
         onClick={onToggleOpen}
-        className={cn(
+        className={classNames(
           "flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border transition-colors cursor-pointer font-medium",
           isDark
             ? "bg-slate-900 border-slate-700 text-rose-400 hover:bg-slate-800"
@@ -46,7 +46,7 @@ export const SecretImportDataDropdown: React.FC<SecretImportDataDropdownProps> =
       {isOpen && (
         <div
           data-testid="import-existing-sec-menu"
-          className={cn(
+          className={classNames(
             "absolute right-0 mt-1.5 w-60 rounded-lg shadow-2xl border p-1 z-30 text-xs animate-in fade-in-50 zoom-in-95 duration-100 max-h-52 overflow-y-auto custom-scrollbar",
             isDark
               ? "bg-slate-900 border-slate-700 text-slate-200"
@@ -62,7 +62,7 @@ export const SecretImportDataDropdown: React.FC<SecretImportDataDropdownProps> =
                   type="button"
                   data-testid={`import-option-${sec.name || sec.id}`}
                   onClick={() => onImport(sec)}
-                  className={cn(
+                  className={classNames(
                     "w-full px-2.5 py-1.5 flex items-center justify-between text-left rounded transition-colors cursor-pointer",
                     isDark ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-700"
                   )}

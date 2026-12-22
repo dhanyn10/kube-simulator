@@ -10,7 +10,7 @@ import type { LiveCommandOverrides, LiveCommandRequest } from './liveCommands';
 export type { LiveCommandOverrides, LiveCommandRequest } from './liveCommands';
 
 /** Port for dispatching live kubectl commands from store mutations. */
-export type LiveCommandDispatcher = (cmd: string, overrides?: LiveCommandOverrides) => void;
+type LiveCommandDispatcher = (cmd: string, overrides?: LiveCommandOverrides) => void;
 
 let activeDispatcher: LiveCommandDispatcher | null = null;
 

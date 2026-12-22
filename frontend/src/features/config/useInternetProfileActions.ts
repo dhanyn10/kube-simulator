@@ -1,0 +1,192 @@
+import type { Dispatch, SetStateAction } from 'react';
+import type { InternetProfileItem } from '@/features/ui/kubechart';
+import {
+  ECOMMERCE_PROFILE,
+  generateCustomProfileKey,
+  generateRandomHourlyValues,
+} from './internetProfileGenerators';
+import {
+  buildInternetProfile,
+  deleteInternetProfileSafely,
+  saveInternetProfileSafely,
+} from './internetProfilePersistence';
+import type { InternetProfileViewMode } from './useInternetProfileAutoSave';
+
+interface UseInternetProfileActionsParams {
+  readonly profiles: InternetProfileItem[];
+  readonly activeProfileName: string;
+  readonly nodeData: any;
+  readonly fetchProfiles: () => Promise<void>;
+  readonly performUpdate: (updates: any) => void;
+  readonly detailProfile: InternetProfileItem;
+  readonly setDetailProfile: Dispatch<SetStateAction<InternetProfileItem>>;
+  readonly setViewMode: Dispatch<SetStateAction<InternetProfileViewMode>>;
+  readonly newProfileName: string;
+  readonly setNewProfileName: Dispatch<SetStateAction<string>>;
+  readonly customHourlyValues: Record<string, number>;
+  readonly setCustomHourlyValues: Dispatch<SetStateAction<Record<string, number>>>;
+  readonly isModifiedCustom: boolean;
+  readonly setIsModifiedCustom: Dispatch<SetStateAction<boolean>>;
+  readonly prepareDetailTracking: (detailObj: InternetProfileItem, initialName: string) => void;
+  readonly cancelPendingAutoSave: () => void;
+}
+
+/**
+ * User actions for the Internet profile modal: applying, opening, editing,
+ * saving, creating, and deleting profiles.
+ */
+export const useInternetProfileActions = ({
+  profiles,
+  activeProfileName,
+  nodeData,
+  fetchProfiles,
+  performUpdate,
+  detailProfile,
+  setDetailProfile,
+  setViewMode,
+  newProfileName,
+  setNewProfileName,
+  customHourlyValues,
+  setCustomHourlyValues,
+  isModifiedCustom,
+  setIsModifiedCustom,
+  prepareDetailTracking,
+  cancelPendingAutoSave,
+}: UseInternetProfileActionsParams) => {
+  const handleStartCustomProfile = () => {
+    setNewProfileName(generateCustomProfileKey());
+    setCustomHourlyValues(generateRandomHourlyValues());
+    setViewMode('custom');
+  };
+
+  const handleRandomizeCustomValues = () => {
+    setCustomHourlyValues(generateRandomHourlyValues());
+  };
+
+  const handleUpdateCustomPoint = (hour: string, newValue: number) => {
+    setCustomHourlyValues((prev) => ({
+      ...prev,
+      [hour]: newValue
+    }));
+  };
+
+  const handleApplyProfile = (profileName: string, profileObj?: InternetProfileItem) => {
+    const hadProfile = Boolean(nodeData.connectionProfile || activeProfileName);
+    const savedTraffic = hadProfile && typeof nodeData.preProfileTraffic === 'number'
+      ? nodeData.preProfileTraffic
+      : Math.max(1, Number(nodeData.traffic) || 1000);
+
+    // Clicking the active profile again deselects it and restores the exact slider
+    // value from before the profile was applied.
+    if (activeProfileName === profileName && !profileObj) {
+      performUpdate({
+        connectionProfile: undefined,
+        activeProfileName: '',
+        preProfileTraffic: undefined,
+        traffic: savedTraffic
+      });
+      return;
+    }
+
+    const profileToApply = profileObj || profiles.find((p) => p.name === profileName) || ECOMMERCE_PROFILE;
+    performUpdate({
+      connectionProfile: profileToApply,
+      activeProfileName: profileToApply.name,
+      // Switching profile to profile must not overwrite the original manual value.
+      preProfileTraffic: hadProfile ? nodeData.preProfileTraffic : savedTraffic,
+      traffic: profileToApply.hourly['00:00'] || 1000
+    });
+  };
+
+  const handleOpenDetails = (profileName: string) => {
+    const target = profiles.find((p) => p.name === profileName) || ECOMMERCE_PROFILE;
+    const detailObj = { ...target, hourly: { ...target.hourly } };
+    setDetailProfile(detailObj);
+    prepareDetailTracking(detailObj, target.name);
+    setIsModifiedCustom(false);
+    setViewMode('details');
+  };
+
+  const handleUpdateDetailPoint = (hour: string, newValue: number) => {
+    setDetailProfile((prev) => {
+      let updatedName = prev.name;
+      if (!isModifiedCustom && !prev.name.startsWith('custom-')) {
+        updatedName = generateCustomProfileKey();
+        setIsModifiedCustom(true);
+      }
+      return {
+        ...prev,
+        name: updatedName,
+        hourly: {
+          ...prev.hourly,
+          [hour]: newValue
+        }
+      };
+    });
+  };
+
+  const handleSetDetailProfileObj = (newProfileObj: InternetProfileItem) => {
+    setDetailProfile(newProfileObj);
+  };
+
+  const handleUpdateDetailName = (newName: string) => {
+    setDetailProfile((prev) => ({
+      ...prev,
+      name: newName
+    }));
+  };
+
+  const handleSaveAndApplyDetailProfile = async () => {
+    if (!detailProfile.name.trim()) return;
+
+    cancelPendingAutoSave();
+
+    const profileToSave = buildInternetProfile(detailProfile.name, detailProfile.hourly);
+
+    await saveInternetProfileSafely(profileToSave);
+    await fetchProfiles();
+    handleApplyProfile(profileToSave.name, profileToSave);
+    setViewMode('grid');
+  };
+
+  const handleSaveCustomProfile = async () => {
+    if (!newProfileName.trim()) return;
+
+    const newProfile = buildInternetProfile(newProfileName, customHourlyValues);
+
+    await saveInternetProfileSafely(newProfile);
+
+    void fetchProfiles();
+    handleApplyProfile(newProfile.name, newProfile);
+    setViewMode('grid');
+    setNewProfileName('');
+  };
+
+  const handleDeleteProfile = async (name: string) => {
+    if (name === ECOMMERCE_PROFILE.name) return;
+
+    await deleteInternetProfileSafely(name);
+
+    void fetchProfiles();
+    if (activeProfileName === name) {
+      handleApplyProfile(ECOMMERCE_PROFILE.name);
+    }
+    if (detailProfile.name === name) {
+      setViewMode('grid');
+    }
+  };
+
+  return {
+    handleStartCustomProfile,
+    handleRandomizeCustomValues,
+    handleUpdateCustomPoint,
+    handleApplyProfile,
+    handleOpenDetails,
+    handleUpdateDetailPoint,
+    handleSetDetailProfileObj,
+    handleUpdateDetailName,
+    handleSaveAndApplyDetailProfile,
+    handleSaveCustomProfile,
+    handleDeleteProfile,
+  };
+};

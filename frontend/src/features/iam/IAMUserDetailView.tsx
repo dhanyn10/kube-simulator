@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User, Trash2, CheckCircle2, ArrowLeft, UserCheck, Edit3 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import type { KubeIAMPolicy, KubeIAMUser } from '@/types';
 import { formatDateWithSeconds, type AttachedRoleInfo } from './kubeIamHelpers';
@@ -71,12 +71,12 @@ export const IAMUserDetailView: React.FC<IAMUserDetailViewProps> = ({
   return (
     <div className="flex flex-col h-full space-y-4">
       {/* Header with Back & Edit Buttons */}
-      <div className={cn("flex items-center justify-between pb-3 border-b", isDark ? "border-slate-700/50" : "border-slate-200")}>
+      <div className={classNames("flex items-center justify-between pb-3 border-b", isDark ? "border-slate-700/50" : "border-slate-200")}>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className={cn(
+            className={classNames(
               'p-1.5 rounded-lg border transition-colors flex items-center gap-1 text-xs font-semibold cursor-pointer',
               isDark
                 ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
@@ -87,11 +87,11 @@ export const IAMUserDetailView: React.FC<IAMUserDetailViewProps> = ({
             Back to Users
           </button>
           <div>
-            <h3 className={cn('text-sm font-bold flex items-center gap-2', isDark ? 'text-slate-100' : 'text-slate-800')}>
+            <h3 className={classNames('text-sm font-bold flex items-center gap-2', isDark ? 'text-slate-100' : 'text-slate-800')}>
               <User size={16} className="text-emerald-400" />
               {user.username}
             </h3>
-            <p className={cn('text-[11px]', isDark ? 'text-slate-400' : 'text-slate-500')}>
+            <p className={classNames('text-[11px]', isDark ? 'text-slate-400' : 'text-slate-500')}>
               IAM User Summary & Access Management
             </p>
           </div>
@@ -112,7 +112,7 @@ export const IAMUserDetailView: React.FC<IAMUserDetailViewProps> = ({
             onClick={() => onSelectActive(user.username)}
             disabled={isActive}
             data-testid={`detail-use-profile-btn-${user.username}`}
-            className={cn(
+            className={classNames(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer',
               isActive
                 ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 cursor-default'
@@ -138,7 +138,7 @@ export const IAMUserDetailView: React.FC<IAMUserDetailViewProps> = ({
               onDeleteUser(user.id);
               onBack();
             }}
-            className={cn(
+            className={classNames(
               'p-1.5 rounded-md text-slate-400 hover:text-rose-400 transition-colors cursor-pointer',
               isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'
             )}

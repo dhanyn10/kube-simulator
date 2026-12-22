@@ -1,5 +1,5 @@
 import { Download, ExternalLink, Trash2, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface TerminalToolbarActionsProps {
   isDark: boolean;
@@ -20,7 +20,7 @@ export const TerminalToolbarActions = ({
   onDetachTerminal,
   onAttachTerminal,
 }: TerminalToolbarActionsProps) => {
-  const actionButtonClass = cn(
+  const actionButtonClass = classNames(
     "terminal-action-btn",
     isDark ? "hover:bg-slate-800 text-slate-500 hover:text-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-700"
   );

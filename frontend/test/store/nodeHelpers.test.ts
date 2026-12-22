@@ -470,7 +470,7 @@ describe('nodeHelpers', () => {
 
 
     it('properly hydrates pvc-intermediate scenario with non-overlapping child pods', async () => {
-      const { scenarios } = await import('@/scenarios');
+      const { scenarios } = await import('@/features/scenarios');
       const intermediate = scenarios.find((s: any) => s.id === 'pvc-intermediate');
       expect(intermediate).toBeDefined();
       const get = () => useFlowStore.getState();

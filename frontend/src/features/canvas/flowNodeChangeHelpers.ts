@@ -2,12 +2,12 @@ import type { Node, NodeChange } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
 import type { K8sResourceLimitItem } from '@/types';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
-import { hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
+import { hasUsableHpaResources } from '@/domain/k8s/resourceLimitHelpers';
 import { syncDeployment, syncContainerSize, isChildPodOf } from '@/store/nodeHelpers';
 
-export const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
-export const collectGroupMemberMoves = (
+const collectGroupMemberMoves = (
   groupId: string,
   draggedNodeId: string,
   dx: number,
@@ -53,7 +53,7 @@ export const getGroupDragExtraChanges = (changes: NodeChange[], nodes: Node[]): 
   return extraChanges;
 };
 
-export const rerouteChildPodConnection = (
+const rerouteChildPodConnection = (
   podNode: Node | undefined,
   nodes: Node[]
 ): Node | undefined => {

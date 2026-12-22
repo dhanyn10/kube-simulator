@@ -26,7 +26,7 @@ export interface ICommandHandler {
 /**
  * Options required when building standard command handlers.
  */
-export interface CommandHandlerOptions {
+interface CommandHandlerOptions {
   readonly nodes: Node[];
   readonly isSimulating: boolean;
   readonly historyEntries: CommandHistoryEntry[];
@@ -37,7 +37,7 @@ export interface CommandHandlerOptions {
 /**
  * Handler for 'kubectl get' commands.
  */
-export class GetCommandHandler implements ICommandHandler {
+class GetCommandHandler implements ICommandHandler {
   handle(ctx: CommandContext): boolean {
     return handleGetCommands(
       ctx.cmdLower,
@@ -51,7 +51,7 @@ export class GetCommandHandler implements ICommandHandler {
 /**
  * Handler for 'kubectl describe' commands.
  */
-export class DescribeCommandHandler implements ICommandHandler {
+class DescribeCommandHandler implements ICommandHandler {
   handle(ctx: CommandContext): boolean {
     return handleDescribeCommand(
       ctx.cmd,
@@ -65,7 +65,7 @@ export class DescribeCommandHandler implements ICommandHandler {
 /**
  * Handler for 'kubectl logs' commands.
  */
-export class LogsCommandHandler implements ICommandHandler {
+class LogsCommandHandler implements ICommandHandler {
   constructor(private readonly options: CommandHandlerOptions) {}
 
   handle(ctx: CommandContext): boolean {
@@ -91,7 +91,7 @@ export class ConfigCommandHandler implements ICommandHandler {
 /**
  * Handler for 'history' command.
  */
-export class HistoryCommandHandler implements ICommandHandler {
+class HistoryCommandHandler implements ICommandHandler {
   constructor(private readonly historyEntries: CommandHistoryEntry[]) {}
 
   handle(ctx: CommandContext): boolean {
@@ -102,7 +102,7 @@ export class HistoryCommandHandler implements ICommandHandler {
 /**
  * Handler for 'help' command.
  */
-export class HelpCommandHandler implements ICommandHandler {
+class HelpCommandHandler implements ICommandHandler {
   handle(ctx: CommandContext): boolean {
     return handleHelpCommand(ctx.cmdLower, ctx);
   }

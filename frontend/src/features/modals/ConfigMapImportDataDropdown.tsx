@@ -1,9 +1,9 @@
 import React from 'react';
 import { Layers } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { K8sConfigMapItem } from '@/types';
 
-export interface ConfigMapImportDataDropdownProps {
+interface ConfigMapImportDataDropdownProps {
   readonly isOpen: boolean;
   readonly onToggleOpen: () => void;
   readonly existingConfigMaps: readonly K8sConfigMapItem[];
@@ -34,7 +34,7 @@ export const ConfigMapImportDataDropdown: React.FC<ConfigMapImportDataDropdownPr
         type="button"
         data-testid="btn-add-from-existing-cm"
         onClick={onToggleOpen}
-        className={cn(
+        className={classNames(
           "flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border transition-colors cursor-pointer font-medium",
           isDark
             ? "bg-slate-900 border-slate-700 text-teal-400 hover:bg-slate-800"
@@ -49,7 +49,7 @@ export const ConfigMapImportDataDropdown: React.FC<ConfigMapImportDataDropdownPr
       {isOpen && (
         <div
           data-testid="import-existing-cm-menu"
-          className={cn(
+          className={classNames(
             "absolute right-0 mt-1.5 w-60 rounded-lg shadow-2xl border p-1 z-30 text-xs animate-in fade-in-50 zoom-in-95 duration-100 max-h-52 overflow-y-auto custom-scrollbar",
             isDark
               ? "bg-slate-900 border-slate-700 text-slate-200"
@@ -65,7 +65,7 @@ export const ConfigMapImportDataDropdown: React.FC<ConfigMapImportDataDropdownPr
                   type="button"
                   data-testid={`import-option-${cm.name || cm.id}`}
                   onClick={() => onImport(cm)}
-                  className={cn(
+                  className={classNames(
                     "w-full px-2.5 py-1.5 flex items-center justify-between text-left rounded transition-colors cursor-pointer",
                     isDark ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-700"
                   )}

@@ -1,211 +1,19 @@
 import React from 'react';
-import { Save, Folder, FilePlus, Sun, Moon, PackageOpen, FolderOpen, Trash2, X, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Save, FilePlus, Trash2, Loader2 } from 'lucide-react';
+import { classNames } from '@/lib/utils';
 import { Modal } from '@/features/ui/Modal';
 import { useSaveModal } from './useSaveModal';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
-import {
-  formatDateModified,
-  getHeaderProfileName,
-  RecentFileItem as RecentProjectItem,
-} from './fileBackstageHelpers';
+import { useContextMenuPosition } from '@/hooks/contextMenuUtils';
 import { renderRecentProjectsBody } from './RecentProjectsRow';
-import { detectScenarioResources, ResourceBadgeList, DetectedResource } from '@/scenarios';
+import { detectScenarioResources } from '@/features/scenarios/scenarioDetector';
+import { SaveModalHeader } from './SaveModalHeader';
+import { SaveModalContextMenu } from './SaveModalContextMenu';
 
-export interface SaveModalProps {
+interface SaveModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onSaveAs: () => void;
 }
-
-interface SaveModalHeaderProps {
-  readonly currentProject: { id: number; name: string } | null;
-  readonly newProjectName: string;
-  readonly activeLocation: string;
-  readonly currentCanvasResources: DetectedResource[];
-  readonly colorMode: string;
-}
-
-const SaveModalHeader: React.FC<SaveModalHeaderProps> = ({
-  currentProject,
-  newProjectName,
-  activeLocation,
-  currentCanvasResources,
-  colorMode,
-}) => {
-  const isDark = colorMode === 'dark';
-  return (
-    <div className={cn(
-      "p-3.5 rounded-xl border flex items-center justify-between",
-      isDark ? "bg-slate-900/90 border-slate-800" : "bg-slate-50 border-slate-200"
-    )}>
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
-          <Folder size={18} />
-        </div>
-        <div>
-          <div className={cn("text-xs font-bold tracking-tight font-mono", isDark ? "text-slate-200" : "text-slate-800")}>
-            {getHeaderProfileName(currentProject, newProjectName)}
-          </div>
-          <p
-            title={activeLocation}
-            className={cn("text-[11px] font-mono flex items-center gap-1.5 mt-0.5 cursor-help", isDark ? "text-slate-400" : "text-slate-600")}
-          >
-            <span>Location:</span>
-            <span className="text-blue-500 font-bold truncate max-w-[360px]">{activeLocation}</span>
-          </p>
-          <ResourceBadgeList
-            resources={currentCanvasResources}
-            colorMode={colorMode}
-            testId="current-profile-badges"
-            prefixKey="current-profile"
-            className="mt-1.5"
-          />
-        </div>
-      </div>
-      <div className="text-right">
-        <span className={cn("text-[10px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-500")}>Date Modified</span>
-        <span className={cn("text-[11px] font-mono font-medium", isDark ? "text-slate-300" : "text-slate-600")}>{formatDateModified(Date.now())}</span>
-      </div>
-    </div>
-  );
-};
-
-interface SaveModalContextMenuProps {
-  readonly contextMenu: { x: number; y: number; item: RecentProjectItem | null } | null;
-  readonly contextMenuRef: React.RefObject<HTMLDivElement | null>;
-  readonly position: { top: number; left: number };
-  readonly colorMode: string;
-  readonly toggleColorMode: () => void;
-  readonly setContextMenu: (val: null) => void;
-  readonly handleRestoreFile: (item: RecentProjectItem) => void;
-  readonly handleOpenFolder: (item: RecentProjectItem) => void;
-  readonly handleDeleteFile: (item: RecentProjectItem) => void;
-  readonly onClose: () => void;
-}
-
-const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
-  contextMenu,
-  contextMenuRef,
-  position,
-  colorMode,
-  toggleColorMode,
-  setContextMenu,
-  handleRestoreFile,
-  handleOpenFolder,
-  handleDeleteFile,
-  onClose,
-}) => {
-  if (!contextMenu) return null;
-
-  const isDark = colorMode === 'dark';
-
-  return (
-    <div
-      ref={contextMenuRef}
-      role="menu"
-      tabIndex={-1}
-      aria-label="Save modal context menu"
-      style={{ top: position.top, left: position.left }}
-      className={cn(
-        "save-modal-context-menu",
-        isDark
-          ? "bg-slate-900/95 border-slate-700/80 text-slate-200 shadow-black/50"
-          : "bg-white/95 border-slate-200 text-slate-800 shadow-slate-300/50"
-      )}
-    >
-      {/* 1. Change Theme */}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          toggleColorMode();
-          setContextMenu(null);
-        }}
-        className={cn(
-          "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors",
-          isDark ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-700"
-        )}
-      >
-        {isDark ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} className="text-slate-600" />}
-        <span>Change Theme</span>
-      </button>
-
-      {/* 2. Load Profile */}
-      {contextMenu.item && (
-        <>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              const targetItem = contextMenu.item;
-              setContextMenu(null);
-              if (targetItem) void handleRestoreFile(targetItem);
-            }}
-            className={cn(
-              "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-blue-400 hover:text-blue-300 cursor-pointer",
-              isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
-            )}
-          >
-            <PackageOpen size={14} />
-            <span>Load Profile</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              const targetItem = contextMenu.item;
-              setContextMenu(null);
-              if (targetItem) void handleOpenFolder(targetItem);
-            }}
-            className={cn(
-              "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-emerald-400 hover:text-emerald-300 cursor-pointer",
-              isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
-            )}
-          >
-            <FolderOpen size={14} />
-            <span>Open Folder Location</span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              const targetItem = contextMenu.item;
-              setContextMenu(null);
-              if (targetItem) void handleDeleteFile(targetItem);
-            }}
-            className={cn(
-              "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-rose-400 hover:text-rose-300 cursor-pointer",
-              isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
-            )}
-          >
-            <Trash2 size={14} />
-            <span>Delete Document</span>
-          </button>
-        </>
-      )}
-
-      <div className={cn("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
-
-      {/* 3. Exit / Close */}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          setContextMenu(null);
-          onClose();
-        }}
-        className={cn(
-          "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-rose-400 hover:text-rose-300",
-          isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
-        )}
-      >
-        <X size={14} />
-        <span>Close</span>
-      </button>
-    </div>
-  );
-};
 
 /**
  * Save As modal: inputs for the new project name (with availability checks) + recent files list.
@@ -279,7 +87,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
 
         {/* Quick Save / Name Input */}
         <div className="space-y-2">
-          <label htmlFor="save-modal-project-name" className={cn("text-[11px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-600")}>
+          <label htmlFor="save-modal-project-name" className={classNames("text-[11px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-600")}>
             Save Current Architecture
           </label>
           <div className="flex gap-2">
@@ -289,7 +97,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
               placeholder="Enter architecture name..."
               value={newProjectName}
               onChange={(e) => setNewProjectName(e.target.value)}
-              className={cn(
+              className={classNames(
                 "flex-1 px-3 py-2 text-xs outline-none rounded-lg border font-medium transition-all",
                 isDark
                   ? "bg-slate-950 border-slate-800 text-slate-200 focus:border-blue-500"
@@ -310,7 +118,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
                 onClose();
                 onSaveAs();
               }}
-              className={cn(
+              className={classNames(
                 "px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition-all",
                 isDark
                   ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
@@ -358,7 +166,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
 
           <div className="overflow-x-auto max-h-56 overflow-y-auto rounded-xl border custom-scrollbar">
             <table className="w-full text-left font-sans border-collapse">
-              <thead className={cn(
+              <thead className={classNames(
                 "sticky top-0 text-[10px] uppercase font-bold tracking-wider select-none z-10 border-b",
                 isDark ? "bg-slate-900 text-slate-400 border-slate-800" : "bg-slate-100 text-slate-500 border-slate-200"
               )}>

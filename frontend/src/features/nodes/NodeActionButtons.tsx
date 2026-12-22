@@ -1,5 +1,5 @@
 import { Settings, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
 /**
@@ -18,7 +18,7 @@ export const NodeActionButtons = ({
   hideSettings?: boolean;
   className?: string;
 }) => (
-  <div className={cn("opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-all", className)}>
+  <div className={classNames("opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-all", className)}>
     {!hideSettings && (
       <button
         type="button"
@@ -26,7 +26,7 @@ export const NodeActionButtons = ({
           e.stopPropagation();
           useFlowStore.getState().toggleNodeSettings(id);
         }}
-        className={cn(
+        className={classNames(
           "p-1 rounded transition-all",
           colorMode === 'dark' ? "hover:bg-slate-700 text-slate-500 hover:text-blue-400" : "hover:bg-slate-100 text-slate-400 hover:text-blue-500"
         )}
@@ -48,7 +48,7 @@ export const NodeActionButtons = ({
           }
         }
       }}
-      className={cn(
+      className={classNames(
         "p-1 rounded transition-all",
         colorMode === 'dark' ? "hover:bg-slate-700 text-slate-500 hover:text-red-400" : "hover:bg-slate-100 text-slate-400 hover:text-red-500"
       )}

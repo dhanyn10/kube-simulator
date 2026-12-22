@@ -1,12 +1,12 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Eye, EyeOff, FileCode, FileX } from 'lucide-react';
 
 /**
  * Standardized label for configuration fields.
  */
 export const ConfigLabel = ({ children, className = "" }: { children: React.ReactNode, className?: string }) => (
-  <label className={cn("text-[9px] font-bold text-slate-500 uppercase flex items-center gap-1.5", className)}>
+  <label className={classNames("text-[9px] font-bold text-slate-500 uppercase flex items-center gap-1.5", className)}>
     {children}
   </label>
 );
@@ -15,7 +15,7 @@ export const ConfigLabel = ({ children, className = "" }: { children: React.Reac
  * Toggle button for controlling field visibility on the canvas node.
  */
 export const VisibilityToggle = ({ isVisible, onToggle }: { isVisible: boolean, onToggle: () => void }) => (
-  <button type="button" onClick={onToggle} className={cn("transition-colors", isVisible ? "text-blue-500" : "text-slate-500 hover:text-blue-400")} title="Show/Hide on Card">
+  <button type="button" onClick={onToggle} className={classNames("transition-colors", isVisible ? "text-blue-500" : "text-slate-500 hover:text-blue-400")} title="Show/Hide on Card">
     {isVisible ? <Eye size={10} /> : <EyeOff size={10} />}
   </button>
 );
@@ -41,7 +41,7 @@ export const YamlToggle = ({ isEnabled, onToggle, disabled }: { isEnabled: boole
       type="button"
       onClick={onToggle}
       disabled={disabled}
-      className={cn("transition-colors", btnClass)}
+      className={classNames("transition-colors", btnClass)}
       title={disabled ? "No YAML configuration available for this empty setting" : "Include in YAML"}
     >
       {icon}
@@ -62,7 +62,7 @@ export const ConfigInput = ({ value, onChange, placeholder, colorMode, className
     max={max}
     readOnly={readOnly}
     {...rest}
-    className={cn(
+    className={classNames(
       "w-full text-[10px] p-2 rounded border outline-none",
       colorMode === 'dark' ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-slate-50 border-slate-200 text-slate-800",
       className

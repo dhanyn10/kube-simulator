@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { K8sResourceType } from '@/types';
-import { hasUsableHpaResources } from '@/features/workload/resourceLimitHelpers';
+import { hasUsableHpaResources } from '@/domain/k8s/resourceLimitHelpers';
 import {
   createNodeMap,
   getAbsoluteNodePosition,

@@ -7,9 +7,9 @@ import {
   getInitialResourceColumnVisibility,
 } from './ResourceListView';
 
-export type ColumnVisibility = ResourceColumnVisibility;
+type ColumnVisibility = ResourceColumnVisibility;
 
-export interface ConfigMapListViewProps {
+interface ConfigMapListViewProps {
   readonly search: string;
   readonly onSearchChange: (value: string) => void;
   readonly items: readonly OverviewItem[];

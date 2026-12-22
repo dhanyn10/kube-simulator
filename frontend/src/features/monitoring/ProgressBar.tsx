@@ -1,5 +1,5 @@
 
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface ProgressBarProps {
   value: number;
@@ -32,21 +32,21 @@ export const ProgressBar = ({
   const percentage = Math.min(100, Math.max(0, rawPercentage));
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className={classNames("space-y-1", className)}>
       {(label || subLabel) && (
         <div className="flex justify-between items-center text-[8px] uppercase font-bold text-slate-500">
           {label && <span>{label}</span>}
           {subLabel && <span className="text-slate-400 font-mono">{subLabel}</span>}
         </div>
       )}
-      <div className={cn(
+      <div className={classNames(
         "w-full rounded-full overflow-hidden",
         height,
         colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100",
         barClassName
       )}>
         <div
-          className={cn("h-full transition-all duration-500", color)}
+          className={classNames("h-full transition-all duration-500", color)}
           style={{ width: `${percentage}%` }}
         />
       </div>

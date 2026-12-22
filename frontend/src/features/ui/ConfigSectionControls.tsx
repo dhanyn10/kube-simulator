@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Minus, Plus, ChevronDown, ChevronRight } from 'lucide-react';
 import { ConfigLabel, VisibilityToggle, YamlToggle } from './ConfigFieldControls';
 
@@ -37,7 +37,7 @@ export const AdvancedSection = ({ children, colorMode }: { children: React.React
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={cn(
+        className={classNames(
           "flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider transition-colors w-full mb-3",
           colorMode === 'dark' ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-700"
         )}
@@ -63,7 +63,7 @@ export const NumberStepper = ({ value, onChange, min = 1, max = 1000, colorMode,
       type="button"
       onClick={() => onChange(Math.max(min, value - 1))}
       disabled={disabled || value <= min}
-      className={cn(
+      className={classNames(
         "p-1.5 rounded border transition-colors disabled:opacity-30",
         colorMode === 'dark' ? "bg-slate-800 border-slate-700" : "bg-slate-100 border-slate-300"
       )}
@@ -86,7 +86,7 @@ export const NumberStepper = ({ value, onChange, min = 1, max = 1000, colorMode,
           onChange(Math.max(0, Math.min(max, val)));
         }
       }}
-      className={cn(
+      className={classNames(
         "flex-1 w-12 text-center font-mono text-[10px] py-1 rounded border outline-none transition-all",
         "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
         colorMode === 'dark'
@@ -99,7 +99,7 @@ export const NumberStepper = ({ value, onChange, min = 1, max = 1000, colorMode,
       type="button"
       onClick={() => onChange(Math.min(max, value + 1))}
       disabled={disabled || value >= max}
-      className={cn(
+      className={classNames(
         "p-1.5 rounded border transition-colors disabled:opacity-30",
         colorMode === 'dark' ? "bg-slate-800 border-slate-700" : "bg-slate-100 border-slate-300"
       )}

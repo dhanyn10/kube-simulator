@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, Home, Save, FilePlus } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { RecentFileItem, getAutosaveSwitchBgClass } from './fileBackstageHelpers';
 import { renderRecentProjectsBody } from './RecentProjectsRow';
 
@@ -72,20 +72,20 @@ export const BackstageHomeTab: React.FC<BackstageHomeTabProps> = ({
               role="switch"
               aria-checked={isAutosaveEnabled}
               onClick={toggleAutosave}
-              className={cn(
+              className={classNames(
                 "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
                 getAutosaveSwitchBgClass(isAutosaveEnabled, isDark)
               )}
               title={isAutosaveEnabled ? "Autosave is Enabled" : "Autosave is Disabled"}
             >
               <span
-                className={cn(
+                className={classNames(
                   "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
                   isAutosaveEnabled ? "translate-x-4" : "translate-x-0"
                 )}
               />
             </button>
-            <span className={cn("font-extrabold uppercase text-[10px] tracking-wider", isAutosaveEnabled ? "text-emerald-500" : "text-slate-400")}>
+            <span className={classNames("font-extrabold uppercase text-[10px] tracking-wider", isAutosaveEnabled ? "text-emerald-500" : "text-slate-400")}>
               {isAutosaveEnabled ? "ON" : "OFF"}
             </span>
           </div>
@@ -107,7 +107,7 @@ export const BackstageHomeTab: React.FC<BackstageHomeTabProps> = ({
             placeholder="Enter project/architecture name..."
             value={newProjectName}
             onChange={(e) => setNewProjectName(e.target.value)}
-            className={cn(
+            className={classNames(
               "flex-1 px-4 py-2.5 text-xs outline-none rounded-xl border font-medium transition-all",
               isDark
                 ? "bg-slate-900 border-slate-800 text-slate-200 focus:border-blue-500"
@@ -129,7 +129,7 @@ export const BackstageHomeTab: React.FC<BackstageHomeTabProps> = ({
               onClose();
               onSaveAs();
             }}
-            className={cn(
+            className={classNames(
               "px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition-all cursor-pointer",
               isDark
                 ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
@@ -150,12 +150,12 @@ export const BackstageHomeTab: React.FC<BackstageHomeTabProps> = ({
           <span className="text-[11px] text-slate-500 font-mono">Right-click profile for context options</span>
         </div>
 
-        <div className={cn(
+        <div className={classNames(
           "overflow-x-auto max-h-80 overflow-y-auto rounded-2xl border custom-scrollbar",
           isDark ? "border-slate-800 bg-slate-900/50" : "border-slate-200 bg-white"
         )}>
           <table className="w-full text-left border-collapse">
-            <thead className={cn(
+            <thead className={classNames(
               "sticky top-0 text-[10px] uppercase font-bold tracking-wider select-none z-10 border-b",
               isDark ? "bg-slate-900 text-slate-400 border-slate-800" : "bg-slate-100 text-slate-500 border-slate-200"
             )}>

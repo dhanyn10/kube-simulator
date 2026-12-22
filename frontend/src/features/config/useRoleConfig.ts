@@ -6,9 +6,8 @@ import { useFlowStore } from '@/store';
 import { K8sRoleRule, K8sResourceType } from '@/types';
 
 export const AVAILABLE_VERBS = ['get', 'list', 'watch', 'create', 'update', 'patch', 'delete'];
-export const AVAILABLE_RESOURCES = ['pods', 'deployments', 'services', 'configmaps', 'secrets', 'persistentvolumeclaims'];
 
-export const RESOURCE_TYPE_MAP: Record<string, K8sResourceType> = {
+const RESOURCE_TYPE_MAP: Record<string, K8sResourceType> = {
   pods: 'Pod',
   deployments: 'Deployment',
   services: 'Service',

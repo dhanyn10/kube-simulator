@@ -6,7 +6,7 @@ import { formatCommandTimestamp } from '../log/logFormatting';
 import { executeKubectlCommand } from './dispatchCommand';
 
 /** State captured before a command runs, used to scope its outcome and JSONL entry. */
-export interface SharedCommandRecord {
+interface SharedCommandRecord {
   /** Literal `$ command` line emitted to the activity log. */
   echoLine: string;
   /** Activity log length before the echo was added. */

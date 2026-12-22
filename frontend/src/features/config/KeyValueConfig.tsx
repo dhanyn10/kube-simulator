@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Plus, Trash2, Key } from 'lucide-react';
 import { ConfigLabel, ConfigInput, VisibilityToggle, YamlToggle } from '@/features/ui/ConfigFieldControls';
 
@@ -100,7 +100,7 @@ export const KeyValueConfig = ({
           <button
             type="button"
             onClick={addData}
-            className={cn(
+            className={classNames(
               "flex items-center gap-1 px-2 py-1 rounded text-white text-[9px] font-bold transition-all",
               activeColors.btn
             )}
@@ -111,7 +111,7 @@ export const KeyValueConfig = ({
 
         <fieldset disabled={isYamlEnabled === false} className="w-full space-y-2 disabled:opacity-60 disabled:pointer-events-none transition-opacity">
           {configData.length === 0 && (
-            <div className={cn(
+            <div className={classNames(
               "text-center py-6 rounded-lg border border-dashed",
               colorMode === 'dark' ? "border-slate-800 text-slate-600" : "border-slate-200 text-slate-400"
             )}>
@@ -123,7 +123,7 @@ export const KeyValueConfig = ({
           )}
 
           {configData.map((item, idx) => (
-            <div key={item.id || idx} className={cn(
+            <div key={item.id || idx} className={classNames(
               "p-2 rounded-lg border space-y-2",
               colorMode === 'dark' ? "bg-slate-900/50 border-slate-800" : "bg-white border-slate-200"
             )}>
@@ -135,7 +135,7 @@ export const KeyValueConfig = ({
                     value={item.key}
                     onChange={(e: any) => updateData(idx, e.target.value, item.value)}
                     colorMode={colorMode}
-                    className={cn("pl-6 font-mono uppercase", colorMode === 'dark' ? activeColors.focus : activeColors.focusLight)}
+                    className={classNames("pl-6 font-mono uppercase", colorMode === 'dark' ? activeColors.focus : activeColors.focusLight)}
                   />
                 </div>
                 <button
@@ -156,7 +156,7 @@ export const KeyValueConfig = ({
                   value={item.value}
                   onChange={(e: any) => updateData(idx, item.key, e.target.value)}
                   colorMode={colorMode}
-                  className={cn("pl-6", colorMode === 'dark' ? activeColors.focus : activeColors.focusLight)}
+                  className={classNames("pl-6", colorMode === 'dark' ? activeColors.focus : activeColors.focusLight)}
                 />
               </div>
             </div>

@@ -40,8 +40,28 @@ export default defineConfig(() => {
       chunkSizeWarningLimit: 1600,
       rollupOptions: {
         output: {
-          manualChunks: {
-            vendor: ['react', 'react-dom', '@xyflow/react', 'framer-motion', 'lucide-react', 'zustand'],
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('@xyflow') || id.includes('/d3-')) return 'vendor-flow';
+            if (id.includes('framer-motion') || id.includes('motion-dom') || id.includes('motion-utils')) return 'vendor-motion';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (
+              id.includes('react-dom') ||
+              id.includes('/react/') ||
+              id.includes('/scheduler/') ||
+              id.includes('zustand') ||
+              id.includes('zundo') ||
+              id.includes('use-sync-external-store')
+            ) {
+              return 'vendor-react';
+            }
+            if (id.includes('js-yaml') || id.includes('dagre') || id.includes('graphlib') || id.includes('/lodash')) {
+              return 'vendor-graph-yaml';
+            }
+            if (id.includes('yoga-layout')) return 'vendor-yoga';
+            if (id.includes('shepherd') || id.includes('@headlessui') || id.includes('@wailsio')) return 'vendor-ui';
+            if (id.includes('tailwind-merge') || id.includes('clsx')) return 'vendor-style';
+            return 'vendor';
           },
         },
       },

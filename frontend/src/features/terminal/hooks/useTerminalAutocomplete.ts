@@ -6,7 +6,7 @@ import { handleTerminalKeyDown } from '../terminalKeyDown';
 
 const EMPTY_SUGGESTIONS: SuggestionItem[] = [];
 
-export interface UseTerminalAutocompleteOptions {
+interface UseTerminalAutocompleteOptions {
   commandInput: string;
   setCommandInput: (value: string) => void;
   commandHistory: string[];

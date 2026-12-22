@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ZapOff, AlertTriangle } from 'lucide-react';
 
 export interface ScrubberSeriesValue {
@@ -12,7 +12,7 @@ export interface ScrubberSeriesValue {
   isOOM?: boolean;
 }
 
-export interface SystemMonitorScrubberProps {
+interface SystemMonitorScrubberProps {
   readonly hoverPercent: number;
   readonly timeLabel: string;
   readonly values: ScrubberSeriesValue[];
@@ -31,7 +31,7 @@ export const SystemMonitorScrubber = memo(({
     <div className="absolute inset-0 pointer-events-none select-none z-20 overflow-hidden">
       {/* 1. Vertical Guideline */}
       <div
-        className={cn(
+        className={classNames(
           "absolute inset-y-0 w-px border-l-2 border-dashed transition-opacity",
           isDark ? "border-blue-400/80 shadow-[0_0_8px_rgba(96,165,250,0.5)]" : "border-blue-600/80 shadow-[0_0_8px_rgba(37,99,235,0.4)]"
         )}
@@ -40,7 +40,7 @@ export const SystemMonitorScrubber = memo(({
 
       {/* 2. Top Time Badge */}
       <div
-        className={cn(
+        className={classNames(
           "absolute top-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shadow-md border -translate-x-1/2 whitespace-nowrap z-30 transition-transform",
           isDark
             ? "bg-slate-900/95 border-blue-500/50 text-blue-300"
@@ -53,7 +53,7 @@ export const SystemMonitorScrubber = memo(({
 
       {/* 3. Floating Tooltip Popover */}
       <div
-        className={cn(
+        className={classNames(
           "absolute top-7 p-2 rounded-lg border shadow-xl backdrop-blur-md z-30 min-w-[140px] max-w-[220px] transition-transform",
           isNearRightEdge ? "-translate-x-full -ml-3" : "translate-x-0 ml-3",
           isDark

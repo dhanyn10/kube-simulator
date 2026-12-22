@@ -1,6 +1,6 @@
 import { getPodBadgeVisibility } from './nodeBadgeHelpers';
-import { getAssignedWorker, WORKER_NODES } from '@/features/simulation/workerNodeHelpers';
-import { cn } from '@/lib/utils';
+import { getAssignedWorker, WORKER_NODES } from '@/domain/k8s/workerNodeHelpers';
+import { classNames } from '@/lib/utils';
 
 interface NodePodBadgesProps {
   data: any;
@@ -22,7 +22,7 @@ export const NodePodBadges = ({ data, nodeId }: NodePodBadgesProps) => {
     <div className="flex flex-wrap items-center gap-1 min-w-0 max-w-full overflow-hidden">
       {showNodeBadge && (
         <span
-          className={cn(
+          className={classNames(
             'min-w-0 max-w-full truncate text-[8px] badge-chip uppercase font-bold tracking-wider whitespace-nowrap inline-flex items-center gap-1',
             workerInfo.badgeBg,
             workerInfo.badgeText,

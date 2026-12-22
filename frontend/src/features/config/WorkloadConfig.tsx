@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Box, Layers, RotateCcw, Server, Activity, Boxes, Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControls';
 import { ImageDropdown } from '@/features/ui/ImageDropdown';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { useWorkloadConfigHandler } from './useWorkloadConfig';
-import { getAssignedWorker } from '@/features/simulation/workerNodeHelpers';
+import { getAssignedWorker } from '@/domain/k8s/workerNodeHelpers';
 import { WorkloadPodsModal } from './WorkloadPodsModal';
 
 interface WorkloadConfigProps {
@@ -91,7 +91,7 @@ export const WorkloadRestartPolicySection: React.FC<WorkloadRestartPolicySection
       {isControllerPod && (
         <div
           data-testid="controller-restart-policy-hint"
-          className={cn(
+          className={classNames(
             "text-[10px] mt-1.5 px-2 py-1 rounded border flex items-center gap-1.5",
             colorMode === 'dark'
               ? "bg-blue-950/40 border-blue-800/60 text-blue-300"
@@ -179,7 +179,7 @@ export const WorkloadConfig = ({
           {hpaInfo.isControlled && (
             <div
               data-testid="hpa-replica-overlay"
-              className={cn(
+              className={classNames(
                 "absolute inset-0 rounded backdrop-blur-[2px] flex items-center justify-center gap-1.5 px-2.5 z-10 border transition-all cursor-not-allowed select-none",
                 colorMode === 'dark'
                   ? "bg-slate-900/85 border-fuchsia-500/40 text-fuchsia-300 shadow-[0_0_12px_rgba(217,70,239,0.15)]"
@@ -201,7 +201,7 @@ export const WorkloadConfig = ({
           type="button"
           data-testid="open-workload-pods-modal-btn"
           onClick={() => setIsPodsModalOpen(true)}
-          className={cn(
+          className={classNames(
             "w-full flex items-center justify-between p-2.5 rounded-lg border text-xs font-semibold transition-all shadow-sm group",
             colorMode === 'dark'
               ? "bg-slate-900/90 border-blue-500/40 text-blue-300 hover:border-blue-400 hover:bg-slate-800/90 hover:text-blue-200"
@@ -216,7 +216,7 @@ export const WorkloadConfig = ({
             </div>
           </div>
           <span
-            className={cn(
+            className={classNames(
               "px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0",
               colorMode === 'dark' ? "bg-blue-500/20 text-blue-300" : "bg-blue-200/60 text-blue-800"
             )}

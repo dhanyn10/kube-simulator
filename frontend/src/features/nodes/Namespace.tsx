@@ -3,7 +3,7 @@ import { Handle, Position, NodeProps, NodeResizer } from '@xyflow/react';
 import { Folder } from 'lucide-react';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
@@ -28,7 +28,7 @@ export const NamespaceNode = memo((props: NodeProps) => {
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(props.id, props.type);
 
   return (
-    <div className={cn(
+    <div className={classNames(
       "group relative border-2 border-dashed rounded-2xl p-8 cursor-grab w-full h-full flex flex-col min-h-[280px]",
       transitionClasses,
       "transition-[border-color,background-color,box-shadow,border-style] duration-200",
@@ -50,7 +50,7 @@ export const NamespaceNode = memo((props: NodeProps) => {
       />
 
       <div className="absolute -top-3 left-8 flex items-center gap-2">
-        <div className={cn(
+        <div className={classNames(
           "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-bold text-[10px] text-white uppercase shadow-lg transition-transform group-hover:scale-105",
           "bg-emerald-600"
         )}>
@@ -82,7 +82,7 @@ export const NamespaceNode = memo((props: NodeProps) => {
         className="absolute top-3 right-3 z-10"
       />
 
-      <div className={cn(
+      <div className={classNames(
         "pointer-events-none mt-auto text-[10px] uppercase tracking-[0.3em] font-black text-center italic opacity-20 pb-2 select-none",
         colorMode === 'dark' ? "text-emerald-500" : "text-emerald-400"
       )}>

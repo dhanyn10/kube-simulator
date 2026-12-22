@@ -1,10 +1,10 @@
-export interface YamlSearchSegment {
+interface YamlSearchSegment {
   text: string;
   isMatch: boolean;
   matchIndex?: number;
 }
 
-export interface YamlSearchLine {
+interface YamlSearchLine {
   lineIndex: number;
   segments: YamlSearchSegment[];
 }

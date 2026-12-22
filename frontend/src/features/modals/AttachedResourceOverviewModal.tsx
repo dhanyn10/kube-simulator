@@ -2,8 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, Edit2, Trash2 } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
-import { cn, getPodQoSClass } from '@/lib/utils';
-import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
+import { classNames } from '@/lib/utils';
 import { K8sConfigMapItem, K8sHpaItem, K8sNodeData, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, K8sVpaItem } from '@/types';
 import {
   OverviewItem,
@@ -14,155 +13,13 @@ import {
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
 import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/features/workload/resourceLimitItemActions';
+import { ItemDetailSection } from './attachedResourceOverviewDetails';
+import { AttachedResourceOverviewFooter } from './attachedResourceOverviewFooter';
 
-export interface AttachedResourceOverviewModalProps {
+interface AttachedResourceOverviewModalProps {
   readonly type: K8sResourceType | null;
   readonly onClose: () => void;
 }
-
-const ConfigMapDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => {
-  const dataList = Array.isArray(item.configData) ? item.configData : [];
-  if (dataList.length === 0) {
-    return <span className="text-[10px] text-slate-500 italic">No variables defined</span>;
-  }
-  return (
-    <div className="flex flex-wrap gap-1 mt-1">
-      {dataList.slice(0, 5).map((entry, idx) => (
-        <span
-          key={`cm-var-${entry.key}-${idx}`}
-          className={cn(
-            "inline-flex items-center text-[10px] font-mono badge-chip max-w-[200px] truncate",
-            isDark
-              ? "bg-teal-500/10 text-teal-300 border-teal-500/20"
-              : "bg-teal-50 text-teal-700 border-teal-200"
-          )}
-        >
-          <span className={cn("font-semibold mr-1", isDark ? "text-teal-400" : "text-teal-600")}>{entry.key}:</span>
-          <span className={cn("truncate", isDark ? "text-slate-300" : "text-slate-700")}>{String(entry.value)}</span>
-        </span>
-      ))}
-      {dataList.length > 5 && (
-        <span className="text-[9px] text-slate-500 italic self-center">
-          +{dataList.length - 5} more
-        </span>
-      )}
-    </div>
-  );
-};
-
-const SecretDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => {
-  const dataList = Array.isArray(item.secretData) ? item.secretData : [];
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-      <span className={cn(
-        "text-[9px] uppercase font-bold tracking-wider badge-chip",
-        isDark
-          ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-          : "bg-amber-50 text-amber-700 border-amber-200"
-      )}>
-        {item.type || 'Opaque'}
-      </span>
-      {dataList.map((entry, idx) => (
-        <span
-          key={`sec-key-${entry.key}-${idx}`}
-          className={cn(
-            "text-[10px] font-mono badge-chip",
-            isDark
-              ? "bg-slate-800 text-slate-300 border-slate-700"
-              : "bg-slate-100 text-slate-700 border-slate-200"
-          )}
-        >
-          {entry.key}
-        </span>
-      ))}
-      {dataList.length === 0 && (
-        <span className="text-[10px] text-slate-500 italic">No secret keys</span>
-      )}
-    </div>
-  );
-};
-
-const RoleDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => {
-  const rules = Array.isArray(item.rules) ? item.rules : [];
-  const assignedUsers = Array.isArray(item.assignedUsers) ? item.assignedUsers : [];
-  return (
-    <div className="space-y-0.5 mt-1 text-[11px] font-mono">
-      <div className={isDark ? "text-slate-400" : "text-slate-600"}>
-        {rules.length > 0 ? (
-          <span>
-            {rules.length} rule{rules.length > 1 ? 's' : ''} (
-            {rules.map((r: any) => (r.resources || []).join(', ')).join('; ')})
-          </span>
-        ) : (
-          <span className="italic text-slate-500">No rules</span>
-        )}
-      </div>
-      {assignedUsers.length > 0 && (
-        <div className={cn("text-[10px] font-sans", isDark ? "text-emerald-400" : "text-emerald-600")}>
-          Bound Users: {assignedUsers.join(', ')}
-        </div>
-      )}
-    </div>
-  );
-};
-
-const HpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => (
-  <div className={cn("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-purple-300" : "text-purple-700")}>
-    <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
-      Min: {item.minReplicas ?? HPA_DEFAULT_MIN_REPLICAS}
-    </span>
-    <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
-      Max: {item.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS}
-    </span>
-    <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
-      Target CPU: {item.targetCPU ?? HPA_DEFAULT_TARGET_CPU}%
-    </span>
-  </div>
-);
-
-const VpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => (
-  <div className={cn("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-emerald-300" : "text-emerald-700")}>
-    <span className={cn("badge-chip", isDark ? "bg-emerald-500/10 border-emerald-500/20" : "bg-emerald-50 border-emerald-200")}>
-      Update mode: {item.updateMode || 'Off'}
-    </span>
-  </div>
-);
-
-const ResourceLimitDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => {
-  const reqCpu = item.cpuRequest || item.requestCpu || 'none';
-  const limCpu = item.cpuLimit || item.limitCpu || 'none';
-  const reqMem = item.memoryRequest || item.requestMemory || 'none';
-  const limMem = item.memoryLimit || item.limitMemory || 'none';
-  const qos = getPodQoSClass({
-    cpuRequest: item.cpuRequest || item.requestCpu,
-    cpuLimit: item.cpuLimit || item.limitCpu,
-    memoryRequest: item.memoryRequest || item.requestMemory,
-    memoryLimit: item.memoryLimit || item.limitMemory,
-  });
-
-  return (
-    <div className={cn("flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-blue-300" : "text-blue-700")}>
-      <span className={cn("badge-chip", isDark ? "bg-blue-500/10 border-blue-500/20" : "bg-blue-50 border-blue-200")}>
-        CPU: {reqCpu} req / {limCpu} limit
-      </span>
-      <span className={cn("badge-chip", isDark ? "bg-blue-500/10 border-blue-500/20" : "bg-blue-50 border-blue-200")}>
-        Mem: {reqMem} req / {limMem} limit
-      </span>
-      <span className={cn("text-[9px] badge-chip uppercase font-sans font-semibold", isDark ? "border-purple-500/30 text-purple-300 bg-purple-500/10" : "border-purple-200 text-purple-700 bg-purple-50")}>
-        {qos}
-      </span>
-    </div>
-  );
-};
-
-const ItemDetailSection: React.FC<{ readonly type: K8sResourceType; readonly item: any; readonly isDark: boolean }> = ({ type, item, isDark }) => {
-  if (type === 'ConfigMap') return <ConfigMapDetails item={item} isDark={isDark} />;
-  if (type === 'Secret') return <SecretDetails item={item} isDark={isDark} />;
-  if (type === 'Role') return <RoleDetails item={item} isDark={isDark} />;
-  if (type === 'HPA') return <HpaDetails item={item} isDark={isDark} />;
-  if (type === 'VPA') return <VpaDetails item={item} isDark={isDark} />;
-  return <ResourceLimitDetails item={item} isDark={isDark} />;
-};
 
 /**
  * Modal showing a detailed overview of a single attached resource (ConfigMap, Secret,
@@ -277,103 +134,34 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
   };
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
-      <span className="mono-muted">
-        Showing {filteredItems.length} of {allItems.length} {meta.logResourceName}s
-      </span>
-      <div className="flex items-center gap-2">
-        {type === 'ConfigMap' && (
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              setConfigMapModalTargetNode({
-                id: 'cluster-storage',
-                label: 'Cluster ConfigMap',
-              });
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-teal-600 hover:bg-teal-500 text-white cursor-pointer"
-          >
-            + Add ConfigMap
-          </button>
-        )}
-        {type === 'Secret' && (
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              setSecretModalTargetNode({
-                id: 'cluster-storage',
-                label: 'Cluster Secret',
-              });
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
-          >
-            + Add Secret
-          </button>
-        )}
-        {type === 'HPA' && (
-          <button
-            type="button"
-            data-testid="overview-add-hpa-btn"
-            onClick={() => {
-              onClose();
-              setHpaModalTargetNode({
-                id: 'cluster-storage',
-                label: 'Cluster HPA Profile',
-              });
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-purple-600 hover:bg-purple-500 text-white cursor-pointer"
-          >
-            + Add HPA
-          </button>
-        )}
-        {type === 'VPA' && (
-          <button
-            type="button"
-            data-testid="overview-add-vpa-btn"
-            onClick={() => {
-              onClose();
-              setVpaModalTargetNode({
-                id: 'cluster-storage',
-                label: 'Cluster VPA Profile',
-              });
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
-          >
-            + Add VPA
-          </button>
-        )}
-        {type === 'ResourceLimit' && (
-          <button
-            type="button"
-            data-testid="overview-add-resource-limit-btn"
-            onClick={() => {
-              onClose();
-              setResourceLimitModalTargetNode({
-                id: 'cluster-storage',
-                label: 'Cluster Resource Limit',
-              });
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-blue-600 hover:bg-blue-500 text-white cursor-pointer"
-          >
-            + Add Resource Limit
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          className={cn(
-            "modal-outline-btn",
-            colorMode === 'dark'
-              ? "border-slate-700 hover:bg-slate-800 text-slate-300"
-              : "border-slate-300 hover:bg-slate-100 text-slate-700"
-          )}
-        >
-          Close
-        </button>
-      </div>
-    </div>
+    <AttachedResourceOverviewFooter
+      type={type}
+      meta={meta}
+      filteredCount={filteredItems.length}
+      allCount={allItems.length}
+      colorMode={colorMode}
+      onClose={onClose}
+      onAddConfigMap={() => {
+        onClose();
+        setConfigMapModalTargetNode({ id: 'cluster-storage', label: 'Cluster ConfigMap' });
+      }}
+      onAddSecret={() => {
+        onClose();
+        setSecretModalTargetNode({ id: 'cluster-storage', label: 'Cluster Secret' });
+      }}
+      onAddHpa={() => {
+        onClose();
+        setHpaModalTargetNode({ id: 'cluster-storage', label: 'Cluster HPA Profile' });
+      }}
+      onAddVpa={() => {
+        onClose();
+        setVpaModalTargetNode({ id: 'cluster-storage', label: 'Cluster VPA Profile' });
+      }}
+      onAddResourceLimit={() => {
+        onClose();
+        setResourceLimitModalTargetNode({ id: 'cluster-storage', label: 'Cluster Resource Limit' });
+      }}
+    />
   );
 
   return (
@@ -399,7 +187,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
             placeholder={`Search ${meta.logResourceName}s by name, node, or values...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cn(
+            className={classNames(
               "w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors",
               colorMode === 'dark'
                 ? "bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500 focus:border-blue-500"
@@ -410,7 +198,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
 
         {filteredItems.length === 0 ? (
           <div className="text-center py-10 px-4">
-            <meta.icon size={36} className={cn("mx-auto mb-2 opacity-30", meta.iconColorClass)} />
+            <meta.icon size={36} className={classNames("mx-auto mb-2 opacity-30", meta.iconColorClass)} />
             <p className="text-xs text-slate-400 font-medium">{meta.emptyMessage}</p>
           </div>
         ) : (
@@ -418,7 +206,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
             {filteredItems.map((item) => (
               <div
                 key={`overview-item-${item.ownerNode.id}-${item.id}`}
-                className={cn(
+                className={classNames(
                   "p-3 rounded-lg border transition-all flex items-start justify-between gap-3",
                   colorMode === 'dark'
                     ? "bg-slate-900/60 border-slate-800 hover:border-slate-700"
@@ -427,11 +215,11 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className={cn("font-semibold text-xs truncate", isDark ? "text-slate-200" : "text-slate-800")}>
+                    <span className={classNames("font-semibold text-xs truncate", isDark ? "text-slate-200" : "text-slate-800")}>
                       {item.name}
                     </span>
                     <span
-                      className={cn(
+                      className={classNames(
                         "text-[9px] badge-chip font-medium",
                         meta.badgeBgColorClass
                       )}

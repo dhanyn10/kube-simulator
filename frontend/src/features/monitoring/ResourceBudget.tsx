@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useFlowStore } from '@/store';
-import { formatCPU, formatMemory, cn } from '@/lib/utils';
+import { formatCPU, formatMemory, classNames } from '@/lib/utils';
 import { calculateResourceTotals } from './resourceBudgetHelpers';
 import { MultiProgressBar } from './MultiProgressBar';
 import { Cpu, Database, AlertCircle } from 'lucide-react';
@@ -61,7 +61,7 @@ export const ResourceBudget = () => {
             <span className="flex items-center gap-1.5 text-slate-400">
               <Cpu size={10} /> CPU Usage
             </span>
-            <span className={cn(totalCpuPercent + k8sCpuReqPercent > 90 ? "text-red-500 font-bold" : "text-slate-400")}>
+            <span className={classNames(totalCpuPercent + k8sCpuReqPercent > 90 ? "text-red-500 font-bold" : "text-slate-400")}>
               {Math.round(totalCpuPercent + k8sCpuReqPercent)}%
             </span>
           </div>
@@ -87,7 +87,7 @@ export const ResourceBudget = () => {
             <span className="flex items-center gap-1.5 text-slate-400">
               <Database size={10} /> RAM Usage
             </span>
-            <span className={cn(totalMemPercent + k8sMemReqPercent > 90 ? "text-red-500 font-bold" : "text-slate-400")}>
+            <span className={classNames(totalMemPercent + k8sMemReqPercent > 90 ? "text-red-500 font-bold" : "text-slate-400")}>
               {usedMemGB.toFixed(1)}GB
             </span>
           </div>

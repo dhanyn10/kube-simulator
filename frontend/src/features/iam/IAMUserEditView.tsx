@@ -1,6 +1,6 @@
 import React from 'react';
 import { Edit3, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { KubeIAMPolicy, KubeIAMUser } from '@/types';
 import { useIAMUserEdit } from './useIAMUserEdit';
 import { IAMStepper } from './IAMWizardStepper';
@@ -46,18 +46,18 @@ export const IAMUserEditView: React.FC<IAMUserEditViewProps> = ({
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-700/50">
         <div>
-          <h3 className={cn('text-sm font-bold flex items-center gap-2', isDark ? 'text-slate-100' : 'text-slate-800')}>
+          <h3 className={classNames('text-sm font-bold flex items-center gap-2', isDark ? 'text-slate-100' : 'text-slate-800')}>
             <Edit3 size={16} className="text-indigo-400" />
             Edit User Profile ({user.username})
           </h3>
-          <p className={cn('text-[11px]', isDark ? 'text-slate-400' : 'text-slate-500')}>
+          <p className={classNames('text-[11px]', isDark ? 'text-slate-400' : 'text-slate-500')}>
             Modify user credentials and permission policy assignments.
           </p>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          className={cn(
+          className={classNames(
             'px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer',
             isDark ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
           )}

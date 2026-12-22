@@ -42,21 +42,21 @@ const fetchSystemInfo = async (
   };
 };
 
-const fetchUpdateInfo = async (
+const fetchUpdateInfo = (
   rawApp: any,
   gateway: IBackendGateway,
   version: string
 ): Promise<UpdateInfo | null> => {
   if (rawApp) {
     if (typeof rawApp.CheckForUpdates === 'function') {
-      return rawApp.CheckForUpdates(version);
+      return Promise.resolve(rawApp.CheckForUpdates(version));
     }
-    return null;
+    return Promise.resolve(null);
   }
   if (isWailsDesktop() || !(gateway instanceof WailsBackendGateway)) {
-    return gateway.checkForUpdates(version);
+    return Promise.resolve(gateway.checkForUpdates(version));
   }
-  return null;
+  return Promise.resolve(null);
 };
 
 /**

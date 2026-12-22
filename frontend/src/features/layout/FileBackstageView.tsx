@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { WindowControls } from '@/features/ui/WindowControls';
 import { BackstageSidebar } from './BackstageSidebar';
 import { BackstageHomeTab } from './BackstageHomeTab';
@@ -7,7 +7,7 @@ import { BackstageSettingsTab } from './BackstageSettingsTab';
 import { BackstageContextMenu } from './BackstageContextMenu';
 import { useFileBackstageView } from './useFileBackstageView';
 
-export interface FileBackstageViewProps {
+interface FileBackstageViewProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onSaveAs: () => void;
@@ -81,7 +81,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
         e.stopPropagation();
         setContextMenu({ x: e.clientX, y: e.clientY, item: null });
       }}
-      className={cn(
+      className={classNames(
         "backstage-view-container animate-in fade-in zoom-in-95 duration-150",
         colorMode === 'dark' ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"
       )}

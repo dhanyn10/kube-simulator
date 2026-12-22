@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Clock, ZoomIn } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { PROFILE_INTERVAL_OPTIONS } from './kubechart';
 
 export interface ResampleWarningOverlayProps {
@@ -69,17 +69,17 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
   isDark,
   colorMode,
 }) => (
-  <div className={cn(
+  <div className={classNames(
     "flex flex-wrap items-center justify-between gap-4 mb-3 px-2 py-1.5 rounded-lg border text-xs",
     isDark ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"
   )}>
     <div className="flex items-center gap-2">
       <Clock size={14} className="text-blue-500" />
-      <span className={cn("font-semibold", isDark ? "text-slate-300" : "text-slate-700")}>Interval:</span>
+      <span className={classNames("font-semibold", isDark ? "text-slate-300" : "text-slate-700")}>Interval:</span>
       <select
         value={intervalMinutes}
         onChange={(e) => onIntervalChange(Number(e.target.value))}
-        className={cn(
+        className={classNames(
           "px-2 py-1 rounded border text-xs font-bold outline-none cursor-pointer transition-all",
           colorMode === 'dark' ? "bg-slate-900 border-slate-700 text-blue-400" : "bg-white border-slate-300 text-blue-600"
         )}
@@ -94,7 +94,7 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
 
     <div className="flex items-center gap-2 flex-1 max-w-xs justify-end">
       <ZoomIn size={14} className="text-blue-500 shrink-0" />
-      <span className={cn("font-semibold text-[11px] shrink-0", isDark ? "text-slate-300" : "text-slate-700")}>Horizontal Zoom:</span>
+      <span className={classNames("font-semibold text-[11px] shrink-0", isDark ? "text-slate-300" : "text-slate-700")}>Horizontal Zoom:</span>
       <input
         type="range"
         min={100}
@@ -102,9 +102,9 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
         step={10}
         value={zoomScale}
         onChange={(e) => onZoomChange(Number(e.target.value))}
-        className={cn("w-28 accent-blue-500 cursor-pointer h-1.5 rounded-lg", isDark ? "bg-slate-700" : "bg-slate-200")}
+        className={classNames("w-28 accent-blue-500 cursor-pointer h-1.5 rounded-lg", isDark ? "bg-slate-700" : "bg-slate-200")}
       />
-      <span className={cn("font-mono text-[10px] w-10 text-right shrink-0", isDark ? "text-slate-400" : "text-slate-500")}>{zoomScale}%</span>
+      <span className={classNames("font-mono text-[10px] w-10 text-right shrink-0", isDark ? "text-slate-400" : "text-slate-500")}>{zoomScale}%</span>
     </div>
   </div>
 );

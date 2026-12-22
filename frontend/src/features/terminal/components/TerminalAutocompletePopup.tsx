@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
-import type { PopupLayout } from '@/features/ui/autocompleteUtils';
+import { classNames } from '@/lib/utils';
+import type { PopupLayout } from '@/lib/autocompleteUtils';
 import type { SuggestionItem } from '../autocomplete/types';
 import { AutocompleteItem } from '../AutocompleteItem';
 
@@ -47,7 +47,7 @@ export const TerminalAutocompletePopup = ({
     data-testid="terminal-autocomplete-popup"
     onMouseLeave={() => setHoveredAutocompletePodName(null)}
     style={{ width: `${popupLayout.width}px` }}
-    className={cn(
+    className={classNames(
       'terminal-autocomplete-popup custom-scrollbar absolute left-4',
       getPopupPlacementClass(popupLayout.placement),
       getPopupThemeClass(isDark)
@@ -69,7 +69,7 @@ export const TerminalAutocompletePopup = ({
     ))}
     <li
       data-testid="terminal-autocomplete-hint"
-      className={cn(
+      className={classNames(
         'sticky bottom-0 px-3 py-1 text-[9px] border-t',
         getHintThemeClass(isDark)
       )}

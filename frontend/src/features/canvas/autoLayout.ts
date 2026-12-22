@@ -2,7 +2,7 @@ import dagre from 'dagre';
 import { Edge, Node } from '@xyflow/react';
 import { getNodeSize } from './layoutGeometry';
 
-export type AutoLayoutDirection = 'LR' | 'TB';
+type AutoLayoutDirection = 'LR' | 'TB';
 
 interface LayoutPoint {
   x: number;

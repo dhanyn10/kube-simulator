@@ -7,9 +7,9 @@ import {
   getInitialResourceColumnVisibility,
 } from './ResourceListView';
 
-export type SecretColumnVisibility = ResourceColumnVisibility;
+type SecretColumnVisibility = ResourceColumnVisibility;
 
-export interface SecretListViewProps {
+interface SecretListViewProps {
   readonly search: string;
   readonly onSearchChange: (value: string) => void;
   readonly items: readonly OverviewItem[];

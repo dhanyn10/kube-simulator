@@ -7,7 +7,7 @@ import { useMenuBarUpdateCheck } from './useMenuBarUpdateCheck';
 
 export type { SettingsTabTarget } from './menuBarItems';
 
-export type MenuBarStateOptions = MenuBarActionCallbacks;
+type MenuBarStateOptions = MenuBarActionCallbacks;
 
 /**
  * Builds the application menu bar: menu definitions, store-backed view toggles,

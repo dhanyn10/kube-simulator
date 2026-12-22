@@ -14,7 +14,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   BackstageTab,
   getSidebarContainerClass,
@@ -61,14 +61,14 @@ export const BackstageSidebar: React.FC<BackstageSidebarProps> = ({
   const isDark = colorMode === 'dark';
 
   return (
-    <div className={cn("backstage-sidebar-surface", getSidebarContainerClass(isDark))}>
+    <div className={classNames("backstage-sidebar-surface", getSidebarContainerClass(isDark))}>
       {/* Back Button (← Arrow) */}
       <div className="p-4 border-b border-white/10 flex items-center gap-3">
         <button
           type="button"
           onClick={onClose}
           data-testid="file-backstage-back-btn"
-          className={cn("backstage-btn-back-surface", getBackButtonClass(isDark))}
+          className={classNames("backstage-btn-back-surface", getBackButtonClass(isDark))}
           title="Return to Canvas (Esc)"
         >
           <ArrowLeft size={20} />
@@ -141,7 +141,7 @@ export const BackstageSidebar: React.FC<BackstageSidebarProps> = ({
           <span>Export YAML</span>
         </button>
 
-        <div className={cn("my-2 border-t", isDark ? "border-slate-800" : "border-white/15")} />
+        <div className={classNames("my-2 border-t", isDark ? "border-slate-800" : "border-white/15")} />
 
         {/* Settings Section with Submenus */}
         <div>
@@ -153,7 +153,7 @@ export const BackstageSidebar: React.FC<BackstageSidebarProps> = ({
                 setActiveTab('settings-view');
               }
             }}
-            className={cn("backstage-settings-surface", getSettingsButtonClass(activeTab, isDark))}
+            className={classNames("backstage-settings-surface", getSettingsButtonClass(activeTab, isDark))}
           >
             <div className="flex items-center gap-3">
               <Sliders size={16} />
@@ -168,7 +168,7 @@ export const BackstageSidebar: React.FC<BackstageSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('settings-view')}
-                className={cn("backstage-submenu-surface", getSubmenuItemClass(activeTab === 'settings-view', isDark))}
+                className={classNames("backstage-submenu-surface", getSubmenuItemClass(activeTab === 'settings-view', isDark))}
               >
                 <Eye size={14} />
                 <span>View & Layout</span>
@@ -177,7 +177,7 @@ export const BackstageSidebar: React.FC<BackstageSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('settings-canvas')}
-                className={cn("backstage-submenu-surface", getSubmenuItemClass(activeTab === 'settings-canvas', isDark))}
+                className={classNames("backstage-submenu-surface", getSubmenuItemClass(activeTab === 'settings-canvas', isDark))}
               >
                 <Grid size={14} />
                 <span>Canvas Grid</span>
@@ -192,7 +192,7 @@ export const BackstageSidebar: React.FC<BackstageSidebarProps> = ({
         <button
           type="button"
           onClick={toggleColorMode}
-          className={cn("backstage-theme-toggle-surface", getThemeToggleClass(isDark))}
+          className={classNames("backstage-theme-toggle-surface", getThemeToggleClass(isDark))}
         >
           <span className="flex items-center gap-2">
             {isDark ? <Sun size={15} /> : <Moon size={15} />}

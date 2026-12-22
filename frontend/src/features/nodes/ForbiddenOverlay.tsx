@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { K8sNodeData } from '@/types';
 
@@ -25,7 +25,7 @@ export const ForbiddenOverlay = ({ nodeType, data }: { readonly nodeType?: strin
       className="node-forbidden-overlay"
       title={`Restricted Access for user "${activeIdentity}"`}
     >
-      <div className={cn(
+      <div className={classNames(
         "flex items-center gap-1 px-1.5 py-0.5 rounded font-semibold text-[8px] tracking-tight uppercase shadow-sm border",
         colorMode === 'dark' ? "bg-slate-800/90 text-slate-300 border-slate-700/80" : "bg-white/95 text-slate-700 border-slate-300"
       )}>

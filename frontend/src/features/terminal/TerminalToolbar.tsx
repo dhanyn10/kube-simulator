@@ -2,14 +2,14 @@ import React, { memo, useState } from 'react';
 import type { Node } from '@xyflow/react';
 import { Terminal } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { TerminalContextMenu } from './TerminalContextMenu';
 import { TerminalResourceSelect } from './components/TerminalResourceSelect';
 import { TerminalAuthSelector } from './components/TerminalAuthSelector';
 import { TerminalSearchFilter } from './components/TerminalSearchFilter';
 import { TerminalToolbarActions } from './components/TerminalToolbarActions';
 
-export interface TerminalToolbarProps {
+interface TerminalToolbarProps {
   terminalActiveTab: 'activity' | 'logs';
   setTerminalActiveTab: (tab: 'activity' | 'logs') => void;
   activityTabClass: string;
@@ -107,15 +107,15 @@ export const TerminalToolbar = memo(({
     }
   };
 
-  const toolbarClass = cn(
+  const toolbarClass = classNames(
     "terminal-toolbar",
     isDark ? "border-slate-800 bg-slate-950/60 text-slate-400" : "border-slate-200 bg-slate-50/80 text-slate-600"
   );
-  const titleClass = cn(
+  const titleClass = classNames(
     "flex items-center text-xs font-bold uppercase tracking-widest",
     isDark ? "text-slate-400" : "text-slate-500"
   );
-  const dividerClass = cn("h-4 w-px", isDark ? "bg-slate-800" : "bg-slate-200");
+  const dividerClass = classNames("h-4 w-px", isDark ? "bg-slate-800" : "bg-slate-200");
 
   return (
     <div onContextMenu={handleContextMenu} className={toolbarClass}>
@@ -131,14 +131,14 @@ export const TerminalToolbar = memo(({
           <button
             type="button"
             onClick={() => setTerminalActiveTab('activity')}
-            className={cn("h-full px-2.5 transition-colors border-b-2", activityTabClass)}
+            className={classNames("h-full px-2.5 transition-colors border-b-2", activityTabClass)}
           >
             Activity
           </button>
           <button
             type="button"
             onClick={() => setTerminalActiveTab('logs')}
-            className={cn("h-full px-2.5 transition-colors border-b-2", logsTabClass)}
+            className={classNames("h-full px-2.5 transition-colors border-b-2", logsTabClass)}
           >
             Logs
           </button>

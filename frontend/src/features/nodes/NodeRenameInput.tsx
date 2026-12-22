@@ -1,7 +1,7 @@
 import { AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
-export interface NodeRenameInputProps {
+interface NodeRenameInputProps {
   isEditing: boolean;
   setIsEditing: (editing: boolean) => void;
   editValue: string;
@@ -50,7 +50,7 @@ export const NodeRenameInput = ({
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className={cn(
+          className={classNames(
             "nodrag nopan nowheel text-xs font-mono font-bold px-1 py-0.5 rounded border outline-none w-full relative z-50",
             colorMode === 'dark' ? "bg-slate-900 text-slate-100 border-blue-500" : "bg-slate-50 text-slate-900 border-blue-400",
             errorMessage && "!border-rose-500 !text-rose-500 dark:!text-rose-400 focus:!border-rose-500 ring-1 ring-rose-500/30",
@@ -74,7 +74,7 @@ export const NodeRenameInput = ({
   return (
     <button
       type="button"
-      className={cn(
+      className={classNames(
         "text-xs font-mono font-bold truncate cursor-text text-left border-none bg-transparent p-0 outline-none focus:ring-1 focus:ring-blue-500/50 rounded w-full",
         colorMode === 'dark' ? "text-slate-100" : "text-slate-900",
         buttonClassName,

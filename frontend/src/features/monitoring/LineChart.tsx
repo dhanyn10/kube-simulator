@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
 const getTransitionClass = (speed: number): string => {
@@ -78,7 +78,7 @@ export const LineChart = ({
               {valueFormatter(currentValue ?? data.at(-1) ?? 0)} / {valueFormatter(referenceValue ?? limitValue ?? 0)}
             </span>
           )}
-          <span className={cn("text-[11px] font-mono font-bold", isAlert ? "text-red-500" : `text-${color}-500`)}>
+          <span className={classNames("text-[11px] font-mono font-bold", isAlert ? "text-red-500" : `text-${color}-500`)}>
             {data.length > 0 ? Math.round(data.at(-1) || 0) : 0}%
           </span>
         </div>

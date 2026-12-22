@@ -3,7 +3,7 @@ import { useFlowStore } from '@/store';
 import { useFitView } from '@/hooks/useFitView';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
-import { sanitizeNodesRuntimeState } from '@/features/simulation/simulationRuntimeState';
+import { sanitizeNodesRuntimeState } from '@/domain/k8s/simulationRuntimeState';
 import {
   BackstageTab,
   restoreRecentFile,
@@ -12,7 +12,7 @@ import {
 } from './fileBackstageHelpers';
 import { useRecentFilesState } from './useRecentFilesState';
 
-export interface UseFileBackstageViewParams {
+interface UseFileBackstageViewParams {
   readonly isOpen: boolean;
   readonly onClose: () => void;
 }

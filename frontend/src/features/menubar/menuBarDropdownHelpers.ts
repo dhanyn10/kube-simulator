@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export interface MenuItem {
   label?: string;
@@ -42,7 +42,7 @@ export const getDropdownTriggerClasses = (isOpen: boolean, isDark: boolean): str
   const activeClasses = isDark ? "bg-slate-800 text-white" : "bg-slate-200 text-slate-900";
   const inactiveClasses = isDark ? "hover:bg-slate-800" : "hover:bg-slate-200";
 
-  return cn("menubar-dropdown-btn", isOpen ? activeClasses : inactiveClasses);
+  return classNames("menubar-dropdown-btn", isOpen ? activeClasses : inactiveClasses);
 };
 
 /**

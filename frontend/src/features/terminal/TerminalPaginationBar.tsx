@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export interface TerminalPaginationBarProps {
   filteredLogsLength: number;
@@ -27,7 +27,7 @@ export const TerminalPaginationBar = memo(({
   const isDark = colorMode === 'dark';
 
   return (
-    <div className={cn(
+    <div className={classNames(
       "terminal-pagination-bar",
       isDark ? "text-slate-400" : "text-slate-500"
     )}>
@@ -50,7 +50,7 @@ export const TerminalPaginationBar = memo(({
             type="button"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-            className={cn(
+            className={classNames(
               "terminal-pagination-btn",
               isDark
                 ? "border-slate-800 hover:bg-slate-900 bg-slate-950 text-slate-300"
@@ -64,7 +64,7 @@ export const TerminalPaginationBar = memo(({
             type="button"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-            className={cn(
+            className={classNames(
               "terminal-pagination-btn",
               isDark
                 ? "border-slate-800 hover:bg-slate-900 bg-slate-950 text-slate-300"

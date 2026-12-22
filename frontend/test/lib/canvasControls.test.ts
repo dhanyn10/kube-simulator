@@ -4,7 +4,7 @@ import {
   DEFAULT_CANVAS_CONTROL_VISIBILITY,
   isCanvasControlId,
   normalizeCanvasControlVisibility,
-} from '@/features/ui/canvasControls';
+} from '@/constants/canvasControls';
 
 describe('canvasControls', () => {
   it('defines default controls matching the default visibility map', () => {

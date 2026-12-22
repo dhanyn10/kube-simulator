@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { YamlStage } from './yamlRunbookModel';
 
 interface YamlModalFooterProps {
@@ -29,7 +29,7 @@ export function YamlModalFooter({
           type="button"
           data-testid="yaml-btn-back"
           onClick={() => onSelectStage('deploy')}
-          className={cn(
+          className={classNames(
             "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border flex items-center gap-1.5 cursor-pointer",
             isDark
               ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -43,7 +43,7 @@ export function YamlModalFooter({
         <button
           type="button"
           onClick={onClose}
-          className={cn(
+          className={classNames(
             "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border cursor-pointer",
             isDark
               ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -70,7 +70,7 @@ export function YamlModalFooter({
               type="button"
               data-testid="yaml-btn-back"
               onClick={() => onSelectStage('prerequisites')}
-              className={cn(
+              className={classNames(
                 "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border flex items-center gap-1.5 cursor-pointer",
                 isDark
                   ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -87,7 +87,7 @@ export function YamlModalFooter({
               type="button"
               data-testid="yaml-btn-back"
               onClick={() => onSelectStage('manifest')}
-              className={cn(
+              className={classNames(
                 "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border flex items-center gap-1.5 cursor-pointer",
                 isDark
                   ? "border-slate-700 hover:bg-slate-800 text-slate-300"

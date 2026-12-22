@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { NodeProps, NodeResizer } from '@xyflow/react';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import {
   getContainerChildren,
@@ -72,7 +72,7 @@ export const DeploymentNode = memo((props: NodeProps) => {
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === props.id);
 
   return (
-    <div className={cn(
+    <div className={classNames(
       "group relative border-2 border-dashed rounded-xl p-6 cursor-grab w-full h-full flex flex-col min-h-[140px]",
       transitionClasses,
       "transition-colors duration-200",
@@ -96,7 +96,7 @@ export const DeploymentNode = memo((props: NodeProps) => {
       />
 
       <div className="absolute -top-3 left-6 flex items-center gap-2">
-        <span className={cn(
+        <span className={classNames(
           "text-[9px] px-2 py-0.5 rounded-sm font-bold tracking-tighter text-white uppercase shadow-sm",
           badgeColor
         )}>
@@ -119,7 +119,7 @@ export const DeploymentNode = memo((props: NodeProps) => {
         />
       </div>
 
-      <div className={cn("absolute top-3 left-6 text-[9px] font-mono", isDarkMode ? "text-violet-400/60" : "text-violet-600/70")}>
+      <div className={classNames("absolute top-3 left-6 text-[9px] font-mono", isDarkMode ? "text-violet-400/60" : "text-violet-600/70")}>
         replicas: {data.replicas || 0}
       </div>
 

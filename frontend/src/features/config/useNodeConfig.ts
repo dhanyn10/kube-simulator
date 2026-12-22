@@ -8,7 +8,7 @@ import { syncDeployment } from '@/store/nodeHelpers';
 import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/features/nodes/nodeConfigUtils';
 import { isDuplicateResourceName } from '@/features/nodes/nodeUtils';
 import { syncIngressBackendEdges } from '@/features/config/ingressEdgeYaml';
-import { extractPodBaseName } from '@/features/workload/podReplicaGroupHelpers';
+import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
 import { buildPodLabel, generateRandomHash, resolvePodHash, sanitizeSlug } from '@/lib/utils';
 
 /**

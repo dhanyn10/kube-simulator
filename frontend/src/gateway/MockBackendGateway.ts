@@ -10,10 +10,16 @@ import {
   LogFields,
 } from './IBackendGateway';
 import { BaseBackendGateway } from './BaseBackendGateway';
-import { APP_VERSION } from '@/constants/config';
-
-/** Default ceiling (1 GiB) mirrored from the backend for mock log storage info. */
-const LogMockCeiling = 1024 * 1024 * 1024;
+import { mockProjectOps } from './mockProjectOps';
+import { mockHistoryOps } from './mockHistoryOps';
+import { mockWindowOps } from './mockWindowOps';
+import {
+  createMockSimulationState,
+  MockSimulationState,
+  mockSimulationOps,
+} from './mockSimulationOps';
+import { mockLoggingOps } from './mockLoggingOps';
+import { mockSystemOps } from './mockSystemOps';
 
 /**
  * In-memory Mock Adapter for IBackendGateway.
@@ -31,353 +37,89 @@ export class MockBackendGateway extends BaseBackendGateway {
   public windowState: 'normal' | 'minimized' | 'maximized' | 'closed' = 'normal';
   public initialFile: string = '';
   private readonly eventListeners: Map<string, Set<(...args: any[]) => void>> = new Map();
+  private readonly simulationState: MockSimulationState = createMockSimulationState();
 
   // --- Project Operations ---
-
-  async getProjects(): Promise<ProjectItem[]> {
-    return Array.from(this.projects.values());
+  getProjects(): Promise<ProjectItem[]> { return Promise.resolve(mockProjectOps.getProjects(this)); }
+  saveProject(name: string, content: string): Promise<number> { return Promise.resolve(mockProjectOps.saveProject(this, name, content)); }
+  loadProject(id: number): Promise<ProjectItem | null> { return Promise.resolve(mockProjectOps.loadProject(this, id)); }
+  deleteProject(id: number): Promise<boolean> { return Promise.resolve(mockProjectOps.deleteProject(this, id)); }
+  updateProject(id: number, content: string): Promise<boolean> { return Promise.resolve(mockProjectOps.updateProject(this, id, content)); }
+  exportProjectFile(projectName: string, canvasContent: string, yamlContent: string): Promise<boolean> {
+    return Promise.resolve(mockProjectOps.exportProjectFile(this, projectName, canvasContent, yamlContent));
   }
-
-  async saveProject(name: string, content: string): Promise<number> {
-    const id = Date.now();
-    this.projects.set(id, {
-      id,
-      name,
-      content,
-      createdAt: id,
-      updatedAt: id,
-    });
-    return id;
-  }
-
-  async loadProject(id: number): Promise<ProjectItem | null> {
-    return this.projects.get(id) || null;
-  }
-
-  async deleteProject(id: number): Promise<boolean> {
-    return this.projects.delete(id);
-  }
-
-  async updateProject(id: number, content: string): Promise<boolean> {
-    const existing = this.projects.get(id);
-    if (!existing) return false;
-    this.projects.set(id, {
-      ...existing,
-      content,
-      updatedAt: Date.now(),
-    });
-    return true;
-  }
-
-  async exportProjectFile(_projectName: string, _canvasContent: string, _yamlContent: string): Promise<boolean> {
-    return true;
-  }
-
-  async importProjectFile(): Promise<string> {
-    return '';
-  }
-
-  async fileExists(_filePath: string): Promise<boolean> {
-    return true;
-  }
-
-  async openFileFolder(_filePath: string): Promise<boolean> {
-    return true;
-  }
+  importProjectFile(): Promise<string> { return Promise.resolve(mockProjectOps.importProjectFile(this)); }
+  fileExists(filePath: string): Promise<boolean> { return Promise.resolve(mockProjectOps.fileExists(this, filePath)); }
+  openFileFolder(filePath: string): Promise<boolean> { return Promise.resolve(mockProjectOps.openFileFolder(this, filePath)); }
 
   // --- Autosave & Settings Operations ---
-
-  async getAutosaveProfiles(): Promise<AutosaveItem[]> {
-    return [...this.autosaves];
-  }
-
-  async clearAllAutosaves(): Promise<boolean> {
-    this.autosaves = [];
-    return true;
-  }
-
-  async getSetting(key: string): Promise<string> {
-    return this.settings.get(key) || '';
-  }
-
-  async saveSetting(key: string, value: string): Promise<boolean> {
-    this.settings.set(key, value);
-    return true;
-  }
+  getAutosaveProfiles(): Promise<AutosaveItem[]> { return Promise.resolve(mockProjectOps.getAutosaveProfiles(this)); }
+  clearAllAutosaves(): Promise<boolean> { return Promise.resolve(mockProjectOps.clearAllAutosaves(this)); }
+  getSetting(key: string): Promise<string> { return Promise.resolve(mockProjectOps.getSetting(this, key)); }
+  saveSetting(key: string, value: string): Promise<boolean> { return Promise.resolve(mockProjectOps.saveSetting(this, key, value)); }
 
   // --- Internet Profiles ---
-
-  async getInternetProfiles(): Promise<InternetProfileItem[]> {
-    return Array.from(this.internetProfiles.values());
-  }
-
-  async saveInternetProfile(name: string, profileJson: string): Promise<boolean> {
-    try {
-      const parsed = JSON.parse(profileJson);
-      this.internetProfiles.set(name, { ...parsed, name });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  async deleteInternetProfile(name: string): Promise<boolean> {
-    return this.internetProfiles.delete(name);
-  }
+  getInternetProfiles(): Promise<InternetProfileItem[]> { return Promise.resolve(mockProjectOps.getInternetProfiles(this)); }
+  saveInternetProfile(name: string, profileJson: string): Promise<boolean> { return Promise.resolve(mockProjectOps.saveInternetProfile(this, name, profileJson)); }
+  deleteInternetProfile(name: string): Promise<boolean> { return Promise.resolve(mockProjectOps.deleteInternetProfile(this, name)); }
 
   // --- History Operations ---
-
-  async getHistoryLogs(): Promise<HistoryItem[]> {
-    return [...this.historyLogs];
-  }
-
-  async getCurrentHistoryIndex(): Promise<number> {
-    return this.currentHistoryIndex;
-  }
-
-  async pushHistory(stateJson: string): Promise<void> {
-    let actionName = 'Action';
-    let timestamp = Date.now();
-    try {
-      const parsed = JSON.parse(stateJson);
-      if (parsed.actionName) actionName = parsed.actionName;
-      if (parsed.timestamp) timestamp = parsed.timestamp;
-    } catch {
-      // ignore
-    }
-
-    const nextIndex = this.historySnapshots.length;
-    this.historySnapshots.push(stateJson);
-    this.historyLogs.push({ index: nextIndex, actionName, timestamp });
-    this.currentHistoryIndex = nextIndex;
-  }
-
-  async jumpToHistory(index: number): Promise<string> {
-    if (index >= 0 && index < this.historySnapshots.length) {
-      this.currentHistoryIndex = index;
-      return this.historySnapshots[index];
-    }
-    return '';
-  }
-
-  async undo(): Promise<string | null> {
-    if (this.currentHistoryIndex > 0) {
-      this.currentHistoryIndex -= 1;
-      return this.historySnapshots[this.currentHistoryIndex];
-    }
-    return null;
-  }
-
-  async redo(): Promise<string | null> {
-    if (this.currentHistoryIndex < this.historySnapshots.length - 1) {
-      this.currentHistoryIndex += 1;
-      return this.historySnapshots[this.currentHistoryIndex];
-    }
-    return null;
-  }
+  getHistoryLogs(): Promise<HistoryItem[]> { return Promise.resolve(mockHistoryOps.getHistoryLogs(this)); }
+  getCurrentHistoryIndex(): Promise<number> { return Promise.resolve(mockHistoryOps.getCurrentHistoryIndex(this)); }
+  pushHistory(stateJson: string): Promise<void> { return Promise.resolve(mockHistoryOps.pushHistory(this, stateJson)); }
+  jumpToHistory(index: number): Promise<string> { return Promise.resolve(mockHistoryOps.jumpToHistory(this, index)); }
+  undo(): Promise<string | null> { return Promise.resolve(mockHistoryOps.undo(this)); }
+  redo(): Promise<string | null> { return Promise.resolve(mockHistoryOps.redo(this)); }
 
   // --- Window Operations ---
+  minimizeWindow(): Promise<void> { return Promise.resolve(mockWindowOps.minimizeWindow(this)); }
+  maximizeWindow(): Promise<void> { return Promise.resolve(mockWindowOps.maximizeWindow(this)); }
+  closeWindow(): Promise<void> { return Promise.resolve(mockWindowOps.closeWindow(this)); }
+  calculateAppHeight(screenHeight: number): Promise<number> { return Promise.resolve(mockWindowOps.calculateAppHeight(this, screenHeight)); }
+  getTargetScreen(screens: any[]): Promise<any> { return Promise.resolve(mockWindowOps.getTargetScreen(this, screens)); }
+  getTargetScreenHeight(screens: any[]): Promise<number | boolean> { return Promise.resolve(mockWindowOps.getTargetScreenHeight(this, screens)); }
+  openSimulationWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.openSimulationWindow(this)); }
+  openDevTools(): Promise<void> { return mockWindowOps.openDevTools(this); }
+  closeSimulationWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.closeSimulationWindow(this)); }
+  openSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return Promise.resolve(mockWindowOps.openSidebarWindow(this, side)); }
+  closeSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return Promise.resolve(mockWindowOps.closeSidebarWindow(this, side)); }
+  openTerminalWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.openTerminalWindow(this)); }
+  closeTerminalWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.closeTerminalWindow(this)); }
 
-  async minimizeWindow(): Promise<void> {
-    this.windowState = 'minimized';
-  }
-
-  async maximizeWindow(): Promise<void> {
-    this.windowState = 'maximized';
-  }
-
-  async closeWindow(): Promise<void> {
-    this.windowState = 'closed';
-  }
-
-  async calculateAppHeight(screenHeight: number): Promise<number> {
-    return Math.round(screenHeight * 0.85);
-  }
-
-  async getTargetScreen(_screens: any[]): Promise<any> {
-    return false;
-  }
-
-  async getTargetScreenHeight(_screens: any[]): Promise<number | boolean> {
-    return 1080;
-  }
-
-  async openSimulationWindow(): Promise<boolean> {
-    return true;
-  }
-
-  openDevTools(): Promise<void> {
-    return Promise.resolve();
-  }
-
-  async closeSimulationWindow(): Promise<boolean> {
-    return true;
-  }
-
-  async openSidebarWindow(_side: 'left' | 'right'): Promise<boolean> {
-    return true;
-  }
-
-  async closeSidebarWindow(_side: 'left' | 'right'): Promise<boolean> {
-    return true;
-  }
-
-  async openTerminalWindow(): Promise<boolean> {
-    return true;
-  }
-
-  async closeTerminalWindow(): Promise<boolean> {
-    return true;
-  }
-
-  private mockSimulationSnapshot: string = '{}';
-  private mockSimulationSpeed: number = 1;
-  private mockIsSimulating: boolean = false;
-  private mockIsPaused: boolean = false;
-
-  async startSimulation(speed: number = 1): Promise<boolean> {
-    this.mockIsSimulating = true;
-    this.mockIsPaused = false;
-    this.mockSimulationSpeed = speed > 0 ? speed : 1;
-    this.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: true, isPaused: false, speed: this.mockSimulationSpeed }));
-    return true;
-  }
-
-  async pauseSimulation(): Promise<boolean> {
-    this.mockIsPaused = true;
-    this.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: this.mockIsSimulating, isPaused: true, speed: this.mockSimulationSpeed }));
-    return true;
-  }
-
-  async resumeSimulation(): Promise<boolean> {
-    this.mockIsPaused = false;
-    this.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: this.mockIsSimulating, isPaused: false, speed: this.mockSimulationSpeed }));
-    return true;
-  }
-
-  async stopSimulation(): Promise<boolean> {
-    this.mockIsSimulating = false;
-    this.mockIsPaused = false;
-    this.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: false, isPaused: false, speed: this.mockSimulationSpeed }));
-    return true;
-  }
-
-  async setSimulationSpeed(speed: number): Promise<boolean> {
-    this.mockSimulationSpeed = speed > 0 ? speed : 1;
-    this.emitEvent('simulation-speed-change', this.mockSimulationSpeed);
-    this.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: this.mockIsSimulating, isPaused: this.mockIsPaused, speed: this.mockSimulationSpeed }));
-    return true;
-  }
-
-  async broadcastSimulationSnapshot(snapshotJson: string): Promise<boolean> {
-    this.mockSimulationSnapshot = snapshotJson || '{}';
-    this.emitEvent('simulation-snapshot-updated', this.mockSimulationSnapshot);
-    return true;
-  }
-
-  async getSimulationSnapshot(): Promise<string> {
-    return this.mockSimulationSnapshot;
-  }
+  // --- Simulation Operations ---
+  startSimulation(speed: number = 1): Promise<boolean> { return Promise.resolve(mockSimulationOps.startSimulation(this.simulationState, this, speed)); }
+  pauseSimulation(): Promise<boolean> { return Promise.resolve(mockSimulationOps.pauseSimulation(this.simulationState, this)); }
+  resumeSimulation(): Promise<boolean> { return Promise.resolve(mockSimulationOps.resumeSimulation(this.simulationState, this)); }
+  stopSimulation(): Promise<boolean> { return Promise.resolve(mockSimulationOps.stopSimulation(this.simulationState, this)); }
+  setSimulationSpeed(speed: number): Promise<boolean> { return Promise.resolve(mockSimulationOps.setSimulationSpeed(this.simulationState, this, speed)); }
+  broadcastSimulationSnapshot(snapshotJson: string): Promise<boolean> { return Promise.resolve(mockSimulationOps.broadcastSimulationSnapshot(this.simulationState, this, snapshotJson)); }
+  getSimulationSnapshot(): Promise<string> { return Promise.resolve(mockSimulationOps.getSimulationSnapshot(this.simulationState)); }
 
   // --- Logging Operations ---
-
-  async writeLog(category: string, level: string, message: string): Promise<boolean> {
-    this.loggedMessages.push({ category, level, message });
-    return true;
+  writeLog(category: string, level: string, message: string): Promise<boolean> { return Promise.resolve(mockLoggingOps.writeLog(this, category, level, message)); }
+  writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
+    return Promise.resolve(mockLoggingOps.writeLogFields(this, category, level, message, fields));
   }
-
-  async writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
-    this.loggedMessages.push({ category, level, message, fields });
-    return true;
-  }
-
-  async openLogFile(_filePath?: string): Promise<boolean> {
-    return true;
-  }
-
-  async getLogStorageInfo(): Promise<LogStorageInfo> {
-    return {
-      retainedBytes: 0,
-      maxTotalBytes: LogMockCeiling,
-      ceilingBytes: LogMockCeiling,
-      retentionDays: 14,
-      logDirectory: '~/mock/kube-simulator',
-    };
-  }
-
-  async setLogRetentionDays(_days: number): Promise<boolean> {
-    return true;
-  }
-
-  async setLogMaxTotalBytes(_bytes: number): Promise<boolean> {
-    return true;
-  }
-
-  async purgeAllLogs(): Promise<number> {
-    return 0;
-  }
+  openLogFile(filePath?: string): Promise<boolean> { return Promise.resolve(mockLoggingOps.openLogFile(this, filePath)); }
+  getLogStorageInfo(): Promise<LogStorageInfo> { return Promise.resolve(mockLoggingOps.getLogStorageInfo(this)); }
+  setLogRetentionDays(days: number): Promise<boolean> { return Promise.resolve(mockLoggingOps.setLogRetentionDays(this, days)); }
+  setLogMaxTotalBytes(bytes: number): Promise<boolean> { return Promise.resolve(mockLoggingOps.setLogMaxTotalBytes(this, bytes)); }
+  purgeAllLogs(): Promise<number> { return Promise.resolve(mockLoggingOps.purgeAllLogs(this)); }
 
   // --- System & Updates ---
-
-  async getSystemInfo(): Promise<SystemInfoData> {
-    return {
-      os: 'mock-os',
-      arch: 'mock-arch',
-      goVersion: 'go1.25.0',
-      version: APP_VERSION,
-    };
-  }
-
-  async getSystemResources(): Promise<SystemResourceInfo> {
-    return {
-      cpuCores: 8,
-      cpuUsage: 15,
-      totalMemoryGB: 16,
-      freeMemoryGB: 12,
-    };
-  }
-
-  async checkForUpdates(currentVersion: string): Promise<UpdateInfoData> {
-    return this.createDefaultUpdateInfo(currentVersion);
-  }
-
-  async greet(name: string): Promise<string> {
-    return `Hello ${name}!`;
-  }
-
-  async setInitialFile(filePath: string): Promise<void> {
-    this.initialFile = filePath;
-  }
+  getSystemInfo(): Promise<SystemInfoData> { return Promise.resolve(mockSystemOps.getSystemInfo(this)); }
+  getSystemResources(): Promise<SystemResourceInfo> { return Promise.resolve(mockSystemOps.getSystemResources(this)); }
+  checkForUpdates(currentVersion: string): Promise<UpdateInfoData> { return Promise.resolve(this.createDefaultUpdateInfo(currentVersion)); }
+  greet(name: string): Promise<string> { return Promise.resolve(mockSystemOps.greet(this, name)); }
+  setInitialFile(filePath: string): Promise<void> { return Promise.resolve(mockSystemOps.setInitialFile(this, filePath)); }
 
   // --- DockerHub & YAML Operations ---
-
-  async generateYaml(nodesJson: string, edgesJson: string): Promise<string> {
-    return this.generateYamlClientSideFallback(nodesJson, edgesJson);
-  }
-
-  async fetchDockerHubPopular(): Promise<string> {
-    return JSON.stringify({
-      results: [
-        { name: 'nginx', description: 'Official build of Nginx.' },
-        { name: 'redis', description: 'In-memory data structure store' },
-      ],
-    });
-  }
-
-  async fetchDockerHubTags(_imageName: string): Promise<string> {
-    return JSON.stringify({
-      results: [{ name: 'latest' }, { name: 'alpine' }],
-    });
-  }
-
-  async searchDockerHub(query: string): Promise<string> {
-    return JSON.stringify({
-      results: [{ repo_name: query, short_description: `Mock query: ${query}` }],
-    });
-  }
+  generateYaml(nodesJson: string, edgesJson: string): Promise<string> { return Promise.resolve(this.generateYamlClientSideFallback(nodesJson, edgesJson)); }
+  fetchDockerHubPopular(): Promise<string> { return Promise.resolve(mockSystemOps.fetchDockerHubPopular(this)); }
+  fetchDockerHubTags(imageName: string): Promise<string> { return Promise.resolve(mockSystemOps.fetchDockerHubTags(this, imageName)); }
+  searchDockerHub(query: string): Promise<string> { return Promise.resolve(mockSystemOps.searchDockerHub(this, query)); }
 
   // --- Runtime Event Handling ---
-
   onEvent(eventName: string, callback: (...args: any[]) => void): () => void {
     if (!this.eventListeners.has(eventName)) {
       this.eventListeners.set(eventName, new Set());

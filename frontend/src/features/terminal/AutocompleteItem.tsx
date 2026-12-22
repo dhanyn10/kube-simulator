@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { TerminalSquare, Info, Terminal } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { SuggestionItem } from './autocomplete/types';
 import { useFlowStore } from '@/store';
 
-export interface AutocompleteItemProps {
+interface AutocompleteItemProps {
   item: SuggestionItem;
   index: number;
   optionId?: string;
@@ -124,7 +124,7 @@ export const AutocompleteItem = ({
         setIsInfoOpen(false);
         setHoveredAutocompletePodName(null);
       }}
-      className={cn(
+      className={classNames(
         "group flex flex-col transition-colors border-b last:border-b-0",
         containerClass
       )}
@@ -135,7 +135,7 @@ export const AutocompleteItem = ({
           disabled={isDisabled}
           data-testid={`autocomplete-item-${index}`}
           onClick={() => !isDisabled && onSelectSuggestion(item)}
-          className={cn(
+          className={classNames(
             "flex-1 flex items-center gap-2 overflow-hidden text-left focus:outline-none min-w-0",
             isDisabled && "cursor-not-allowed"
           )}
@@ -145,7 +145,7 @@ export const AutocompleteItem = ({
         </button>
 
         <div className="flex items-center gap-2 shrink-0 ml-2">
-          <span className={cn(
+          <span className={classNames(
             "text-[8px] uppercase px-1 py-0.5 rounded font-bold tracking-wider",
             categoryBadgeClass
           )}>
@@ -161,7 +161,7 @@ export const AutocompleteItem = ({
               e.stopPropagation();
               setIsInfoOpen(prev => !prev);
             }}
-            className={cn(
+            className={classNames(
               "p-0.5 rounded transition-all focus:outline-none",
               isHovered || isInfoOpen ? "opacity-100" : "opacity-0",
               infoBtnClass
@@ -176,7 +176,7 @@ export const AutocompleteItem = ({
       {hasSubItems && !isDisabled && (
         <div
           data-testid={`autocomplete-subitems-accordion-${index}`}
-          className={cn(
+          className={classNames(
             "px-3 py-1.5 text-[10px] border-t flex flex-wrap items-center gap-1.5 animate-in slide-in-from-top-1 duration-150",
             accordionClass
           )}
@@ -194,7 +194,7 @@ export const AutocompleteItem = ({
                   e.stopPropagation();
                   onSelectSuggestion(item, subName);
                 }}
-                className={cn(
+                className={classNames(
                   "px-2 py-0.5 rounded font-mono text-[10px] transition-all inline-block border focus:outline-none",
                   getSubItemClass(isSubSelected, isDark)
                 )}
@@ -210,7 +210,7 @@ export const AutocompleteItem = ({
       {isInfoOpen && (
         <div
           data-testid={`autocomplete-description-accordion-${index}`}
-          className={cn(
+          className={classNames(
             "px-3 py-2 text-[10px] border-t leading-relaxed space-y-2 animate-in slide-in-from-top-1 duration-150",
             accordionClass
           )}
