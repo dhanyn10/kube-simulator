@@ -159,6 +159,14 @@ source file under `src/features/` is now ≤300 lines.
 `safeRandom` primitive and pod-naming helpers stay defined in `utils.ts` so
 existing `vi.spyOn(utils, 'safeRandom')` tests keep working.
 
+A platform batch then split the remaining >300-line modules:
+`gateway/WailsBackendGateway.ts` + `gateway/MockBackendGateway.ts` (per-domain
+wails/mock ops modules), `App.tsx` (root `App*` subcomponents/hooks),
+`hooks/useAppHelpers.ts`, `store/handlers/uiHelpers.ts`,
+`store/useFlowStore.ts` (`flowStore.ts`, `flowAutosave.ts`, `flowHistory.ts`),
+`constants/connections.ts`, and `types.ts` (`src/types/` topic files re-exported
+by `types.ts`). Every source file under `frontend/src` is now ≤300 lines.
+
 ### Feature test layout (E5)
 
 Feature tests live in `test/features/<name>/`, mirroring `src/features/<name>/`.
