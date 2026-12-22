@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -26,11 +26,14 @@ import { useAppInit, useAttachmentHandlers } from './hooks/useAppHelpers';
 import { useDeleteKeyHandler } from './hooks/useDeleteKeyHandler';
 import { useArchitectureActions } from './hooks/useArchitectureActions';
 import { useAppOverlayFlags } from './hooks/useModalOverlayFlags';
-import { AppDetachedView } from './AppDetachedView';
 import { AppFlowCanvas } from './AppFlowCanvas';
 import { AppWorkspaceModals } from './AppWorkspaceModals';
 import { AppAttachmentModals } from './AppAttachmentModals';
 import { AppResourceModals } from './AppResourceModals';
+
+const LazyAppDetachedView = lazy(() =>
+  import('./AppDetachedView').then((module) => ({ default: module.AppDetachedView }))
+);
 
 export default function App() {
   useThemeSync();
@@ -160,7 +163,11 @@ export default function App() {
   });
 
   if (isDetachedView) {
-    return <AppDetachedView mode={mode} syncActions={terminalSync} />;
+    return (
+      <Suspense fallback={null}>
+        <LazyAppDetachedView mode={mode} syncActions={terminalSync} />
+      </Suspense>
+    );
   }
 
   return (

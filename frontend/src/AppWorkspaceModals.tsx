@@ -1,11 +1,22 @@
-import { YamlModal } from '@/features/manifest';
+import { lazy, Suspense } from 'react';
 import { ContextMenu } from '@/features/ui';
-import { SaveModal, FileBackstageView } from '@/features/layout';
-import {
-  ScenarioModal,
-  AboutDialog,
-  SettingsModal,
-} from '@/features/modals';
+
+const LazyYamlModal = lazy(() =>
+  import('@/features/manifest/YamlModal').then((module) => ({ default: module.YamlModal }))
+);
+const LazyScenarioModal = lazy(() =>
+  import('@/features/modals/ScenarioModal').then((module) => ({ default: module.ScenarioModal }))
+);
+const LazyAboutDialog = lazy(() => import('@/features/modals/AboutDialog'));
+const LazySettingsModal = lazy(() =>
+  import('@/features/modals/SettingsModal').then((module) => ({ default: module.SettingsModal }))
+);
+const LazySaveModal = lazy(() =>
+  import('@/features/layout/SaveModal').then((module) => ({ default: module.SaveModal }))
+);
+const LazyFileBackstageView = lazy(() =>
+  import('@/features/layout/FileBackstageView').then((module) => ({ default: module.FileBackstageView }))
+);
 
 type SettingsInitialTab = 'view' | 'canvas' | 'utilities' | 'logs';
 
@@ -47,14 +58,20 @@ export function AppWorkspaceModals(props: Readonly<AppWorkspaceModalsProps>) {
   return (
     <>
       {isYamlOpen && (
-        <YamlModal
-          content={yamlContent}
-          colorMode={colorMode}
-          onClose={() => setIsYamlOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <LazyYamlModal
+            content={yamlContent}
+            colorMode={colorMode}
+            onClose={() => setIsYamlOpen(false)}
+          />
+        </Suspense>
       )}
 
-      <ScenarioModal isOpen={isScenarioOpen} onClose={() => setIsScenarioOpen(false)} />
+      {isScenarioOpen && (
+        <Suspense fallback={null}>
+          <LazyScenarioModal isOpen onClose={() => setIsScenarioOpen(false)} />
+        </Suspense>
+      )}
 
       {contextMenu && (
         <ContextMenu
@@ -66,27 +83,43 @@ export function AppWorkspaceModals(props: Readonly<AppWorkspaceModalsProps>) {
         />
       )}
 
-      <AboutDialog isOpen={isAboutDialogOpen} onClose={() => setIsAboutDialogOpen(false)} />
+      {isAboutDialogOpen && (
+        <Suspense fallback={null}>
+          <LazyAboutDialog isOpen onClose={() => setIsAboutDialogOpen(false)} />
+        </Suspense>
+      )}
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        initialTab={settingsInitialTab}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <LazySettingsModal
+            isOpen
+            initialTab={settingsInitialTab}
+            onClose={() => setIsSettingsOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <SaveModal
-        isOpen={isSaveModalOpen}
-        onClose={() => setIsSaveModalOpen(false)}
-        onSaveAs={handleExportFile}
-      />
+      {isSaveModalOpen && (
+        <Suspense fallback={null}>
+          <LazySaveModal
+            isOpen
+            onClose={() => setIsSaveModalOpen(false)}
+            onSaveAs={handleExportFile}
+          />
+        </Suspense>
+      )}
 
-      <FileBackstageView
-        isOpen={isFileBackstageOpen}
-        onClose={() => setIsFileBackstageOpen(false)}
-        onSaveAs={handleExportFile}
-        onImportFile={handleImportFile}
-        onExportYaml={handleExport}
-      />
+      {isFileBackstageOpen && (
+        <Suspense fallback={null}>
+          <LazyFileBackstageView
+            isOpen
+            onClose={() => setIsFileBackstageOpen(false)}
+            onSaveAs={handleExportFile}
+            onImportFile={handleImportFile}
+            onExportYaml={handleExport}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

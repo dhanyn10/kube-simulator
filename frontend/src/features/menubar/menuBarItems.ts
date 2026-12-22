@@ -3,7 +3,6 @@ import {
   Activity, Bell, PlayCircle, Sliders, Terminal, FilePlus, Eye, Grid, RefreshCw, ScrollText
 } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { startTour } from '@/features/menubar/tour';
 import { getBackendGateway } from '@/gateway';
 import { DEFAULT_CANVAS_GRID_SIZE } from '@/features/canvas/layoutGeometry';
 import type { MenuItem } from './menuBarDropdownHelpers';
@@ -180,7 +179,13 @@ const buildSettingsMenuItems = (ctx: MenuBarItemsContext): MenuItem[] => [
 ];
 
 const buildHelpMenuItems = (ctx: MenuBarItemsContext): MenuItem[] => [
-  { label: 'Take a Tour', icon: PlayCircle, onClick: () => startTour(ctx.colorMode) },
+  {
+    label: 'Take a Tour',
+    icon: PlayCircle,
+    onClick: () => {
+      void import('./tour').then(({ startTour }) => startTour(ctx.colorMode));
+    },
+  },
   { label: 'About', icon: Info, onClick: ctx.onOpenAbout },
   { label: 'Report Issue', icon: Bug, onClick: () => BrowserOpenURL('https://github.com/dhanyn10/kube-simulator/issues') },
 ];

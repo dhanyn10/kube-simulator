@@ -139,7 +139,7 @@ describe('App Component', () => {
         render(<App />);
       });
 
-      expect(screen.getByText('System Monitor')).toBeDefined();
+      expect(await screen.findByText('System Monitor')).toBeDefined();
     } finally {
       window.location = (originalLocation as any);
     }

@@ -73,6 +73,19 @@ composition root; features may read state and dispatch actions through
   `test/integration/` and `test/architecture/`.
 - Legacy `test/activities/` and `test/components/` directories are gone.
 
+## Code splitting
+
+- `vite.config.ts` splits `node_modules` into cache-friendly vendor chunks
+  (`vendor-react`, `vendor-flow`, `vendor-motion`, `vendor-icons`,
+  `vendor-graph-yaml`, `vendor-yoga`, `vendor-ui`, `vendor-style`, `vendor`).
+- Cold UI is loaded on demand via `React.lazy` + `Suspense` (and only mounted
+  when open): Yaml / Scenario / About / Settings / Save / FileBackstage modals,
+  store-driven modals (KubeIAM, WorkerBudget, Log, TerminalCommandTree,
+  AttachedResourceOverview, ResourceManager), the detached-window view, and the
+  Shepherd tour (`import('./tour')`).
+- Modals that are already rendered statically through `NodeConfig` settings
+  sections stay static to avoid mixed static/dynamic import warnings.
+
 ## Guards
 
 | Guard | Command / location | Enforces |

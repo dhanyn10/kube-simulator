@@ -1,16 +1,32 @@
+import { lazy, Suspense } from 'react';
 import { useFlowStore } from '@/store';
 import type { K8sResourceType } from '@/types';
 import { InternetProfileModal } from '@/features/config';
-import { TerminalPanel } from '@/features/terminal';
-import { LogToast } from '@/features/monitoring';
-import { KubeIAMModal } from '@/features/iam';
-import {
-  LogModal,
-  WorkerBudgetModal,
-  TerminalCommandTreeModal,
-  AttachedResourceOverviewModal,
-  ResourceManager,
-} from '@/features/modals';
+import { LogToast } from '@/features/monitoring/LogToast';
+import { TerminalPanel } from '@/features/terminal/TerminalPanel';
+
+const LazyKubeIAMModal = lazy(() =>
+  import('@/features/iam/KubeIAMModal').then((module) => ({ default: module.KubeIAMModal }))
+);
+const LazyWorkerBudgetModal = lazy(() =>
+  import('@/features/modals/WorkerBudgetModal').then((module) => ({ default: module.WorkerBudgetModal }))
+);
+const LazyAttachedResourceOverviewModal = lazy(() =>
+  import('@/features/modals/AttachedResourceOverviewModal').then((module) => ({
+    default: module.AttachedResourceOverviewModal,
+  }))
+);
+const LazyTerminalCommandTreeModal = lazy(() =>
+  import('@/features/modals/TerminalCommandTreeModal').then((module) => ({
+    default: module.TerminalCommandTreeModal,
+  }))
+);
+const LazyResourceManager = lazy(() =>
+  import('@/features/modals/ResourceManager').then((module) => ({ default: module.ResourceManager }))
+);
+const LazyLogModal = lazy(() =>
+  import('@/features/modals/LogModal').then((module) => ({ default: module.LogModal }))
+);
 
 interface AppResourceModalsProps {
   isInternetProfileModalOpen: boolean;
@@ -35,10 +51,23 @@ export function AppResourceModals(props: Readonly<AppResourceModalsProps>) {
     isTerminalDetached, terminalSync,
   } = props;
 
+  const isKubeIamOpen = useFlowStore((state) => state.isKubeIamModalOpen);
+  const isWorkerBudgetOpen = useFlowStore((state) => state.isWorkerBudgetModalOpen);
+  const isTerminalCommandTreeOpen = useFlowStore((state) => state.isTerminalCommandTreeModalOpen);
+  const isLogModalOpen = useFlowStore((state) => state.isLogModalOpen);
+
   return (
     <>
-      <KubeIAMModal />
-      <WorkerBudgetModal />
+      {isKubeIamOpen && (
+        <Suspense fallback={null}>
+          <LazyKubeIAMModal />
+        </Suspense>
+      )}
+      {isWorkerBudgetOpen && (
+        <Suspense fallback={null}>
+          <LazyWorkerBudgetModal />
+        </Suspense>
+      )}
 
       <InternetProfileModal
         isOpen={isInternetProfileModalOpen}
@@ -53,24 +82,40 @@ export function AppResourceModals(props: Readonly<AppResourceModalsProps>) {
         }}
       />
 
-      <AttachedResourceOverviewModal
-        type={activeOverviewModal}
-        onClose={() => setActiveOverviewModal(null)}
-      />
+      {activeOverviewModal !== null && (
+        <Suspense fallback={null}>
+          <LazyAttachedResourceOverviewModal
+            type={activeOverviewModal}
+            onClose={() => setActiveOverviewModal(null)}
+          />
+        </Suspense>
+      )}
 
-      <TerminalCommandTreeModal />
+      {isTerminalCommandTreeOpen && (
+        <Suspense fallback={null}>
+          <LazyTerminalCommandTreeModal />
+        </Suspense>
+      )}
 
-      <ResourceManager
-        isOpen={isProjectOpen || isResourceManagerOpen}
-        targetImage={resourceManagerTargetImage}
-        onClose={() => {
-          setIsProjectOpen(false);
-          setResourceManagerOpen(false);
-        }}
-      />
+      {(isProjectOpen || isResourceManagerOpen) && (
+        <Suspense fallback={null}>
+          <LazyResourceManager
+            isOpen
+            targetImage={resourceManagerTargetImage}
+            onClose={() => {
+              setIsProjectOpen(false);
+              setResourceManagerOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
 
       <LogToast />
-      <LogModal />
+      {isLogModalOpen && (
+        <Suspense fallback={null}>
+          <LazyLogModal />
+        </Suspense>
+      )}
       {!isTerminalDetached && <TerminalPanel syncActions={terminalSync} />}
     </>
   );
