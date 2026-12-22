@@ -1,58 +1,61 @@
 import type { MockGatewayContext } from './mockGatewayContext';
 
-async function minimizeWindow(ctx: MockGatewayContext): Promise<void> {
+function minimizeWindow(ctx: MockGatewayContext): Promise<void> {
   ctx.windowState = 'minimized';
+  return Promise.resolve();
 }
 
-async function maximizeWindow(ctx: MockGatewayContext): Promise<void> {
+function maximizeWindow(ctx: MockGatewayContext): Promise<void> {
   ctx.windowState = 'maximized';
+  return Promise.resolve();
 }
 
-async function closeWindow(ctx: MockGatewayContext): Promise<void> {
+function closeWindow(ctx: MockGatewayContext): Promise<void> {
   ctx.windowState = 'closed';
+  return Promise.resolve();
 }
 
-async function calculateAppHeight(_ctx: MockGatewayContext, screenHeight: number): Promise<number> {
-  return Math.round(screenHeight * 0.85);
+function calculateAppHeight(_ctx: MockGatewayContext, screenHeight: number): Promise<number> {
+  return Promise.resolve(Math.round(screenHeight * 0.85));
 }
 
-async function getTargetScreen(_ctx: MockGatewayContext, _screens: any[]): Promise<any> {
-  return false;
+function getTargetScreen(_ctx: MockGatewayContext, _screens: any[]): Promise<any> {
+  return Promise.resolve(false);
 }
 
-async function getTargetScreenHeight(
+function getTargetScreenHeight(
   _ctx: MockGatewayContext,
   _screens: any[]
 ): Promise<number | boolean> {
-  return 1080;
+  return Promise.resolve(1080);
 }
 
-async function openSimulationWindow(_ctx: MockGatewayContext): Promise<boolean> {
-  return true;
+function openSimulationWindow(_ctx: MockGatewayContext): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
 function openDevTools(_ctx: MockGatewayContext): Promise<void> {
   return Promise.resolve();
 }
 
-async function closeSimulationWindow(_ctx: MockGatewayContext): Promise<boolean> {
-  return true;
+function closeSimulationWindow(_ctx: MockGatewayContext): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function openSidebarWindow(_ctx: MockGatewayContext, _side: 'left' | 'right'): Promise<boolean> {
-  return true;
+function openSidebarWindow(_ctx: MockGatewayContext, _side: 'left' | 'right'): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function closeSidebarWindow(_ctx: MockGatewayContext, _side: 'left' | 'right'): Promise<boolean> {
-  return true;
+function closeSidebarWindow(_ctx: MockGatewayContext, _side: 'left' | 'right'): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function openTerminalWindow(_ctx: MockGatewayContext): Promise<boolean> {
-  return true;
+function openTerminalWindow(_ctx: MockGatewayContext): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function closeTerminalWindow(_ctx: MockGatewayContext): Promise<boolean> {
-  return true;
+function closeTerminalWindow(_ctx: MockGatewayContext): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
 export const mockWindowOps = {

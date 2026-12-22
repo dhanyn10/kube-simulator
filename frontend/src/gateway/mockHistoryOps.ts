@@ -1,15 +1,15 @@
 import { HistoryItem } from './IBackendGateway';
 import type { MockGatewayContext } from './mockGatewayContext';
 
-async function getHistoryLogs(ctx: MockGatewayContext): Promise<HistoryItem[]> {
-  return [...ctx.historyLogs];
+function getHistoryLogs(ctx: MockGatewayContext): Promise<HistoryItem[]> {
+  return Promise.resolve([...ctx.historyLogs]);
 }
 
-async function getCurrentHistoryIndex(ctx: MockGatewayContext): Promise<number> {
-  return ctx.currentHistoryIndex;
+function getCurrentHistoryIndex(ctx: MockGatewayContext): Promise<number> {
+  return Promise.resolve(ctx.currentHistoryIndex);
 }
 
-async function pushHistory(ctx: MockGatewayContext, stateJson: string): Promise<void> {
+function pushHistory(ctx: MockGatewayContext, stateJson: string): Promise<void> {
   let actionName = 'Action';
   let timestamp = Date.now();
   try {
@@ -24,30 +24,31 @@ async function pushHistory(ctx: MockGatewayContext, stateJson: string): Promise<
   ctx.historySnapshots.push(stateJson);
   ctx.historyLogs.push({ index: nextIndex, actionName, timestamp });
   ctx.currentHistoryIndex = nextIndex;
+  return Promise.resolve();
 }
 
-async function jumpToHistory(ctx: MockGatewayContext, index: number): Promise<string> {
+function jumpToHistory(ctx: MockGatewayContext, index: number): Promise<string> {
   if (index >= 0 && index < ctx.historySnapshots.length) {
     ctx.currentHistoryIndex = index;
-    return ctx.historySnapshots[index];
+    return Promise.resolve(ctx.historySnapshots[index]);
   }
-  return '';
+  return Promise.resolve('');
 }
 
-async function undo(ctx: MockGatewayContext): Promise<string | null> {
+function undo(ctx: MockGatewayContext): Promise<string | null> {
   if (ctx.currentHistoryIndex > 0) {
     ctx.currentHistoryIndex -= 1;
-    return ctx.historySnapshots[ctx.currentHistoryIndex];
+    return Promise.resolve(ctx.historySnapshots[ctx.currentHistoryIndex]);
   }
-  return null;
+  return Promise.resolve(null);
 }
 
-async function redo(ctx: MockGatewayContext): Promise<string | null> {
+function redo(ctx: MockGatewayContext): Promise<string | null> {
   if (ctx.currentHistoryIndex < ctx.historySnapshots.length - 1) {
     ctx.currentHistoryIndex += 1;
-    return ctx.historySnapshots[ctx.currentHistoryIndex];
+    return Promise.resolve(ctx.historySnapshots[ctx.currentHistoryIndex]);
   }
-  return null;
+  return Promise.resolve(null);
 }
 
 export const mockHistoryOps = {

@@ -2,35 +2,35 @@ import type { SystemInfoData, SystemResourceInfo } from './IBackendGateway';
 import type { WailsGatewayContext } from './wailsGatewayContext';
 import { APP_VERSION } from '@/constants/config';
 
-async function getSystemInfo(ctx: WailsGatewayContext): Promise<SystemInfoData> {
+function getSystemInfo(ctx: WailsGatewayContext): Promise<SystemInfoData> {
   if (typeof ctx.app?.GetSystemInfo === 'function') {
-    return ctx.app.GetSystemInfo();
+    return Promise.resolve(ctx.app.GetSystemInfo());
   }
-  return {
+  return Promise.resolve({
     os: 'unknown',
     arch: 'unknown',
     goVersion: '',
     version: APP_VERSION,
-  };
+  });
 }
 
-async function getSystemResources(ctx: WailsGatewayContext): Promise<SystemResourceInfo> {
+function getSystemResources(ctx: WailsGatewayContext): Promise<SystemResourceInfo> {
   if (typeof ctx.app?.GetSystemResources === 'function') {
-    return ctx.app.GetSystemResources();
+    return Promise.resolve(ctx.app.GetSystemResources());
   }
-  return {
+  return Promise.resolve({
     cpuCores: 4,
     cpuUsage: 0,
     totalMemoryGB: 8,
     freeMemoryGB: 4,
-  };
+  });
 }
 
-async function greet(ctx: WailsGatewayContext, name: string): Promise<string> {
+function greet(ctx: WailsGatewayContext, name: string): Promise<string> {
   if (typeof ctx.app?.Greet === 'function') {
-    return ctx.app.Greet(name);
+    return Promise.resolve(ctx.app.Greet(name));
   }
-  return `Hello ${name}!`;
+  return Promise.resolve(`Hello ${name}!`);
 }
 
 async function setInitialFile(ctx: WailsGatewayContext, filePath: string): Promise<void> {
@@ -39,25 +39,25 @@ async function setInitialFile(ctx: WailsGatewayContext, filePath: string): Promi
   }
 }
 
-async function fetchDockerHubPopular(ctx: WailsGatewayContext): Promise<string> {
+function fetchDockerHubPopular(ctx: WailsGatewayContext): Promise<string> {
   if (typeof ctx.app?.FetchDockerHubPopular === 'function') {
-    return ctx.app.FetchDockerHubPopular();
+    return Promise.resolve(ctx.app.FetchDockerHubPopular());
   }
-  return JSON.stringify({ results: [] });
+  return Promise.resolve(JSON.stringify({ results: [] }));
 }
 
-async function fetchDockerHubTags(ctx: WailsGatewayContext, imageName: string): Promise<string> {
+function fetchDockerHubTags(ctx: WailsGatewayContext, imageName: string): Promise<string> {
   if (typeof ctx.app?.FetchDockerHubTags === 'function') {
-    return ctx.app.FetchDockerHubTags(imageName);
+    return Promise.resolve(ctx.app.FetchDockerHubTags(imageName));
   }
-  return JSON.stringify({ results: [] });
+  return Promise.resolve(JSON.stringify({ results: [] }));
 }
 
-async function searchDockerHub(ctx: WailsGatewayContext, query: string): Promise<string> {
+function searchDockerHub(ctx: WailsGatewayContext, query: string): Promise<string> {
   if (typeof ctx.app?.SearchDockerHub === 'function') {
-    return ctx.app.SearchDockerHub(query);
+    return Promise.resolve(ctx.app.SearchDockerHub(query));
   }
-  return JSON.stringify({ results: [] });
+  return Promise.resolve(JSON.stringify({ results: [] }));
 }
 
 export const wailsSystemOps = {

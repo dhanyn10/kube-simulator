@@ -63,91 +63,91 @@ export class WailsBackendGateway extends BaseBackendGateway {
   }
 
   // --- Project Operations ---
-  async getProjects(): Promise<ProjectItem[]> { return wailsProjectOps.getProjects(this.context()); }
-  async saveProject(name: string, content: string): Promise<number> { return wailsProjectOps.saveProject(this.context(), name, content); }
-  async loadProject(id: number): Promise<ProjectItem | null> { return wailsProjectOps.loadProject(this.context(), id); }
-  async deleteProject(id: number): Promise<boolean> { return wailsProjectOps.deleteProject(this.context(), id); }
-  async updateProject(id: number, content: string): Promise<boolean> { return wailsProjectOps.updateProject(this.context(), id, content); }
-  async exportProjectFile(projectName: string, canvasContent: string, yamlContent: string): Promise<boolean> {
-    return wailsProjectOps.exportProjectFile(this.context(), projectName, canvasContent, yamlContent);
+  getProjects(): Promise<ProjectItem[]> { return Promise.resolve(wailsProjectOps.getProjects(this.context())); }
+  saveProject(name: string, content: string): Promise<number> { return Promise.resolve(wailsProjectOps.saveProject(this.context(), name, content)); }
+  loadProject(id: number): Promise<ProjectItem | null> { return Promise.resolve(wailsProjectOps.loadProject(this.context(), id)); }
+  deleteProject(id: number): Promise<boolean> { return Promise.resolve(wailsProjectOps.deleteProject(this.context(), id)); }
+  updateProject(id: number, content: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.updateProject(this.context(), id, content)); }
+  exportProjectFile(projectName: string, canvasContent: string, yamlContent: string): Promise<boolean> {
+    return Promise.resolve(wailsProjectOps.exportProjectFile(this.context(), projectName, canvasContent, yamlContent));
   }
-  async importProjectFile(): Promise<string> { return wailsProjectOps.importProjectFile(this.context()); }
-  async fileExists(filePath: string): Promise<boolean> { return wailsProjectOps.fileExists(this.context(), filePath); }
-  async openFileFolder(filePath: string): Promise<boolean> { return wailsProjectOps.openFileFolder(this.context(), filePath); }
+  importProjectFile(): Promise<string> { return Promise.resolve(wailsProjectOps.importProjectFile(this.context())); }
+  fileExists(filePath: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.fileExists(this.context(), filePath)); }
+  openFileFolder(filePath: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.openFileFolder(this.context(), filePath)); }
 
   // --- Autosave & Settings Operations ---
-  async getAutosaveProfiles(): Promise<AutosaveItem[]> { return wailsProjectOps.getAutosaveProfiles(this.context()); }
-  async clearAllAutosaves(): Promise<boolean> { return wailsProjectOps.clearAllAutosaves(this.context()); }
-  async getSetting(key: string): Promise<string> { return wailsProjectOps.getSetting(this.context(), key); }
-  async saveSetting(key: string, value: string): Promise<boolean> { return wailsProjectOps.saveSetting(this.context(), key, value); }
+  getAutosaveProfiles(): Promise<AutosaveItem[]> { return Promise.resolve(wailsProjectOps.getAutosaveProfiles(this.context())); }
+  clearAllAutosaves(): Promise<boolean> { return Promise.resolve(wailsProjectOps.clearAllAutosaves(this.context())); }
+  getSetting(key: string): Promise<string> { return Promise.resolve(wailsProjectOps.getSetting(this.context(), key)); }
+  saveSetting(key: string, value: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.saveSetting(this.context(), key, value)); }
 
   // --- Internet Profiles ---
-  async getInternetProfiles(): Promise<InternetProfileItem[]> { return wailsProjectOps.getInternetProfiles(this.context()); }
-  async saveInternetProfile(name: string, profileJson: string): Promise<boolean> { return wailsProjectOps.saveInternetProfile(this.context(), name, profileJson); }
-  async deleteInternetProfile(name: string): Promise<boolean> { return wailsProjectOps.deleteInternetProfile(this.context(), name); }
+  getInternetProfiles(): Promise<InternetProfileItem[]> { return Promise.resolve(wailsProjectOps.getInternetProfiles(this.context())); }
+  saveInternetProfile(name: string, profileJson: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.saveInternetProfile(this.context(), name, profileJson)); }
+  deleteInternetProfile(name: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.deleteInternetProfile(this.context(), name)); }
 
   // --- History Operations ---
-  async getHistoryLogs(): Promise<HistoryItem[]> { return wailsHistoryOps.getHistoryLogs(this.context()); }
-  async getCurrentHistoryIndex(): Promise<number> { return wailsHistoryOps.getCurrentHistoryIndex(this.context()); }
-  async pushHistory(stateJson: string): Promise<void> { return wailsHistoryOps.pushHistory(this.context(), stateJson); }
-  async jumpToHistory(index: number): Promise<string> { return wailsHistoryOps.jumpToHistory(this.context(), index); }
-  async undo(): Promise<string | null> { return wailsHistoryOps.undo(this.context()); }
-  async redo(): Promise<string | null> { return wailsHistoryOps.redo(this.context()); }
+  getHistoryLogs(): Promise<HistoryItem[]> { return Promise.resolve(wailsHistoryOps.getHistoryLogs(this.context())); }
+  getCurrentHistoryIndex(): Promise<number> { return Promise.resolve(wailsHistoryOps.getCurrentHistoryIndex(this.context())); }
+  pushHistory(stateJson: string): Promise<void> { return Promise.resolve(wailsHistoryOps.pushHistory(this.context(), stateJson)); }
+  jumpToHistory(index: number): Promise<string> { return Promise.resolve(wailsHistoryOps.jumpToHistory(this.context(), index)); }
+  undo(): Promise<string | null> { return Promise.resolve(wailsHistoryOps.undo(this.context())); }
+  redo(): Promise<string | null> { return Promise.resolve(wailsHistoryOps.redo(this.context())); }
 
   // --- Window Operations ---
-  async minimizeWindow(): Promise<void> { return wailsWindowOps.minimizeWindow(this.context()); }
-  async maximizeWindow(): Promise<void> { return wailsWindowOps.maximizeWindow(this.context()); }
-  async closeWindow(): Promise<void> { return wailsWindowOps.closeWindow(this.context()); }
-  async calculateAppHeight(screenHeight: number): Promise<number> { return wailsWindowOps.calculateAppHeight(this.context(), screenHeight); }
-  async getTargetScreen(screens: any[]): Promise<any> { return wailsWindowOps.getTargetScreen(this.context(), screens); }
-  async getTargetScreenHeight(screens: any[]): Promise<number | boolean> { return wailsWindowOps.getTargetScreenHeight(this.context(), screens); }
-  async openSimulationWindow(): Promise<boolean> { return wailsChildWindowOps.openSimulationWindow(this.context()); }
-  async openDevTools(): Promise<void> { return wailsChildWindowOps.openDevTools(this.context()); }
-  async closeSimulationWindow(): Promise<boolean> { return wailsChildWindowOps.closeSimulationWindow(this.context()); }
-  async openSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return wailsChildWindowOps.openSidebarWindow(this.context(), side); }
-  async closeSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return wailsChildWindowOps.closeSidebarWindow(this.context(), side); }
-  async openTerminalWindow(): Promise<boolean> { return wailsChildWindowOps.openTerminalWindow(this.context()); }
-  async closeTerminalWindow(): Promise<boolean> { return wailsChildWindowOps.closeTerminalWindow(this.context()); }
+  minimizeWindow(): Promise<void> { return Promise.resolve(wailsWindowOps.minimizeWindow(this.context())); }
+  maximizeWindow(): Promise<void> { return Promise.resolve(wailsWindowOps.maximizeWindow(this.context())); }
+  closeWindow(): Promise<void> { return Promise.resolve(wailsWindowOps.closeWindow(this.context())); }
+  calculateAppHeight(screenHeight: number): Promise<number> { return Promise.resolve(wailsWindowOps.calculateAppHeight(this.context(), screenHeight)); }
+  getTargetScreen(screens: any[]): Promise<any> { return Promise.resolve(wailsWindowOps.getTargetScreen(this.context(), screens)); }
+  getTargetScreenHeight(screens: any[]): Promise<number | boolean> { return Promise.resolve(wailsWindowOps.getTargetScreenHeight(this.context(), screens)); }
+  openSimulationWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.openSimulationWindow(this.context())); }
+  openDevTools(): Promise<void> { return Promise.resolve(wailsChildWindowOps.openDevTools(this.context())); }
+  closeSimulationWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.closeSimulationWindow(this.context())); }
+  openSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.openSidebarWindow(this.context(), side)); }
+  closeSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.closeSidebarWindow(this.context(), side)); }
+  openTerminalWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.openTerminalWindow(this.context())); }
+  closeTerminalWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.closeTerminalWindow(this.context())); }
 
   // --- Simulation Broker Operations ---
-  async startSimulation(speed: number = 1): Promise<boolean> { return wailsSimulationOps.startSimulation(this.context(), speed); }
-  async pauseSimulation(): Promise<boolean> { return wailsSimulationOps.pauseSimulation(this.context()); }
-  async resumeSimulation(): Promise<boolean> { return wailsSimulationOps.resumeSimulation(this.context()); }
-  async stopSimulation(): Promise<boolean> { return wailsSimulationOps.stopSimulation(this.context()); }
-  async setSimulationSpeed(speed: number): Promise<boolean> { return wailsSimulationOps.setSimulationSpeed(this.context(), speed); }
-  async broadcastSimulationSnapshot(snapshotJson: string): Promise<boolean> { return wailsSimulationOps.broadcastSimulationSnapshot(this.context(), snapshotJson); }
-  async getSimulationSnapshot(): Promise<string> { return wailsSimulationOps.getSimulationSnapshot(this.context()); }
+  startSimulation(speed: number = 1): Promise<boolean> { return Promise.resolve(wailsSimulationOps.startSimulation(this.context(), speed)); }
+  pauseSimulation(): Promise<boolean> { return Promise.resolve(wailsSimulationOps.pauseSimulation(this.context())); }
+  resumeSimulation(): Promise<boolean> { return Promise.resolve(wailsSimulationOps.resumeSimulation(this.context())); }
+  stopSimulation(): Promise<boolean> { return Promise.resolve(wailsSimulationOps.stopSimulation(this.context())); }
+  setSimulationSpeed(speed: number): Promise<boolean> { return Promise.resolve(wailsSimulationOps.setSimulationSpeed(this.context(), speed)); }
+  broadcastSimulationSnapshot(snapshotJson: string): Promise<boolean> { return Promise.resolve(wailsSimulationOps.broadcastSimulationSnapshot(this.context(), snapshotJson)); }
+  getSimulationSnapshot(): Promise<string> { return Promise.resolve(wailsSimulationOps.getSimulationSnapshot(this.context())); }
 
   // --- Logging Operations ---
-  async writeLog(category: string, level: string, message: string): Promise<boolean> { return wailsLoggingOps.writeLog(this.context(), category, level, message); }
-  async writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
-    return wailsLoggingOps.writeLogFields(this.context(), category, level, message, fields);
+  writeLog(category: string, level: string, message: string): Promise<boolean> { return Promise.resolve(wailsLoggingOps.writeLog(this.context(), category, level, message)); }
+  writeLogFields(category: string, level: string, message: string, fields: LogFields): Promise<boolean> {
+    return Promise.resolve(wailsLoggingOps.writeLogFields(this.context(), category, level, message, fields));
   }
-  async openLogFile(filePath?: string): Promise<boolean> { return wailsLoggingOps.openLogFile(this.context(), filePath); }
-  async getLogStorageInfo(): Promise<LogStorageInfo> { return wailsLoggingOps.getLogStorageInfo(this.context()); }
-  async setLogRetentionDays(days: number): Promise<boolean> { return wailsLoggingOps.setLogRetentionDays(this.context(), days); }
-  async setLogMaxTotalBytes(bytes: number): Promise<boolean> { return wailsLoggingOps.setLogMaxTotalBytes(this.context(), bytes); }
-  async purgeAllLogs(): Promise<number> { return wailsLoggingOps.purgeAllLogs(this.context()); }
+  openLogFile(filePath?: string): Promise<boolean> { return Promise.resolve(wailsLoggingOps.openLogFile(this.context(), filePath)); }
+  getLogStorageInfo(): Promise<LogStorageInfo> { return Promise.resolve(wailsLoggingOps.getLogStorageInfo(this.context())); }
+  setLogRetentionDays(days: number): Promise<boolean> { return Promise.resolve(wailsLoggingOps.setLogRetentionDays(this.context(), days)); }
+  setLogMaxTotalBytes(bytes: number): Promise<boolean> { return Promise.resolve(wailsLoggingOps.setLogMaxTotalBytes(this.context(), bytes)); }
+  purgeAllLogs(): Promise<number> { return Promise.resolve(wailsLoggingOps.purgeAllLogs(this.context())); }
 
   // --- System & Updates ---
-  async getSystemInfo(): Promise<SystemInfoData> { return wailsSystemOps.getSystemInfo(this.context()); }
-  async getSystemResources(): Promise<SystemResourceInfo> { return wailsSystemOps.getSystemResources(this.context()); }
-  async checkForUpdates(currentVersion: string): Promise<UpdateInfoData> {
+  getSystemInfo(): Promise<SystemInfoData> { return Promise.resolve(wailsSystemOps.getSystemInfo(this.context())); }
+  getSystemResources(): Promise<SystemResourceInfo> { return Promise.resolve(wailsSystemOps.getSystemResources(this.context())); }
+  checkForUpdates(currentVersion: string): Promise<UpdateInfoData> {
     if (typeof this.app?.CheckForUpdates === 'function') {
-      return this.app.CheckForUpdates(currentVersion);
+      return Promise.resolve(this.app.CheckForUpdates(currentVersion));
     }
-    return this.createDefaultUpdateInfo(currentVersion);
+    return Promise.resolve(this.createDefaultUpdateInfo(currentVersion));
   }
-  async greet(name: string): Promise<string> { return wailsSystemOps.greet(this.context(), name); }
-  async setInitialFile(filePath: string): Promise<void> { return wailsSystemOps.setInitialFile(this.context(), filePath); }
+  greet(name: string): Promise<string> { return Promise.resolve(wailsSystemOps.greet(this.context(), name)); }
+  setInitialFile(filePath: string): Promise<void> { return Promise.resolve(wailsSystemOps.setInitialFile(this.context(), filePath)); }
 
   // --- DockerHub & YAML Operations ---
-  async generateYaml(nodesJson: string, edgesJson: string): Promise<string> {
-    return this.generateYamlClientSideFallback(nodesJson, edgesJson);
+  generateYaml(nodesJson: string, edgesJson: string): Promise<string> {
+    return Promise.resolve(this.generateYamlClientSideFallback(nodesJson, edgesJson));
   }
-  async fetchDockerHubPopular(): Promise<string> { return wailsSystemOps.fetchDockerHubPopular(this.context()); }
-  async fetchDockerHubTags(imageName: string): Promise<string> { return wailsSystemOps.fetchDockerHubTags(this.context(), imageName); }
-  async searchDockerHub(query: string): Promise<string> { return wailsSystemOps.searchDockerHub(this.context(), query); }
+  fetchDockerHubPopular(): Promise<string> { return Promise.resolve(wailsSystemOps.fetchDockerHubPopular(this.context())); }
+  fetchDockerHubTags(imageName: string): Promise<string> { return Promise.resolve(wailsSystemOps.fetchDockerHubTags(this.context(), imageName)); }
+  searchDockerHub(query: string): Promise<string> { return Promise.resolve(wailsSystemOps.searchDockerHub(this.context(), query)); }
 
   // --- Runtime Event Handling ---
   onEvent(eventName: string, callback: (...args: any[]) => void): () => void { return wailsEventOps.onEvent(this.context(), eventName, callback); }

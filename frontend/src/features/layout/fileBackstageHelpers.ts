@@ -10,10 +10,10 @@ export * from './fileBackstageStyleHelpers';
 /**
  * Load recent projects and auto-saved profiles from Wails backend
  */
-export const fetchRecentFiles = async (): Promise<RecentFileItem[]> => {
+export const fetchRecentFiles = (): Promise<RecentFileItem[]> => {
   const gateway = getBackendGateway();
-  if (!isBackendAvailable(gateway)) return [];
-  return loadRecentFileItems(gateway);
+  if (!isBackendAvailable(gateway)) return Promise.resolve([]);
+  return Promise.resolve(loadRecentFileItems(gateway));
 };
 
 /**

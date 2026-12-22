@@ -11,7 +11,7 @@ export function createMockSimulationState(): MockSimulationState {
   return { snapshot: '{}', speed: 1, isSimulating: false, isPaused: false };
 }
 
-async function startSimulation(
+function startSimulation(
   state: MockSimulationState,
   ctx: Pick<MockGatewayContext, 'emitEvent'>,
   speed: number = 1
@@ -20,38 +20,38 @@ async function startSimulation(
   state.isPaused = false;
   state.speed = speed > 0 ? speed : 1;
   ctx.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: true, isPaused: false, speed: state.speed }));
-  return true;
+  return Promise.resolve(true);
 }
 
-async function pauseSimulation(
+function pauseSimulation(
   state: MockSimulationState,
   ctx: Pick<MockGatewayContext, 'emitEvent'>
 ): Promise<boolean> {
   state.isPaused = true;
   ctx.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: state.isSimulating, isPaused: true, speed: state.speed }));
-  return true;
+  return Promise.resolve(true);
 }
 
-async function resumeSimulation(
+function resumeSimulation(
   state: MockSimulationState,
   ctx: Pick<MockGatewayContext, 'emitEvent'>
 ): Promise<boolean> {
   state.isPaused = false;
   ctx.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: state.isSimulating, isPaused: false, speed: state.speed }));
-  return true;
+  return Promise.resolve(true);
 }
 
-async function stopSimulation(
+function stopSimulation(
   state: MockSimulationState,
   ctx: Pick<MockGatewayContext, 'emitEvent'>
 ): Promise<boolean> {
   state.isSimulating = false;
   state.isPaused = false;
   ctx.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: false, isPaused: false, speed: state.speed }));
-  return true;
+  return Promise.resolve(true);
 }
 
-async function setSimulationSpeed(
+function setSimulationSpeed(
   state: MockSimulationState,
   ctx: Pick<MockGatewayContext, 'emitEvent'>,
   speed: number
@@ -59,21 +59,21 @@ async function setSimulationSpeed(
   state.speed = speed > 0 ? speed : 1;
   ctx.emitEvent('simulation-speed-change', state.speed);
   ctx.emitEvent('simulation-state-change', JSON.stringify({ isSimulating: state.isSimulating, isPaused: state.isPaused, speed: state.speed }));
-  return true;
+  return Promise.resolve(true);
 }
 
-async function broadcastSimulationSnapshot(
+function broadcastSimulationSnapshot(
   state: MockSimulationState,
   ctx: Pick<MockGatewayContext, 'emitEvent'>,
   snapshotJson: string
 ): Promise<boolean> {
   state.snapshot = snapshotJson || '{}';
   ctx.emitEvent('simulation-snapshot-updated', state.snapshot);
-  return true;
+  return Promise.resolve(true);
 }
 
-async function getSimulationSnapshot(state: MockSimulationState): Promise<string> {
-  return state.snapshot;
+function getSimulationSnapshot(state: MockSimulationState): Promise<string> {
+  return Promise.resolve(state.snapshot);
 }
 
 export const mockSimulationOps = {

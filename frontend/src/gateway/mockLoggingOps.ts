@@ -4,17 +4,17 @@ import type { MockGatewayContext } from './mockGatewayContext';
 /** Default ceiling (1 GiB) mirrored from the backend for mock log storage info. */
 const LogMockCeiling = 1024 * 1024 * 1024;
 
-async function writeLog(
+function writeLog(
   ctx: MockGatewayContext,
   category: string,
   level: string,
   message: string
 ): Promise<boolean> {
   ctx.loggedMessages.push({ category, level, message });
-  return true;
+  return Promise.resolve(true);
 }
 
-async function writeLogFields(
+function writeLogFields(
   ctx: MockGatewayContext,
   category: string,
   level: string,
@@ -22,33 +22,33 @@ async function writeLogFields(
   fields: LogFields
 ): Promise<boolean> {
   ctx.loggedMessages.push({ category, level, message, fields });
-  return true;
+  return Promise.resolve(true);
 }
 
-async function openLogFile(_ctx: MockGatewayContext, _filePath?: string): Promise<boolean> {
-  return true;
+function openLogFile(_ctx: MockGatewayContext, _filePath?: string): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function getLogStorageInfo(_ctx: MockGatewayContext): Promise<LogStorageInfo> {
-  return {
+function getLogStorageInfo(_ctx: MockGatewayContext): Promise<LogStorageInfo> {
+  return Promise.resolve({
     retainedBytes: 0,
     maxTotalBytes: LogMockCeiling,
     ceilingBytes: LogMockCeiling,
     retentionDays: 14,
     logDirectory: '~/mock/kube-simulator',
-  };
+  });
 }
 
-async function setLogRetentionDays(_ctx: MockGatewayContext, _days: number): Promise<boolean> {
-  return true;
+function setLogRetentionDays(_ctx: MockGatewayContext, _days: number): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function setLogMaxTotalBytes(_ctx: MockGatewayContext, _bytes: number): Promise<boolean> {
-  return true;
+function setLogMaxTotalBytes(_ctx: MockGatewayContext, _bytes: number): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
-async function purgeAllLogs(_ctx: MockGatewayContext): Promise<number> {
-  return 0;
+function purgeAllLogs(_ctx: MockGatewayContext): Promise<number> {
+  return Promise.resolve(0);
 }
 
 export const mockLoggingOps = {

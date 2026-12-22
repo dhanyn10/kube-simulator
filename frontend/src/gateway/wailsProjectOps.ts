@@ -5,83 +5,83 @@ import {
 } from './IBackendGateway';
 import type { WailsGatewayContext } from './wailsGatewayContext';
 
-async function getProjects(ctx: WailsGatewayContext): Promise<ProjectItem[]> {
+function getProjects(ctx: WailsGatewayContext): Promise<ProjectItem[]> {
   if (typeof ctx.app?.GetProjects === 'function') {
-    return ctx.app.GetProjects();
+    return Promise.resolve(ctx.app.GetProjects());
   }
-  return [];
+  return Promise.resolve([]);
 }
 
-async function saveProject(ctx: WailsGatewayContext, name: string, content: string): Promise<number> {
+function saveProject(ctx: WailsGatewayContext, name: string, content: string): Promise<number> {
   if (typeof ctx.app?.SaveProject === 'function') {
-    return ctx.app.SaveProject(name, content);
+    return Promise.resolve(ctx.app.SaveProject(name, content));
   }
   const g = typeof globalThis !== 'undefined' ? (globalThis as any) : undefined;
   if (g?.go?.main?.App || g?.window?.go?.main?.App) {
-    return 0;
+    return Promise.resolve(0);
   }
-  return Date.now();
+  return Promise.resolve(Date.now());
 }
 
-async function loadProject(ctx: WailsGatewayContext, id: number): Promise<ProjectItem | null> {
+function loadProject(ctx: WailsGatewayContext, id: number): Promise<ProjectItem | null> {
   if (typeof ctx.app?.LoadProject === 'function') {
-    return ctx.app.LoadProject(id);
+    return Promise.resolve(ctx.app.LoadProject(id));
   }
-  return null;
+  return Promise.resolve(null);
 }
 
-async function deleteProject(ctx: WailsGatewayContext, id: number): Promise<boolean> {
+function deleteProject(ctx: WailsGatewayContext, id: number): Promise<boolean> {
   if (typeof ctx.app?.DeleteProject === 'function') {
-    return ctx.app.DeleteProject(id);
+    return Promise.resolve(ctx.app.DeleteProject(id));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function updateProject(ctx: WailsGatewayContext, id: number, content: string): Promise<boolean> {
+function updateProject(ctx: WailsGatewayContext, id: number, content: string): Promise<boolean> {
   if (typeof ctx.app?.UpdateProject === 'function') {
-    return ctx.app.UpdateProject(id, content);
+    return Promise.resolve(ctx.app.UpdateProject(id, content));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function exportProjectFile(
+function exportProjectFile(
   ctx: WailsGatewayContext,
   projectName: string,
   canvasContent: string,
   yamlContent: string
 ): Promise<boolean> {
   if (typeof ctx.app?.ExportProjectFile === 'function') {
-    return ctx.app.ExportProjectFile(projectName, canvasContent, yamlContent);
+    return Promise.resolve(ctx.app.ExportProjectFile(projectName, canvasContent, yamlContent));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function importProjectFile(ctx: WailsGatewayContext): Promise<string> {
+function importProjectFile(ctx: WailsGatewayContext): Promise<string> {
   if (typeof ctx.app?.ImportProjectFile === 'function') {
-    return ctx.app.ImportProjectFile();
+    return Promise.resolve(ctx.app.ImportProjectFile());
   }
-  return '';
+  return Promise.resolve('');
 }
 
-async function fileExists(ctx: WailsGatewayContext, filePath: string): Promise<boolean> {
+function fileExists(ctx: WailsGatewayContext, filePath: string): Promise<boolean> {
   if (typeof ctx.app?.FileExists === 'function') {
-    return ctx.app.FileExists(filePath);
+    return Promise.resolve(ctx.app.FileExists(filePath));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function openFileFolder(ctx: WailsGatewayContext, filePath: string): Promise<boolean> {
+function openFileFolder(ctx: WailsGatewayContext, filePath: string): Promise<boolean> {
   if (typeof ctx.app?.OpenFileFolder === 'function') {
-    return ctx.app.OpenFileFolder(filePath);
+    return Promise.resolve(ctx.app.OpenFileFolder(filePath));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function getAutosaveProfiles(ctx: WailsGatewayContext): Promise<AutosaveItem[]> {
+function getAutosaveProfiles(ctx: WailsGatewayContext): Promise<AutosaveItem[]> {
   if (typeof ctx.app?.GetAutosaveProfiles === 'function') {
-    return ctx.app.GetAutosaveProfiles();
+    return Promise.resolve(ctx.app.GetAutosaveProfiles());
   }
-  return [];
+  return Promise.resolve([]);
 }
 
 async function clearAllAutosaves(ctx: WailsGatewayContext): Promise<boolean> {
@@ -96,53 +96,53 @@ async function clearAllAutosaves(ctx: WailsGatewayContext): Promise<boolean> {
   return true;
 }
 
-async function getSetting(ctx: WailsGatewayContext, key: string): Promise<string> {
+function getSetting(ctx: WailsGatewayContext, key: string): Promise<string> {
   if (typeof ctx.app?.GetSetting === 'function') {
-    return ctx.app.GetSetting(key);
+    return Promise.resolve(ctx.app.GetSetting(key));
   }
   if (typeof globalThis !== 'undefined' && globalThis.localStorage) {
-    return globalThis.localStorage.getItem(key) || '';
+    return Promise.resolve(globalThis.localStorage.getItem(key) || '');
   }
-  return '';
+  return Promise.resolve('');
 }
 
-async function saveSetting(ctx: WailsGatewayContext, key: string, value: string): Promise<boolean> {
+function saveSetting(ctx: WailsGatewayContext, key: string, value: string): Promise<boolean> {
   if (typeof ctx.app?.SaveSetting === 'function') {
-    return ctx.app.SaveSetting(key, value);
+    return Promise.resolve(ctx.app.SaveSetting(key, value));
   }
   const g = typeof globalThis !== 'undefined' ? (globalThis as any) : undefined;
   if (g?.go?.main?.App || g?.window?.go?.main?.App) {
-    return false;
+    return Promise.resolve(false);
   }
   if (typeof globalThis !== 'undefined' && globalThis.localStorage) {
     globalThis.localStorage.setItem(key, value);
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function getInternetProfiles(ctx: WailsGatewayContext): Promise<InternetProfileItem[]> {
+function getInternetProfiles(ctx: WailsGatewayContext): Promise<InternetProfileItem[]> {
   if (typeof ctx.app?.GetInternetProfiles === 'function') {
-    return ctx.app.GetInternetProfiles();
+    return Promise.resolve(ctx.app.GetInternetProfiles());
   }
-  return [];
+  return Promise.resolve([]);
 }
 
-async function saveInternetProfile(
+function saveInternetProfile(
   ctx: WailsGatewayContext,
   name: string,
   profileJson: string
 ): Promise<boolean> {
   if (typeof ctx.app?.SaveInternetProfile === 'function') {
-    return ctx.app.SaveInternetProfile(name, profileJson);
+    return Promise.resolve(ctx.app.SaveInternetProfile(name, profileJson));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
-async function deleteInternetProfile(ctx: WailsGatewayContext, name: string): Promise<boolean> {
+function deleteInternetProfile(ctx: WailsGatewayContext, name: string): Promise<boolean> {
   if (typeof ctx.app?.DeleteInternetProfile === 'function') {
-    return ctx.app.DeleteInternetProfile(name);
+    return Promise.resolve(ctx.app.DeleteInternetProfile(name));
   }
-  return true;
+  return Promise.resolve(true);
 }
 
 export const wailsProjectOps = {

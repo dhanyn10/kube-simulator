@@ -105,28 +105,28 @@ async function closeWindow(ctx: WailsGatewayContext): Promise<void> {
   }
 }
 
-async function calculateAppHeight(ctx: WailsGatewayContext, screenHeight: number): Promise<number> {
+function calculateAppHeight(ctx: WailsGatewayContext, screenHeight: number): Promise<number> {
   if (typeof ctx.app?.CalculateAppHeight === 'function') {
-    return ctx.app.CalculateAppHeight(screenHeight);
+    return Promise.resolve(ctx.app.CalculateAppHeight(screenHeight));
   }
-  return Math.round(screenHeight * 0.85);
+  return Promise.resolve(Math.round(screenHeight * 0.85));
 }
 
-async function getTargetScreen(ctx: WailsGatewayContext, screens: any[]): Promise<any> {
+function getTargetScreen(ctx: WailsGatewayContext, screens: any[]): Promise<any> {
   if (typeof ctx.app?.GetTargetScreen === 'function') {
-    return ctx.app.GetTargetScreen(screens);
+    return Promise.resolve(ctx.app.GetTargetScreen(screens));
   }
-  return false;
+  return Promise.resolve(false);
 }
 
-async function getTargetScreenHeight(
+function getTargetScreenHeight(
   ctx: WailsGatewayContext,
   screens: any[]
 ): Promise<number | boolean> {
   if (typeof ctx.app?.GetTargetScreenHeight === 'function') {
-    return ctx.app.GetTargetScreenHeight(screens);
+    return Promise.resolve(ctx.app.GetTargetScreenHeight(screens));
   }
-  return 1080;
+  return Promise.resolve(1080);
 }
 
 export const wailsWindowOps = {

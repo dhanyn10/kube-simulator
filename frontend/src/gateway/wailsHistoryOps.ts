@@ -1,18 +1,18 @@
 import { HistoryItem } from './IBackendGateway';
 import type { WailsGatewayContext } from './wailsGatewayContext';
 
-async function getHistoryLogs(ctx: WailsGatewayContext): Promise<HistoryItem[]> {
+function getHistoryLogs(ctx: WailsGatewayContext): Promise<HistoryItem[]> {
   if (typeof ctx.app?.GetHistoryLogs === 'function') {
-    return ctx.app.GetHistoryLogs();
+    return Promise.resolve(ctx.app.GetHistoryLogs());
   }
-  return [];
+  return Promise.resolve([]);
 }
 
-async function getCurrentHistoryIndex(ctx: WailsGatewayContext): Promise<number> {
+function getCurrentHistoryIndex(ctx: WailsGatewayContext): Promise<number> {
   if (typeof ctx.app?.GetCurrentHistoryIndex === 'function') {
-    return ctx.app.GetCurrentHistoryIndex();
+    return Promise.resolve(ctx.app.GetCurrentHistoryIndex());
   }
-  return 0;
+  return Promise.resolve(0);
 }
 
 async function pushHistory(ctx: WailsGatewayContext, stateJson: string): Promise<void> {
@@ -21,25 +21,25 @@ async function pushHistory(ctx: WailsGatewayContext, stateJson: string): Promise
   }
 }
 
-async function jumpToHistory(ctx: WailsGatewayContext, index: number): Promise<string> {
+function jumpToHistory(ctx: WailsGatewayContext, index: number): Promise<string> {
   if (typeof ctx.app?.JumpToHistory === 'function') {
-    return ctx.app.JumpToHistory(index);
+    return Promise.resolve(ctx.app.JumpToHistory(index));
   }
-  return '';
+  return Promise.resolve('');
 }
 
-async function undo(ctx: WailsGatewayContext): Promise<string | null> {
+function undo(ctx: WailsGatewayContext): Promise<string | null> {
   if (typeof ctx.app?.Undo === 'function') {
-    return ctx.app.Undo();
+    return Promise.resolve(ctx.app.Undo());
   }
-  return null;
+  return Promise.resolve(null);
 }
 
-async function redo(ctx: WailsGatewayContext): Promise<string | null> {
+function redo(ctx: WailsGatewayContext): Promise<string | null> {
   if (typeof ctx.app?.Redo === 'function') {
-    return ctx.app.Redo();
+    return Promise.resolve(ctx.app.Redo());
   }
-  return null;
+  return Promise.resolve(null);
 }
 
 export const wailsHistoryOps = {
