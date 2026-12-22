@@ -1,5 +1,5 @@
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Terminal } from 'lucide-react';
 import { WorkloadConfig } from './WorkloadConfig';
 import { ServiceConfig } from './ServiceConfig';
@@ -143,7 +143,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
             setTerminalActiveTab('logs');
             setTerminalOpen(true);
           }}
-          className={cn(
+          className={classNames(
             "w-full flex items-center justify-center gap-2 py-2 px-4 rounded text-xs font-bold transition-all border shadow-sm mt-4",
             colorMode === 'dark'
               ? "bg-slate-800 border-slate-700 text-emerald-400 hover:bg-slate-700 hover:text-emerald-300"
@@ -155,7 +155,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
         </button>
       )}
 
-      <div className={cn(
+      <div className={classNames(
         "mt-6 pt-4 border-t text-center",
         isReady ? "text-emerald-500" : "text-red-500"
       )}>

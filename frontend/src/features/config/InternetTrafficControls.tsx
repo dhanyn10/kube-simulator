@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface TrafficRulerTick {
   readonly label: string;
@@ -22,7 +22,7 @@ export const InternetTrafficControls = ({
 }: InternetTrafficControlsProps) => (
   <>
     <div className="flex justify-between items-center text-xs font-mono">
-      <span className={cn("text-[10px] uppercase font-bold", isDark ? "text-slate-400" : "text-slate-600")}>Requests / Duration</span>
+      <span className={classNames("text-[10px] uppercase font-bold", isDark ? "text-slate-400" : "text-slate-600")}>Requests / Duration</span>
       <div className="flex items-center gap-1">
         <input
           type="number"
@@ -30,14 +30,14 @@ export const InternetTrafficControls = ({
           value={currentTraffic}
           onChange={(e) => onSliderChange(Number.parseInt(e.target.value, 10) || 1)}
           data-testid="traffic-numeric-input"
-          className={cn(
+          className={classNames(
             "w-20 text-right rounded px-1.5 py-0.5 text-xs font-bold font-mono outline-none border transition-colors",
             isDark
               ? "bg-slate-900 border-slate-700 text-blue-400 focus:border-blue-500"
               : "bg-white border-slate-300 text-blue-600 focus:border-blue-500"
           )}
         />
-        <span className={cn("text-[9px] font-normal", isDark ? "text-slate-400" : "text-slate-500")}>req/min</span>
+        <span className={classNames("text-[9px] font-normal", isDark ? "text-slate-400" : "text-slate-500")}>req/min</span>
       </div>
     </div>
 
@@ -49,7 +49,7 @@ export const InternetTrafficControls = ({
         step={maxRange > 10000 ? 50 : 1}
         value={currentTraffic}
         onChange={(e) => onSliderChange(Number.parseInt(e.target.value, 10) || 1)}
-        className={cn(
+        className={classNames(
           "w-full h-2 rounded appearance-none cursor-pointer custom-traffic-slider outline-none",
           isDark ? "bg-slate-800" : "bg-slate-200"
         )}

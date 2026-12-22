@@ -2,7 +2,7 @@ import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { K8sRoleItem } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useRoleModal } from './useRoleModal';
 import { RoleModalHeaderHint } from './RoleModalHeaderHint';
 import { RoleSubjectsSection } from './RoleSubjectsSection';
@@ -65,7 +65,7 @@ export const RoleModal: React.FC<RoleModalProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className={cn(
+        className={classNames(
           "modal-outline-btn",
           colorMode === 'dark'
             ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -102,7 +102,7 @@ export const RoleModal: React.FC<RoleModalProps> = ({
         <div>
           <label
             htmlFor="role-name-input"
-            className={cn(
+            className={classNames(
               "block text-xs font-semibold mb-1",
               colorMode === 'dark' ? "text-slate-300" : "text-slate-800"
             )}
@@ -116,7 +116,7 @@ export const RoleModal: React.FC<RoleModalProps> = ({
             onChange={(e) => setRoleName(e.target.value)}
             placeholder="e.g. app-reader-role"
             maxLength={63}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 transition-all",
               colorMode === 'dark'
                 ? "bg-slate-950 border-slate-800 text-slate-100 focus:ring-slate-400"

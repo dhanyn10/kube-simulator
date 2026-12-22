@@ -3,7 +3,7 @@ import { Check, ChevronDown, Code, Plus, Server, Shield } from 'lucide-react';
 import { createSingleIngressPathPatch, resolveIngressClusterIpServices } from './ingressPaths';
 import { ConfigInput } from '@/features/ui/ConfigFieldControls';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   getButtonStyles,
   getDropdownItemStyles,
@@ -45,7 +45,7 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, dis
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(
+        className={classNames(
           'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all shadow-sm',
           disabled
             ? 'opacity-50 cursor-not-allowed'
@@ -55,14 +55,14 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, dis
             : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
         )}
       >
-        <span className={cn('font-semibold truncate', isValid ? 'text-rose-500' : 'text-rose-400 tracking-widest')}>
+        <span className={classNames('font-semibold truncate', isValid ? 'text-rose-500' : 'text-rose-400 tracking-widest')}>
           {isValid ? currentBackend : '---'}
         </span>
-        <ChevronDown size={14} className={cn('opacity-60 shrink-0', isOpen && 'rotate-180')} />
+        <ChevronDown size={14} className={classNames('opacity-60 shrink-0', isOpen && 'rotate-180')} />
       </button>
       {isOpen && (
         <div
-          className={cn(
+          className={classNames(
             'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 max-h-56 overflow-y-auto',
             colorMode === 'dark' ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
           )}
@@ -77,7 +77,7 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, dis
                   onSelect(name);
                   setIsOpen(false);
                 }}
-                className={cn(
+                className={classNames(
                   'w-full text-left p-2 rounded text-xs font-mono transition-colors cursor-pointer',
                   getDropdownItemStyles(isSelected, colorMode)
                 )}
@@ -180,7 +180,7 @@ export const IngressClassSection = ({ selectedNode, performUpdate, toggleVisibil
             key={cls}
             type="button"
             onClick={() => performUpdate({ ingressClassName: cls })}
-            className={cn(
+            className={classNames(
               'px-2 py-1 rounded text-[10px] font-mono border transition-colors',
               getButtonStyles((data.ingressClassName || 'nginx') === cls, colorMode)
             )}
@@ -223,7 +223,7 @@ export const IngressPathSection = ({
             {data.ingressPaths.map((pathRule: any) => (
               <div
                 key={`block-path-${pathRule.id || pathRule.path}`}
-                className={cn(
+                className={classNames(
                   'block w-full px-2.5 py-1 rounded text-[10px] font-mono border',
                   colorMode === 'dark'
                     ? 'bg-slate-900 border-slate-800 text-rose-400'
@@ -241,7 +241,7 @@ export const IngressPathSection = ({
         <button
           type="button"
           onClick={onOpenPathsSettings}
-          className={cn(
+          className={classNames(
             'w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border text-[11px] cursor-pointer',
             colorMode === 'dark'
               ? 'border-dashed border-slate-700 hover:border-rose-500/50 text-slate-300'

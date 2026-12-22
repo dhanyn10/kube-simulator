@@ -1,8 +1,8 @@
 import { Activity } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export const SystemMonitorEmptyState = ({ isDark }: { isDark: boolean }) => (
-  <div className={cn(
+  <div className={classNames(
     "h-64 flex flex-col items-center justify-center gap-3 border border-dashed rounded-lg",
     isDark ? "border-slate-800 text-slate-500" : "border-slate-300 text-slate-600"
   )}>

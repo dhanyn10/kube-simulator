@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { ChartPoint, ProfileHoverData } from './kubechartTypes';
 import type { TrafficYAxisTick } from './interactiveTrafficChartConfig';
 import { ActiveTrafficIndicator, HoverMinuteIndicator } from './InteractiveTrafficChartIndicators';
@@ -102,7 +102,7 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
           x={padLeft - 8}
           y={tick.y + 3}
           textAnchor="end"
-          className={cn(
+          className={classNames(
             "text-[10px] font-mono font-bold",
             colorMode === 'dark' ? "fill-slate-400" : "fill-slate-600"
           )}

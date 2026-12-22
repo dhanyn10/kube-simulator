@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   SERVICE_TYPE_OPTIONS,
   getServiceTypeOptionClasses,
@@ -28,7 +28,7 @@ const ServiceTypeOptionItem = ({
       onClick={() => {
         if (!isDisabled) onSelect(option.value);
       }}
-      className={cn(
+      className={classNames(
         'w-full text-left p-2 rounded text-xs transition-colors flex items-start justify-between gap-2 group',
         getServiceTypeOptionClasses(isDisabled, isSelected, colorMode)
       )}

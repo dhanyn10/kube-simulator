@@ -1,5 +1,5 @@
 import { AlertTriangle, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface ValidationSummaryProps {
   readonly testId: string;
@@ -15,7 +15,7 @@ export const ValidationSummary = ({ testId, resourceLabel, issueKeyPrefix, issue
   return (
     <div
       data-testid={testId}
-      className={cn(
+      className={classNames(
         'rounded-lg border px-3 py-2 text-[10px]',
         hasIssues
           ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'

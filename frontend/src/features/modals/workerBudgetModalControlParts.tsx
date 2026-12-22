@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface ScaleSliderProps {
   readonly isDark: boolean;
@@ -14,10 +14,10 @@ export const WorkerScaleSlider: React.FC<ScaleSliderProps> = ({ isDark, workerCo
   };
 
   return (
-    <div className={cn("p-4 rounded-xl border space-y-3", isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200")}>
+    <div className={classNames("p-4 rounded-xl border space-y-3", isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200")}>
       <div className="flex items-center justify-between">
         <div>
-          <span className={cn("text-xs font-bold", isDark ? "text-slate-200" : "text-slate-800")}>
+          <span className={classNames("text-xs font-bold", isDark ? "text-slate-200" : "text-slate-800")}>
             Total Worker Nodes:
           </span>{' '}
           <span className="ml-2 font-mono text-sm font-extrabold text-sky-400" data-testid="worker-count-display">
@@ -29,7 +29,7 @@ export const WorkerScaleSlider: React.FC<ScaleSliderProps> = ({ isDark, workerCo
             type="button"
             onClick={() => adjust(-10)}
             disabled={workerCount <= 1}
-            className={cn("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
+            className={classNames("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
           >
             -10
           </button>
@@ -37,7 +37,7 @@ export const WorkerScaleSlider: React.FC<ScaleSliderProps> = ({ isDark, workerCo
             type="button"
             onClick={() => adjust(-1)}
             disabled={workerCount <= 1}
-            className={cn("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
+            className={classNames("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
           >
             -1
           </button>
@@ -45,7 +45,7 @@ export const WorkerScaleSlider: React.FC<ScaleSliderProps> = ({ isDark, workerCo
             type="button"
             onClick={() => adjust(1)}
             disabled={workerCount >= 100}
-            className={cn("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
+            className={classNames("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
           >
             +1
           </button>
@@ -53,7 +53,7 @@ export const WorkerScaleSlider: React.FC<ScaleSliderProps> = ({ isDark, workerCo
             type="button"
             onClick={() => adjust(10)}
             disabled={workerCount >= 100}
-            className={cn("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
+            className={classNames("budget-chip disabled:opacity-30", isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-200 text-slate-700")}
           >
             +10
           </button>
@@ -104,23 +104,23 @@ export const WorkerCapacityCards: React.FC<CapacityCardsProps> = ({
   capacitySubtitle = '110 pods/node limit',
 }) => (
   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <div className={cn("p-3 rounded-xl border", isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
+    <div className={classNames("p-3 rounded-xl border", isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
       <div className="text-eyebrow-sm">Total Cluster CPU</div>
-      <div className={cn("text-lg font-mono font-extrabold mt-0.5", isOverloaded ? "text-rose-400" : "text-sky-400")}>
+      <div className={classNames("text-lg font-mono font-extrabold mt-0.5", isOverloaded ? "text-rose-400" : "text-sky-400")}>
         {totalCpu} vCPUs
       </div>
       <div className="text-[10px] text-slate-500 mt-1">{cpuPercent}% of host CPU</div>
     </div>
 
-    <div className={cn("p-3 rounded-xl border", isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
+    <div className={classNames("p-3 rounded-xl border", isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
       <div className="text-eyebrow-sm">Total Cluster Memory</div>
-      <div className={cn("text-lg font-mono font-extrabold mt-0.5", isOverloaded ? "text-rose-400" : "text-purple-400")}>
+      <div className={classNames("text-lg font-mono font-extrabold mt-0.5", isOverloaded ? "text-rose-400" : "text-purple-400")}>
         {totalMem} GB RAM
       </div>
       <div className="text-[10px] text-slate-500 mt-1">{memPercent}% of host RAM</div>
     </div>
 
-    <div className={cn("p-3 rounded-xl border", isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
+    <div className={classNames("p-3 rounded-xl border", isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
       <div className="flex items-center justify-between">
         <div className="text-eyebrow-sm">Max Pods Capacity</div>
         {isPodCapacityExceeded ? (
@@ -139,7 +139,7 @@ export const WorkerCapacityCards: React.FC<CapacityCardsProps> = ({
           </span>
         )}
       </div>
-      <div className={cn("text-lg font-mono font-extrabold mt-0.5", isPodCapacityExceeded ? "text-amber-400" : "text-emerald-400")}>
+      <div className={classNames("text-lg font-mono font-extrabold mt-0.5", isPodCapacityExceeded ? "text-amber-400" : "text-emerald-400")}>
         {maxPods} Pods
       </div>
       <div data-testid="pod-capacity-subtitle" className="text-[10px] text-slate-500 mt-1 truncate" title={capacitySubtitle}>

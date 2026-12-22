@@ -1,5 +1,5 @@
 import { useMemo, useCallback, memo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { BaseSystemMonitorPanelProps } from './types';
 import {
@@ -84,9 +84,9 @@ export const DynamicThresholdLines = ({ lines, isDark = true }: DynamicThreshold
           className="absolute inset-x-0"
           style={{ top: `${line.percentFromTop}%` }}
         >
-          <div className={cn('w-full border-t border-dashed', getThresholdBorderColor(line.color, isDark))} />
+          <div className={classNames('w-full border-t border-dashed', getThresholdBorderColor(line.color, isDark))} />
           <span
-            className={cn(
+            className={classNames(
               'absolute right-1.5 -translate-y-1/2 px-1.5 py-0.5 rounded text-[8px] font-mono font-medium shadow-sm border backdrop-blur-sm whitespace-nowrap',
               getThresholdBadgeColor(line.color, isDark)
             )}
@@ -195,7 +195,7 @@ export const SystemMonitorTimeSeriesPanel = memo(({
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded bg-blue-500" />
           <h2 className="text-xs font-bold font-mono uppercase tracking-wider">{title}</h2>
-          {description && <span className={cn("text-[10px] font-sans", isDark ? "text-slate-400" : "text-slate-500")}>({description})</span>}
+          {description && <span className={classNames("text-[10px] font-sans", isDark ? "text-slate-400" : "text-slate-500")}>({description})</span>}
         </div>
       }
       headerRight={
@@ -204,9 +204,9 @@ export const SystemMonitorTimeSeriesPanel = memo(({
             {thresholdLines.map((line) => (
               <span
                 key={`legend-threshold-${line.label}-${line.color}`}
-                className={cn('flex items-center gap-1 font-medium', getThresholdLegendTextColor(line.color, isDark))}
+                className={classNames('flex items-center gap-1 font-medium', getThresholdLegendTextColor(line.color, isDark))}
               >
-                <span className={cn('w-2 h-0.5 inline-block', getThresholdLegendDotColor(line.color))} />
+                <span className={classNames('w-2 h-0.5 inline-block', getThresholdLegendDotColor(line.color))} />
                 {line.label}
               </span>
             ))}
@@ -217,7 +217,7 @@ export const SystemMonitorTimeSeriesPanel = memo(({
         <div className="overflow-x-auto">
           <table className="w-full text-[10px] font-mono text-left">
             <thead>
-              <tr className={cn("border-b", isDark ? "border-slate-800 text-slate-400" : "border-slate-200 text-slate-600")}>
+              <tr className={classNames("border-b", isDark ? "border-slate-800 text-slate-400" : "border-slate-200 text-slate-600")}>
                 <th className="py-1 font-medium">Workload</th>
                 <th className="py-1 font-medium text-right">Current</th>
                 <th className="py-1 font-medium text-right">Min</th>
@@ -226,9 +226,9 @@ export const SystemMonitorTimeSeriesPanel = memo(({
                 <th className="py-1 font-medium text-right">Alerts</th>
               </tr>
             </thead>
-            <tbody className={cn("divide-y", isDark ? "divide-slate-800/40" : "divide-slate-100")}>
+            <tbody className={classNames("divide-y", isDark ? "divide-slate-800/40" : "divide-slate-100")}>
               {seriesData.map((s) => (
-                <tr key={`legend-${s.id}`} className={cn("transition-colors", isDark ? "hover:bg-slate-800/20" : "hover:bg-slate-50")}>
+                <tr key={`legend-${s.id}`} className={classNames("transition-colors", isDark ? "hover:bg-slate-800/20" : "hover:bg-slate-50")}>
                   <td className="py-1 flex items-center gap-1.5 font-bold">
                     <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: s.color }} />
                     <span className="truncate max-w-[150px]">{s.label}</span>
@@ -237,31 +237,31 @@ export const SystemMonitorTimeSeriesPanel = memo(({
                     {s.current}
                     {unit}
                   </td>
-                  <td className={cn("py-1 text-right", isDark ? "text-slate-400" : "text-slate-600")}>
+                  <td className={classNames("py-1 text-right", isDark ? "text-slate-400" : "text-slate-600")}>
                     {s.min}
                     {unit}
                   </td>
-                  <td className={cn("py-1 text-right", isDark ? "text-slate-400" : "text-slate-600")}>
+                  <td className={classNames("py-1 text-right", isDark ? "text-slate-400" : "text-slate-600")}>
                     {s.max}
                     {unit}
                   </td>
-                  <td className={cn("py-1 text-right", isDark ? "text-slate-400" : "text-slate-600")}>
+                  <td className={classNames("py-1 text-right", isDark ? "text-slate-400" : "text-slate-600")}>
                     {s.avg}
                     {unit}
                   </td>
                   <td className="py-1 text-right">
                     {s.isThrottled && (
-                      <span className={cn("inline-flex items-center gap-1 text-[9px] font-bold mr-1.5", isDark ? "text-amber-400" : "text-amber-700")}>
+                      <span className={classNames("inline-flex items-center gap-1 text-[9px] font-bold mr-1.5", isDark ? "text-amber-400" : "text-amber-700")}>
                         <ZapOff size={10} /> Throttled
                       </span>
                     )}
                     {s.isOOM && (
-                      <span className={cn("inline-flex items-center gap-1 text-[9px] font-bold", isDark ? "text-rose-400" : "text-rose-700")}>
+                      <span className={classNames("inline-flex items-center gap-1 text-[9px] font-bold", isDark ? "text-rose-400" : "text-rose-700")}>
                         <AlertTriangle size={10} /> OOM Risk
                       </span>
                     )}
                     {!s.isThrottled && !s.isOOM && (
-                      <span className={cn("text-[9px]", isDark ? "text-emerald-400" : "text-emerald-700 font-medium")}>OK</span>
+                      <span className={classNames("text-[9px]", isDark ? "text-emerald-400" : "text-emerald-700 font-medium")}>OK</span>
                     )}
                   </td>
                 </tr>

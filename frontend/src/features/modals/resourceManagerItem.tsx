@@ -1,6 +1,6 @@
 import { type Ref } from 'react';
 import { Box, Gauge, HardDrive, Zap, Cpu, Check, Copy } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { RegistryImageItem } from '@/constants/config';
 
 const getItemCardClass = (isTarget: boolean, colorMode: 'dark' | 'light'): string => {
@@ -70,7 +70,7 @@ const SetupImageAction = ({
       type="button"
       ref={isTarget ? applyButtonRef : undefined}
       onClick={() => onSelectImage(imageName)}
-      className={cn(
+      className={classNames(
         "px-3 py-1 rounded-lg text-[11px] font-bold font-mono transition-all flex items-center gap-1.5 shrink-0",
         colorMode === 'dark'
           ? "bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30"
@@ -84,7 +84,7 @@ const SetupImageAction = ({
     <button
       type="button"
       onClick={() => onCopyImage(imageName)}
-      className={cn(
+      className={classNames(
         "px-3 py-1 rounded-lg text-[11px] font-bold font-mono transition-all flex items-center gap-1.5 shrink-0",
         colorMode === 'dark'
           ? "bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700"
@@ -116,7 +116,7 @@ export const SetupImageItem = ({
     <div
       ref={isTarget ? itemRef : undefined}
       data-testid={`resource-manager-item-${item.name}`}
-      className={cn(
+      className={classNames(
         "p-3 rounded-xl border transition-all duration-150 flex flex-col gap-2.5",
         getItemCardClass(isTarget, colorMode)
       )}
@@ -124,7 +124,7 @@ export const SetupImageItem = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 font-mono">
           <Box size={14} className={isTarget ? "text-blue-400 shrink-0" : "text-blue-500 shrink-0"} />
-          <span className={cn("text-xs font-bold", colorMode === 'dark' ? "text-slate-200" : "text-slate-800")}>
+          <span className={classNames("text-xs font-bold", colorMode === 'dark' ? "text-slate-200" : "text-slate-800")}>
             {item.name}
           </span>
           {isTarget && (
@@ -146,7 +146,7 @@ export const SetupImageItem = ({
         />
       </div>
 
-      <p className={cn("text-[11px]", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
+      <p className={classNames("text-[11px]", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
         {item.desc}
       </p>
 
@@ -167,8 +167,8 @@ interface SetupImageStatsGridProps {
  * Numerical grid of simulator variables (traffic, RAM, start delay, CPU) for setup image cards.
  */
 const SetupImageStatsGrid = ({ chars, colorMode }: SetupImageStatsGridProps) => (
-  <div className={cn("grid grid-cols-4 gap-2 pt-1 border-t font-mono text-[10px]", colorMode === 'dark' ? "border-slate-800/40" : "border-slate-200")}>
-    <div className={cn("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+  <div className={classNames("grid grid-cols-4 gap-2 pt-1 border-t font-mono text-[10px]", colorMode === 'dark' ? "border-slate-800/40" : "border-slate-200")}>
+    <div className={classNames("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
       <Gauge size={12} className="text-emerald-400 shrink-0" />
       <span className="text-slate-500">TRF:</span>
       <span className="font-semibold text-emerald-400 truncate">
@@ -176,7 +176,7 @@ const SetupImageStatsGrid = ({ chars, colorMode }: SetupImageStatsGridProps) => 
       </span>
     </div>
 
-    <div className={cn("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+    <div className={classNames("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
       <HardDrive size={12} className="text-blue-400 shrink-0" />
       <span className="text-slate-500">RAM:</span>
       <span className="font-semibold truncate">
@@ -184,7 +184,7 @@ const SetupImageStatsGrid = ({ chars, colorMode }: SetupImageStatsGridProps) => 
       </span>
     </div>
 
-    <div className={cn("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+    <div className={classNames("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
       <Zap size={12} className="text-amber-400 shrink-0" />
       <span className="text-slate-500">START:</span>
       <span className="font-semibold truncate">
@@ -192,7 +192,7 @@ const SetupImageStatsGrid = ({ chars, colorMode }: SetupImageStatsGridProps) => 
       </span>
     </div>
 
-    <div className={cn("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
+    <div className={classNames("flex items-center gap-1.5 p-1.5 rounded-lg border", colorMode === 'dark' ? "bg-slate-950/50 border-slate-800/60 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700")}>
       <Cpu size={12} className="text-purple-400 shrink-0" />
       <span className="text-slate-500">CPU:</span>
       <span className="font-semibold truncate">

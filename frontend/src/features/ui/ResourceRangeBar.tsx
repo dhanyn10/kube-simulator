@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export interface ResourceRangeBarProps {
   readonly label: string;
@@ -45,7 +45,7 @@ export const ResourceRangeBar: React.FC<ResourceRangeBarProps> = ({
       return (
         <span
           data-testid={`range-status-invalid-${labelKey}`}
-          className={cn(
+          className={classNames(
             "px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide border",
             isDark
               ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
@@ -60,7 +60,7 @@ export const ResourceRangeBar: React.FC<ResourceRangeBarProps> = ({
       return (
         <span
           data-testid={`range-status-guaranteed-${labelKey}`}
-          className={cn(
+          className={classNames(
             "px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide border",
             isDark
               ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
@@ -74,7 +74,7 @@ export const ResourceRangeBar: React.FC<ResourceRangeBarProps> = ({
     return (
       <span
         data-testid={`range-status-burstable-${labelKey}`}
-        className={cn(
+        className={classNames(
           "px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide border",
           isDark
             ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
@@ -89,12 +89,12 @@ export const ResourceRangeBar: React.FC<ResourceRangeBarProps> = ({
   return (
     <div className="space-y-1.5 pt-1" data-testid={`resource-range-${label.toLowerCase()}`}>
       <div className="flex items-center justify-between text-[11px]">
-        <span className={cn("font-semibold", isDark ? "text-slate-400" : "text-slate-600")}>{label} Range</span>
+        <span className={classNames("font-semibold", isDark ? "text-slate-400" : "text-slate-600")}>{label} Range</span>
         {renderStatusBadge()}
       </div>
 
       <div
-        className={cn(
+        className={classNames(
           "relative h-3 w-full rounded-full overflow-hidden border",
           colorMode === 'dark' ? "bg-slate-900 border-slate-700/60" : "bg-slate-200 border-slate-300"
         )}

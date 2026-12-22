@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface LogPaginationProps {
   currentPage: number;
@@ -45,7 +45,7 @@ export const LogPagination: React.FC<LogPaginationProps> = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         "flex items-center justify-between border-t border-slate-700/30 pt-3 text-xs mt-1 shrink-0",
         colorMode === 'dark' ? "text-slate-400" : "text-slate-600"
       )}
@@ -81,7 +81,7 @@ export const LogPagination: React.FC<LogPaginationProps> = ({
               type="button"
               key={p}
               onClick={() => onPageChange(p)}
-              className={cn(
+              className={classNames(
                 "px-2.5 py-1 rounded transition-colors text-[11px] font-medium",
                 currentPage === p
                   ? "bg-blue-600 text-white font-bold"

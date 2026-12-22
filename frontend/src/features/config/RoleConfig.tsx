@@ -1,5 +1,5 @@
 import { Shield, Plus, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { K8sNodeData, K8sRoleRule } from '@/types';
 import {
@@ -36,7 +36,7 @@ export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
       <div className="flex items-center justify-between pb-2 border-b border-slate-700/30">
         <div className="flex items-center gap-2">
           <Shield size={14} className="text-indigo-400" />
-          <h3 className={cn("text-eyebrow", colorMode === 'dark' ? "text-slate-200" : "text-slate-700")}>
+          <h3 className={classNames("text-eyebrow", colorMode === 'dark' ? "text-slate-200" : "text-slate-700")}>
             RBAC Role Rules
           </h3>
         </div>
@@ -55,7 +55,7 @@ export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
           return (
             <div
               key={ruleKey}
-              className={cn(
+              className={classNames(
                 "p-2.5 rounded-lg border space-y-2 relative group",
                 colorMode === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-200"
               )}
@@ -78,7 +78,7 @@ export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className={cn("block text-[9px] font-semibold", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
+                  <span className={classNames("block text-[9px] font-semibold", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
                     Target Resources:
                   </span>
                   <span className="text-[8px] text-slate-500 italic">
@@ -107,7 +107,7 @@ export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
               </div>
 
               <div>
-                <span className={cn("block text-[9px] font-semibold mb-1", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
+                <span className={classNames("block text-[9px] font-semibold mb-1", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
                   Allowed Verbs:
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -118,7 +118,7 @@ export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
                         key={`verb-item-${verb}`}
                         type="button"
                         onClick={() => handleToggleVerb(ruleIdx, verb)}
-                        className={cn(
+                        className={classNames(
                           "text-[9px] font-mono badge-chip transition-colors",
                           getVerbButtonStyles(isSelected, colorMode)
                         )}

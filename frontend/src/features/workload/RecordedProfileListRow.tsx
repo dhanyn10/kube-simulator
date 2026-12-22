@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Link2, Pencil, Copy, Trash2 } from 'lucide-react';
 import type { OverviewItem } from './attachedResourceOverviewHelpers';
 import {
@@ -15,7 +15,7 @@ const ProfileRowActions: React.FC<{
   readonly onDuplicate: () => void;
   readonly onDelete: () => void;
 }> = ({ accent, onReuse, onEdit, onDuplicate, onDelete }) => {
-  const actionClass = cn(
+  const actionClass = classNames(
     'p-1.5 rounded-lg text-slate-400 transition-colors cursor-pointer',
     ACCENTS[accent].actionHover
   );
@@ -60,39 +60,39 @@ export const ProfileTableRow: React.FC<{
   return (
     <tr
       key={`profile-row-${row.ownerNode.id}-${row.id}`}
-      className={cn(
+      className={classNames(
         'group transition-colors',
         colorMode === 'dark' ? 'hover:bg-slate-900/60' : 'hover:bg-slate-50',
         isActive && (colorMode === 'dark' ? colors.activeRowDark : colors.activeRowLight)
       )}
     >
-      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
+      <td className={classNames('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn('font-mono font-bold break-words', colors.name)}>{row.name}</span>
+          <span className={classNames('font-mono font-bold break-words', colors.name)}>{row.name}</span>
           {isActive && (
-            <span className={cn('text-[9px] badge-chip uppercase shrink-0', colors.badge)}>Active</span>
+            <span className={classNames('text-[9px] badge-chip uppercase shrink-0', colors.badge)}>Active</span>
           )}
         </div>
       </td>
-      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass, colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+      <td className={classNames('py-2 px-3 align-top break-words whitespace-normal', colBorderClass, colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
         {row.profileName || '—'}
       </td>
-      <td className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
+      <td className={classNames('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn('break-words', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+          <span className={classNames('break-words', colorMode === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
             {row.ownerNode.label}
           </span>
-          <span className={cn('text-[9px] badge-chip font-medium shrink-0', colors.badge)}>
+          <span className={classNames('text-[9px] badge-chip font-medium shrink-0', colors.badge)}>
             {row.ownerNode.type}
           </span>
         </div>
       </td>
       {detailColumns.map((column) => (
-        <td key={column.key} className={cn('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
+        <td key={column.key} className={classNames('py-2 px-3 align-top break-words whitespace-normal', colBorderClass)}>
           {column.render(row)}
         </td>
       ))}
-      <td className={cn(
+      <td className={classNames(
         'py-2 px-3 sticky right-0 z-10 border-l transition-colors',
         colorMode === 'dark'
           ? 'bg-slate-950 border-slate-800 group-hover:bg-slate-900'

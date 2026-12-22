@@ -1,6 +1,6 @@
 import React from 'react';
 import { Edit2, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { type ResourceColumnVisibility } from './useResourceColumnVisibility';
@@ -11,7 +11,7 @@ export const ResourceTableHeader: React.FC<{
   readonly isDark: boolean;
 }> = ({ resourceType, columns, isDark }) => (
   <thead
-    className={cn(
+    className={classNames(
       "sticky top-0 text-[10px] uppercase font-bold tracking-wider select-none z-10 border-b",
       isDark
         ? "bg-slate-900 text-slate-400 border-slate-800"
@@ -56,7 +56,7 @@ const ResourceProfileCell: React.FC<{
           type="button"
           data-testid={`${rowPrefix}-profile-${item.id}`}
           onClick={() => onSelectProfile(profileText)}
-          className={cn(
+          className={classNames(
             "inline-flex items-center gap-1 badge-chip text-[10px] font-medium truncate max-w-[180px] cursor-pointer transition-colors text-left",
             badgeStyle,
             isDark ? "hover:bg-indigo-500/20" : "hover:bg-indigo-100"
@@ -74,7 +74,7 @@ const ResourceProfileCell: React.FC<{
     <td className="py-2.5 px-3">
       <span
         data-testid={`${rowPrefix}-profile-${item.id}`}
-        className={cn(
+        className={classNames(
           "inline-flex items-center gap-1 badge-chip text-[10px] font-medium truncate max-w-[180px]",
           badgeStyle
         )}
@@ -111,7 +111,7 @@ const ResourceComponentCell: React.FC<{
     <td className="py-2.5 px-3">
       <span
         data-testid={`${rowPrefix}-resource-${item.id}`}
-        className={cn(
+        className={classNames(
           "inline-flex items-center gap-1 badge-chip text-[10px] font-medium truncate max-w-[200px]",
           badgeColor
         )}
@@ -166,13 +166,13 @@ export const ResourceTableRow: React.FC<ResourceTableRowProps> = ({
   return (
     <tr
       key={`${rowPrefix}-table-row-${item.ownerNode.id}-${item.id}`}
-      className={cn(
+      className={classNames(
         "border-b transition-colors",
         isDark ? "border-slate-800/80 hover:bg-slate-800/30" : "border-slate-100 hover:bg-slate-50"
       )}
     >
       <td className="py-2.5 px-3">
-        <span className={cn("font-semibold text-xs truncate block max-w-[200px]", isDark ? "text-slate-200" : "text-slate-800")}>
+        <span className={classNames("font-semibold text-xs truncate block max-w-[200px]", isDark ? "text-slate-200" : "text-slate-800")}>
           {item.name}
         </span>
       </td>
@@ -203,7 +203,7 @@ export const ResourceTableRow: React.FC<ResourceTableRowProps> = ({
             type="button"
             title={`Edit ${resourceType} ${item.name}`}
             onClick={() => onEditItem(item)}
-            className={cn("p-1.5 rounded transition-colors cursor-pointer", actionHoverStyle)}
+            className={classNames("p-1.5 rounded transition-colors cursor-pointer", actionHoverStyle)}
           >
             <Edit2 size={13} />
           </button>
@@ -211,7 +211,7 @@ export const ResourceTableRow: React.FC<ResourceTableRowProps> = ({
             type="button"
             title={`Delete ${resourceType} ${item.name}`}
             onClick={() => onDeleteItem(item)}
-            className={cn("p-1.5 rounded transition-colors cursor-pointer", actionHoverStyle)}
+            className={classNames("p-1.5 rounded transition-colors cursor-pointer", actionHoverStyle)}
           >
             <Trash2 size={13} />
           </button>

@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store/useFlowStore';
 import {
   calculateProfileChartData,
@@ -172,7 +172,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   };
 
   return (
-    <div className={cn(
+    <div className={classNames(
       "p-5 rounded-xl border flex flex-col relative overflow-hidden animate-in fade-in duration-200",
       colorMode === 'dark' ? "bg-slate-950/80 border-slate-800" : "bg-slate-50 border-slate-200"
     )}>
@@ -202,7 +202,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
         colorMode={colorMode}
       />
 
-      <p className={cn("text-[11px] font-medium mb-2 px-1", isDark ? "text-slate-400" : "text-slate-600")}>
+      <p className={classNames("text-[11px] font-medium mb-2 px-1", isDark ? "text-slate-400" : "text-slate-600")}>
         💡 Drag data points vertically up/down on the Y-axis to dynamically modify traffic values.
       </p>
 

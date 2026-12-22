@@ -1,6 +1,6 @@
 import React from 'react';
 import { Boxes, Settings } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export type ModalTabType = 'setup' | 'pods';
 
@@ -50,7 +50,7 @@ export const WorkloadSidebarMenu: React.FC<WorkloadSidebarMenuProps> = ({
     <div
       role="tablist"
       aria-label="Workload Management Tabs"
-      className={cn(
+      className={classNames(
         "w-48 sm:w-52 border-r p-3 space-y-1.5 shrink-0 flex flex-col h-full justify-between select-none",
         isDark ? "bg-slate-950/50 border-slate-800" : "bg-slate-50 border-slate-200"
       )}
@@ -67,7 +67,7 @@ export const WorkloadSidebarMenu: React.FC<WorkloadSidebarMenuProps> = ({
           aria-selected={activeTab === 'setup'}
           data-testid="tab-setup"
           onClick={() => onTabChange('setup')}
-          className={cn(
+          className={classNames(
             "w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold transition-all text-left",
             getWorkloadTabClass(activeTab === 'setup', isDark)
           )}
@@ -83,7 +83,7 @@ export const WorkloadSidebarMenu: React.FC<WorkloadSidebarMenuProps> = ({
           aria-selected={activeTab === 'pods'}
           data-testid="tab-pods"
           onClick={() => onTabChange('pods')}
-          className={cn(
+          className={classNames(
             "w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold transition-all text-left",
             getWorkloadTabClass(activeTab === 'pods', isDark)
           )}
@@ -93,7 +93,7 @@ export const WorkloadSidebarMenu: React.FC<WorkloadSidebarMenuProps> = ({
             <span>List Pods</span>
           </div>
           <span
-            className={cn(
+            className={classNames(
               "px-2 py-0.5 rounded-full text-[10px] font-mono font-bold",
               getPodBadgeCountClass(activeTab === 'pods', isDark)
             )}
@@ -105,7 +105,7 @@ export const WorkloadSidebarMenu: React.FC<WorkloadSidebarMenuProps> = ({
 
       {/* Quick info footer in left sidebar */}
       <div
-        className={cn(
+        className={classNames(
           "p-2.5 rounded-lg border text-[10px] space-y-1 font-mono",
           isDark
             ? "bg-slate-900/40 border-slate-800 text-slate-400"

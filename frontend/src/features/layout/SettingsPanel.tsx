@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Settings, MousePointer2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { NodeConfig } from '@/features/config/NodeConfig';
 import { EdgeConfig } from '@/features/config/EdgeConfig';
 
@@ -31,7 +31,7 @@ export const SettingsPanel = ({ selectedNode, selectedEdge, isElementSelected, c
         <>
           {/* Element Header */}
           <div className="flex items-center gap-3 pb-2 border-b border-slate-800/50">
-            <div className={cn(
+            <div className={classNames(
               "p-2 rounded-lg",
               colorMode === 'dark' ? "bg-slate-800 text-blue-400" : "bg-slate-100 text-blue-600"
             )}>
@@ -46,7 +46,7 @@ export const SettingsPanel = ({ selectedNode, selectedEdge, isElementSelected, c
           </div>
 
           {/* Main Config Panel */}
-          <div className={cn(
+          <div className={classNames(
             "right-sidebar-card min-h-[300px] overflow-visible",
             colorMode === 'dark' ? "bg-slate-950/30 border-slate-800/50" : "bg-slate-50/50 border-slate-100"
           )}>

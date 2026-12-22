@@ -1,6 +1,6 @@
 import React from 'react';
 import { KubeIAMUser } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 /**
  * Props for RoleUserOptionRow component.
@@ -44,7 +44,7 @@ export const RoleUserOptionRow: React.FC<RoleUserOptionRowProps> = ({
         e.preventDefault();
       }}
       onClick={() => onToggle(user.username)}
-      className={cn(
+      className={classNames(
         "w-full flex items-center justify-between px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors border-b last:border-b-0 border-slate-800/40 text-left outline-none focus:ring-1 focus:ring-indigo-500",
         getDropdownRowClass()
       )}
@@ -70,7 +70,7 @@ export const RoleUserOptionRow: React.FC<RoleUserOptionRowProps> = ({
           user.policies.map((p) => (
             <span
               key={p.name}
-              className={cn(
+              className={classNames(
                 "text-[9px] badge-chip",
                 colorMode === 'dark'
                   ? "bg-slate-800 border-slate-700 text-slate-400"

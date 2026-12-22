@@ -1,6 +1,6 @@
 import React from 'react';
 import { Cpu, HardDrive } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 /**
  * Renders CPU/Memory allocation/limit input controls with live value display.
@@ -37,7 +37,7 @@ export const ResourceBudgetControls: React.FC<ResourceBudgetControlsProps> = ({
       {/* CPU Control */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className={cn("text-[10px] font-bold uppercase tracking-wider flex items-center gap-1", isDark ? "text-slate-400" : "text-slate-600")}>
+          <label className={classNames("text-[10px] font-bold uppercase tracking-wider flex items-center gap-1", isDark ? "text-slate-400" : "text-slate-600")}>
             <Cpu size={12} className="text-cyan-400" />
             {cpuLabel}
           </label>
@@ -48,7 +48,7 @@ export const ResourceBudgetControls: React.FC<ResourceBudgetControlsProps> = ({
           value={cpuValue || '500m'}
           onChange={(e) => onCpuChange(e.target.value)}
           placeholder="e.g. 500m or 1"
-          className={cn(
+          className={classNames(
             "w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono outline-none focus:ring-1 focus:ring-cyan-500/50",
             isDark ? "bg-slate-900 border-slate-800 text-slate-200" : "bg-slate-50 border-slate-300 text-slate-800"
           )}
@@ -58,7 +58,7 @@ export const ResourceBudgetControls: React.FC<ResourceBudgetControlsProps> = ({
       {/* Memory Control */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className={cn("text-[10px] font-bold uppercase tracking-wider flex items-center gap-1", isDark ? "text-slate-400" : "text-slate-600")}>
+          <label className={classNames("text-[10px] font-bold uppercase tracking-wider flex items-center gap-1", isDark ? "text-slate-400" : "text-slate-600")}>
             <HardDrive size={12} className="text-purple-400" />
             {memoryLabel}
           </label>
@@ -69,7 +69,7 @@ export const ResourceBudgetControls: React.FC<ResourceBudgetControlsProps> = ({
           value={memoryValue || '256Mi'}
           onChange={(e) => onMemoryChange(e.target.value)}
           placeholder="e.g. 256Mi or 1Gi"
-          className={cn(
+          className={classNames(
             "w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono outline-none focus:ring-1 focus:ring-purple-500/50",
             isDark ? "bg-slate-900 border-slate-800 text-slate-200" : "bg-slate-50 border-slate-300 text-slate-800"
           )}

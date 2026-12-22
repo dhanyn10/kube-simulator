@@ -8,7 +8,7 @@ import {
   haveIngressPathsChanged,
   resolveIngressClusterIpServices,
 } from '@/features/config/ingressPaths';
-import { cn, normalizeIngressPath } from '@/lib/utils';
+import { classNames, normalizeIngressPath } from '@/lib/utils';
 import { PathRow } from './IngressPathRow';
 import { createInitialRows, createRowId } from './ingressPathsFormHelpers';
 
@@ -141,7 +141,7 @@ export const IngressPathsForm = ({ selectedNode, performUpdate, onSaved }: Ingre
           type="button"
           disabled={isBlocked}
           onClick={handleSave}
-          className={cn(
+          className={classNames(
             'px-4 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all',
             isBlocked
               ? 'bg-slate-700 opacity-50 cursor-not-allowed'

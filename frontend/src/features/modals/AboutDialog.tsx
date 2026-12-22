@@ -1,7 +1,7 @@
 import React, { Fragment } from 'react';
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
 import { X as CloseIcon, ExternalLink } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { UpdateInfo } from './aboutDialogHelpers';
 import { useAboutDialog } from './useAboutDialog';
 
@@ -17,7 +17,7 @@ const UpdateStatus: React.FC<{
   colorMode: string;
   onRetry?: () => void;
 }> = ({ isChecking, updateInfo, appVersion, colorMode, onRetry }) => {
-  const containerClass = cn(
+  const containerClass = classNames(
     "mb-8 p-3 rounded border text-[12px]",
     colorMode === 'dark' ? "bg-[#1e1f22] border-[#393b40]" : "bg-gray-50 border-gray-200"
   );
@@ -33,10 +33,10 @@ const UpdateStatus: React.FC<{
 
   if (!updateInfo) {
     return (
-      <output className={cn(containerClass, "block")} aria-live="polite">
+      <output className={classNames(containerClass, "block")} aria-live="polite">
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <p className={cn(
+            <p className={classNames(
               "font-medium",
               colorMode === 'dark' ? "text-amber-400" : "text-amber-600"
             )}>
@@ -130,7 +130,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <DialogPanel className={cn(
+              <DialogPanel className={classNames(
                 "w-full max-w-[640px] transform overflow-hidden rounded-md text-left align-middle shadow-2xl transition-all border relative outline-none focus:outline-none",
                 colorMode === 'dark' ? "bg-[#2b2d30] border-[#1e1f22]" : "bg-white border-gray-200"
               )}>
@@ -138,7 +138,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
                   type="button"
                   onClick={onClose}
                   aria-label="Close About"
-                  className={cn(
+                  className={classNames(
                     "absolute top-4 right-4 transition-colors focus:outline-none",
                     colorMode === 'dark' ? "text-gray-500 hover:text-gray-300" : "text-gray-400 hover:text-gray-600"
                   )}
@@ -154,18 +154,18 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
                   </div>
 
                   {/* Right Column: Details */}
-                  <div className={cn(
+                  <div className={classNames(
                     "flex-1 text-[13px] leading-relaxed font-sans",
                     colorMode === 'dark' ? "text-[#dfdedd]" : "text-[#000000]"
                   )}>
                     <div className="mb-4 flex items-baseline">
-                      <span className={cn(
+                      <span className={classNames(
                         "text-2xl font-semibold tracking-tight mr-2",
                         colorMode === 'dark' ? "text-[#dfdedd]" : "text-gray-900"
                       )}>
                         {appName}
                       </span>
-                      <span className={cn(
+                      <span className={classNames(
                         "text-lg",
                         colorMode === 'dark' ? "text-[#a9a9a9]" : "text-gray-600"
                       )}>
@@ -175,24 +175,24 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
 
                     <div className="space-y-1 mb-6">
                       <p>
-                        <span className={cn(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Build #KS-</span>{displayVersion || "Unknown"}
-                        <span className={cn(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>, built on </span>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                        <span className={classNames(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Build #KS-</span>{displayVersion || "Unknown"}
+                        <span className={classNames(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>, built on </span>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                       </p>
                       <p>
-                        <span className={cn(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Runtime version: </span>{systemInfo?.goVersion} {systemInfo?.arch}
+                        <span className={classNames(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Runtime version: </span>{systemInfo?.goVersion} {systemInfo?.arch}
                       </p>
                       <p>
-                        <span className={cn(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>VM: </span>Go by Google
+                        <span className={classNames(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>VM: </span>Go by Google
                       </p>
                       <p>
-                        <span className={cn(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Operating system: </span>{systemInfo?.os}
+                        <span className={classNames(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Operating system: </span>{systemInfo?.os}
                       </p>
                       <p>
-                        <span className={cn(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Architecture: </span>{systemInfo?.arch}
+                        <span className={classNames(colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>Architecture: </span>{systemInfo?.arch}
                       </p>
                     </div>
 
-                    <p className={cn("mb-6", colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>
+                    <p className={classNames("mb-6", colorMode === 'dark' ? "text-[#808080]" : "text-gray-500")}>
                       {appCopyright}
                     </p>
 
@@ -210,7 +210,7 @@ const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
                       <button
                         type="button"
                         onClick={handleCopy}
-                        className={cn(
+                        className={classNames(
                           "px-4 py-1.5 rounded-sm border text-[13px] font-sans transition-colors outline-none focus:ring-2 focus:ring-[#3574f0]",
                           colorMode === 'dark'
                             ? "bg-[#4b4d51] hover:bg-[#5a5d61] text-[#dfdedd] border-[#5a5d61]"

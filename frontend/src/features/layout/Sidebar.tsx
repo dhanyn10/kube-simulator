@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import { K8sResourceType } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { SidebarContextMenu, useSidebarContextMenu } from '@/features/ui/SidebarContextMenu';
@@ -117,7 +117,7 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
     <div
       id="sidebar-components"
       onContextMenu={handleContextMenu}
-      className={cn(
+      className={classNames(
         "sidebar-container relative transition-all duration-300",
         isDetached ? "w-full h-full border-0" : "w-64 border-r",
         colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
@@ -168,7 +168,7 @@ export const Sidebar = ({ onAddNode, isDetached = false }: SidebarProps) => {
         })}
 
         {filteredItems.length === 0 && (
-          <div className={cn("text-center py-8", colorMode === 'dark' ? "text-slate-600" : "text-slate-400")}>
+          <div className={classNames("text-center py-8", colorMode === 'dark' ? "text-slate-600" : "text-slate-400")}>
             <Search size={24} className="mx-auto mb-2 opacity-20" />
             <p className="text-[10px] font-medium">No elements found</p>
           </div>

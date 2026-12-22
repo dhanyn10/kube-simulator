@@ -4,7 +4,7 @@ import { HardDrive, AlertTriangle } from 'lucide-react';
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 /**
  * PersistentVolumeClaim node card: shows storage request, access mode text (RWO/ROX/RWX),
@@ -33,7 +33,7 @@ export const PVCNode = memo((props: NodeProps) => {
   return (
     <SimpleResourceNode {...props} title="PVC" icon={HardDrive} color="orange">
       <div className="flex items-center gap-1.5 mb-1.5">
-        <div className={cn(
+        <div className={classNames(
           "px-1.5 py-0.5 rounded-full text-[7px] font-bold uppercase tracking-wider",
           statusBadgeStyle
         )}>
@@ -48,7 +48,7 @@ export const PVCNode = memo((props: NodeProps) => {
         <div className="node-metric-row">
           <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>access:</span>
           <span
-            className={cn(
+            className={classNames(
               "font-bold flex items-center gap-1",
               isMultiAttachError ? "text-red-500 animate-pulse" : "text-orange-500"
             )}
@@ -61,8 +61,8 @@ export const PVCNode = memo((props: NodeProps) => {
       </div>
 
       {data.displaySettings?.storageClass !== false && data.storageClass && (
-        <div className={cn("mt-auto pt-2 border-t", colorMode === 'dark' ? "border-slate-800" : "border-slate-100")}>
-          <span className={cn("text-[8px] uppercase font-bold", colorMode === 'dark' ? "text-slate-500" : "text-slate-400")}>Storage Class</span>
+        <div className={classNames("mt-auto pt-2 border-t", colorMode === 'dark' ? "border-slate-800" : "border-slate-100")}>
+          <span className={classNames("text-[8px] uppercase font-bold", colorMode === 'dark' ? "text-slate-500" : "text-slate-400")}>Storage Class</span>
           <div className="text-[9px] font-mono mt-0.5 text-orange-500 break-all">{data.storageClass}</div>
         </div>
       )}

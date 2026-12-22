@@ -1,10 +1,10 @@
 import { AlertTriangle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export const SystemMonitorOverloadBanner = ({ isDark }: { isDark: boolean }) => (
   <div
     role="alert"
-    className={cn(
+    className={classNames(
       'flex items-center gap-2 px-4 py-1.5 border-b text-[11px] font-mono font-bold uppercase tracking-wide',
       isDark
         ? 'bg-red-950/80 border-red-800 text-red-300'

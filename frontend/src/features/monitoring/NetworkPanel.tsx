@@ -1,5 +1,5 @@
 import { useMemo, useCallback, memo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { BaseSystemMonitorPanelProps } from './types';
 import {
   resolveScrubberPointValue,
@@ -70,14 +70,14 @@ export const SystemMonitorNetworkPanel = memo(({
       }
       headerRight={
         <div className="flex items-center gap-3 text-[10px] font-mono">
-          <span className={cn("flex items-center gap-1 font-bold", isDark ? "text-emerald-400" : "text-emerald-700")}>
+          <span className={classNames("flex items-center gap-1 font-bold", isDark ? "text-emerald-400" : "text-emerald-700")}>
             <Activity size={11} /> {currentTrafficRpm.toLocaleString('en-US')} req/min
           </span>
-          <span className={cn("font-bold", isDark ? "text-blue-400" : "text-blue-600")}>{currentLatency} ms</span>
+          <span className={classNames("font-bold", isDark ? "text-blue-400" : "text-blue-600")}>{currentLatency} ms</span>
         </div>
       }
       footer={
-        <div className={cn("flex items-center justify-between text-[10px] font-mono pt-1", isDark ? "text-slate-400" : "text-slate-600")}>
+        <div className={classNames("flex items-center justify-between text-[10px] font-mono pt-1", isDark ? "text-slate-400" : "text-slate-600")}>
           <span>Protocol: HTTP/2 (Cluster Ingress)</span>
           <span>Peak Scale: {dynamicMaxRpm.toLocaleString('en-US')} req/min</span>
         </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Copy } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { YamlSearchResult } from './yamlSearchHelpers';
 
 interface YamlManifestViewerProps {
@@ -44,7 +44,7 @@ export function YamlManifestViewer({
           type="button"
           data-testid="yaml-modal-copy-btn"
           onClick={onCopy}
-          className={cn(
+          className={classNames(
             'px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md border backdrop-blur-md transition-all active:scale-95 cursor-pointer',
             isDark
               ? 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-700/80 hover:border-slate-600'
@@ -68,7 +68,7 @@ export function YamlManifestViewer({
       <div
         ref={viewerRef}
         data-testid="yaml-code-viewer"
-        className={cn(
+        className={classNames(
           'flex-1 p-6 font-mono text-[11px] leading-relaxed overflow-auto select-all custom-scrollbar',
           isDark ? 'bg-slate-950 text-emerald-500/90' : 'bg-slate-50 text-emerald-700/90'
         )}
@@ -95,7 +95,7 @@ export function YamlManifestViewer({
                       key={`match-${seg.matchIndex}`}
                       data-match-index={seg.matchIndex}
                       data-active-match={isActive ? 'true' : undefined}
-                      className={cn(
+                      className={classNames(
                         'rounded px-0.5 transition-all font-mono',
                         getMatchHighlightClass(isActive, isDark)
                       )}

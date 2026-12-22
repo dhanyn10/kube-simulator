@@ -1,7 +1,7 @@
 import { Server, Trash2 } from 'lucide-react';
 import { IngressPathRule } from '@/types';
 import type { IngressPathRowErrors } from './ingressPaths';
-import { cn, normalizeIngressPath } from '@/lib/utils';
+import { classNames, normalizeIngressPath } from '@/lib/utils';
 
 export interface PathRowProps {
   readonly row: IngressPathRule;
@@ -67,7 +67,7 @@ export const PathRow = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         'p-3 rounded-lg border flex flex-col sm:flex-row items-stretch sm:items-center gap-3',
         colorMode === 'dark' ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
       )}
@@ -85,7 +85,7 @@ export const PathRow = ({
             onClick={() => onUpdate(row.id, { pathType: nextPathType })}
             aria-label={`Path type ${pathType} for path ${index + 1}`}
             title="Toggle between Prefix and Exact matching"
-            className={cn(
+            className={classNames(
               'px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold border transition-colors cursor-pointer',
               pathType === 'Exact'
                 ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
@@ -103,7 +103,7 @@ export const PathRow = ({
           onBlur={() => onUpdate(row.id, { path: normalizeIngressPath(row.path) })}
           placeholder="/api"
           aria-invalid={Boolean(errors.path)}
-          className={cn(
+          className={classNames(
             'w-full px-3 py-1.5 rounded-md border text-xs font-mono transition-colors',
             getInputClass(colorMode, pathTone)
           )}
@@ -123,7 +123,7 @@ export const PathRow = ({
           value={row.serviceName || ''}
           onChange={(event) => onUpdate(row.id, { serviceName: event.target.value })}
           aria-invalid={Boolean(errors.service)}
-          className={cn(
+          className={classNames(
             'w-full px-3 py-1.5 rounded-md border text-xs font-mono transition-colors cursor-pointer',
             getInputClass(colorMode, serviceTone)
           )}
@@ -159,7 +159,7 @@ export const PathRow = ({
             onUpdate(row.id, { servicePort: value === '' ? undefined : Number(value) });
           }}
           aria-invalid={Boolean(errors.port)}
-          className={cn(
+          className={classNames(
             'w-full px-3 py-1.5 rounded-md border text-xs font-mono transition-colors',
             getInputClass(colorMode, portTone)
           )}
@@ -173,7 +173,7 @@ export const PathRow = ({
           disabled={!canDelete}
           onClick={() => onDelete(row.id)}
           aria-label={`Delete path ${row.path}`}
-          className={cn(
+          className={classNames(
             'p-2 rounded-md transition-colors',
             canDelete
               ? 'text-slate-400 hover:text-red-400 hover:bg-red-500/10 cursor-pointer'

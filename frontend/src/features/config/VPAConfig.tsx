@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { K8sNodeData, VpaUpdateMode } from '@/types';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
@@ -61,8 +61,8 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
 
   return (
     <div className="space-y-4">
-      <div className={cn('p-2 rounded border flex items-center gap-2', status.container)}>
-        <div className={cn('w-2 h-2 rounded-full animate-pulse', status.dot)} />
+      <div className={classNames('p-2 rounded border flex items-center gap-2', status.container)}>
+        <div className={classNames('w-2 h-2 rounded-full animate-pulse', status.dot)} />
         <span className="text-[10px] font-bold">{status.text}</span>
       </div>
 

@@ -4,7 +4,7 @@ import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIc
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
@@ -68,7 +68,7 @@ export const VPANode = memo((props: NodeProps) => {
         </div>
         <div className="node-metric-row">
           <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>target:</span>
-          <span className={cn('font-bold truncate', targetLabel ? 'text-emerald-500' : 'text-slate-500')}>
+          <span className={classNames('font-bold truncate', targetLabel ? 'text-emerald-500' : 'text-slate-500')}>
             {targetLabel || '—'}
           </span>
         </div>

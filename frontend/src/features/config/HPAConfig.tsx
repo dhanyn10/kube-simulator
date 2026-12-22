@@ -1,5 +1,5 @@
 
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { Activity, Layers } from 'lucide-react';
 import { Node } from '@xyflow/react';
@@ -103,8 +103,8 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
   return (
     <div className="space-y-4">
       {/* Validation Status */}
-      <div className={cn("p-2 rounded border flex items-center gap-2", status.container)}>
-        <div className={cn("w-2 h-2 rounded-full animate-pulse", status.dot)} />
+      <div className={classNames("p-2 rounded border flex items-center gap-2", status.container)}>
+        <div className={classNames("w-2 h-2 rounded-full animate-pulse", status.dot)} />
         <span className="text-[10px] font-bold">
           {status.text}
         </span>

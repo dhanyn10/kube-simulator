@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 const resolveGhostCompletion = (
   inlineCompletion: string,
@@ -97,7 +97,7 @@ export const TerminalCommandInput = ({
         autoCorrect="off"
         autoCapitalize="off"
         placeholder={placeholder}
-        className={cn(
+        className={classNames(
           'w-full bg-transparent outline-none border-none font-mono text-[11px] p-0 focus:ring-0',
           getInputThemeClass(isDark)
         )}
@@ -108,7 +108,7 @@ export const TerminalCommandInput = ({
           data-testid="terminal-inline-completion"
           aria-hidden="true"
           style={{ transform: `translateX(-${inputScrollLeft}px)` }}
-          className={cn(
+          className={classNames(
             'pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-pre select-none font-mono text-[11px]',
             getGhostThemeClass(isDark)
           )}

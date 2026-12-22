@@ -4,7 +4,7 @@ import {
   FileCode2,
   Sparkles,
 } from 'lucide-react';
-import { cn, beautifyYaml } from '@/lib/utils';
+import { classNames, beautifyYaml } from '@/lib/utils';
 import { parseYamlSearchLines, getNextMatchIndex } from './yamlSearchHelpers';
 import { buildYamlRunbook, getStepsByStage } from './yamlRunbookBuilder';
 import type { YamlStage } from './yamlRunbookModel';
@@ -116,7 +116,7 @@ export function YamlModal({ content, colorMode, onClose }: Readonly<YamlModalPro
   const headerExtra = (
     <span
       data-testid="auto-beautified-badge"
-      className={cn(
+      className={classNames(
         'px-2 py-0.5 text-[10px] font-semibold rounded-full border flex items-center gap-1 shrink-0',
         isDark
           ? 'bg-emerald-950/40 text-emerald-400 border-emerald-800/50'

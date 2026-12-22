@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, Edit2, Trash2 } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { K8sConfigMapItem, K8sHpaItem, K8sNodeData, K8sResourceLimitItem, K8sResourceType, K8sSecretItem, K8sVpaItem } from '@/types';
 import {
   OverviewItem,
@@ -187,7 +187,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
             placeholder={`Search ${meta.logResourceName}s by name, node, or values...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cn(
+            className={classNames(
               "w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors",
               colorMode === 'dark'
                 ? "bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500 focus:border-blue-500"
@@ -198,7 +198,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
 
         {filteredItems.length === 0 ? (
           <div className="text-center py-10 px-4">
-            <meta.icon size={36} className={cn("mx-auto mb-2 opacity-30", meta.iconColorClass)} />
+            <meta.icon size={36} className={classNames("mx-auto mb-2 opacity-30", meta.iconColorClass)} />
             <p className="text-xs text-slate-400 font-medium">{meta.emptyMessage}</p>
           </div>
         ) : (
@@ -206,7 +206,7 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
             {filteredItems.map((item) => (
               <div
                 key={`overview-item-${item.ownerNode.id}-${item.id}`}
-                className={cn(
+                className={classNames(
                   "p-3 rounded-lg border transition-all flex items-start justify-between gap-3",
                   colorMode === 'dark'
                     ? "bg-slate-900/60 border-slate-800 hover:border-slate-700"
@@ -215,11 +215,11 @@ export const AttachedResourceOverviewModal: React.FC<AttachedResourceOverviewMod
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className={cn("font-semibold text-xs truncate", isDark ? "text-slate-200" : "text-slate-800")}>
+                    <span className={classNames("font-semibold text-xs truncate", isDark ? "text-slate-200" : "text-slate-800")}>
                       {item.name}
                     </span>
                     <span
-                      className={cn(
+                      className={classNames(
                         "text-[9px] badge-chip font-medium",
                         meta.badgeBgColorClass
                       )}

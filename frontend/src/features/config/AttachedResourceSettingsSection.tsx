@@ -1,6 +1,6 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { K8sNodeData } from '@/types';
 import { useAttachedResourceSettings } from './useAttachedResourceSettings';
 import type { BaseResourceItem } from './useAttachedResourceSettings';
@@ -95,11 +95,11 @@ export function AttachedResourceSettingsSection<T extends BaseResourceItem>({
         <button
           type="button"
           onClick={() => setIsListModalOpen(true)}
-          className={cn(
+          className={classNames(
             "p-2 rounded-md border flex items-center justify-center transition-all cursor-pointer relative shadow-sm hover:scale-105",
             colorMode === 'dark'
-              ? cn("bg-slate-900/80", darkBorderColorClass, darkTextColorClass, darkHoverBorderClass)
-              : cn(lightBgColorClass, lightBorderColorClass, lightTextColorClass, lightHoverBorderClass)
+              ? classNames("bg-slate-900/80", darkBorderColorClass, darkTextColorClass, darkHoverBorderClass)
+              : classNames(lightBgColorClass, lightBorderColorClass, lightTextColorClass, lightHoverBorderClass)
           )}
           title={`Attached ${resourceName}s (${items.length})`}
         >
@@ -107,7 +107,7 @@ export function AttachedResourceSettingsSection<T extends BaseResourceItem>({
 
           {/* Notification Badge with Number (Only rendered when count > 1) */}
           {items.length > 1 && (
-            <span className={cn(
+            <span className={classNames(
               "absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full text-white text-[9px] font-bold font-mono flex items-center justify-center shadow-md border border-slate-900 animate-in zoom-in-75 duration-150",
               badgeBgColorClass
             )}>

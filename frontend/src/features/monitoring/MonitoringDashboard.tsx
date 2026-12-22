@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { APP_VERSION } from '@/constants/config';
 import { Activity, X, Cpu, Database, ExternalLink } from 'lucide-react';
 import { useMonitoringDashboardHandler } from './useMonitoringDashboard';
@@ -50,13 +50,13 @@ export const MonitoringDashboard = () => {
     <div
       ref={dashboardRef}
       style={{ left: position.x, top: position.y }}
-      className={cn(
+      className={classNames(
         "fixed w-[420px] rounded-xl shadow-2xl border z-[500] flex flex-col overflow-hidden backdrop-blur-md transition-colors",
         panelClass
       )}
     >
       {/* Header / Drag Handle */}
-      <div className={cn(
+      <div className={classNames(
           "h-10 flex items-center justify-between border-b select-none",
           headerClass
         )}>
@@ -82,13 +82,13 @@ export const MonitoringDashboard = () => {
       </div>
 
       {/* Task Manager Real-Time Quick Stats Banner */}
-      <div className={cn(
+      <div className={classNames(
         "px-4 py-2 border-b flex items-center justify-between text-[10px] font-mono select-none",
         colorMode === 'dark' ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200"
       )}>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 font-bold">
-            <span className={cn(
+            <span className={classNames(
               "w-2 h-2 rounded-full",
               isSimulating ? "bg-emerald-400 animate-ping" : "bg-slate-500"
             )} />
@@ -104,7 +104,7 @@ export const MonitoringDashboard = () => {
         <button
           type="button"
           onClick={handleDetach}
-          className={cn(
+          className={classNames(
             "flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors border",
             colorMode === 'dark'
               ? "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
@@ -123,7 +123,7 @@ export const MonitoringDashboard = () => {
       </div>
 
       {/* Footer */}
-      <div className={cn(
+      <div className={classNames(
         "h-8 px-4 flex items-center justify-between border-t text-[8px] font-mono uppercase",
         colorMode === 'dark' ? "bg-slate-900 border-slate-800 text-slate-500" : "bg-slate-50 border-slate-200 text-slate-400"
       )}>

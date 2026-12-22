@@ -1,5 +1,5 @@
 ﻿import { Layers } from 'lucide-react';
-import { cn, parseCPU, parseMemory, getPodQoSClass } from '@/lib/utils';
+import { classNames, parseCPU, parseMemory, getPodQoSClass } from '@/lib/utils';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { getResourceSettingItems } from './resourceSettingsHelpers';
@@ -56,7 +56,7 @@ export const ResourceSettingsList = ({
       <div className="flex items-center justify-between px-2 py-1.5 rounded bg-slate-800/40 border border-slate-700/40 mb-2.5 text-xs">
         <span className="text-slate-400 font-medium">QoS Class:</span>
         <span
-          className={cn(
+          className={classNames(
             'px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border',
             qosBadgeStyles
           )}
@@ -73,7 +73,7 @@ export const ResourceSettingsList = ({
         const disabledFn = getDisabledOption(item.field);
 
         return (
-          <div key={item.field} className={cn("space-y-1.5", item.field.includes('Limit') && "opacity-90")}>
+          <div key={item.field} className={classNames("space-y-1.5", item.field.includes('Limit') && "opacity-90")}>
             <div className="flex items-center justify-between">
               <ConfigLabel>
                 <Layers size={10} className={item.iconColor} /> {item.label}

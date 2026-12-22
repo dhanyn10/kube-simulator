@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { ChartPoint } from './kubechartTypes';
 import { calculateDynamicLabelStep } from './kubechartInteraction';
 import { getGuideLineStroke, getPointFillClass } from './profileChartHelpers';
@@ -75,7 +75,7 @@ export const InteractiveTrafficChartPoints: React.FC<InteractiveTrafficChartPoin
               cx={pt.x}
               cy={pt.y}
               r={3}
-              className={cn(
+              className={classNames(
                 "cursor-ns-resize transition-all",
                 isDraggingThis ? pointFillClass : "fill-blue-500/70 hover:fill-blue-400"
               )}
@@ -100,7 +100,7 @@ export const InteractiveTrafficChartPoints: React.FC<InteractiveTrafficChartPoin
                 x={pt.x}
                 y={padTop + chartHeight + 20}
                 textAnchor="middle"
-                className={cn(
+                className={classNames(
                   "text-[9px] font-bold font-mono tracking-wider select-none",
                   colorMode === 'dark' ? "fill-slate-400" : "fill-slate-600"
                 )}

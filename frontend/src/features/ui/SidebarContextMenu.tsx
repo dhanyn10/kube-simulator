@@ -1,6 +1,6 @@
 ﻿import { useRef } from 'react';
 import { Sun, Moon, X, ExternalLink } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 
 export { useSidebarContextMenu } from './useSidebarContextMenu';
@@ -41,7 +41,7 @@ export function SidebarContextMenu({
       ref={menuRef}
       data-testid={testId}
       style={{ top: position.top, left: position.left }}
-      className={cn(
+      className={classNames(
         "fixed z-[700] min-w-[150px] py-1 rounded-lg border shadow-2xl",
         isDark ? "bg-slate-900 border-slate-800 text-slate-200" : "bg-white border-slate-200 text-slate-800"
       )}
@@ -54,7 +54,7 @@ export function SidebarContextMenu({
           toggleColorMode();
           onCloseContextMenu();
         }}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors text-left",
           isDark ? "hover:bg-slate-800 hover:text-white" : "hover:bg-slate-100 hover:text-slate-900"
         )}
@@ -71,7 +71,7 @@ export function SidebarContextMenu({
             onDetachSidebar();
             onCloseContextMenu();
           }}
-          className={cn(
+          className={classNames(
             "w-full px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors text-left text-sky-500",
             isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
           )}
@@ -80,7 +80,7 @@ export function SidebarContextMenu({
           Detach Window
         </button>
       )}
-      <div className={cn("h-px my-1", isDark ? "bg-slate-800" : "bg-slate-200")} />
+      <div className={classNames("h-px my-1", isDark ? "bg-slate-800" : "bg-slate-200")} />
       <button
         type="button"
         data-testid={closeTestId}
@@ -91,7 +91,7 @@ export function SidebarContextMenu({
           }
           onCloseContextMenu();
         }}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors text-left text-red-500",
           isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
         )}

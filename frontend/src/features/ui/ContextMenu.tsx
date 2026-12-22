@@ -1,5 +1,5 @@
 import { FileCode, Terminal, Sun, Moon, Copy, Clipboard, Boxes, Box, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useContextMenuHandler } from './useContextMenu';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import { ContextMenuItem } from './ContextMenuItem';
@@ -37,7 +37,7 @@ export const ContextMenu = ({ x, y, onClose, onInspect, onDelete }: ContextMenuP
 
   const position = useContextMenuPosition(x, y, menuRef);
 
-  const dividerClass = cn("h-px my-1", colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100");
+  const dividerClass = classNames("h-px my-1", colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100");
 
   return (
     <>
@@ -55,7 +55,7 @@ export const ContextMenu = ({ x, y, onClose, onInspect, onDelete }: ContextMenuP
         role="menu"
         tabIndex={-1}
         aria-label="Canvas context menu"
-        className={cn(
+        className={classNames(
           "fixed min-w-[180px] py-1.5 rounded-xl border shadow-2xl z-[700] outline-none",
           colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
         )}

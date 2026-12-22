@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sun, Moon, PackageOpen, FolderOpen, Trash2, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { RecentFileItem as RecentProjectItem } from './fileBackstageHelpers';
 
 interface SaveModalContextMenuProps {
@@ -39,7 +39,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
       tabIndex={-1}
       aria-label="Save modal context menu"
       style={{ top: position.top, left: position.left }}
-      className={cn(
+      className={classNames(
         "save-modal-context-menu",
         isDark
           ? "bg-slate-900/95 border-slate-700/80 text-slate-200 shadow-black/50"
@@ -54,7 +54,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
           toggleColorMode();
           setContextMenu(null);
         }}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors",
           isDark ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-700"
         )}
@@ -74,7 +74,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
               setContextMenu(null);
               if (targetItem) void handleRestoreFile(targetItem);
             }}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-blue-400 hover:text-blue-300 cursor-pointer",
               isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
             )}
@@ -90,7 +90,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
               setContextMenu(null);
               if (targetItem) void handleOpenFolder(targetItem);
             }}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-emerald-400 hover:text-emerald-300 cursor-pointer",
               isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
             )}
@@ -106,7 +106,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
               setContextMenu(null);
               if (targetItem) void handleDeleteFile(targetItem);
             }}
-            className={cn(
+            className={classNames(
               "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-rose-400 hover:text-rose-300 cursor-pointer",
               isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
             )}
@@ -117,7 +117,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
         </>
       )}
 
-      <div className={cn("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
+      <div className={classNames("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
 
       {/* 3. Exit / Close */}
       <button
@@ -127,7 +127,7 @@ export const SaveModalContextMenu: React.FC<SaveModalContextMenuProps> = ({
           setContextMenu(null);
           onClose();
         }}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-rose-400 hover:text-rose-300",
           isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
         )}

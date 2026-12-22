@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Settings, Lock } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import {
   reorderItems,
@@ -165,7 +165,7 @@ export const ResourcePrecedenceView: React.FC<ResourcePrecedenceViewProps> = ({
             placeholder={`Filter ${resourceType}s by ID, key, or value...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cn(
+            className={classNames(
               "w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors",
               isDark
                 ? "bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500"
@@ -179,12 +179,12 @@ export const ResourcePrecedenceView: React.FC<ResourcePrecedenceViewProps> = ({
       <div className="space-y-4 max-h-[54vh] overflow-y-auto custom-scrollbar pr-1">
         {filteredGroups.length === 0 ? (
           <div
-            className={cn(
+            className={classNames(
               "text-center py-12 px-4 rounded-xl border",
               isDark ? "border-slate-800 bg-slate-900/30" : "border-slate-200 bg-slate-50/50"
             )}
           >
-            <EmptyIcon size={36} className={cn("mx-auto mb-2.5 opacity-25", isRose ? "text-rose-400" : "text-teal-400")} />
+            <EmptyIcon size={36} className={classNames("mx-auto mb-2.5 opacity-25", isRose ? "text-rose-400" : "text-teal-400")} />
             <p className="text-xs font-medium text-slate-400">
               {search.trim()
                 ? `No ${resourceType}s match your filter.`

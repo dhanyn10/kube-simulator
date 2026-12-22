@@ -1,5 +1,5 @@
 import { Radio } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface SystemMonitorFooterProps {
   isDark: boolean;
@@ -15,13 +15,13 @@ export const SystemMonitorFooter = ({
   simulationSpeed,
 }: SystemMonitorFooterProps) => (
   <footer
-    className={cn(
+    className={classNames(
       'h-9 px-3 sm:px-5 flex items-center justify-between gap-3 border-t text-[10px] font-mono select-none',
       isDark ? 'bg-[#181b1f] border-[#22252b] text-slate-400' : 'bg-white border-slate-200 text-slate-500'
     )}
   >
     <div className="flex items-center gap-3 sm:gap-6 min-w-0">
-      <span className={cn("flex items-center gap-1.5 font-bold truncate", isDark ? "text-blue-400" : "text-blue-600")}>
+      <span className={classNames("flex items-center gap-1.5 font-bold truncate", isDark ? "text-blue-400" : "text-blue-600")}>
         <Radio size={12} className={isSimulating && !isPaused ? 'animate-pulse shrink-0' : 'shrink-0'} />
         System Monitor Engine (Go Broker Synced)
       </span>

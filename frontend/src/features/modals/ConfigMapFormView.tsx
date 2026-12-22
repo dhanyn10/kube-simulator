@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plus, ArrowLeft } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { K8sConfigMapItem } from '@/types';
 import type { ComponentOption } from '@/features/ui/formTypes';
 import { ConfigMapComponentSection } from './ConfigMapComponentSection';
@@ -114,7 +114,7 @@ export const ConfigMapFormView: React.FC<ConfigMapFormViewProps> = ({
           value={activeItem?.id || initialConfigMap?.id || cmId}
           readOnly
           disabled
-          className={cn(
+          className={classNames(
             "w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none cursor-not-allowed opacity-75 select-none",
             isDark
               ? "bg-slate-900 border-slate-800 text-slate-400"
@@ -137,7 +137,7 @@ export const ConfigMapFormView: React.FC<ConfigMapFormViewProps> = ({
         onChange={(e) => onNameChange(e.target.value)}
         placeholder="e.g. app-config"
         maxLength={63}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 focus:ring-teal-500/50 transition-all",
           isDark
             ? "bg-slate-950 border-slate-800 text-slate-100"
@@ -147,11 +147,11 @@ export const ConfigMapFormView: React.FC<ConfigMapFormViewProps> = ({
     </div>
 
     {/* Postman-style Key-Value Table */}
-    <div className={cn("space-y-3 pt-2 border-t", isDark ? "border-slate-800/40" : "border-slate-200")}>
+    <div className={classNames("space-y-3 pt-2 border-t", isDark ? "border-slate-800/40" : "border-slate-200")}>
       <div className="flex items-center justify-between">
         <div>
-          <p className={cn("text-xs font-semibold", isDark ? "text-slate-300" : "text-slate-700")}>Data (Key-Value)</p>
-          <p className={cn("text-[11px]", isDark ? "text-slate-400" : "text-slate-500")}>Type text or choose suggestions from dropdown for simulation parameters.</p>
+          <p className={classNames("text-xs font-semibold", isDark ? "text-slate-300" : "text-slate-700")}>Data (Key-Value)</p>
+          <p className={classNames("text-[11px]", isDark ? "text-slate-400" : "text-slate-500")}>Type text or choose suggestions from dropdown for simulation parameters.</p>
         </div>
         <div className="flex items-center gap-2">
           <ConfigMapImportDataDropdown

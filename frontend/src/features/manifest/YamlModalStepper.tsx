@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { YamlStage } from './yamlRunbookModel';
 
 interface YamlModalStepperProps {
@@ -21,7 +21,7 @@ export function YamlModalStepper({ stage, onSelectStage, isDark }: Readonly<Yaml
   const isDeployActive = stage === 'deploy' || stage === 'localhost';
   return (
     <div
-      className={cn(
+      className={classNames(
         'px-4 py-2.5 border-b flex items-center gap-2 text-xs font-medium overflow-x-auto shrink-0',
         isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50/80'
       )}
@@ -30,7 +30,7 @@ export function YamlModalStepper({ stage, onSelectStage, isDark }: Readonly<Yaml
         type="button"
         data-testid="yaml-tab-runbook"
         onClick={() => onSelectStage('prerequisites')}
-        className={cn(
+        className={classNames(
           'px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shrink-0 text-xs font-semibold cursor-pointer',
           getStepTabClass(stage, 'prerequisites', isDark)
         )}
@@ -42,7 +42,7 @@ export function YamlModalStepper({ stage, onSelectStage, isDark }: Readonly<Yaml
         type="button"
         data-testid="yaml-tab-manifest"
         onClick={() => onSelectStage('manifest')}
-        className={cn(
+        className={classNames(
           'px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shrink-0 text-xs font-semibold cursor-pointer',
           getStepTabClass(stage, 'manifest', isDark)
         )}
@@ -54,7 +54,7 @@ export function YamlModalStepper({ stage, onSelectStage, isDark }: Readonly<Yaml
         type="button"
         data-testid="yaml-tab-deploy"
         onClick={() => onSelectStage('deploy')}
-        className={cn(
+        className={classNames(
           'px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shrink-0 text-xs font-semibold cursor-pointer',
           isDeployActive
             ? ACTIVE_STEP_TAB_CLASS
@@ -68,7 +68,7 @@ export function YamlModalStepper({ stage, onSelectStage, isDark }: Readonly<Yaml
         type="button"
         data-testid="yaml-tab-cleanup"
         onClick={() => onSelectStage('cleanup')}
-        className={cn(
+        className={classNames(
           'px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shrink-0 text-xs font-semibold cursor-pointer',
           getStepTabClass(stage, 'cleanup', isDark)
         )}

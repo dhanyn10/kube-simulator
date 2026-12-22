@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   Gauge,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 /** A resource detected from the current canvas. */
 export interface DetectedResource {
@@ -206,7 +206,7 @@ export const ResourceBadge: React.FC<ResourceBadgeProps> = ({
   return (
     <span
       title={title}
-      className={cn(
+      className={classNames(
         "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-semibold border transition-all shadow-xs",
         textSizeClass,
         getResourceBadgeClasses(resource.name, colorMode)
@@ -241,7 +241,7 @@ export const ResourceBadgeList: React.FC<ResourceBadgeListProps> = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         "flex flex-wrap items-center",
         size === 'sm' ? "gap-1" : "gap-1.5",
         className

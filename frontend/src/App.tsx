@@ -13,7 +13,7 @@ import { MenuBar } from '@/features/menubar';
 import { SidebarContextMenu, useGlobalContextMenu } from '@/features/ui';
 import { useSimulationSync } from '@/features/monitoring';
 import { useCanvasNodes } from '@/features/nodes';
-import { cn } from './lib/utils';
+import { classNames } from './lib/utils';
 import { useFlowStore } from './store';
 import { useHistory } from './hooks/useHistory';
 import { useDropHandler } from './hooks/useDropHandler';
@@ -165,7 +165,7 @@ export default function App() {
 
   return (
     <div
-      className={cn(
+      className={classNames(
         'flex flex-col h-screen w-screen overflow-hidden font-sans antialiased',
         colorMode === 'dark' ? 'bg-slate-950 text-slate-200 dark' : 'bg-white text-slate-800 light'
       )}

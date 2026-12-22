@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Type, Shuffle } from 'lucide-react';
 import { ConfigInput, ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { NodeNameInput } from './NodeNameInput';
@@ -31,7 +31,7 @@ const randomizePodTitle = (isChildWorkload: boolean): string => {
   return isChildWorkload ? 'Randomize Pod Hash & Replica Suffixes' : 'Randomize Pod Hash';
 };
 
-const randomizePodButtonClass = (colorMode: string): string => cn(
+const randomizePodButtonClass = (colorMode: string): string => classNames(
   "p-2 rounded border transition-colors flex items-center justify-center shrink-0",
   colorMode === 'dark'
     ? "bg-slate-800 border-slate-700 text-cyan-400 hover:bg-slate-700 hover:text-cyan-300"

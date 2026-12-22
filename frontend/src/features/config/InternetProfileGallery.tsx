@@ -1,5 +1,5 @@
 import { Plus, Trash2, Check, LayoutGrid, Eye, Pause, Square } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ECOMMERCE_PROFILE, type InternetProfileItem } from './useInternetProfileModal';
 import { HOURS_OF_DAY } from '@/features/ui/kubechart';
 import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
@@ -43,7 +43,7 @@ export const InternetProfileGallery = ({
     <div className="flex items-center justify-between pb-2 border-b border-slate-700/50">
       <div className="flex items-center gap-2">
         <LayoutGrid size={16} className="text-blue-500" />
-        <h3 className={cn("text-eyebrow", isDark ? "text-slate-300" : "text-slate-700")}>
+        <h3 className={classNames("text-eyebrow", isDark ? "text-slate-300" : "text-slate-700")}>
           Select Connection Simulation Profile
         </h3>
       </div>
@@ -63,7 +63,7 @@ export const InternetProfileGallery = ({
         return (
           <div
             key={p.name}
-            className={cn(
+            className={classNames(
               "relative p-3.5 rounded-xl border transition-all flex flex-col justify-between select-none outline-none",
               getProfileCardBgClass(isApplied, colorMode)
             )}
@@ -82,7 +82,7 @@ export const InternetProfileGallery = ({
             <div>
               {/* Top Header Row */}
               <div className="flex items-center justify-between mb-1.5 pr-10">
-                <span className={cn(
+                <span className={classNames(
                   "text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded tracking-wider",
                   p.name === ECOMMERCE_PROFILE.name
                     ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
@@ -107,7 +107,7 @@ export const InternetProfileGallery = ({
               </div>
 
               {/* Template Title */}
-              <h4 className={cn("text-xs font-bold line-clamp-1 mb-1", isDark ? "text-slate-100" : "text-slate-800")}>
+              <h4 className={classNames("text-xs font-bold line-clamp-1 mb-1", isDark ? "text-slate-100" : "text-slate-800")}>
                 {p.name}
               </h4>
 
@@ -122,17 +122,17 @@ export const InternetProfileGallery = ({
             </div>
 
             {/* Metrics Summary */}
-            <div className={cn("pt-2 my-1 border-t flex items-center justify-between text-[10px] font-mono font-semibold", isDark ? "border-slate-800/60 text-slate-400" : "border-slate-200 text-slate-600")}>
+            <div className={classNames("pt-2 my-1 border-t flex items-center justify-between text-[10px] font-mono font-semibold", isDark ? "border-slate-800/60 text-slate-400" : "border-slate-200 text-slate-600")}>
               <span>Min: <strong className={isDark ? "text-slate-200" : "text-slate-800"}>{minVal >= 1000 ? `${(minVal / 1000).toFixed(1)}k` : minVal}</strong></span>
               <span className="text-blue-500">Max: <strong className="text-blue-500">{maxVal >= 1000 ? `${(maxVal / 1000).toFixed(1)}k` : maxVal}</strong></span>
             </div>
 
             {/* Action Buttons: Apply & Details (Both typical outline buttons) */}
-            <div className={cn("pt-2 flex items-center gap-2 border-t", isDark ? "border-slate-800/40" : "border-slate-200")}>
+            <div className={classNames("pt-2 flex items-center gap-2 border-t", isDark ? "border-slate-800/40" : "border-slate-200")}>
               <button
                 type="button"
                 onClick={() => onApplyProfile(p.name)}
-                className={cn(
+                className={classNames(
                   "flex-1 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all border shadow-sm",
                   getApplyButtonClass(isApplied, colorMode)
                 )}
@@ -143,7 +143,7 @@ export const InternetProfileGallery = ({
 
               <div className="relative group flex-1">
                 {isSimulating && (
-                  <div className={cn(
+                  <div className={classNames(
                     "absolute inset-0 z-20 rounded-lg backdrop-blur-xs flex items-center justify-center gap-1.5 p-1 border opacity-0 group-hover:opacity-100 transition-all duration-200",
                     isDark ? "bg-slate-950/90 border-amber-500/40" : "bg-white/95 border-amber-400/60 shadow-md"
                   )}>
@@ -176,7 +176,7 @@ export const InternetProfileGallery = ({
                   type="button"
                   onClick={() => onOpenDetails(p.name)}
                   disabled={isSimulating}
-                  className={cn(
+                  className={classNames(
                     "w-full px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all border shadow-sm",
                     isSimulating ? "opacity-50 cursor-not-allowed" : "",
                     colorMode === 'dark'
@@ -196,11 +196,11 @@ export const InternetProfileGallery = ({
       {/* Add Custom Profile Template Card */}
       <div className="relative group min-h-[160px] w-full">
         {isSimulating && (
-          <div className={cn(
+          <div className={classNames(
             "absolute inset-0 z-20 rounded-xl backdrop-blur-xs flex flex-col items-center justify-center p-3 text-center gap-2.5 opacity-0 group-hover:opacity-100 transition-all duration-200 border",
             isDark ? "bg-slate-950/85 border-amber-500/30" : "bg-white/95 border-amber-400/60 shadow-lg"
           )}>
-            <span className={cn("text-[11px] font-bold", isDark ? "text-amber-400" : "text-amber-600")}>
+            <span className={classNames("text-[11px] font-bold", isDark ? "text-amber-400" : "text-amber-600")}>
               Pause or Stop simulation to add custom profile
             </span>
             <div className="flex items-center gap-2">
@@ -233,7 +233,7 @@ export const InternetProfileGallery = ({
         <button
           type="button"
           onClick={onStartCustomProfile}
-          className={cn(
+          className={classNames(
             "p-4 rounded-xl border border-dashed transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 select-none min-h-[160px] h-full outline-none focus:ring-2 focus:ring-blue-500/50 w-full",
             colorMode === 'dark' ? "border-slate-800 bg-slate-950/40 hover:border-slate-700 hover:bg-slate-900/40 text-slate-400 hover:text-slate-200" : "border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-slate-100 text-slate-500 hover:text-slate-700"
           )}

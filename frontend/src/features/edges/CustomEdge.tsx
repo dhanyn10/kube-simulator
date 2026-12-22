@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import { BaseEdge, EdgeLabelRenderer, EdgeProps } from '@xyflow/react';
 import { Settings, Trash2, AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useCustomEdge } from './useCustomEdge';
 
 export {
@@ -59,7 +59,7 @@ export default function CustomEdge(props: EdgeProps) {
       <BaseEdge
         path={edgePath}
         markerEnd={markerEnd}
-        className={cn(isSimulating && 'traffic-line')}
+        className={classNames(isSimulating && 'traffic-line')}
         style={{
           ...style,
           strokeWidth: selected ? Number(edgeWidth) + 1 : Number(edgeWidth),
@@ -141,7 +141,7 @@ export default function CustomEdge(props: EdgeProps) {
           {selected && (
             <div
               data-testid={`edge-settings-panel-${id}`}
-              className={cn(
+              className={classNames(
                 'flex gap-1 p-1.5 rounded-lg shadow-lg border transition-colors',
                 isDark
                   ? 'bg-slate-900 text-slate-200 border-slate-700/80 shadow-black/40'
@@ -150,7 +150,7 @@ export default function CustomEdge(props: EdgeProps) {
             >
               <button
                 type="button"
-                className={cn('p-1 rounded transition-colors', getSettingsButtonClass(isConfiguring, isDark))}
+                className={classNames('p-1 rounded transition-colors', getSettingsButtonClass(isConfiguring, isDark))}
                 onClick={onSettings}
                 title="Settings"
               >
@@ -158,7 +158,7 @@ export default function CustomEdge(props: EdgeProps) {
               </button>
               <button
                 type="button"
-                className={cn(
+                className={classNames(
                   'p-1 rounded text-red-500 transition-colors',
                   isDark ? 'hover:bg-red-950/50' : 'hover:bg-red-100'
                 )}

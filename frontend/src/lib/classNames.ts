@@ -10,9 +10,3 @@ import { twMerge } from 'tailwind-merge';
 export function classNames(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
-
-/**
- * Transition alias for the former `cn` name. New call sites should use `classNames`;
- * the alias will be removed once all call sites are migrated.
- */
-export const cn = classNames;

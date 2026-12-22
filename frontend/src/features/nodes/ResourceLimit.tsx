@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Gauge, AlertTriangle } from 'lucide-react';
 import { SimpleResourceNode } from './SimpleResourceNode';
-import { cn, parseCPU, parseMemory } from '@/lib/utils';
+import { classNames, parseCPU, parseMemory } from '@/lib/utils';
 import { useResourceLimitNode } from './useResourceLimitNode';
 
 /**
@@ -56,20 +56,20 @@ export const ResourceLimitNode = memo((props: NodeProps) => {
       <div className="space-y-1 mt-1 text-[9px] font-mono">
         <div className="flex justify-between items-center">
           <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>CPU Req:</span>
-          <span className={cn('font-bold', isCpuInvalid ? 'text-rose-400' : 'text-purple-400')}>
+          <span className={classNames('font-bold', isCpuInvalid ? 'text-rose-400' : 'text-purple-400')}>
             {data.cpuRequest || '500m'}
           </span>
         </div>
         <div className="flex justify-between items-center">
           <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>CPU Limit:</span>
-          <span className={cn('font-bold', isCpuInvalid ? 'text-rose-400' : 'text-purple-400')}>
+          <span className={classNames('font-bold', isCpuInvalid ? 'text-rose-400' : 'text-purple-400')}>
             {data.cpuLimit || '1000m'}
           </span>
         </div>
 
         {/* Mini CPU Range Indicator */}
         <div
-          className={cn(
+          className={classNames(
             'relative h-1 w-full rounded-full overflow-hidden my-0.5',
             colorMode === 'dark' ? 'bg-slate-800' : 'bg-slate-200'
           )}
@@ -95,20 +95,20 @@ export const ResourceLimitNode = memo((props: NodeProps) => {
 
         <div className="flex justify-between items-center border-t border-slate-700/30 pt-1">
           <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>Mem Req:</span>
-          <span className={cn('font-bold', isMemoryInvalid ? 'text-rose-400' : 'text-purple-400')}>
+          <span className={classNames('font-bold', isMemoryInvalid ? 'text-rose-400' : 'text-purple-400')}>
             {data.memoryRequest || '256Mi'}
           </span>
         </div>
         <div className="flex justify-between items-center">
           <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>Mem Limit:</span>
-          <span className={cn('font-bold', isMemoryInvalid ? 'text-rose-400' : 'text-purple-400')}>
+          <span className={classNames('font-bold', isMemoryInvalid ? 'text-rose-400' : 'text-purple-400')}>
             {data.memoryLimit || '512Mi'}
           </span>
         </div>
 
         {/* Mini Memory Range Indicator */}
         <div
-          className={cn(
+          className={classNames(
             'relative h-1 w-full rounded-full overflow-hidden my-0.5',
             colorMode === 'dark' ? 'bg-slate-800' : 'bg-slate-200'
           )}

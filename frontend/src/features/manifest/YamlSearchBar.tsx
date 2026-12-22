@@ -1,6 +1,6 @@
 import React from 'react';
 import { Search, X, ChevronUp, ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { getMatchCountDisplay } from './yamlSearchHelpers';
 
 interface YamlSearchBarProps {
@@ -59,14 +59,14 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
   return (
     <div
       data-testid="yaml-search-bar"
-      className={cn(
+      className={classNames(
         'p-3 border-b flex flex-col gap-2 select-none shrink-0',
         isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-white/60'
       )}
     >
       <div className="flex items-center justify-between">
         <h3
-          className={cn(
+          className={classNames(
             'text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5',
             isDark ? 'text-slate-400' : 'text-slate-600'
           )}
@@ -77,7 +77,7 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
         {hasQuery && (
           <span
             data-testid="yaml-search-count"
-            className={cn(
+            className={classNames(
               'text-[9px] font-mono badge-chip font-semibold',
               getSearchCountBadgeClass(totalMatches, isDark)
             )}
@@ -90,7 +90,7 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
       <div className="relative flex items-center">
         <Search
           size={12}
-          className={cn(
+          className={classNames(
             'absolute left-2.5 pointer-events-none transition-colors',
             isDark ? 'text-slate-500' : 'text-slate-400'
           )}
@@ -102,7 +102,7 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Keyword (e.g. port, env)..."
-          className={cn(
+          className={classNames(
             'w-full pl-7 pr-7 py-1.5 text-[11px] rounded font-mono outline-none transition-all border',
             isDark
               ? 'bg-slate-900 border-slate-700/70 text-slate-200 placeholder-slate-500 focus:border-blue-500 focus:bg-slate-900/90'
@@ -115,7 +115,7 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
             type="button"
             onClick={onClear}
             title="Clear search (Esc)"
-            className={cn(
+            className={classNames(
               'absolute right-2 p-0.5 rounded transition-colors',
               isDark
                 ? 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
@@ -139,7 +139,7 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
               onClick={onPrevMatch}
               disabled={totalMatches === 0}
               title="Previous match (Shift+Enter)"
-              className={cn(
+              className={classNames(
                 'badge-chip text-[9px] font-semibold flex items-center gap-0.5 transition-colors disabled:opacity-40 disabled:pointer-events-none',
                 isDark
                   ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
@@ -154,7 +154,7 @@ export const YamlSearchBar: React.FC<YamlSearchBarProps> = ({
               onClick={onNextMatch}
               disabled={totalMatches === 0}
               title="Next match (Enter)"
-              className={cn(
+              className={classNames(
                 'badge-chip text-[9px] font-semibold flex items-center gap-0.5 transition-colors disabled:opacity-40 disabled:pointer-events-none',
                 isDark
                   ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'

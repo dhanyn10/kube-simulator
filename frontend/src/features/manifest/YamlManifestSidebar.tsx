@@ -5,7 +5,7 @@ import {
   Download,
   Terminal,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { YamlSearchBar } from './YamlSearchBar';
 
 interface YamlManifestSidebarProps {
@@ -44,7 +44,7 @@ export function YamlManifestSidebar({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         'w-full md:w-72 border-l flex flex-col overflow-hidden shrink-0',
         isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50/50 border-slate-200'
       )}
@@ -76,13 +76,13 @@ export function YamlManifestSidebar({
 
         {/* Step: Apply Manifest */}
         <div
-          className={cn(
+          className={classNames(
             'p-3.5 rounded-xl border flex flex-col gap-2.5',
             isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
           )}
         >
           <span
-            className={cn(
+            className={classNames(
               'text-xs font-bold uppercase tracking-wider flex items-center gap-1.5',
               isDark ? 'text-slate-300' : 'text-slate-700'
             )}
@@ -90,17 +90,17 @@ export function YamlManifestSidebar({
             <Terminal size={13} className="text-blue-500" />
             Apply Manifest
           </span>
-          <p className={cn('text-[11px] leading-relaxed', isDark ? 'text-slate-400' : 'text-slate-600')}>
+          <p className={classNames('text-[11px] leading-relaxed', isDark ? 'text-slate-400' : 'text-slate-600')}>
             Run in the folder where you saved <code className="font-mono text-emerald-500 font-semibold">infra.yaml</code>:
           </p>
           <div
-            className={cn(
+            className={classNames(
               'flex items-center gap-2 p-2 rounded-lg border',
               isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'
             )}
           >
             <code
-              className={cn(
+              className={classNames(
                 'flex-1 min-w-0 font-mono text-[10px] break-all leading-relaxed',
                 isDark ? 'text-emerald-400' : 'text-emerald-700'
               )}
@@ -111,7 +111,7 @@ export function YamlManifestSidebar({
               type="button"
               data-testid="yaml-runbook-copy-apply-manifest-0"
               onClick={() => onCopyCommand('apply-manifest-0', 'kubectl apply -f infra.yaml')}
-              className={cn(
+              className={classNames(
                 'shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer',
                 isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
               )}
@@ -130,13 +130,13 @@ export function YamlManifestSidebar({
         {browserWarnings.length > 0 && (
           <div
             data-testid="yaml-browser-warning-banner"
-            className={cn(
+            className={classNames(
               'p-3.5 rounded-xl border flex flex-col gap-2',
               isDark ? 'bg-amber-500/10 border-amber-500/40' : 'bg-amber-50 border-amber-300'
             )}
           >
             <span
-              className={cn(
+              className={classNames(
                 'text-xs font-bold flex items-center gap-1.5',
                 isDark ? 'text-amber-300' : 'text-amber-800'
               )}
@@ -144,13 +144,13 @@ export function YamlManifestSidebar({
               <AlertTriangle size={13} />
               Not ready for browser test ({browserWarnings.length})
             </span>
-            <p className={cn('text-[11px] leading-relaxed', isDark ? 'text-amber-200/80' : 'text-amber-900/80')}>
+            <p className={classNames('text-[11px] leading-relaxed', isDark ? 'text-amber-200/80' : 'text-amber-900/80')}>
               Some cards are missing or incomplete. Check the diagnostics before testing at localhost.
             </p>
             <button
               type="button"
               onClick={onGoToLocalhost}
-              className={cn(
+              className={classNames(
                 'self-start px-2.5 py-1 rounded-md text-[10px] font-bold uppercase transition-colors cursor-pointer',
                 isDark
                   ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200'
@@ -163,13 +163,13 @@ export function YamlManifestSidebar({
         )}
 
         <div
-          className={cn(
+          className={classNames(
             'mt-auto p-3 rounded-lg border border-dashed flex flex-col gap-1.5',
             isDark ? 'bg-blue-500/5 border-blue-500/20' : 'bg-blue-50 border-blue-200'
           )}
         >
           <span className="text-[10px] font-bold uppercase text-blue-500 tracking-wider">Pro Tip</span>
-          <p className={cn('text-[11px] leading-normal', isDark ? 'text-slate-400' : 'text-slate-600')}>
+          <p className={classNames('text-[11px] leading-normal', isDark ? 'text-slate-400' : 'text-slate-600')}>
             Ensure your context is set to <code className="bg-slate-800 text-emerald-400 px-1 py-0.5 rounded font-mono text-[10px]">docker-desktop</code> before applying.
           </p>
         </div>

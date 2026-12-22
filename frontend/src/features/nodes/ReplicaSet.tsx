@@ -9,7 +9,7 @@ import {
   getPodLayoutMode,
 } from '@/features/canvas/deploymentYogaLayout';
 import { useNodeResize } from '@/hooks/useNodeEditor';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { WorkloadPodLayoutToggle } from './WorkloadPodLayoutToggle';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
@@ -32,7 +32,7 @@ export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNo
   const minResizeHeight = Math.max(100, Math.ceil(resizeFloor.height));
 
   return (
-    <div className={cn(
+    <div className={classNames(
       containerClass,
       isQuickConnectTarget && "ring-4 ring-emerald-400/80 shadow-[0_0_24px_rgba(52,211,153,0.6)] animate-pulse"
     )}>

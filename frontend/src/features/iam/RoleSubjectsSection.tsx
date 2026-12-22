@@ -1,7 +1,7 @@
 import React from 'react';
 import { User, ExternalLink, X } from 'lucide-react';
 import { KubeIAMUser } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { RoleUserOptionRow } from './RoleUserOptionRow';
 import { isUserFullAccess } from './useRoleModal';
 import { getContainerFocusBorderClass } from './roleModalHelpers';
@@ -41,7 +41,7 @@ const AssignedUserChip: React.FC<AssignedUserChipProps> = ({
 
   return (
     <span
-      className={cn(
+      className={classNames(
         "px-2 py-0.5 rounded-md text-xs font-mono font-semibold flex items-center gap-1 border shadow-xs transition-all animate-in fade-in zoom-in-95 duration-150",
         colorMode === 'dark'
           ? "bg-slate-900 border-slate-700 text-slate-200"
@@ -111,7 +111,7 @@ interface NoUsersBannerProps {
 }
 
 const NoUsersBanner: React.FC<NoUsersBannerProps> = ({ colorMode, onOpenIamModal }) => (
-  <div className={cn('p-3 rounded-lg border text-xs flex items-center justify-between', colorMode === 'dark' ? 'bg-slate-950/60 border-slate-800 text-slate-400' : 'bg-white border-slate-300 text-slate-700')}>
+  <div className={classNames('p-3 rounded-lg border text-xs flex items-center justify-between', colorMode === 'dark' ? 'bg-slate-950/60 border-slate-800 text-slate-400' : 'bg-white border-slate-300 text-slate-700')}>
     <span>No Kube IAM users created yet.</span>
     <button
       type="button"
@@ -136,7 +136,7 @@ const RoleUserDropdownMenu: React.FC<RoleUserDropdownMenuProps> = ({
   colorMode,
   onToggleAssignment,
 }) => (
-  <div className={cn(
+  <div className={classNames(
     "absolute left-0 right-0 top-full mt-1 z-50 max-h-48 overflow-y-auto rounded-lg border shadow-xl p-1 animate-in fade-in zoom-in-95 duration-100 custom-scrollbar font-mono text-xs",
     colorMode === 'dark' ? "bg-slate-900 border-slate-700/80 text-slate-200" : "bg-white border-slate-300 text-slate-800"
   )}>
@@ -191,7 +191,7 @@ export const RoleSubjectsSection: React.FC<RoleSubjectsSectionProps> = ({
       <div ref={userDropdownRef} className="relative">
         <label
           htmlFor="assigned-users-input"
-          className={cn(
+          className={classNames(
             "min-h-[42px] p-1.5 rounded-lg border flex flex-wrap items-center gap-1.5 cursor-text transition-all",
             getContainerFocusBorderClass(isUserDropdownOpen, colorMode),
             colorMode === 'dark' ? "bg-slate-950 text-slate-100" : "bg-white text-slate-900"
@@ -217,7 +217,7 @@ export const RoleSubjectsSection: React.FC<RoleSubjectsSectionProps> = ({
             }}
             onFocus={() => onDropdownOpenChange(true)}
             placeholder={assignedUsers.length === 0 ? "Type to search or add IAM users..." : "Add user..."}
-            className={cn(
+            className={classNames(
               "flex-1 min-w-[140px] bg-transparent text-xs font-mono outline-none py-0.5 px-1",
               colorMode === 'dark' ? "text-slate-100 placeholder-slate-500" : "text-slate-800 placeholder-slate-400"
             )}

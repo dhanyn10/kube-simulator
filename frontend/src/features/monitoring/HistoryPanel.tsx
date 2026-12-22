@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useHistory } from '@/hooks/useHistory';
 import { useFlowStore } from '@/store';
 
@@ -38,7 +38,7 @@ export function HistoryPanel({ colorMode }: Readonly<HistoryPanelProps>) {
           {[1, 2, 3].map((i) => (
             <div
               key={`skeleton-${i}`}
-              className={cn(
+              className={classNames(
                 'h-12 rounded animate-pulse',
                 colorMode === 'dark' ? 'bg-slate-800/60' : 'bg-slate-200/60'
               )}
@@ -61,7 +61,7 @@ export function HistoryPanel({ colorMode }: Readonly<HistoryPanelProps>) {
           type="button"
           key={`${log.timestamp}-${log.index}`}
           onClick={() => void handleJumpToHistory(log.index)}
-          className={cn(
+          className={classNames(
             'w-full text-left py-2.5 px-2 text-[10px] flex flex-col gap-1 transition-all border-l-2 hover:border-violet-500 rounded-sm my-0.5',
             getItemClassName(isCurrentStep, colorMode)
           )}

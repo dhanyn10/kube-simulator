@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight, ChevronDown, ArrowRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { CommandTreeNode } from './terminalCommandTreeHelpers';
 
 export interface TreeNodeItemProps {
@@ -21,9 +21,9 @@ const getNodeTextColor = (hasChildren: boolean, isDark: boolean): string => {
 
 const getItemContainerClass = (isDark: boolean, isExecutable: boolean): string => {
   if (isDark) {
-    return cn("hover:bg-slate-800/70 text-slate-200", isExecutable && "hover:bg-blue-950/40");
+    return classNames("hover:bg-slate-800/70 text-slate-200", isExecutable && "hover:bg-blue-950/40");
   }
-  return cn("hover:bg-slate-100 text-slate-800", isExecutable && "hover:bg-blue-50/80");
+  return classNames("hover:bg-slate-100 text-slate-800", isExecutable && "hover:bg-blue-50/80");
 };
 
 const TreeNodeChevron = ({
@@ -40,7 +40,7 @@ const TreeNodeChevron = ({
   <button
     type="button"
     onClick={onClick}
-    className={cn(
+    className={classNames(
       "p-0.5 rounded inline-flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-blue-500",
       isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-800"
     )}
@@ -65,7 +65,7 @@ const TreeNodeRunButton = ({
       e.stopPropagation();
       onSelectCommand(command);
     }}
-    className={cn(
+    className={classNames(
       "flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded border transition-all shrink-0 ml-2 focus:outline-none focus:ring-1 focus:ring-blue-500",
       isDark
         ? "bg-blue-900/40 text-blue-300 border-blue-700/50 hover:bg-blue-800/60 hover:text-white"
@@ -109,7 +109,7 @@ export const TreeNodeItem = ({
   return (
     <div className="select-none">
       <div
-        className={cn(
+        className={classNames(
           "w-full flex items-center justify-between py-1.5 px-2.5 rounded-lg transition-colors group my-0.5 text-left",
           getItemContainerClass(isDark, isExecutable)
         )}
@@ -136,12 +136,12 @@ export const TreeNodeItem = ({
             onKeyDown={handleKeyDown}
             className="flex items-center gap-2 truncate text-left border-none bg-transparent p-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded"
           >
-            <span className={cn("font-mono text-xs", getNodeTextColor(hasChildren, isDark))}>
+            <span className={classNames("font-mono text-xs", getNodeTextColor(hasChildren, isDark))}>
               {node.name}
             </span>
 
             {node.description && (
-              <span className={cn(
+              <span className={classNames(
                 "text-[11px] truncate hidden sm:inline-block",
                 isDark ? "text-slate-400" : "text-slate-500"
               )}>
@@ -161,7 +161,7 @@ export const TreeNodeItem = ({
       </div>
 
       {hasChildren && isExpanded && node.children && (
-        <div className={cn("border-l ml-4", isDark ? "border-slate-800" : "border-slate-200")}>
+        <div className={classNames("border-l ml-4", isDark ? "border-slate-800" : "border-slate-200")}>
           {node.children.map((child) => (
             <TreeNodeItem
               key={child.id}

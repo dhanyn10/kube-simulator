@@ -1,5 +1,5 @@
 import { useMemo, useCallback, memo } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { BaseSystemMonitorPanelProps } from './types';
 import {
   calculateDynamicYMax,
@@ -80,8 +80,8 @@ export const SystemMonitorReplicasPanel = memo(({
           {replicaSeries.map((s) => (
             <div key={`rep-badge-${s.id}`} className="flex items-center gap-1.5 text-[10px] font-mono">
               <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: s.color }} />
-              <span className={cn("font-medium", isDark ? "text-slate-300" : "text-slate-600")}>{s.label}:</span>
-              <span className={cn(
+              <span className={classNames("font-medium", isDark ? "text-slate-300" : "text-slate-600")}>{s.label}:</span>
+              <span className={classNames(
                 "font-bold badge-chip",
                 isDark ? "text-white bg-slate-800 border-slate-700" : "text-slate-800 bg-slate-100 border-slate-300"
               )}>

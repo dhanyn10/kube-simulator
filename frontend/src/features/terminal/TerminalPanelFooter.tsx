@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { TerminalPaginationBar, type TerminalPaginationBarProps } from './TerminalPaginationBar';
 import { TerminalCommandForm, type TerminalCommandFormProps } from './TerminalCommandForm';
 
@@ -20,7 +20,7 @@ export const TerminalPanelFooter = ({
 }: TerminalPanelFooterProps) => (
   <div
     ref={footerRef}
-    className={cn(
+    className={classNames(
       "terminal-footer",
       colorMode === 'dark'
         ? "border-slate-800 bg-slate-950/95 text-slate-400"

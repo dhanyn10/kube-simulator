@@ -1,5 +1,5 @@
 ﻿import { Box } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { getFrameworksForRuntime, getFrameworkButtonClass } from './frameworkHelpers';
 
@@ -35,7 +35,7 @@ export const FrameworkSelector = ({
                 type="button"
                 key={fw}
                 onClick={() => performUpdate({ framework: fw })}
-                className={cn(
+                className={classNames(
                   "text-[8px] px-2 py-1 rounded-full border transition-all",
                   btnClass
                 )}

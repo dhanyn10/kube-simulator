@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Sun, Moon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 import { useContextMenuPosition } from './contextMenuUtils';
@@ -32,7 +32,7 @@ const getContainerClass = (
   widthClass: string,
   maxHeightClass: string
 ): string =>
-  cn(
+  classNames(
     "modal-container animate-in fade-in zoom-in duration-200",
     widthClass,
     maxHeightClass,
@@ -42,13 +42,13 @@ const getContainerClass = (
   );
 
 const getHeaderClass = (compactHeader: boolean): string =>
-  cn("border-b flex items-center justify-between shrink-0", compactHeader ? "p-3 px-4" : "p-6");
+  classNames("border-b flex items-center justify-between shrink-0", compactHeader ? "p-3 px-4" : "p-6");
 
 const getTitleClass = (compactHeader: boolean): string =>
-  cn("font-bold leading-tight", compactHeader ? "text-base" : "text-xl");
+  classNames("font-bold leading-tight", compactHeader ? "text-base" : "text-xl");
 
 const getSubtitleClass = (compactHeader: boolean): string =>
-  cn("text-slate-500 font-medium", compactHeader ? "text-[10px] leading-tight" : "text-xs");
+  classNames("text-slate-500 font-medium", compactHeader ? "text-[10px] leading-tight" : "text-xs");
 
 const getContentPaddingClass = (disablePadding: boolean, compactHeader: boolean): string => {
   if (disablePadding) return "flex flex-col";
@@ -60,7 +60,7 @@ const getContentClass = (
   compactHeader: boolean,
   disableScroll: boolean
 ): string =>
-  cn(
+  classNames(
     "flex-1 min-h-0",
     getContentPaddingClass(disablePadding, compactHeader),
     !disableScroll && "overflow-y-auto custom-scrollbar"
@@ -93,7 +93,7 @@ const ModalContextMenu = ({
     <div
       ref={menuRef}
       style={{ top: position.top, left: position.left }}
-      className={cn(
+      className={classNames(
         "modal-context-menu",
         isDark
           ? "bg-slate-900/95 border-slate-700/80 text-slate-200 shadow-black/50"
@@ -103,7 +103,7 @@ const ModalContextMenu = ({
       <button
         type="button"
         onClick={onToggleTheme}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors",
           isDark ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-700"
         )}
@@ -112,12 +112,12 @@ const ModalContextMenu = ({
         <span>Change Theme</span>
       </button>
 
-      <div className={cn("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
+      <div className={classNames("my-1 border-t", isDark ? "border-slate-800" : "border-slate-100")} />
 
       <button
         type="button"
         onClick={onCloseMenu}
-        className={cn(
+        className={classNames(
           "w-full px-3 py-2 text-left flex items-center gap-2 font-medium transition-colors text-rose-400 hover:text-rose-300",
           isDark ? "hover:bg-slate-800" : "hover:bg-slate-100"
         )}
@@ -196,7 +196,7 @@ export const Modal = ({
     <dialog
       open
       onContextMenu={handleContextMenu}
-      className={cn("modal-overlay bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200", alignClass)}
+      className={classNames("modal-overlay bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200", alignClass)}
     >
       {/* Backdrop button for accessibility to handle clicks outside */}
       <button

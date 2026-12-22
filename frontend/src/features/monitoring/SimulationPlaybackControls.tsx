@@ -1,5 +1,5 @@
 import { Play, Pause, Square } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { SimulationSpeed } from './types';
 import {
   getPlaybackGroupClass,
@@ -23,7 +23,7 @@ const PlaybackStartResumeButton = ({
     type="button"
     onClick={onClick}
     disabled={!canStart}
-    className={cn(
+    className={classNames(
       "px-2.5 py-1 flex items-center gap-1.5 text-[11px] font-medium rounded transition-colors",
       getPrimaryButtonClass(canStart, isDark)
     )}
@@ -84,7 +84,7 @@ export const SimulationPlaybackControls = ({
       <button
         type="button"
         onClick={() => sendControl('pause')}
-        className={cn(
+        className={classNames(
           "px-2.5 py-1 flex items-center gap-1.5 text-[11px] font-medium rounded transition-colors",
           isDark ? "text-amber-400 hover:bg-amber-500/20" : "text-amber-800 hover:bg-amber-100"
         )}
@@ -101,14 +101,14 @@ export const SimulationPlaybackControls = ({
   return (
     <div
       data-testid="system-monitor-simulation-controls"
-      className={cn("flex items-center rounded border p-0.5", playbackGroupClass)}
+      className={classNames("flex items-center rounded border p-0.5", playbackGroupClass)}
     >
       {renderPrimaryButton()}
       {(isSimulating || isPaused) && (
         <button
           type="button"
           onClick={() => sendControl('stop')}
-          className={cn(
+          className={classNames(
             "px-2 py-1 rounded transition-colors",
             isDark ? "text-slate-400 hover:text-rose-400 hover:bg-rose-500/20" : "text-slate-500 hover:text-rose-700 hover:bg-rose-100"
           )}

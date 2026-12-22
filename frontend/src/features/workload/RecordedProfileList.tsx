@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { Search } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { OverviewItem } from './attachedResourceOverviewHelpers';
 import {
   ACCENTS,
@@ -94,7 +94,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
           placeholder="Search by profile, canvas, or target element..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className={cn(
+          className={classNames(
             'w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors',
             colorMode === 'dark'
               ? 'bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500'
@@ -106,7 +106,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
 
       {filteredRows.length === 0 ? (
         <div className="text-center py-10 px-4">
-          <Icon size={32} className={cn('mx-auto mb-2 opacity-30', colors.name)} />
+          <Icon size={32} className={classNames('mx-auto mb-2 opacity-30', colors.name)} />
           <p className="text-xs text-slate-400 font-medium">{emptyText}</p>
         </div>
       ) : (
@@ -121,12 +121,12 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
               ))}
               <col style={{ width: 124 }} />
             </colgroup>
-            <thead className={cn(
+            <thead className={classNames(
               'sticky top-0 z-10',
               colorMode === 'dark' ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'
             )}>
               <tr>
-                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                <th className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   <span>Profile</span>
                   <button
                     type="button"
@@ -135,7 +135,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                     className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
-                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                <th className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   <span>Canvas Location</span>
                   <button
                     type="button"
@@ -144,7 +144,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                     className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-500/50 border-0 bg-transparent p-0"
                   />
                 </th>
-                <th className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                <th className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                   <span>Target Element</span>
                   <button
                     type="button"
@@ -154,7 +154,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                   />
                 </th>
                 {detailColumns.map((column) => (
-                  <th key={column.key} className={cn('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
+                  <th key={column.key} className={classNames('relative py-2 px-3 font-semibold select-none border-r border-b', colorMode === 'dark' ? 'border-slate-700' : 'border-slate-300')}>
                     <span>{column.label}</span>
                     <button
                       type="button"
@@ -164,7 +164,7 @@ export const RecordedProfileList: React.FC<RecordedProfileListProps> = ({
                     />
                   </th>
                 ))}
-                <th className={cn(
+                <th className={classNames(
                   'py-2 px-3 font-semibold text-right whitespace-nowrap sticky right-0 z-20 border-l border-b',
                   colorMode === 'dark'
                     ? 'bg-slate-900 border-slate-700'

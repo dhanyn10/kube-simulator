@@ -2,7 +2,7 @@ import { Cloud, Globe, Monitor } from 'lucide-react';
 import { ConfigInput } from '@/features/ui/ConfigFieldControls';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import {
-  cn,
+  classNames,
   DEFAULT_CLOUD_INGRESS_HOST,
   DEFAULT_LOCAL_INGRESS_HOST,
   type IngressEnvironment,
@@ -42,7 +42,7 @@ export const IngressEnvironmentSection = ({ selectedNode, performUpdate }: Ingre
               aria-pressed={isSelected}
               data-testid={`ingress-environment-${option.value}`}
               onClick={() => performUpdate({ ingressEnvironment: option.value })}
-              className={cn(
+              className={classNames(
                 'flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded border text-[10px] font-mono transition-colors',
                 getButtonStyles(isSelected, colorMode)
               )}

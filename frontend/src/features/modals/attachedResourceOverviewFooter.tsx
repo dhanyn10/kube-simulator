@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { K8sResourceType } from '@/types';
 import { getResourceOverviewMeta } from '@/features/workload/attachedResourceOverviewHelpers';
 
@@ -88,7 +88,7 @@ export const AttachedResourceOverviewFooter: React.FC<AttachedResourceOverviewFo
       <button
         type="button"
         onClick={onClose}
-        className={cn(
+        className={classNames(
           "modal-outline-btn",
           colorMode === 'dark'
             ? "border-slate-700 hover:bg-slate-800 text-slate-300"

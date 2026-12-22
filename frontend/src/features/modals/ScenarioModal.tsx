@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, GraduationCap, Zap, AlertCircle } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { scenarios } from '@/features/scenarios/scenarioCatalog';
 import type { Scenario, ScenarioLevel } from '@/features/scenarios/scenarioCatalog';
 import { detectScenarioResources, ResourceBadgeList } from '@/features/scenarios/scenarioDetector';
@@ -138,7 +138,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
             </div>
             <div className="space-y-2">
               <h3 className="text-lg font-bold">Overwrite Current Canvas?</h3>
-              <p className={cn(
+              <p className={classNames(
                 "text-sm max-w-[300px]",
                 colorMode === 'dark' ? "text-slate-400" : "text-slate-600"
               )}>
@@ -149,7 +149,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
-                className={cn(
+                className={classNames(
                   "flex-1 px-4 py-2.5 rounded-xl font-bold text-sm transition-all border",
                   colorMode === 'dark'
                     ? "bg-slate-800 border-slate-700 hover:bg-slate-700"
@@ -178,13 +178,13 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
                 >
                   <div className="flex items-center gap-2">
                     {getLevelIcon(group.tier)}
-                    <h3 className={cn(
+                    <h3 className={classNames(
                       "text-xs font-black uppercase tracking-[0.2em]",
                       colorMode === 'dark' ? "text-slate-300" : "text-slate-700"
                     )}>
                       {group.tier}
                     </h3>
-                    <span className={cn(
+                    <span className={classNames(
                       "text-[10px] font-bold",
                       colorMode === 'dark' ? "text-slate-500" : "text-slate-400"
                     )}>
@@ -201,7 +201,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
                           type="button"
                           key={scenario.id}
                           onClick={() => handleSelectScenario(scenario)}
-                          className={cn(
+                          className={classNames(
                             "flex flex-col p-4 rounded-xl border transition-all text-left group relative",
                             colorMode === 'dark'
                               ? "bg-slate-800/40 border-slate-700 hover:border-blue-500/50 hover:bg-slate-800/60"
@@ -213,7 +213,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
                               {getLevelIcon(scenario.level)}
                               <span className="font-bold text-sm uppercase tracking-tight">{scenario.name}</span>
                             </div>
-                            <span className={cn(
+                            <span className={classNames(
                               "text-[10px] font-black px-2 py-0.5 rounded border uppercase tracking-widest",
                               getLevelBg(scenario.level)
                             )}>
@@ -229,7 +229,7 @@ export const ScenarioModal = ({ isOpen, onClose }: ScenarioModalProps) => {
                             className="mb-2.5"
                           />
 
-                          <p className={cn(
+                          <p className={classNames(
                             "text-xs leading-relaxed",
                             colorMode === 'dark' ? "text-slate-400" : "text-slate-600"
                           )}>

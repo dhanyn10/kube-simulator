@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ColorPalette } from '@/features/ui/ColorPalette';
 
 export interface CanvasAppearanceSettingsSectionProps {
@@ -43,7 +43,7 @@ export const CanvasAppearanceSettingsSection: React.FC<CanvasAppearanceSettingsS
           <button
             type="button"
             onClick={() => setCanvasBgVariant('dots')}
-            className={cn(
+            className={classNames(
               'flex-1 py-2.5 px-4 rounded-xl border text-xs font-bold transition-all',
               canvasBgVariant === 'dots' ? activeBtnClass : inactiveBtnClass
             )}
@@ -53,7 +53,7 @@ export const CanvasAppearanceSettingsSection: React.FC<CanvasAppearanceSettingsS
           <button
             type="button"
             onClick={() => setCanvasBgVariant('lines')}
-            className={cn(
+            className={classNames(
               'flex-1 py-2.5 px-4 rounded-xl border text-xs font-bold transition-all',
               canvasBgVariant === 'lines' ? activeBtnClass : inactiveBtnClass
             )}

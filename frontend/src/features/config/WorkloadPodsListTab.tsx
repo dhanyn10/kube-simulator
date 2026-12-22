@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Search, Copy, Check, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   filterWorkloadPods,
   getWorkerDistribution,
@@ -29,12 +29,12 @@ const WorkloadPodStatusBadge: React.FC<WorkloadPodStatusBadgeProps> = ({ status 
 
   return (
     <div
-      className={cn(
+      className={classNames(
         "px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex items-center gap-1",
         badgeColorClass
       )}
     >
-      <span className={cn("w-1.5 h-1.5 rounded-full", dotColorClass)} />
+      <span className={classNames("w-1.5 h-1.5 rounded-full", dotColorClass)} />
       {status}
     </div>
   );
@@ -59,7 +59,7 @@ const WorkloadPodRow: React.FC<WorkloadPodRowProps> = ({
   return (
     <div
       data-testid={`pod-row-${pod.index}`}
-      className={cn(
+      className={classNames(
         "flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border gap-2.5 transition-all",
         isDark
           ? "bg-slate-950/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/60"
@@ -68,7 +68,7 @@ const WorkloadPodRow: React.FC<WorkloadPodRowProps> = ({
     >
       {/* Left: Pod Name */}
       <div className="flex items-center gap-2 min-w-0 flex-1">
-        <span className={cn("font-mono text-xs font-bold truncate", isDark ? "text-slate-200" : "text-slate-800")}>
+        <span className={classNames("font-mono text-xs font-bold truncate", isDark ? "text-slate-200" : "text-slate-800")}>
           {pod.podName}
         </span>
         <button
@@ -76,7 +76,7 @@ const WorkloadPodRow: React.FC<WorkloadPodRowProps> = ({
           title="Copy Pod Name"
           data-testid={`copy-pod-name-${pod.index}`}
           onClick={() => onCopy(pod.podName)}
-          className={cn(
+          className={classNames(
             "p-1 rounded transition-colors text-[10px] flex items-center gap-1",
             isDark
               ? "hover:bg-slate-800 text-slate-400 hover:text-slate-200"
@@ -92,7 +92,7 @@ const WorkloadPodRow: React.FC<WorkloadPodRowProps> = ({
       <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
         <div
           data-testid={`pod-worker-badge-${pod.index}`}
-          className={cn(
+          className={classNames(
             "px-2 py-1 rounded-md text-[10px] font-bold font-mono border flex items-center gap-1.5",
             pod.workerInfo.badgeBg,
             pod.workerInfo.badgeText,
@@ -126,7 +126,7 @@ const WorkloadWorkerSummaryBar: React.FC<WorkerSummaryProps> = ({ distributions 
         <div
           key={`worker-dist-${item.workerId}`}
           data-testid={`worker-summary-${item.workerId}`}
-          className={cn(
+          className={classNames(
             "px-2 py-0.5 rounded text-[10px] font-mono font-bold border flex items-center gap-1.5",
             item.workerInfo.badgeBg,
             item.workerInfo.badgeText,
@@ -180,7 +180,7 @@ export const WorkloadPodsListTab: React.FC<WorkloadPodsListTabProps> = ({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search pods by name, suffix hash, random char, or worker..."
           data-testid="workload-pods-search-input"
-          className={cn(
+          className={classNames(
             "w-full pl-9 pr-8 py-2 rounded-lg text-xs font-mono border outline-none transition-colors",
             isDark
               ? "bg-slate-950/60 border-slate-800 text-slate-200 placeholder:text-slate-600 focus:border-blue-500"
@@ -192,7 +192,7 @@ export const WorkloadPodsListTab: React.FC<WorkloadPodsListTabProps> = ({
             type="button"
             onClick={() => onSearchChange('')}
             aria-label="Clear pod search query"
-            className={cn(
+            className={classNames(
               "absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5",
               isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-500 hover:text-slate-800"
             )}

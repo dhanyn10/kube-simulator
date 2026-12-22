@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Search } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';
 import { useResourceColumnVisibility } from './useResourceColumnVisibility';
@@ -70,7 +70,7 @@ export const ResourceListView: React.FC<ResourceListViewProps> = ({
             placeholder={`Search ${resourceType} by name, profile, or resource...`}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className={cn(
+            className={classNames(
               "w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors",
               isDark
                 ? "bg-slate-900 border-slate-700 text-slate-200 placeholder:text-slate-500"
@@ -93,7 +93,7 @@ export const ResourceListView: React.FC<ResourceListViewProps> = ({
       </div>
 
       <div
-        className={cn(
+        className={classNames(
           "rounded-lg border overflow-hidden max-h-[50vh] overflow-y-auto custom-scrollbar",
           isDark ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-white"
         )}
@@ -106,7 +106,7 @@ export const ResourceListView: React.FC<ResourceListViewProps> = ({
                 <td colSpan={colSpanCount} className="text-center py-10 px-4">
                   <EmptyIcon
                     size={32}
-                    className={cn(
+                    className={classNames(
                       "mx-auto mb-2 opacity-30",
                       accentColor === 'rose' ? "text-rose-400" : "text-teal-400"
                     )}

@@ -1,5 +1,5 @@
 import { memo, type MouseEvent, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { XAxisTick, YAxisScaleTick } from './chartAxisHelpers';
 import {
   SystemMonitorAxisBottom,
@@ -43,7 +43,7 @@ export const SystemMonitorChartCanvas = memo(({
     <div
       onMouseMove={onMouseMove}
       onMouseLeave={onMouseLeave}
-      className={cn(
+      className={classNames(
         heightClass,
         "w-full rounded border relative overflow-hidden flex items-center justify-center transition-colors cursor-crosshair",
         isDark ? "bg-[#111217] border-[#22252b]" : "bg-slate-50 border-slate-200"

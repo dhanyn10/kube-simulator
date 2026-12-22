@@ -1,5 +1,5 @@
 import { HistoryPanel } from '@/features/monitoring/HistoryPanel';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { SidebarContextMenu } from '@/features/ui/SidebarContextMenu';
 import { useRightSidebar } from './useRightSidebar';
 import { CanvasWidgetsPanel } from './CanvasWidgetsPanel';
@@ -46,7 +46,7 @@ export const RightSidebar = ({ onExportYaml, isDetached = false }: { onExportYam
     <div
       id="right-sidebar"
       onContextMenu={handleContextMenu}
-      className={cn(
+      className={classNames(
         "right-sidebar-container relative transition-all duration-300",
         isDetached ? "w-full h-full border-0" : "w-72 border-l",
         colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",

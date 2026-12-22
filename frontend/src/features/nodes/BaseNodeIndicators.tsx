@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 import { getActiveBarClass, getSegmentClass } from './nodeProgressHelpers';
 
@@ -7,7 +7,7 @@ import { getActiveBarClass, getSegmentClass } from './nodeProgressHelpers';
  */
 export const NodeStatusIndicator = ({ type, statusDotColor }: { type: string; statusDotColor: string }) => {
   if (type === 'Internet' || type === 'PVC') return null;
-  return <div className={cn("w-1.5 h-1.5 rounded-full", statusDotColor)}></div>;
+  return <div className={classNames("w-1.5 h-1.5 rounded-full", statusDotColor)}></div>;
 };
 
 /**
@@ -49,13 +49,13 @@ export const ReplicaProgress = ({
   const activeBarClass = getActiveBarClass(isCrashing, isPending);
 
   return (
-    <div className={cn("flex gap-0.5 w-full items-center pb-1", isMega ? "h-auto" : "h-1")}>
+    <div className={classNames("flex gap-0.5 w-full items-center pb-1", isMega ? "h-auto" : "h-1")}>
       {isMega ? (
         <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-1 w-full py-2 px-1">
           {Array.from({ length: 100 }).map((_, i) => (
             <div
               key={`${id}-contrib-${i}`}
-              className={cn(
+              className={classNames(
                 "aspect-square rounded-[1px] transition-all",
                 getSegmentClass({
                   index: i,
@@ -74,7 +74,7 @@ export const ReplicaProgress = ({
         Array.from({ length: 10 }).map((_, i) => (
           <div
             key={`${id}-progress-${i}`}
-            className={cn(
+            className={classNames(
               "flex-1 h-1 rounded-sm transition-all",
               getSegmentClass({
                 index: i,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export interface InteractiveTrafficChartTooltipProps {
   readonly x: number;
@@ -23,7 +23,7 @@ export const InteractiveTrafficChartTooltip: React.FC<InteractiveTrafficChartToo
       width="90"
       height="22"
       rx="6"
-      className={cn(
+      className={classNames(
         "shadow-lg backdrop-blur-md",
         colorMode === 'dark' ? "fill-slate-900/90 stroke-blue-500/50" : "fill-white/95 stroke-blue-400"
       )}
@@ -33,7 +33,7 @@ export const InteractiveTrafficChartTooltip: React.FC<InteractiveTrafficChartToo
       x="0"
       y="1"
       textAnchor="middle"
-      className={cn(
+      className={classNames(
         "text-[10px] font-mono font-bold select-none",
         colorMode === 'dark' ? "fill-blue-400" : "fill-blue-600"
       )}

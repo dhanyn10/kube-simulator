@@ -1,6 +1,6 @@
 import React from 'react';
 import { Folder } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { formatDateModified, getHeaderProfileName } from './fileBackstageHelpers';
 import { ResourceBadgeList, DetectedResource } from '@/features/scenarios/scenarioDetector';
 
@@ -21,7 +21,7 @@ export const SaveModalHeader: React.FC<SaveModalHeaderProps> = ({
 }) => {
   const isDark = colorMode === 'dark';
   return (
-    <div className={cn(
+    <div className={classNames(
       "p-3.5 rounded-xl border flex items-center justify-between",
       isDark ? "bg-slate-900/90 border-slate-800" : "bg-slate-50 border-slate-200"
     )}>
@@ -30,12 +30,12 @@ export const SaveModalHeader: React.FC<SaveModalHeaderProps> = ({
           <Folder size={18} />
         </div>
         <div>
-          <div className={cn("text-xs font-bold tracking-tight font-mono", isDark ? "text-slate-200" : "text-slate-800")}>
+          <div className={classNames("text-xs font-bold tracking-tight font-mono", isDark ? "text-slate-200" : "text-slate-800")}>
             {getHeaderProfileName(currentProject, newProjectName)}
           </div>
           <p
             title={activeLocation}
-            className={cn("text-[11px] font-mono flex items-center gap-1.5 mt-0.5 cursor-help", isDark ? "text-slate-400" : "text-slate-600")}
+            className={classNames("text-[11px] font-mono flex items-center gap-1.5 mt-0.5 cursor-help", isDark ? "text-slate-400" : "text-slate-600")}
           >
             <span>Location:</span>
             <span className="text-blue-500 font-bold truncate max-w-[360px]">{activeLocation}</span>
@@ -50,8 +50,8 @@ export const SaveModalHeader: React.FC<SaveModalHeaderProps> = ({
         </div>
       </div>
       <div className="text-right">
-        <span className={cn("text-[10px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-500")}>Date Modified</span>
-        <span className={cn("text-[11px] font-mono font-medium", isDark ? "text-slate-300" : "text-slate-600")}>{formatDateModified(Date.now())}</span>
+        <span className={classNames("text-[10px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-500")}>Date Modified</span>
+        <span className={classNames("text-[11px] font-mono font-medium", isDark ? "text-slate-300" : "text-slate-600")}>{formatDateModified(Date.now())}</span>
       </div>
     </div>
   );

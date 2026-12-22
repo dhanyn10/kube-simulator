@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { RefreshCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ColorPalette } from '@/features/ui/ColorPalette';
 import { formatColorName } from './useEdgeConfig';
 
@@ -28,7 +28,7 @@ export const EdgeColorStyleCard = ({
   onReset,
   onSelectColor,
 }: EdgeColorStyleCardProps) => (
-  <div className={cn(
+  <div className={classNames(
     "p-3 rounded-lg border space-y-3 transition-colors",
     isDark
       ? "bg-slate-800/40 border-slate-700/50"

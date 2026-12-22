@@ -2,7 +2,7 @@
  * Helper functions for Node status indicator and replica progress calculation.
  */
 
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export interface ProgressSegmentStyle {
   circleBgClass: string;
@@ -37,14 +37,14 @@ export const getProgressSegmentStyles = (
     activeColorBar = 'bg-red-500 shadow-[0_0_4px_rgba(239,68,68,0.5)]';
   }
 
-  const circleStrokeClass = cn(
+  const circleStrokeClass = classNames(
     'transition-all duration-500',
     isAutocompleteHovered
       ? 'text-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]'
       : activeColorStroke
   );
 
-  const textClass = cn(
+  const textClass = classNames(
     'absolute text-[8px] font-black',
     isAutocompleteHovered
       ? 'text-blue-500 drop-shadow-[0_0_3px_rgba(59,130,246,0.4)]'

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Activity } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   calculateMinutePoint,
   calculateMinuteIndexFromX,
@@ -122,7 +122,7 @@ export const ReadOnlyProfileChart = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         "p-2.5 rounded-lg border space-y-1.5",
         isDark ? "bg-slate-900/60 border-blue-500/30" : "bg-blue-50/40 border-blue-200"
       )}
@@ -134,13 +134,13 @@ export const ReadOnlyProfileChart = ({
           <span className="truncate max-w-[140px]">{profile.name}</span>
         </div>
         {isSimulating && (
-          <span className={cn(
+          <span className={classNames(
             "text-[10px] font-mono font-extrabold flex items-center gap-1 badge-chip",
             isDark
               ? "text-emerald-400 bg-emerald-950/60 border-emerald-500/30"
               : "text-emerald-700 bg-emerald-50 border-emerald-300"
           )}>
-            <span className={cn("w-1.5 h-1.5 rounded-full animate-pulse", isDark ? "bg-emerald-400" : "bg-emerald-600")} />
+            <span className={classNames("w-1.5 h-1.5 rounded-full animate-pulse", isDark ? "bg-emerald-400" : "bg-emerald-600")} />
             {currentPt.hour}
           </span>
         )}
@@ -205,7 +205,7 @@ export const ReadOnlyProfileChart = ({
         </svg>
       </div>
 
-      <div className={cn("flex justify-between items-center text-[9px] font-mono pt-0.5 border-t", isDark ? "border-slate-800 text-slate-400" : "border-blue-200/60 text-slate-600")}>
+      <div className={classNames("flex justify-between items-center text-[9px] font-mono pt-0.5 border-t", isDark ? "border-slate-800 text-slate-400" : "border-blue-200/60 text-slate-600")}>
         <span>{trafficStatsContent}</span>
         <span>Peak: <strong className="text-blue-500">{Math.max(...values).toLocaleString()}</strong></span>
       </div>

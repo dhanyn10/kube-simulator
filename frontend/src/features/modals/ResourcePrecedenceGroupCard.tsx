@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import {
   getComponentBadgeStyle,
@@ -53,13 +53,13 @@ export const ComponentGroupCard: React.FC<ComponentGroupCardProps> = ({
   return (
     <div
       key={`comp-card-${group.componentId}-${group.componentLabel}`}
-      className={cn(
+      className={classNames(
         "rounded-xl border overflow-hidden transition-all shadow-sm",
         isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"
       )}
     >
       <div
-        className={cn(
+        className={classNames(
           "px-3.5 py-2.5 border-b flex items-center justify-between gap-2.5",
           isDark ? "bg-slate-900 border-slate-800/80" : "bg-slate-50/80 border-slate-200"
         )}
@@ -68,7 +68,7 @@ export const ComponentGroupCard: React.FC<ComponentGroupCardProps> = ({
           <Box size={14} className={boxColor} />
           <h3
             data-testid={`component-title-${group.componentId}`}
-            className={cn(
+            className={classNames(
               "text-xs truncate",
               group.isCluster ? "font-normal text-slate-400 italic" : "font-bold text-slate-200"
             )}
@@ -76,7 +76,7 @@ export const ComponentGroupCard: React.FC<ComponentGroupCardProps> = ({
             {group.componentLabel}
           </h3>
           {group.componentType ? (
-            <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider border", badgeStyle)}>
+            <span className={classNames("px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider border", badgeStyle)}>
               {group.componentType}
             </span>
           ) : null}

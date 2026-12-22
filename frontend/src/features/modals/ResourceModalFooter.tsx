@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plus, ArrowLeft } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export type ResourceModalMode = 'form' | 'list' | 'profile';
 
@@ -38,7 +38,7 @@ const ListModeFooter: React.FC<{
     <button
       type="button"
       onClick={onAddNewFromList}
-      className={cn(
+      className={classNames(
         "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-sm transition-all cursor-pointer",
         accentColor === 'rose'
           ? "bg-rose-600 hover:bg-rose-500"
@@ -52,7 +52,7 @@ const ListModeFooter: React.FC<{
       type="button"
       data-testid={closeButtonTestId}
       onClick={onClose}
-      className={cn(
+      className={classNames(
         "modal-outline-btn",
         isDark
           ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -100,7 +100,7 @@ const ProfileModeFooter: React.FC<{
       type="button"
       data-testid={profileBackButtonTestId}
       onClick={onBackToMode}
-      className={cn(
+      className={classNames(
         "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer",
         getProfileBackButtonStyle(accentColor, isDark)
       )}
@@ -112,7 +112,7 @@ const ProfileModeFooter: React.FC<{
       <button
         type="button"
         onClick={onAddNewFromList}
-        className={cn(
+        className={classNames(
           "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-sm transition-all cursor-pointer",
           accentColor === 'rose'
             ? "bg-rose-600 hover:bg-rose-500"
@@ -125,7 +125,7 @@ const ProfileModeFooter: React.FC<{
       <button
         type="button"
         onClick={onClose}
-        className={cn(
+        className={classNames(
           "modal-outline-btn",
           isDark
             ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -162,7 +162,7 @@ const FormModeFooter: React.FC<{
       type="button"
       data-testid={backButtonTestId}
       onClick={onBackToMode}
-      className={cn(
+      className={classNames(
         "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer",
         getFormBackButtonStyle(accentColor, isDark)
       )}
@@ -175,7 +175,7 @@ const FormModeFooter: React.FC<{
         type="button"
         data-testid={closeButtonTestId}
         onClick={onClose}
-        className={cn(
+        className={classNames(
           "modal-outline-btn",
           isDark
             ? "border-slate-700 hover:bg-slate-800 text-slate-300"
@@ -187,7 +187,7 @@ const FormModeFooter: React.FC<{
       <button
         type="button"
         onClick={onSave}
-        className={cn(
+        className={classNames(
           "px-4 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer",
           accentColor === 'rose'
             ? "bg-rose-600 hover:bg-rose-500"

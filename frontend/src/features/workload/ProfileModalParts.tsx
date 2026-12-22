@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import {
@@ -33,7 +33,7 @@ export const PROFILE_ACCENT_BUTTON: Record<ProfileAccent, string> = {
 
 /** Shared text input styling used by profile forms. */
 export const profileFormInputClass = (colorMode: ProfileColorMode, focusRingClass: string): string =>
-  cn(
+  classNames(
     'w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none transition-all',
     focusRingClass,
     colorMode === 'dark'
@@ -42,7 +42,7 @@ export const profileFormInputClass = (colorMode: ProfileColorMode, focusRingClas
   );
 
 const profileCancelClass = (colorMode: ProfileColorMode): string =>
-  cn(
+  classNames(
     'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border',
     colorMode === 'dark'
       ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
@@ -68,7 +68,7 @@ export const ProfileFormBackButton: React.FC<ProfileFormBackButtonProps> = ({
       type="button"
       data-testid={testId}
       onClick={onBack}
-      className={cn('flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer', accentTextClass)}
+      className={classNames('flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer', accentTextClass)}
     >
       <ArrowLeft size={13} />
       <span>Back to {noun} list</span>
@@ -107,7 +107,7 @@ export const ProfileModalFooter: React.FC<ProfileModalFooterProps> = ({
         <button
           type="button"
           onClick={onNew}
-          className={cn('px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer', accentClass)}
+          className={classNames('px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer', accentClass)}
         >
           + New {noun}
         </button>
@@ -126,7 +126,7 @@ export const ProfileModalFooter: React.FC<ProfileModalFooterProps> = ({
       <button
         type="button"
         onClick={onSave}
-        className={cn('px-4 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer', accentClass)}
+        className={classNames('px-4 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer', accentClass)}
       >
         {hasExistingProfile ? `Update ${noun}` : `Attach ${noun}`}
       </button>

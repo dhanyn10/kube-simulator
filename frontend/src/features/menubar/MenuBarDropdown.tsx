@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   MenuItem,
   MenuBarDropdownProps,
@@ -25,7 +25,7 @@ const MenuItemButton = ({ item, isDark, hasIconsOrChecks, onItemClick }: MenuIte
       aria-checked={typeof item.checked === 'boolean' ? item.checked : undefined}
       data-testid={`menubar-item-${item.label}`}
       onClick={() => onItemClick(item)}
-      className={cn(
+      className={classNames(
         "menubar-dropdown-item group",
         isDark ? "hover:bg-blue-600 text-slate-300 hover:text-white" : "hover:bg-blue-50 text-slate-700 hover:text-blue-700"
       )}
@@ -80,7 +80,7 @@ export const MenuBarDropdown = (props: MenuBarDropdownProps) => {
       </button>
 
       {isOpen && (
-        <div className={cn(
+        <div className={classNames(
           "menubar-dropdown-panel",
           colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
         )}>
@@ -90,7 +90,7 @@ export const MenuBarDropdown = (props: MenuBarDropdownProps) => {
               return (
                 <div 
                   key={`sep-${menu.label}-${item.label || idx}`} 
-                  className={cn("menubar-dropdown-separator", sepClass)} 
+                  className={classNames("menubar-dropdown-separator", sepClass)} 
                 />
               );
             }

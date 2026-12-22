@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { K8sSecretItem } from '@/types';
 import type { ComponentOption, KeyValueItem } from '@/features/ui/formTypes';
 import { KeyValueFormSection } from './KeyValueFormSection';
@@ -131,7 +131,7 @@ export const SecretFormView: React.FC<SecretFormViewProps> = ({
           value={activeItem?.id || secretId || initialSecret?.id}
           readOnly
           disabled
-          className={cn(
+          className={classNames(
             "w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none cursor-not-allowed opacity-75 select-none",
             isDark
               ? "bg-slate-900 border-slate-800 text-slate-400"
@@ -155,7 +155,7 @@ export const SecretFormView: React.FC<SecretFormViewProps> = ({
           onChange={(e) => setSecretName(e.target.value)}
           placeholder="e.g. app-secret"
           maxLength={63}
-          className={cn(
+          className={classNames(
             "w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 focus:ring-rose-500/50 transition-all",
             isDark
               ? "bg-slate-950 border-slate-800 text-slate-100"
@@ -172,7 +172,7 @@ export const SecretFormView: React.FC<SecretFormViewProps> = ({
           data-testid="secret-type-select"
           value={secretType}
           onChange={(e) => setSecretType(e.target.value)}
-          className={cn(
+          className={classNames(
             "w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 focus:ring-rose-500/50 transition-all",
             isDark
               ? "bg-slate-950 border-slate-800 text-slate-100"

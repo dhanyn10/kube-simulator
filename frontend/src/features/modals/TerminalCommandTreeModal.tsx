@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Terminal, Search } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { Modal } from '@/features/ui/Modal';
 import {
@@ -86,7 +86,7 @@ export const TerminalCommandTreeModal = () => {
                   expandAll();
                 }
               }}
-              className={cn(
+              className={classNames(
                 "w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-medium border outline-none transition-colors",
                 colorMode === 'dark'
                   ? "bg-slate-950 border-slate-800 text-slate-200 placeholder:text-slate-500 focus:border-blue-500"
@@ -99,7 +99,7 @@ export const TerminalCommandTreeModal = () => {
             <button
               type="button"
               onClick={expandAll}
-              className={cn(
+              className={classNames(
                 "px-2.5 py-1.5 rounded-md text-[11px] font-medium border transition-colors",
                 colorMode === 'dark'
                   ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
@@ -111,7 +111,7 @@ export const TerminalCommandTreeModal = () => {
             <button
               type="button"
               onClick={collapseAll}
-              className={cn(
+              className={classNames(
                 "px-2.5 py-1.5 rounded-md text-[11px] font-medium border transition-colors",
                 colorMode === 'dark'
                   ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
@@ -125,7 +125,7 @@ export const TerminalCommandTreeModal = () => {
 
         {/* Tree Container */}
         <div
-          className={cn(
+          className={classNames(
             "flex-1 overflow-y-auto custom-scrollbar p-3 rounded-xl border font-mono text-xs",
             colorMode === 'dark' ? "bg-slate-950/60 border-slate-800" : "bg-slate-50/70 border-slate-200"
           )}

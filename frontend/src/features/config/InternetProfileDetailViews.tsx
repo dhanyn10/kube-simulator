@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { InternetProfileItem } from '@/features/ui/kubechart';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { getAutoSaveButtonClass } from './internetProfileModalStyles';
@@ -81,7 +81,7 @@ export const InternetProfileDetailsView = ({
           type="button"
           data-testid="auto-save-btn"
           onClick={onManualAutoSave}
-          className={cn(
+          className={classNames(
             "px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 border shadow-sm transition-all cursor-pointer",
             getAutoSaveButtonClass(autoSaveStatus, colorMode)
           )}
@@ -93,7 +93,7 @@ export const InternetProfileDetailsView = ({
         <button
           type="button"
           onClick={() => void onSaveAndApply()}
-          className={cn(
+          className={classNames(
             "px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border shadow-sm transition-all",
             detailProfile.name === activeProfileName
               ? "border-blue-500 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"

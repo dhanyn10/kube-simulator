@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Copy, Globe, Info, Terminal } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { YamlRunbookStep } from './yamlRunbookModel';
 
 interface YamlRunbookProps {
@@ -49,14 +49,14 @@ export function YamlRunbook({
     'Follow these steps in order from your terminal. If you use Docker Desktop, simply make sure "Enable Kubernetes" is checked in Settings.';
 
   return (
-    <div className={cn('flex-1 overflow-auto custom-scrollbar p-6', isDark ? 'bg-slate-950' : 'bg-slate-50')}>
+    <div className={classNames('flex-1 overflow-auto custom-scrollbar p-6', isDark ? 'bg-slate-950' : 'bg-slate-50')}>
       <div className="max-w-3xl mx-auto flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h3 className={cn('text-xs font-bold uppercase tracking-wider flex items-center gap-2', isDark ? 'text-slate-200' : 'text-slate-800')}>
+          <h3 className={classNames('text-xs font-bold uppercase tracking-wider flex items-center gap-2', isDark ? 'text-slate-200' : 'text-slate-800')}>
             <Terminal size={14} className="text-blue-500" />
             {headingTitle}
           </h3>
-          <p className={cn('text-[11px] leading-relaxed', isDark ? 'text-slate-400' : 'text-slate-600')}>
+          <p className={classNames('text-[11px] leading-relaxed', isDark ? 'text-slate-400' : 'text-slate-600')}>
             {headingDesc}
           </p>
         </div>
@@ -66,14 +66,14 @@ export function YamlRunbook({
             <li
               key={step.id}
               data-testid={`yaml-runbook-step-${step.id}`}
-              className={cn(
+              className={classNames(
                 'rounded-xl border p-4 flex flex-col gap-3',
                 getStepContainerClass(step.tone, Boolean(step.alternative), isDark)
               )}
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={cn(
+                  className={classNames(
                     'w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold',
                     getStepBadgeClass(step.tone, Boolean(step.alternative))
                   )}
@@ -82,10 +82,10 @@ export function YamlRunbook({
                 </span>
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={cn('text-[9px] font-bold uppercase tracking-wider', isDark ? 'text-slate-500' : 'text-slate-400')}>
+                    <span className={classNames('text-[9px] font-bold uppercase tracking-wider', isDark ? 'text-slate-500' : 'text-slate-400')}>
                       Step {stepIndex + 1}
                     </span>
-                    <span className={cn('text-xs font-bold', isDark ? 'text-slate-200' : 'text-slate-800')}>
+                    <span className={classNames('text-xs font-bold', isDark ? 'text-slate-200' : 'text-slate-800')}>
                       {step.title}
                     </span>
                     {step.alternative && (
@@ -99,7 +99,7 @@ export function YamlRunbook({
                       </span>
                     )}
                   </div>
-                  <p className={cn('text-[11px] leading-relaxed', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                  <p className={classNames('text-[11px] leading-relaxed', isDark ? 'text-slate-400' : 'text-slate-600')}>
                     {step.description}
                   </p>
                 </div>
@@ -107,7 +107,7 @@ export function YamlRunbook({
 
               {step.requirements && step.requirements.length > 0 && (
                 <div
-                  className={cn(
+                  className={classNames(
                     'ml-9 flex flex-col gap-1.5 rounded-lg border p-2.5',
                     isDark ? 'bg-amber-500/10 border-amber-500/40 text-amber-200' : 'bg-amber-50 border-amber-300 text-amber-900'
                   )}
@@ -127,7 +127,7 @@ export function YamlRunbook({
 
               {step.commands.length > 0 && (
                 <div className="flex flex-col gap-2 pl-9">
-                  <span className={cn('text-[10px] font-bold uppercase tracking-wider', isDark ? 'text-slate-500' : 'text-slate-400')}>
+                  <span className={classNames('text-[10px] font-bold uppercase tracking-wider', isDark ? 'text-slate-500' : 'text-slate-400')}>
                     Commands
                   </span>
                   {step.commands.map((item, commandIndex) => {
@@ -136,13 +136,13 @@ export function YamlRunbook({
                     return (
                       <div
                         key={commandId}
-                        className={cn(
+                        className={classNames(
                           'flex items-start gap-2 rounded-lg border p-2',
                           isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'
                         )}
                       >
                         <pre
-                          className={cn(
+                          className={classNames(
                             'flex-1 min-w-0 whitespace-pre-wrap break-all font-mono text-[10px] leading-relaxed',
                             isDark ? 'text-emerald-400' : 'text-emerald-700'
                           )}
@@ -153,7 +153,7 @@ export function YamlRunbook({
                           type="button"
                           data-testid={`yaml-runbook-copy-${commandId}`}
                           onClick={() => onCopyCommand(commandId, item.command)}
-                          className={cn(
+                          className={classNames(
                             'shrink-0 px-2 py-1 rounded text-[9px] font-bold uppercase flex items-center gap-1 transition-colors',
                             isDark
                               ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
@@ -175,7 +175,7 @@ export function YamlRunbook({
 
               {step.notes && step.notes.length > 0 && (
                 <div
-                  className={cn(
+                  className={classNames(
                     'ml-9 flex flex-col gap-1.5 rounded-lg border p-2.5',
                     isDark ? 'bg-slate-800/40 border-slate-700/60 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'
                   )}
@@ -194,11 +194,11 @@ export function YamlRunbook({
               )}
 
               {step.urls && step.urls.length > 0 && (
-                <div className={cn('flex flex-wrap gap-2 pl-9', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
+                <div className={classNames('flex flex-wrap gap-2 pl-9', isDark ? 'text-emerald-400' : 'text-emerald-700')}>
                   {step.urls.map((url) => (
                     <span
                       key={url}
-                      className={cn(
+                      className={classNames(
                         'px-2 py-1 rounded font-mono text-[10px] flex items-center gap-1',
                         isDark ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-emerald-50 border border-emerald-200'
                       )}

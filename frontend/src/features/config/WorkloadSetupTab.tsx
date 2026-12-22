@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Info, Layers, RotateCcw, Server, Terminal, Type } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControls';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { NodeNameInput } from './NodeConfig';
@@ -57,7 +57,7 @@ const WorkloadModalRestartPolicySection: React.FC<WorkloadModalRestartPolicySect
       {isControllerWorkload && (
         <div
           data-testid="controller-restart-policy-hint"
-          className={cn(
+          className={classNames(
             "text-[10px] mt-1.5 px-2 py-1 rounded border flex items-center gap-1.5",
             isDark
               ? "bg-blue-950/40 border-blue-800/60 text-blue-300"
@@ -152,7 +152,7 @@ export const WorkloadSetupTab: React.FC<WorkloadSetupTabProps> = ({
       <button
         type="button"
         onClick={onOpenLogs}
-        className={cn(
+        className={classNames(
           "w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-bold transition-all border shadow-sm mt-3",
           isDark
             ? "bg-slate-800 border-slate-700 text-emerald-400 hover:bg-slate-700 hover:text-emerald-300"

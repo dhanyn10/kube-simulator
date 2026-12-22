@@ -1,5 +1,5 @@
 import { Terminal } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 export interface TerminalMinimizedTriggerProps {
   setTerminalOpen: (open: boolean) => void;
@@ -18,7 +18,7 @@ export const TerminalMinimizedTrigger = ({
       <button
         type="button"
         onClick={() => setTerminalOpen(true)}
-        className={cn(
+        className={classNames(
           "terminal-trigger-btn",
           isDark
             ? "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white"

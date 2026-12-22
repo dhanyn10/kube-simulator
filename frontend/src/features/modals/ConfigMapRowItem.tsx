@@ -1,6 +1,6 @@
 import React from 'react';
 import { HelpCircle, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { findActiveKeyInfo } from './configMapModalHelpers';
 
 interface ConfigMapRowItemProps {
@@ -20,7 +20,7 @@ export const ConfigMapRowItem: React.FC<ConfigMapRowItemProps> = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         "p-2 rounded-lg border space-y-2 transition-all",
         isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-100 border-slate-200"
       )}
@@ -35,7 +35,7 @@ export const ConfigMapRowItem: React.FC<ConfigMapRowItemProps> = ({
             onFocus={(e) => onFocusOrChange(e.currentTarget, row.id, 'key')}
             onChange={(e) => onFocusOrChange(e.currentTarget, row.id, 'key', e.target.value)}
             placeholder="e.g. PORT, LOG_LEVEL"
-            className={cn(
+            className={classNames(
               "w-full px-2.5 py-1.5 rounded border text-xs font-mono outline-none focus:ring-1 focus:ring-teal-500/50",
               isDark
                 ? "bg-slate-950 border-slate-700 text-slate-200"
@@ -53,7 +53,7 @@ export const ConfigMapRowItem: React.FC<ConfigMapRowItemProps> = ({
             onFocus={(e) => onFocusOrChange(e.currentTarget, row.id, 'value')}
             onChange={(e) => onFocusOrChange(e.currentTarget, row.id, 'value', e.target.value)}
             placeholder="e.g. 80, INFO, enabled"
-            className={cn(
+            className={classNames(
               "w-full px-2.5 py-1.5 rounded border text-xs font-mono outline-none focus:ring-1 focus:ring-teal-500/50",
               isDark
                 ? "bg-slate-950 border-slate-700 text-slate-100"

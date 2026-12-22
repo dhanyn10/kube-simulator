@@ -1,7 +1,7 @@
 import type { K8sNodeData } from '@/types';
 import { sanitizeSlug } from './stringHelpers';
 
-export { classNames, cn } from './classNames';
+export { classNames } from './classNames';
 export {
   trimDashes,
   sanitizeSlug,

@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { getSimulationStatusInfo } from './headerHelpers';
 
 export const ClusterLogo = () => (
@@ -20,12 +20,12 @@ export const SystemMonitorLiveStatus = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider font-mono border',
         statusInfo.badgeClass
       )}
     >
-      <span className={cn('w-2 h-2 rounded-full', statusInfo.dotClass)} />
+      <span className={classNames('w-2 h-2 rounded-full', statusInfo.dotClass)} />
       <span>{statusInfo.label}</span>
     </div>
   );

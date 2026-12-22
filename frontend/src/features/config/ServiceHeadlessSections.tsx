@@ -1,7 +1,7 @@
 import { useFlowStore } from '@/store';
 import { AlertTriangle } from 'lucide-react';
 import { ValidationSummary } from '@/features/ui/ValidationSummary';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   buildServiceSelectorOptions,
   collectServiceIssues,
@@ -19,7 +19,7 @@ export const HeadlessRecommendationBanner = ({
 }) => (
   <div
     data-testid="headless-recommendation-banner"
-    className={cn(
+    className={classNames(
       'p-2.5 rounded-lg border text-xs leading-tight flex flex-col gap-2',
       colorMode === 'dark'
         ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
@@ -39,7 +39,7 @@ export const HeadlessRecommendationBanner = ({
       type="button"
       data-testid="switch-to-headless-btn"
       onClick={onSwitchToHeadless}
-      className={cn(
+      className={classNames(
         'self-start px-2.5 py-1 rounded text-[11px] font-semibold transition-colors border shadow-sm',
         colorMode === 'dark'
           ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/40'

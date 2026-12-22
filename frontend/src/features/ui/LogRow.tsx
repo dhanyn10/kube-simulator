@@ -1,7 +1,7 @@
 import React from 'react';
 import { LogEntry } from '@/store/types';
 import { AlertCircle, AlertTriangle, Info, Trash2, CheckSquare, Square } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface LogRowProps {
   log: LogEntry;
@@ -75,13 +75,13 @@ export const LogRow: React.FC<LogRowProps> = ({
 
   return (
     <div
-      className={cn(
+      className={classNames(
         'group p-1.5 px-2 rounded flex items-start gap-3 transition-all select-text border-b',
         rowColorClass
       )}
     >
       <label
-        className={cn(
+        className={classNames(
           "mt-0.5 p-1 rounded transition-colors shrink-0 cursor-pointer outline-none focus-within:ring-1 focus-within:ring-blue-500",
           isSelected ? "text-blue-500" : "text-slate-600 opacity-30 group-hover:opacity-100"
         )}
@@ -104,7 +104,7 @@ export const LogRow: React.FC<LogRowProps> = ({
       >
         <div className="flex items-start justify-between gap-4 w-full">
           <div className="flex-1 min-w-0 pt-0.5">
-            <pre className={cn(
+            <pre className={classNames(
               "text-xs font-mono leading-relaxed break-all whitespace-pre-wrap select-text",
               !isExpanded && "line-clamp-1",
               isDark ? "text-slate-300" : "text-slate-700"
@@ -113,10 +113,10 @@ export const LogRow: React.FC<LogRowProps> = ({
                 {isError && <AlertCircle size={10} className="text-red-500" />}
                 {log.level === 'warn' && <AlertTriangle size={10} className="text-amber-500" />}
                 {log.level === 'info' && <Info size={10} className="text-blue-400" />}
-                <span className={cn('text-[8px] font-bold uppercase px-1 rounded leading-tight', badgeClass)}>
+                <span className={classNames('text-[8px] font-bold uppercase px-1 rounded leading-tight', badgeClass)}>
                   {log.level}
                 </span>
-                <span className={cn(
+                <span className={classNames(
                   'text-[9px] font-semibold px-1.5 py-0.5 rounded leading-none border',
                   isDark ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-700 border-slate-200'
                 )} data-testid="log-scope-badge">

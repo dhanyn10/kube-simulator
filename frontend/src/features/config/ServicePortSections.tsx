@@ -1,7 +1,7 @@
 import { useFlowStore } from '@/store';
 import { AlertTriangle, Network } from 'lucide-react';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   DEFAULT_SERVICE_PORT,
   NODE_PORT_MAX,
@@ -52,7 +52,7 @@ const ServicePortFieldSection = ({ field, selectedNode, performUpdate, toggleVis
           onChange={(e: any) => performUpdate({ [field]: parseServicePortInput(e.target.value) })}
           aria-invalid={isOutOfRange}
           data-testid={config.inputTestId}
-          className={cn(
+          className={classNames(
             'w-full text-[10px] p-2 rounded border outline-none font-mono',
             getInputFieldClasses(colorMode),
             isOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
@@ -103,7 +103,7 @@ export const ServiceNodePortSection = ({ selectedNode, performUpdate, toggleVisi
             value={data.nodePort ?? ''}
             onChange={(e: any) => performUpdate({ nodePort: e.target.value ? Number.parseInt(e.target.value, 10) : undefined })}
             placeholder={NODE_PORT_PLACEHOLDER}
-            className={cn(
+            className={classNames(
               'w-full text-[10px] p-2 rounded border outline-none font-mono',
               getInputFieldClasses(colorMode),
               isNodePortOutOfRange && '!border-rose-500 !focus:ring-rose-500/50'
@@ -113,7 +113,7 @@ export const ServiceNodePortSection = ({ selectedNode, performUpdate, toggleVisi
             <button
               type="button"
               onClick={() => performUpdate({ nodePort: undefined })}
-              className={cn(
+              className={classNames(
                 'px-2 py-1.5 rounded text-[10px] font-medium border transition-colors whitespace-nowrap',
                 colorMode === 'dark'
                   ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'

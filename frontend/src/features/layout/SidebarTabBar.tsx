@@ -8,7 +8,7 @@ import {
   History,
   ExternalLink,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   TabType,
   getRightSidebarTabClass,
@@ -50,7 +50,7 @@ export const SidebarTabBar = ({
   colorMode
 }: SidebarTabBarProps) => {
   return (
-    <div className={cn(
+    <div className={classNames(
       "right-sidebar-tab-bar flex items-center",
       colorMode === 'dark' ? "bg-slate-950/50 border-slate-800" : "bg-slate-50/50 border-slate-200"
     )}>
@@ -58,7 +58,7 @@ export const SidebarTabBar = ({
         <button
           type="button"
           onClick={() => setActiveTab('canvas')}
-          className={cn(
+          className={classNames(
             "flex-1 flex items-center justify-center gap-1 rounded-l-md text-[10px] font-bold uppercase tracking-wider transition-all px-1",
             getRightSidebarTabClass('canvas', activeTab, colorMode)
           )}
@@ -73,16 +73,16 @@ export const SidebarTabBar = ({
             setIsCanvasDropdownOpen(!isCanvasDropdownOpen);
             setActiveTab('canvas');
           }}
-          className={cn(
+          className={classNames(
             "px-1 flex items-center justify-center border-l rounded-r-md transition-all",
             getRightSidebarDropdownToggleClass(activeTab, colorMode)
           )}
         >
-          <ChevronDown size={11} className={cn("transition-transform", isCanvasDropdownOpen && "rotate-180")} />
+          <ChevronDown size={11} className={classNames("transition-transform", isCanvasDropdownOpen && "rotate-180")} />
         </button>
 
         {isCanvasDropdownOpen && (
-          <div className={cn(
+          <div className={classNames(
             "right-sidebar-dropdown-menu",
             colorMode === 'dark' ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
           )}>
@@ -91,7 +91,7 @@ export const SidebarTabBar = ({
                 type="button"
                 key={w.id}
                 onClick={() => toggleWidget(w.id)}
-                className={cn(
+                className={classNames(
                   "w-full px-3 py-1.5 text-[10px] flex items-center justify-between transition-colors text-left",
                   colorMode === 'dark'
                     ? "hover:bg-slate-800 text-slate-300 hover:text-white"
@@ -105,7 +105,7 @@ export const SidebarTabBar = ({
                 {visibleWidgets.includes(w.id) && <Check size={12} className="text-blue-500" />}
               </button>
             ))}
-            <div className={cn("h-px my-1", colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100")} />
+            <div className={classNames("h-px my-1", colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100")} />
             <button
               type="button"
               data-testid="open-yaml-inspector"
@@ -113,7 +113,7 @@ export const SidebarTabBar = ({
                 onExportYaml();
                 setIsCanvasDropdownOpen(false);
               }}
-              className={cn(
+              className={classNames(
                 "w-full px-3 py-1.5 text-[10px] flex items-center gap-2 transition-colors text-left",
                 colorMode === 'dark'
                   ? "hover:bg-slate-800 text-slate-300 hover:text-white"
@@ -130,7 +130,7 @@ export const SidebarTabBar = ({
       <button
         type="button"
         onClick={() => setActiveTab('settings')}
-        className={cn(
+        className={classNames(
           "flex-1 flex items-center justify-center gap-1 h-8 mx-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all px-1",
           getRightSidebarTabClass('settings', activeTab, colorMode)
         )}
@@ -142,7 +142,7 @@ export const SidebarTabBar = ({
       <button
         type="button"
         onClick={() => setActiveTab('history')}
-        className={cn(
+        className={classNames(
           "flex-1 flex items-center justify-center gap-1 h-8 mx-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all px-1",
           getRightSidebarTabClass('history', activeTab, colorMode)
         )}
@@ -158,7 +158,7 @@ export const SidebarTabBar = ({
           onClick={onDetachSidebar}
           title="Detach Configuration Window"
           aria-label="Detach Configuration Window"
-          className={cn(
+          className={classNames(
             "flex items-center justify-center h-8 px-1.5 mx-0.5 rounded-md transition-colors text-slate-400 hover:text-slate-200",
             colorMode === 'dark' ? "hover:bg-slate-800" : "hover:bg-slate-100 hover:text-slate-700"
           )}

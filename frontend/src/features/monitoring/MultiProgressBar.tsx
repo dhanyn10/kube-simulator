@@ -1,5 +1,5 @@
 
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 
 interface ProgressBarSegment {
   value: number;
@@ -29,7 +29,7 @@ export const MultiProgressBar = ({
   className = ""
 }: MultiProgressBarProps) => {
   return (
-    <div className={cn(
+    <div className={classNames(
       "rounded-full overflow-hidden flex relative",
       height,
       colorMode === 'dark' ? "bg-slate-800" : "bg-slate-100",
@@ -38,7 +38,7 @@ export const MultiProgressBar = ({
       {segments.map((segment, idx) => (
         <div
           key={`${segment.title || 'segment'}-${idx}`}
-          className={cn("h-full transition-all duration-500", segment.color, segment.className)}
+          className={classNames("h-full transition-all duration-500", segment.color, segment.className)}
           style={{ width: `${clampPercent(segment.value)}%` }}
           title={segment.title}
         />

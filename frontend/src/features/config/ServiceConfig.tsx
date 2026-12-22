@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFlowStore } from '@/store';
 import { Settings2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   ServiceSettingsModal,
   type ServiceSettingsTab,
@@ -34,7 +34,7 @@ export const ServiceConfig = (props: ServiceConfigProps) => {
         type="button"
         data-testid="service-show-more"
         onClick={() => openSettings('general')}
-        className={cn(
+        className={classNames(
           'w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded border text-[11px] font-medium transition-all cursor-pointer',
           colorMode === 'dark'
             ? 'border-slate-700 hover:border-amber-500/50 hover:bg-amber-500/10 text-slate-300 hover:text-amber-400'

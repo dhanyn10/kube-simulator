@@ -1,7 +1,7 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { K8sRoleRule } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { TagInput } from './TagInput';
 import { COMMON_SUGGESTIONS } from './useRoleModal';
 
@@ -33,7 +33,7 @@ export const RuleCardRow: React.FC<RuleCardRowProps> = ({
 }) => {
   return (
     <div
-      className={cn(
+      className={classNames(
         "p-3.5 rounded-xl border relative space-y-3",
         colorMode === 'dark' ? "bg-slate-950/80 border-slate-800" : "bg-white border-slate-300 shadow-xs"
       )}
@@ -42,7 +42,7 @@ export const RuleCardRow: React.FC<RuleCardRowProps> = ({
         <button
           type="button"
           onClick={() => onRemoveRule(idx)}
-          className={cn(
+          className={classNames(
             "absolute top-2.5 right-2.5 p-1 rounded transition-colors cursor-pointer border",
             colorMode === 'dark'
               ? "text-slate-400 hover:text-slate-100 border-slate-800 hover:bg-slate-800"
@@ -57,7 +57,7 @@ export const RuleCardRow: React.FC<RuleCardRowProps> = ({
       <div>
         <label
           htmlFor={`api-groups-input-${idx}`}
-          className={cn(
+          className={classNames(
             "block text-[10px] font-bold uppercase tracking-wider mb-1",
             colorMode === 'dark' ? "text-slate-300" : "text-slate-700"
           )}
@@ -82,7 +82,7 @@ export const RuleCardRow: React.FC<RuleCardRowProps> = ({
       <div>
         <label
           htmlFor={`resources-input-${idx}`}
-          className={cn(
+          className={classNames(
             "block text-[10px] font-bold uppercase tracking-wider mb-1",
             colorMode === 'dark' ? "text-slate-300" : "text-slate-700"
           )}
@@ -107,7 +107,7 @@ export const RuleCardRow: React.FC<RuleCardRowProps> = ({
       <div>
         <label
           htmlFor={`verbs-input-${idx}`}
-          className={cn(
+          className={classNames(
             "block text-[10px] font-bold uppercase tracking-wider mb-1",
             colorMode === 'dark' ? "text-slate-300" : "text-slate-700"
           )}

@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { QuickConnectArrows } from './QuickConnectArrows';
 import { NodeHandles } from './NodeHandles';
@@ -77,7 +77,7 @@ export const BaseNode = memo(({
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
 
   return (
-    <div className={cn(
+    <div className={classNames(
       containerClasses,
       transitionClasses,
       "transition-[border-color,background-color,box-shadow] duration-200 relative",
@@ -103,7 +103,7 @@ export const BaseNode = memo(({
         </svg>
       )}
       {isStackedCard && (
-        <div className={cn("absolute -right-1.5 -top-1.5 w-full h-full border-2 rounded-lg -z-10", colorMode === 'dark' ? "bg-slate-800/50 border-slate-700" : "bg-slate-50 border-slate-300")} />
+        <div className={classNames("absolute -right-1.5 -top-1.5 w-full h-full border-2 rounded-lg -z-10", colorMode === 'dark' ? "bg-slate-800/50 border-slate-700" : "bg-slate-50 border-slate-300")} />
       )}
 
       <style>{`
@@ -116,13 +116,13 @@ export const BaseNode = memo(({
 
       <div className="flex items-center justify-between gap-2 mb-2 shrink-0 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          {Icon && <Icon size={12} className={cn(statusIconColor)} />}
-          <span className={cn("text-[8px] font-bold tracking-widest uppercase shrink-0", statusTextColor)}>
+          {Icon && <Icon size={12} className={classNames(statusIconColor)} />}
+          <span className={classNames("text-[8px] font-bold tracking-widest uppercase shrink-0", statusTextColor)}>
             {isCrashing ? 'Crashing' : title || data.type}
           </span>
           <NodeStatusIndicator type={data.type} statusDotColor={statusDotColor} />
           {isStackedCard && (
-            <span className={cn("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
+            <span className={classNames("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
               x{replicas}
             </span>
           )}

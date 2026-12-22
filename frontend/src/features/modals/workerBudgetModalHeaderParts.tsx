@@ -1,6 +1,6 @@
 import React from 'react';
 import { Cpu, Server, X, Zap } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   WORKER_PRESETS,
   WorkerNodePreset,
@@ -13,16 +13,16 @@ interface WorkerBudgetHeaderProps {
 }
 
 export const WorkerBudgetHeader: React.FC<WorkerBudgetHeaderProps> = ({ isDark, onClose }) => (
-  <div className={cn("flex items-center justify-between p-4 border-b", isDark ? "border-slate-800" : "border-slate-200")}>
+  <div className={classNames("flex items-center justify-between p-4 border-b", isDark ? "border-slate-800" : "border-slate-200")}>
     <div className="flex items-center gap-3">
-      <div className={cn("p-2 rounded-xl", isDark ? "bg-sky-500/10 text-sky-400" : "bg-sky-50 text-sky-600")}>
+      <div className={classNames("p-2 rounded-xl", isDark ? "bg-sky-500/10 text-sky-400" : "bg-sky-50 text-sky-600")}>
         <Server size={20} />
       </div>
       <div>
-        <h2 className={cn("text-base font-bold", isDark ? "text-slate-100" : "text-slate-900")}>
+        <h2 className={classNames("text-base font-bold", isDark ? "text-slate-100" : "text-slate-900")}>
           Cluster Worker Nodes & Hardware Budget
         </h2>
-        <p className={cn("text-xs", isDark ? "text-slate-400" : "text-slate-500")}>
+        <p className={classNames("text-xs", isDark ? "text-slate-400" : "text-slate-500")}>
           Simulate node scaling, evaluate hardware capacity, and preview workload feasibility.
         </p>
       </div>
@@ -31,7 +31,7 @@ export const WorkerBudgetHeader: React.FC<WorkerBudgetHeaderProps> = ({ isDark, 
       type="button"
       data-testid="worker-budget-modal-close"
       onClick={onClose}
-      className={cn("p-1.5 rounded-lg transition-colors", isDark ? "hover:bg-slate-800 text-slate-400 hover:text-slate-200" : "hover:bg-slate-100 text-slate-500 hover:text-slate-700")}
+      className={classNames("p-1.5 rounded-lg transition-colors", isDark ? "hover:bg-slate-800 text-slate-400 hover:text-slate-200" : "hover:bg-slate-100 text-slate-500 hover:text-slate-700")}
     >
       <X size={18} />
     </button>
@@ -55,13 +55,13 @@ export const WorkerBudgetStatsBanner: React.FC<WorkerBudgetStatsBannerProps> = (
   demandMem,
   statusLevel,
 }) => (
-  <div className={cn("grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border", isDark ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
+  <div className={classNames("grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border", isDark ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200")}>
     <div>
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
         <Cpu size={12} className="text-sky-400" />
         Local PC Hardware
       </div>
-      <div className={cn("text-sm font-mono font-bold mt-0.5", isDark ? "text-slate-200" : "text-slate-800")}>
+      <div className={classNames("text-sm font-mono font-bold mt-0.5", isDark ? "text-slate-200" : "text-slate-800")}>
         {localCores} vCPUs / {localMem} GB RAM
       </div>
       <div className="text-[10px] text-slate-500">Host physical capabilities</div>
@@ -72,7 +72,7 @@ export const WorkerBudgetStatsBanner: React.FC<WorkerBudgetStatsBannerProps> = (
         <Zap size={12} className="text-amber-400" />
         Canvas Workload Demands
       </div>
-      <div className={cn("text-sm font-mono font-bold mt-0.5", isDark ? "text-slate-200" : "text-slate-800")}>
+      <div className={classNames("text-sm font-mono font-bold mt-0.5", isDark ? "text-slate-200" : "text-slate-800")}>
         {demandCpu} vCPUs / {demandMem} GB RAM
       </div>
       <div className="text-[10px] text-slate-500">Active pods resource requests</div>
@@ -84,7 +84,7 @@ export const WorkerBudgetStatsBanner: React.FC<WorkerBudgetStatsBannerProps> = (
       </div>
       <span
         data-testid="cluster-budget-status-badge"
-        className={cn(
+        className={classNames(
           "px-2.5 py-1 rounded-full text-xs font-mono font-bold border uppercase tracking-wider inline-flex items-center gap-1.5",
           getBudgetStatusBadgeClass(statusLevel)
         )}
@@ -114,7 +114,7 @@ const getPresetButtonClasses = (isSelected: boolean, isDark: boolean): string =>
 
 export const WorkerPresetSelector: React.FC<PresetSelectorProps> = ({ isDark, selectedPreset, onSelect }) => (
   <div>
-    <div className={cn("block text-xs font-bold mb-1.5", isDark ? "text-slate-300" : "text-slate-700")}>
+    <div className={classNames("block text-xs font-bold mb-1.5", isDark ? "text-slate-300" : "text-slate-700")}>
       Worker Node Size Preset
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -126,7 +126,7 @@ export const WorkerPresetSelector: React.FC<PresetSelectorProps> = ({ isDark, se
             key={`preset-btn-${preset.id}`}
             data-testid={`worker-preset-${preset.id}`}
             onClick={() => onSelect(preset)}
-            className={cn(
+            className={classNames(
               "p-2.5 rounded-xl border text-left transition-all",
               getPresetButtonClasses(isSelected, isDark)
             )}

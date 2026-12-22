@@ -1,5 +1,5 @@
 import React, { memo, useId, useRef } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { resolveInlineCompletion } from './autocomplete/suggestions';
 import type { SuggestionItem } from './autocomplete/types';
@@ -91,11 +91,11 @@ export const TerminalCommandForm = memo(({
         />
       )}
 
-      <form onSubmit={onSubmit} className={cn(
+      <form onSubmit={onSubmit} className={classNames(
         'flex-1 flex items-center gap-2 select-text',
         getFormThemeClass(isDark)
       )}>
-        <span className={cn('font-bold select-none', getPromptThemeClass(isDark))}>$</span>
+        <span className={classNames('font-bold select-none', getPromptThemeClass(isDark))}>$</span>
         <TerminalCommandInput
           inputRef={inputRef}
           commandInput={commandInput}
@@ -109,7 +109,7 @@ export const TerminalCommandForm = memo(({
           onKeyDown={onKeyDown}
         />
       </form>
-      <label className={cn(
+      <label className={classNames(
         'flex items-center gap-1.5 cursor-pointer text-[10px] uppercase font-bold select-none shrink-0 hover:opacity-80',
         getAutoscrollLabelClass(isDark)
       )}>

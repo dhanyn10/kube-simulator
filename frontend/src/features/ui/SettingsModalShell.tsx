@@ -1,5 +1,5 @@
 import { useEffect, useState, type default as React } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Modal } from './Modal';
 
 type Accent = 'amber' | 'rose';
@@ -64,7 +64,7 @@ const resolveResourceLabel = (title: string): string =>
   title.endsWith(SETTINGS_SUFFIX) ? title.slice(0, -SETTINGS_SUFFIX.length) : title;
 
 const getTabClass = (isSelected: boolean, styles: AccentStyles): string =>
-  cn(
+  classNames(
     'w-full flex items-center gap-2 px-2.5 py-2 rounded border text-xs font-mono transition-colors',
     isSelected ? styles.selectedTab : UNSELECTED_TAB_CLASS
   );
@@ -102,7 +102,7 @@ export function SettingsModalShell<T extends string>({
           <button
             type="button"
             onClick={onClose}
-            className={cn('px-4 py-1.5 rounded border text-xs font-mono', styles.doneButton)}
+            className={classNames('px-4 py-1.5 rounded border text-xs font-mono', styles.doneButton)}
           >
             Done
           </button>

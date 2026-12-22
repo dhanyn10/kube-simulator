@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { cn, sanitizeSlug } from '@/lib/utils';
+import { classNames, sanitizeSlug } from '@/lib/utils';
 import { isDuplicateResourceName, resolveTargetInfo } from '@/features/nodes/nodeUtils';
 import { AlertCircle } from 'lucide-react';
 import { ConfigInput } from '@/features/ui/ConfigFieldControls';
@@ -119,7 +119,7 @@ export const NodeNameInput = ({
         placeholder={placeholder}
         maxLength={63}
         colorMode={colorMode}
-        className={cn(
+        className={classNames(
           className,
           isMatchError && "!border-rose-500 focus:!border-rose-500 text-rose-500 dark:text-rose-400"
         )}

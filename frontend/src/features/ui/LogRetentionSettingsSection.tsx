@@ -1,6 +1,6 @@
 import React from 'react';
 import { Database, RefreshCw, Trash2, HardDrive } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   MAX_LOG_RETENTION_DAYS,
   MIN_LOG_RETENTION_DAYS,
@@ -80,9 +80,9 @@ export const LogRetentionSettingsSection: React.FC<LogRetentionSettingsSectionPr
             {formatBytes(storageInfo?.retainedBytes ?? 0)} / {formatBytes(maxTotalBytes)}
           </span>
         </div>
-        <div className={cn('h-2 w-full overflow-hidden rounded-full', isDark ? 'bg-slate-800' : 'bg-slate-200')}>
+        <div className={classNames('h-2 w-full overflow-hidden rounded-full', isDark ? 'bg-slate-800' : 'bg-slate-200')}>
           <div
-            className={cn('h-full rounded-full transition-all', getLogUsageBarClass(usagePercent))}
+            className={classNames('h-full rounded-full transition-all', getLogUsageBarClass(usagePercent))}
             style={{ width: `${usagePercent}%` }}
             data-testid="log-usage-bar"
           />
@@ -165,7 +165,7 @@ export const LogRetentionSettingsSection: React.FC<LogRetentionSettingsSectionPr
           type="button"
           onClick={() => void purge()}
           disabled={isSaving}
-          className={cn(
+          className={classNames(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all disabled:opacity-50',
             isDark
               ? 'bg-rose-950/40 text-rose-400 border border-rose-900/60 hover:bg-rose-950/70'

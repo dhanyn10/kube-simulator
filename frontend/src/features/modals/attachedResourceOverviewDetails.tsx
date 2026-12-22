@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn, getPodQoSClass } from '@/lib/utils';
+import { classNames, getPodQoSClass } from '@/lib/utils';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { K8sResourceType } from '@/types';
 
@@ -13,15 +13,15 @@ const ConfigMapDetails: React.FC<{ readonly item: any; readonly isDark: boolean 
       {dataList.slice(0, 5).map((entry, idx) => (
         <span
           key={`cm-var-${entry.key}-${idx}`}
-          className={cn(
+          className={classNames(
             "inline-flex items-center text-[10px] font-mono badge-chip max-w-[200px] truncate",
             isDark
               ? "bg-teal-500/10 text-teal-300 border-teal-500/20"
               : "bg-teal-50 text-teal-700 border-teal-200"
           )}
         >
-          <span className={cn("font-semibold mr-1", isDark ? "text-teal-400" : "text-teal-600")}>{entry.key}:</span>
-          <span className={cn("truncate", isDark ? "text-slate-300" : "text-slate-700")}>{String(entry.value)}</span>
+          <span className={classNames("font-semibold mr-1", isDark ? "text-teal-400" : "text-teal-600")}>{entry.key}:</span>
+          <span className={classNames("truncate", isDark ? "text-slate-300" : "text-slate-700")}>{String(entry.value)}</span>
         </span>
       ))}
       {dataList.length > 5 && (
@@ -37,7 +37,7 @@ const SecretDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> 
   const dataList = Array.isArray(item.secretData) ? item.secretData : [];
   return (
     <div className="flex flex-wrap items-center gap-1.5 mt-1">
-      <span className={cn(
+      <span className={classNames(
         "text-[9px] uppercase font-bold tracking-wider badge-chip",
         isDark
           ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
@@ -48,7 +48,7 @@ const SecretDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> 
       {dataList.map((entry, idx) => (
         <span
           key={`sec-key-${entry.key}-${idx}`}
-          className={cn(
+          className={classNames(
             "text-[10px] font-mono badge-chip",
             isDark
               ? "bg-slate-800 text-slate-300 border-slate-700"
@@ -81,7 +81,7 @@ const RoleDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = 
         )}
       </div>
       {assignedUsers.length > 0 && (
-        <div className={cn("text-[10px] font-sans", isDark ? "text-emerald-400" : "text-emerald-600")}>
+        <div className={classNames("text-[10px] font-sans", isDark ? "text-emerald-400" : "text-emerald-600")}>
           Bound Users: {assignedUsers.join(', ')}
         </div>
       )}
@@ -90,22 +90,22 @@ const RoleDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = 
 };
 
 const HpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => (
-  <div className={cn("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-purple-300" : "text-purple-700")}>
-    <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
+  <div className={classNames("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-purple-300" : "text-purple-700")}>
+    <span className={classNames("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
       Min: {item.minReplicas ?? HPA_DEFAULT_MIN_REPLICAS}
     </span>
-    <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
+    <span className={classNames("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
       Max: {item.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS}
     </span>
-    <span className={cn("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
+    <span className={classNames("badge-chip", isDark ? "bg-purple-500/10 border-purple-500/20" : "bg-purple-50 border-purple-200")}>
       Target CPU: {item.targetCPU ?? HPA_DEFAULT_TARGET_CPU}%
     </span>
   </div>
 );
 
 const VpaDetails: React.FC<{ readonly item: any; readonly isDark: boolean }> = ({ item, isDark }) => (
-  <div className={cn("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-emerald-300" : "text-emerald-700")}>
-    <span className={cn("badge-chip", isDark ? "bg-emerald-500/10 border-emerald-500/20" : "bg-emerald-50 border-emerald-200")}>
+  <div className={classNames("flex items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-emerald-300" : "text-emerald-700")}>
+    <span className={classNames("badge-chip", isDark ? "bg-emerald-500/10 border-emerald-500/20" : "bg-emerald-50 border-emerald-200")}>
       Update mode: {item.updateMode || 'Off'}
     </span>
   </div>
@@ -124,14 +124,14 @@ const ResourceLimitDetails: React.FC<{ readonly item: any; readonly isDark: bool
   });
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-blue-300" : "text-blue-700")}>
-      <span className={cn("badge-chip", isDark ? "bg-blue-500/10 border-blue-500/20" : "bg-blue-50 border-blue-200")}>
+    <div className={classNames("flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono", isDark ? "text-blue-300" : "text-blue-700")}>
+      <span className={classNames("badge-chip", isDark ? "bg-blue-500/10 border-blue-500/20" : "bg-blue-50 border-blue-200")}>
         CPU: {reqCpu} req / {limCpu} limit
       </span>
-      <span className={cn("badge-chip", isDark ? "bg-blue-500/10 border-blue-500/20" : "bg-blue-50 border-blue-200")}>
+      <span className={classNames("badge-chip", isDark ? "bg-blue-500/10 border-blue-500/20" : "bg-blue-50 border-blue-200")}>
         Mem: {reqMem} req / {limMem} limit
       </span>
-      <span className={cn("text-[9px] badge-chip uppercase font-sans font-semibold", isDark ? "border-purple-500/30 text-purple-300 bg-purple-500/10" : "border-purple-200 text-purple-700 bg-purple-50")}>
+      <span className={classNames("text-[9px] badge-chip uppercase font-sans font-semibold", isDark ? "border-purple-500/30 text-purple-300 bg-purple-500/10" : "border-purple-200 text-purple-700 bg-purple-50")}>
         {qos}
       </span>
     </div>

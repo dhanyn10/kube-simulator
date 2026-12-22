@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   buildSelectorUpdatePatch,
   getCategoryBadgeClasses,
@@ -31,7 +31,7 @@ const ServiceSelectorOptionItem = ({
     <button
       type="button"
       onClick={() => onSelect(opt)}
-      className={cn(
+      className={classNames(
         'w-full text-left p-2 rounded text-xs transition-colors flex items-center justify-between gap-2 font-mono group cursor-pointer',
         getWorkloadSelectorOptionClasses(isSelected, colorMode)
       )}
@@ -39,7 +39,7 @@ const ServiceSelectorOptionItem = ({
       <span className="truncate">{opt.label}</span>
       <div className="flex items-center gap-1.5 shrink-0">
         <span
-          className={cn(
+          className={classNames(
             'text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded tracking-wider',
             getCategoryBadgeClasses(opt.category)
           )}
@@ -65,7 +65,7 @@ const ServiceSelectorDropdownTrigger = ({
 }: ServiceSelectorDropdownTriggerProps) => (
   <div className="flex items-center gap-2 overflow-hidden">
     <span
-      className={cn(
+      className={classNames(
         'font-semibold truncate',
         isSelectorValid ? 'text-amber-500' : 'text-rose-400 font-mono tracking-widest'
       )}
@@ -74,7 +74,7 @@ const ServiceSelectorDropdownTrigger = ({
     </span>
     {displayCategory && (
       <span
-        className={cn(
+        className={classNames(
           'text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded tracking-wider shrink-0',
           getCategoryBadgeClasses(displayCategory)
         )}

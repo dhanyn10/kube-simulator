@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn, getPodQoSClass } from '@/lib/utils';
+import { classNames, getPodQoSClass } from '@/lib/utils';
 import { K8sResourceLimitItem } from '@/types';
 import type { ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
 import { normalizeResourceLimitItem } from '@/features/workload/resourceLimitItems';
@@ -67,7 +67,7 @@ export const ResourceLimitFooter: React.FC<{
         <button
           type="button"
           onClick={onClose}
-          className={cn(
+          className={classNames(
             'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border',
             colorMode === 'dark'
               ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
@@ -85,7 +85,7 @@ export const ResourceLimitFooter: React.FC<{
       <button
         type="button"
         onClick={onClose}
-        className={cn(
+        className={classNames(
           'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors border',
           colorMode === 'dark'
             ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
@@ -98,7 +98,7 @@ export const ResourceLimitFooter: React.FC<{
         type="button"
         onClick={onSave}
         disabled={isFormInvalid}
-        className={cn(
+        className={classNames(
           'px-4 py-1.5 rounded-lg text-xs font-semibold shadow-md transition-all',
           isFormInvalid
             ? 'bg-purple-600/50 text-slate-400 cursor-not-allowed opacity-60'

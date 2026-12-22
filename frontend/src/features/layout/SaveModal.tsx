@@ -1,6 +1,6 @@
 import React from 'react';
 import { Save, FilePlus, Trash2, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Modal } from '@/features/ui/Modal';
 import { useSaveModal } from './useSaveModal';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
@@ -87,7 +87,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
 
         {/* Quick Save / Name Input */}
         <div className="space-y-2">
-          <label htmlFor="save-modal-project-name" className={cn("text-[11px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-600")}>
+          <label htmlFor="save-modal-project-name" className={classNames("text-[11px] uppercase font-bold tracking-wider block", isDark ? "text-slate-400" : "text-slate-600")}>
             Save Current Architecture
           </label>
           <div className="flex gap-2">
@@ -97,7 +97,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
               placeholder="Enter architecture name..."
               value={newProjectName}
               onChange={(e) => setNewProjectName(e.target.value)}
-              className={cn(
+              className={classNames(
                 "flex-1 px-3 py-2 text-xs outline-none rounded-lg border font-medium transition-all",
                 isDark
                   ? "bg-slate-950 border-slate-800 text-slate-200 focus:border-blue-500"
@@ -118,7 +118,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
                 onClose();
                 onSaveAs();
               }}
-              className={cn(
+              className={classNames(
                 "px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition-all",
                 isDark
                   ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"
@@ -166,7 +166,7 @@ export const SaveModal: React.FC<SaveModalProps> = ({ isOpen, onClose, onSaveAs 
 
           <div className="overflow-x-auto max-h-56 overflow-y-auto rounded-xl border custom-scrollbar">
             <table className="w-full text-left font-sans border-collapse">
-              <thead className={cn(
+              <thead className={classNames(
                 "sticky top-0 text-[10px] uppercase font-bold tracking-wider select-none z-10 border-b",
                 isDark ? "bg-slate-900 text-slate-400 border-slate-800" : "bg-slate-100 text-slate-500 border-slate-200"
               )}>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, FileText, Check, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   RecentFileItem,
   getSaveRowBgClass,
@@ -64,7 +64,7 @@ export const RecentProjectsLoadingRow: React.FC<RecentProjectsLoadingRowProps> =
           <Loader2 size={18} className="text-blue-400 absolute animate-spin" />
         </div>
         <div className="space-y-1">
-          <p className={cn("text-xs font-semibold", isDark ? "text-slate-200" : "text-slate-700")}>
+          <p className={classNames("text-xs font-semibold", isDark ? "text-slate-200" : "text-slate-700")}>
             Reading current profiles...
           </p>
           <p className="text-[10px] text-slate-400 font-mono">
@@ -72,9 +72,9 @@ export const RecentProjectsLoadingRow: React.FC<RecentProjectsLoadingRowProps> =
           </p>
         </div>
         <div className="w-full max-w-xs space-y-1.5 pt-1 opacity-70">
-          <div className={cn("h-5 rounded-md animate-pulse", isDark ? "bg-slate-800" : "bg-slate-200")} />
-          <div className={cn("h-5 rounded-md animate-pulse", isDark ? "bg-slate-800/60" : "bg-slate-200/60")} />
-          <div className={cn("h-5 rounded-md animate-pulse", isDark ? "bg-slate-800/30" : "bg-slate-200/30")} />
+          <div className={classNames("h-5 rounded-md animate-pulse", isDark ? "bg-slate-800" : "bg-slate-200")} />
+          <div className={classNames("h-5 rounded-md animate-pulse", isDark ? "bg-slate-800/60" : "bg-slate-200/60")} />
+          <div className={classNames("h-5 rounded-md animate-pulse", isDark ? "bg-slate-800/30" : "bg-slate-200/30")} />
         </div>
       </div>
     </td>
@@ -127,7 +127,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
     <tr
       onContextMenu={(e) => onContextMenu(e, file)}
       onDoubleClick={() => { void onRestoreFile(file); }}
-      className={cn(
+      className={classNames(
         "transition-colors group cursor-pointer select-none",
         getSaveRowBgClass(Boolean(file.isAutosave), isDark),
         getRowHighlightClass(isContextMenuActive, isDark),
@@ -137,7 +137,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
       {/* Name Column with Sub-block for Location */}
       <td className="py-2.5 px-3">
         <div className="flex items-start gap-2.5">
-          <div className={cn(
+          <div className={classNames(
             "p-1.5 rounded-md shrink-0 mt-0.5",
             getProjectIconBadgeClass(isFileLoading, file.isAutosave)
           )}>
@@ -145,7 +145,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className={cn("font-bold truncate max-w-[280px]", isDark ? "text-slate-200" : "text-slate-800")}>
+              <span className={classNames("font-bold truncate max-w-[280px]", isDark ? "text-slate-200" : "text-slate-800")}>
                 {file.name}
               </span>
               {file.isAutosave && (
@@ -173,7 +173,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
               className="mt-1"
             />
             {/* Sub-block displaying clean location path */}
-          <div className={cn(
+          <div className={classNames(
             "mt-1 px-2 py-0.5 rounded border inline-flex items-center gap-1.5 text-[10px] font-mono max-w-full",
             isDark
               ? "bg-slate-900/80 border-slate-800 text-slate-400"
@@ -192,7 +192,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
     </td>
 
     {/* Date Modified Column */}
-    <td className={cn("py-2.5 px-3 text-right text-[11px] font-mono whitespace-nowrap align-top pt-2", isDark ? "text-slate-300" : "text-slate-600")}>
+    <td className={classNames("py-2.5 px-3 text-right text-[11px] font-mono whitespace-nowrap align-top pt-2", isDark ? "text-slate-300" : "text-slate-600")}>
       <div className="flex items-center justify-end gap-2.5">
         <span>{file.updatedAt}</span>
         <button
@@ -201,7 +201,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
             e.stopPropagation();
             void onRestoreFile(file);
           }}
-          className={cn(
+          className={classNames(
             "px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer shadow-sm",
             isDark
               ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200"

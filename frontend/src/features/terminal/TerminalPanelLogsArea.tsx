@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import type { CommandDecoration } from './useCommandDecorations';
 import { TerminalLogBody, type TerminalLogBodyProps } from './TerminalLogBody';
 import { CommandOverviewRuler } from './CommandOverviewRuler';
@@ -31,7 +31,7 @@ export const TerminalPanelLogsArea = ({
     <div
       ref={contentAreaRef}
       onScroll={handleScroll}
-      className={cn(
+      className={classNames(
         "terminal-content-area custom-scrollbar",
         terminalActiveTab === 'activity' && decorations.length > 0 && "terminal-content-area-with-ruler",
         colorMode === 'dark' ? "bg-slate-950/40" : "bg-slate-50/30"

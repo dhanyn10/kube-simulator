@@ -4,7 +4,7 @@ import { ArrowsFromAxisHorizontalIcon } from '@/features/ui/icons/ArrowsFromAxis
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation/simulationTraffic';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';
 import { getHpaResourceStatus } from '@/features/workload/resourceLimitHelpers';
@@ -106,7 +106,7 @@ export const HPANode = memo((props: NodeProps) => {
         <div className="mt-auto pt-2 border-t border-slate-700/30">
           <div className="flex justify-between items-center mb-1">
             <span className="text-[8px] uppercase font-bold text-slate-500">Current Load</span>
-            <span className={cn('text-[9px] font-mono font-bold', loadColor)}>{currentCPU}%</span>
+            <span className={classNames('text-[9px] font-mono font-bold', loadColor)}>{currentCPU}%</span>
           </div>
           <ProgressBar
             value={currentCPU}
@@ -132,7 +132,7 @@ export const HPANode = memo((props: NodeProps) => {
         position={Position.Bottom}
         id="bottom-s"
         style={{ left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' }}
-        className={cn('!bg-fuchsia-500 !w-2 !h-2', !hasWorkload && 'opacity-20 pointer-events-none')}
+        className={classNames('!bg-fuchsia-500 !w-2 !h-2', !hasWorkload && 'opacity-20 pointer-events-none')}
         isValidConnection={isValidConnection}
       />
       <Handle
@@ -140,7 +140,7 @@ export const HPANode = memo((props: NodeProps) => {
         position={Position.Right}
         id="right-s"
         style={{ top: '50%', right: 0, transform: 'translate(50%, -50%)' }}
-        className={cn('!bg-fuchsia-500 !w-2 !h-2', !hasWorkload && 'opacity-20 pointer-events-none')}
+        className={classNames('!bg-fuchsia-500 !w-2 !h-2', !hasWorkload && 'opacity-20 pointer-events-none')}
         isValidConnection={isValidConnection}
       />
     </SimpleResourceNode>

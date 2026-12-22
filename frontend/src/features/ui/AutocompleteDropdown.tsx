@@ -1,6 +1,6 @@
 import React from 'react';
 import { TerminalSquare, Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   AutocompleteSuggestion,
   checkMeaningfulDescription,
@@ -59,7 +59,7 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
     <div
       data-item-index={idx}
       onMouseEnter={() => onHoverIndex?.(idx)}
-      className={cn(
+      className={classNames(
         "group flex flex-col transition-colors border-b last:border-b-0 border-slate-800/40",
         getItemRowBgClass(isSelected, isDark)
       )}
@@ -81,13 +81,13 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
 
         <div className="flex items-center gap-2 shrink-0 ml-2">
           {isMeaningful && (
-            <span className={cn("text-[9px] truncate max-w-[140px] hidden sm:inline-block opacity-80", isSelected ? "text-slate-200" : "text-slate-400")}>
+            <span className={classNames("text-[9px] truncate max-w-[140px] hidden sm:inline-block opacity-80", isSelected ? "text-slate-200" : "text-slate-400")}>
               {item.description}
             </span>
           )}
 
           {item.category && (
-            <span className={cn("text-[8px] uppercase px-1.5 py-0.5 rounded font-bold tracking-wider", categoryClass)}>
+            <span className={classNames("text-[8px] uppercase px-1.5 py-0.5 rounded font-bold tracking-wider", categoryClass)}>
               {item.category}
             </span>
           )}
@@ -101,7 +101,7 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
                 e.stopPropagation();
                 setActiveInfoIndex((prev) => (prev === idx ? null : idx));
               }}
-              className={cn(
+              className={classNames(
                 "p-0.5 rounded transition-all focus:outline-none opacity-0 group-hover:opacity-100",
                 getInfoBtnClass(isSelected, isDark)
               )}
@@ -113,7 +113,7 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
       </div>
 
       {hasSubItems && (
-        <div className={cn(
+        <div className={classNames(
           "px-3 py-1.5 text-[10px] border-t flex flex-wrap items-center gap-1.5 animate-in slide-in-from-top-1 duration-150",
           isDark ? "bg-slate-950/80 text-slate-300 border-slate-800" : "bg-slate-100/90 text-slate-700 border-slate-200"
         )}>
@@ -128,7 +128,7 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
                   e.preventDefault();
                   onSelect(item, subName);
                 }}
-                className={cn(
+                className={classNames(
                   "px-2 py-0.5 rounded font-mono text-[10px] transition-all inline-block border focus:outline-none cursor-pointer",
                   getSubItemClass(isSubSelected, isDark)
                 )}
@@ -141,7 +141,7 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
       )}
 
       {isInfoOpen && isMeaningful && (
-        <div className={cn(
+        <div className={classNames(
           "px-3 py-1.5 text-[10px] border-t leading-relaxed animate-in slide-in-from-top-1 duration-150",
           isDark ? "bg-slate-950/80 text-slate-300 border-slate-800" : "bg-slate-100/90 text-slate-700 border-slate-200"
         )}>
@@ -180,7 +180,7 @@ export const AutocompleteDropdown: React.FC<AutocompleteDropdownProps> = ({
   return (
     <div
       ref={containerRef}
-      className={cn(
+      className={classNames(
         "absolute left-0 right-0 z-50 max-h-48 overflow-y-auto rounded-lg border shadow-xl py-1 animate-in fade-in zoom-in-95 duration-100 font-mono text-xs custom-scrollbar",
         openUpward ? "bottom-full mb-1" : "top-full mt-1",
         isDark ? "bg-slate-900 border-slate-700/80 text-slate-200" : "bg-white border-slate-300 text-slate-800",

@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { Grid, X, Clock } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
 export interface CanvasProfilePopoverProps {
@@ -63,7 +63,7 @@ export const CanvasProfilePopover: React.FC<CanvasProfilePopoverProps> = ({
     <div
       ref={popoverRef}
       data-testid="canvas-profile-popover"
-      className={cn(
+      className={classNames(
         "absolute left-14 top-0 w-64 rounded-xl border p-3.5 shadow-2xl z-50 backdrop-blur-md animate-in fade-in zoom-in-95 duration-150 select-none",
         isDark
           ? "bg-slate-900/95 border-slate-700/80 text-slate-200 shadow-black/60"
@@ -85,7 +85,7 @@ export const CanvasProfilePopover: React.FC<CanvasProfilePopoverProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close Canvas Profile"
-          className={cn(
+          className={classNames(
             "p-1 rounded-md transition-colors",
             isDark ? "hover:bg-slate-800 text-slate-400" : "hover:bg-slate-100 text-slate-500"
           )}
@@ -109,7 +109,7 @@ export const CanvasProfilePopover: React.FC<CanvasProfilePopoverProps> = ({
                   type="button"
                   data-testid={`pattern-btn-${p.id}`}
                   onClick={() => setCanvasBgVariant(p.id)}
-                  className={cn(
+                  className={classNames(
                     "py-1 px-1.5 text-center text-[11px] font-semibold rounded-md transition-all",
                     getPatternButtonClass(active, isDark)
                   )}
@@ -155,7 +155,7 @@ export const CanvasProfilePopover: React.FC<CanvasProfilePopoverProps> = ({
             aria-checked={isAutosaveEnabled}
             data-testid="canvas-autosave-toggle"
             onClick={toggleAutosave}
-            className={cn(
+            className={classNames(
               "px-2 py-0.5 text-[10px] font-bold uppercase rounded-md transition-all border",
               isAutosaveEnabled
                 ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"

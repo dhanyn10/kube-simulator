@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
 import type { TerminalSyncActions } from './useTerminalSync';
 import { useCommandDecorations } from './useCommandDecorations';
@@ -192,7 +192,7 @@ export const TerminalPanelContent = ({ isDetached = false, syncActions, onAttach
     <div
       data-testid="terminal-container"
       onContextMenu={handleTerminalContextMenu}
-      className={cn(
+      className={classNames(
         "terminal-panel-container",
         isDetached && "terminal-panel-container-detached",
         colorMode === 'dark'

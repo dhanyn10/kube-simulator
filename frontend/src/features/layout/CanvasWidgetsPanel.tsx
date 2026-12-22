@@ -1,5 +1,5 @@
 import { Activity, Info, Monitor } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { ResourceBudget } from '@/features/monitoring/ResourceBudget';
 
 interface CanvasWidgetsPanelProps {
@@ -22,7 +22,7 @@ export const CanvasWidgetsPanel = ({ nodes, colorMode, visibleWidgets }: CanvasW
       {visibleWidgets.includes('hardware-budget') && (
         <div className="space-y-4 animate-in slide-in-from-top-4 duration-300">
           <div className="flex items-center gap-3 pb-2 border-b border-slate-800/50">
-            <div className={cn(
+            <div className={classNames(
               "p-2 rounded-lg",
               colorMode === 'dark' ? "bg-slate-800 text-emerald-400" : "bg-slate-100 text-emerald-600"
             )}>
@@ -33,7 +33,7 @@ export const CanvasWidgetsPanel = ({ nodes, colorMode, visibleWidgets }: CanvasW
               <p className="text-[9px] text-slate-500 font-medium">Host resource tracking</p>
             </div>
           </div>
-          <div className={cn(
+          <div className={classNames(
             "right-sidebar-card",
             colorMode === 'dark' ? "bg-slate-950/30 border-slate-800/50" : "bg-slate-50/50 border-slate-100"
           )}>
@@ -46,7 +46,7 @@ export const CanvasWidgetsPanel = ({ nodes, colorMode, visibleWidgets }: CanvasW
       {visibleWidgets.includes('object-stats') && (
         <div className="space-y-4 animate-in slide-in-from-bottom-4 duration-300">
           <div className="flex items-center gap-3 pb-2 border-b border-slate-800/50">
-            <div className={cn(
+            <div className={classNames(
               "p-2 rounded-lg",
               colorMode === 'dark' ? "bg-slate-800 text-violet-400" : "bg-slate-100 text-violet-600"
             )}>
@@ -58,12 +58,12 @@ export const CanvasWidgetsPanel = ({ nodes, colorMode, visibleWidgets }: CanvasW
             </div>
           </div>
 
-          <div className={cn(
+          <div className={classNames(
             "right-sidebar-stat-card",
             colorMode === 'dark' ? "bg-slate-950/30 border-slate-800/50" : "bg-slate-50/50 border-slate-100"
           )}>
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Active Objects</span>
-            <div className={cn(
+            <div className={classNames(
               "px-2 py-0.5 rounded text-[10px] font-mono font-bold",
               colorMode === 'dark' ? "bg-blue-500/10 text-blue-400" : "bg-blue-50 text-blue-600"
             )}>

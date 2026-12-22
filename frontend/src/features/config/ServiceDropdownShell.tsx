@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import {
   getDropdownMenuClasses,
   getDropdownTriggerClasses,
@@ -48,18 +48,18 @@ export const ServiceDropdownShell = ({
     <button
       type="button"
       onClick={onToggle}
-      className={cn(
+      className={classNames(
         'w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs font-mono transition-all cursor-pointer shadow-sm',
         getDropdownTriggerClasses(colorMode)
       )}
     >
       {trigger}
-      <ChevronDown size={14} className={cn('transition-transform duration-200 opacity-60 shrink-0', isOpen && 'rotate-180')} />
+      <ChevronDown size={14} className={classNames('transition-transform duration-200 opacity-60 shrink-0', isOpen && 'rotate-180')} />
     </button>
 
     {isOpen && (
       <div
-        className={cn(
+        className={classNames(
           'absolute left-0 right-0 top-full mt-1.5 z-50 rounded-md border shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100',
           getDropdownMenuClasses(colorMode),
           menuClassName

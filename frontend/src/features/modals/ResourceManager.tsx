@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Box, Search } from 'lucide-react';
 import { useFlowStore } from '@/store';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { Modal } from '@/features/ui/Modal';
 import { DEFAULT_REGISTRY_IMAGES } from '@/constants/config';
 import { getImageCharacteristics } from '@/constants/imageCharacteristics';
@@ -129,7 +129,7 @@ export const ResourceManager = ({ isOpen, onClose, targetImage }: ResourceManage
           <div className="flex-1 relative">
             <Search
               size={13}
-              className={cn(
+              className={classNames(
                 "absolute left-3 top-1/2 -translate-y-1/2",
                 colorMode === 'dark' ? "text-slate-500" : "text-slate-400"
               )}
@@ -139,7 +139,7 @@ export const ResourceManager = ({ isOpen, onClose, targetImage }: ResourceManage
               placeholder="Filter runtime setup images (e.g., node, golang, java, postgres)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={cn(
+              className={classNames(
                 "w-full pl-9 pr-3 py-1.5 text-xs outline-none rounded-xl border font-mono transition-all",
                 colorMode === 'dark'
                   ? "bg-slate-900 border-slate-800 text-slate-200 placeholder:text-slate-600 focus:border-blue-500/50"

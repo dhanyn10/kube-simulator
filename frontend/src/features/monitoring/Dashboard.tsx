@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, type MouseEvent } from 'react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { useSystemMonitorDashboard } from './useSystemMonitorDashboard';
 import { SystemMonitorHeader } from './Header';
 import { SystemMonitorTimeSeriesPanel } from './TimeSeriesPanel';
@@ -68,7 +68,7 @@ export const SystemMonitorDashboard = () => {
   return (
     <div
       onContextMenu={handleContextMenu}
-      className={cn(
+      className={classNames(
         'h-screen w-screen flex flex-col font-sans transition-colors overflow-hidden select-none',
         isOverloaded && 'ring-1 ring-inset ring-red-500',
         isDark ? 'bg-[#111217] text-slate-200' : 'bg-slate-50 text-slate-800'

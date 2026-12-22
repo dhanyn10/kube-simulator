@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Clock, RefreshCw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { WindowControls } from '@/features/ui/WindowControls';
 import { TimeRangeFilter, SimulationSpeed, SystemMonitorColorMode } from './types';
 import { TICK_INTERVAL_MAP } from './headerHelpers';
@@ -44,7 +44,7 @@ export const SystemMonitorHeader = memo(({
       <div
         data-testid="system-monitor-header"
         onDoubleClick={onMaximize}
-        className={cn(
+        className={classNames(
           'wails-drag h-10 border-b flex items-center justify-between pl-3 pr-0 z-50 text-xs transition-colors gap-2',
           isDark ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
         )}
@@ -53,8 +53,8 @@ export const SystemMonitorHeader = memo(({
           <ClusterLogo />
           <span className="hidden sm:inline font-bold text-[11px] tracking-wide whitespace-nowrap">Kube Simulator</span>
           <span className="hidden sm:inline text-slate-500 text-[11px]">/</span>
-          <span className={cn("font-semibold text-[11px] font-mono truncate", isDark ? "text-blue-400" : "text-blue-600")}>System Monitor</span>
-          <span className={cn("hidden md:inline-block text-[9px] px-1.5 py-0.5 rounded font-mono border shrink-0", isDark ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-slate-200 text-slate-600 border-slate-300")}>Cluster</span>
+          <span className={classNames("font-semibold text-[11px] font-mono truncate", isDark ? "text-blue-400" : "text-blue-600")}>System Monitor</span>
+          <span className={classNames("hidden md:inline-block text-[9px] px-1.5 py-0.5 rounded font-mono border shrink-0", isDark ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-slate-200 text-slate-600 border-slate-300")}>Cluster</span>
         </div>
 
         {/* Center Draggable Spacer */}
@@ -71,7 +71,7 @@ export const SystemMonitorHeader = memo(({
 
       {/* 2. Simulation & System Monitor Action Ribbon */}
       <div
-        className={cn(
+        className={classNames(
           'wails-drag min-h-11 py-1.5 px-3 sm:px-4 border-b flex flex-wrap items-center justify-between gap-2 z-40 transition-colors',
           isDark ? 'bg-[#181b1f] border-[#22252b] text-slate-200' : 'bg-white border-slate-200 text-slate-800'
         )}
@@ -81,15 +81,15 @@ export const SystemMonitorHeader = memo(({
           <SystemMonitorLiveStatus isSimulating={isSimulating} isPaused={isPaused} isDark={isDark} />
 
           {/* Simulated 24-Hour Timeline Clock */}
-          <div className={cn(
+          <div className={classNames(
             "hidden sm:flex items-center gap-1.5 px-2 py-1 rounded border text-[10px] font-mono whitespace-nowrap",
             isDark ? "border-slate-700/60 bg-slate-900/60 text-slate-300" : "border-slate-200 bg-slate-100 text-slate-700"
           )}>
-            <Clock size={11} className={cn("shrink-0", isDark ? "text-blue-400" : "text-blue-600")} />
+            <Clock size={11} className={classNames("shrink-0", isDark ? "text-blue-400" : "text-blue-600")} />
             <span>
               <span className="hidden lg:inline">Time: </span>
-              <strong className={cn("font-bold", isDark ? "text-white" : "text-slate-900")}>{simulatedTime}</strong>
-              <span className={cn("hidden md:inline text-[9px]", isDark ? "text-slate-500" : "text-slate-400")}> / 24h</span>
+              <strong className={classNames("font-bold", isDark ? "text-white" : "text-slate-900")}>{simulatedTime}</strong>
+              <span className={classNames("hidden md:inline text-[9px]", isDark ? "text-slate-500" : "text-slate-400")}> / 24h</span>
             </span>
           </div>
 
@@ -112,11 +112,11 @@ export const SystemMonitorHeader = memo(({
           <TimeRangeSelector timeRange={timeRange} setTimeRange={setTimeRange} isDark={isDark} />
 
           {/* Sync Rate Indicator */}
-          <div className={cn(
+          <div className={classNames(
             "flex items-center gap-1 text-[10px] font-mono px-2 py-1 rounded border whitespace-nowrap shrink-0",
             isDark ? "bg-slate-900/40 border-slate-800 text-slate-400" : "bg-slate-100 border-slate-200 text-slate-600"
           )}>
-            <RefreshCw size={11} className={cn('text-blue-400', isSimulating && !isPaused && 'animate-spin')} />
+            <RefreshCw size={11} className={classNames('text-blue-400', isSimulating && !isPaused && 'animate-spin')} />
             <span>{tickInterval}</span>
           </div>
         </div>

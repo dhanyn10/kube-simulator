@@ -1,6 +1,6 @@
 import React from 'react';
 import { Gauge, AlertTriangle, ArrowLeft } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { classNames } from '@/lib/utils';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { ResourceRangeBar } from '@/features/ui/ResourceRangeBar';
 import { CPU_OPTIONS, MEMORY_OPTIONS } from '@/constants/config';
@@ -67,7 +67,7 @@ export const ResourceLimitFormView: React.FC<ResourceLimitFormViewProps> = (prop
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. app-resource-limit"
           maxLength={63}
-          className={cn(
+          className={classNames(
             'w-full px-3 py-2 rounded-lg border text-xs font-mono outline-none focus:ring-2 focus:ring-purple-500/50 transition-all',
             colorMode === 'dark'
               ? 'bg-slate-950 border-slate-800 text-slate-100'
@@ -80,7 +80,7 @@ export const ResourceLimitFormView: React.FC<ResourceLimitFormViewProps> = (prop
       <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/40 border border-slate-700/40 text-xs">
         <span className="text-slate-400 font-medium">Quality of Service (QoS) Class:</span>
         <span
-          className={cn(
+          className={classNames(
             'px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border',
             qosBadgeStyle
           )}
