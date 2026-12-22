@@ -1,8 +1,6 @@
 import { safeRandom } from '@/lib/utils';
 import { HOURS_OF_DAY, type InternetProfileItem } from '@/features/ui/kubechart';
 
-export type { InternetProfileItem };
-
 const DEFAULT_HOURLY_PATTERN = [
   500, 300, 200, 150, 100, 200, 500, 1200,
   2200, 3100, 3800, 4200, 4500, 4300, 4000, 3800,

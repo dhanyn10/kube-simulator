@@ -23,9 +23,9 @@ import { SecretFormView, SecretModalFooter } from './secretFormView';
 import { SecretProfileView } from './secretProfileView';
 import { useSecretModalData } from './useSecretModalData';
 
-export type SecretModalMode = 'form' | 'list' | 'profile';
+type SecretModalMode = 'form' | 'list' | 'profile';
 
-export interface SecretModalProps {
+interface SecretModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly targetNodeId: string | null;
@@ -36,7 +36,6 @@ export interface SecretModalProps {
 }
 
 export { findAllAttachedSecretComponents, syncNodesSecret, mergeAttachedSecretComponents, removeSecretFromNodeOrStore } from './secretAttachmentHelpers';
-
 
 /**
  * Modal for creating/editing a Secret (secret data editor + attached-component sync helpers).

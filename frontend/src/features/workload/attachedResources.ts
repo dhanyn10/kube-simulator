@@ -1,7 +1,7 @@
 import { K8sNodeData } from '@/types';
 
 /** Data keys that describe resources attached to a workload card. */
-export type AttachedResourceKey =
+type AttachedResourceKey =
   | 'roles'
   | 'configMaps'
   | 'secrets'
@@ -11,7 +11,7 @@ export type AttachedResourceKey =
   | 'resourceLimitItemId'
   | 'resourceLimitOverrides';
 
-export interface AttachedResourceDescriptor {
+interface AttachedResourceDescriptor {
   readonly key: AttachedResourceKey;
   /** Extra fields that belong to the same attachment and must move with it. */
   readonly companionKeys?: readonly AttachedResourceKey[];
@@ -21,7 +21,7 @@ export interface AttachedResourceDescriptor {
  * Single source of truth for attached resources. Add new attached profiles here
  * so pod/parent synchronization and clearing stay in one place.
  */
-export const ATTACHED_RESOURCE_DESCRIPTORS: readonly AttachedResourceDescriptor[] = [
+const ATTACHED_RESOURCE_DESCRIPTORS: readonly AttachedResourceDescriptor[] = [
   { key: 'roles' },
   { key: 'configMaps' },
   { key: 'secrets' },

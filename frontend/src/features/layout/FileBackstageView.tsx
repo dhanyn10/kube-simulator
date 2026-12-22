@@ -7,7 +7,7 @@ import { BackstageSettingsTab } from './BackstageSettingsTab';
 import { BackstageContextMenu } from './BackstageContextMenu';
 import { useFileBackstageView } from './useFileBackstageView';
 
-export interface FileBackstageViewProps {
+interface FileBackstageViewProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onSaveAs: () => void;

@@ -9,7 +9,7 @@ import { detectScenarioResources } from '@/features/scenarios/scenarioDetector';
 import { SaveModalHeader } from './SaveModalHeader';
 import { SaveModalContextMenu } from './SaveModalContextMenu';
 
-export interface SaveModalProps {
+interface SaveModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onSaveAs: () => void;

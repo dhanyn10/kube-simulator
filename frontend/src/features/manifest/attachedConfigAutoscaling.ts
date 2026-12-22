@@ -76,7 +76,7 @@ export const buildAttachedSecretManifest = (
 };
 
 /** Builds autoscaling/v2 metric targets for an attached HPA. */
-export const buildAttachedHpaMetrics = (hpaItem: any): any[] => {
+const buildAttachedHpaMetrics = (hpaItem: any): any[] => {
   const metrics: any[] = [];
   const targetCpu = Number(hpaItem.targetCPU);
 

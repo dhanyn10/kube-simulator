@@ -16,7 +16,7 @@ import { mergeAttachedComponents } from './configMapModalActions';
 type AddLog = (level: 'info' | 'warn' | 'error', message: string, category?: string) => void;
 type UpdateNodeData = (id: string, data: any) => void;
 
-export interface ComponentActionBaseDeps {
+interface ComponentActionBaseDeps {
   readonly nodes: any[];
   readonly activeItem: K8sConfigMapItem | null;
   readonly initialConfigMap?: K8sConfigMapItem | null;
@@ -156,7 +156,7 @@ export function attachComponentToConfigMap(
   );
 }
 
-export interface UseExistingConfigMapDeps {
+interface UseExistingConfigMapDeps {
   readonly nodes: any[];
   readonly attachedComponents: readonly ComponentOption[];
   readonly targetNodeLabel?: string;

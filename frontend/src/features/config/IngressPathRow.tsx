@@ -3,7 +3,7 @@ import { IngressPathRule } from '@/types';
 import type { IngressPathRowErrors } from './ingressPaths';
 import { classNames, normalizeIngressPath } from '@/lib/utils';
 
-export interface PathRowProps {
+interface PathRowProps {
   readonly row: IngressPathRule;
   readonly index: number;
   readonly colorMode: 'dark' | 'light';

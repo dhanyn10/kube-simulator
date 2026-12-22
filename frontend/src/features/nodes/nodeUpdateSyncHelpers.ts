@@ -29,7 +29,7 @@ export const WORKLOAD_CONTROLLERS = new Set(['Deployment', 'StatefulSet', 'Repli
  * @param get Store state getter
  * @returns Updated array of canvas nodes containing the new ReplicaSet group
  */
-export const handleReplicaSetTransform = (nodeId: string, updatedNode: Node, updatedData: K8sNodeData, nodes: Node[], get: () => FlowState) => {
+const handleReplicaSetTransform = (nodeId: string, updatedNode: Node, updatedData: K8sNodeData, nodes: Node[], get: () => FlowState) => {
   const podPos = getAbsPos(nodeId, nodes);
   const groupId = `replicaset-${crypto.randomUUID().split('-')[0]}`;
   const newGroup: Node = {
@@ -51,7 +51,7 @@ export const handleReplicaSetTransform = (nodeId: string, updatedNode: Node, upd
 };
 
 /** Resolves the controller name behind a child pod label before renaming the parent. */
-export const resolveCleanParentNameFromPod = (
+const resolveCleanParentNameFromPod = (
   parentType: string,
   isStateful: boolean,
   updatedNode: Node,
@@ -73,7 +73,7 @@ export const resolveCleanParentNameFromPod = (
   return sanitizeSlug(rawName);
 };
 
-export const handlePodParentSync = (_target: Node, updatedNode: Node, newData: Partial<K8sNodeData>, nodes: Node[], get: () => FlowState) => {
+const handlePodParentSync = (_target: Node, updatedNode: Node, newData: Partial<K8sNodeData>, nodes: Node[], get: () => FlowState) => {
   const parent = nodes.find(n => n.id === updatedNode.parentId);
   if (!parent) return nodes;
 
@@ -136,7 +136,7 @@ export const handlePodParentSync = (_target: Node, updatedNode: Node, newData: P
  * @param get Store state getter
  * @returns Reconciled array of canvas nodes
  */
-export const handleContainerSync = (updatedNode: Node, nodes: Node[], get: () => FlowState) => {
+const handleContainerSync = (updatedNode: Node, nodes: Node[], get: () => FlowState) => {
   const { updatedDeployment, laidOut } = syncDeployment(updatedNode, nodes, 0, get);
   const others = nodes.filter(n => n.id !== updatedNode.id && n.parentId !== updatedNode.id);
   const resultNodes = sortNodes([...others, updatedDeployment, ...laidOut]);
@@ -152,7 +152,7 @@ export const handleContainerSync = (updatedNode: Node, nodes: Node[], get: () =>
  * @param nodes Current array of canvas nodes
  * @returns Array of canvas nodes with synchronized attached items on sibling pods
  */
-export const syncPodAttachedItemsGroup = (updatedNode: Node, updatedData: K8sNodeData, newData: Partial<K8sNodeData>, nodes: Node[]): Node[] => {
+const syncPodAttachedItemsGroup = (updatedNode: Node, updatedData: K8sNodeData, newData: Partial<K8sNodeData>, nodes: Node[]): Node[] => {
   if (!hasAttachedResourceChange(newData)) return nodes;
 
   const parentId = updatedNode.parentId;

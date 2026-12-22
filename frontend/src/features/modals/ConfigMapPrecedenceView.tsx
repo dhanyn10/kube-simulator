@@ -2,7 +2,7 @@ import React from 'react';
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { ResourcePrecedenceView } from './ResourcePrecedenceView';
 
-export interface ConfigMapPrecedenceViewProps {
+interface ConfigMapPrecedenceViewProps {
   readonly profileName: string;
   readonly items: readonly OverviewItem[];
   readonly isDark: boolean;

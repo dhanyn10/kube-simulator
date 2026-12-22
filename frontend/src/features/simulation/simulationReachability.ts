@@ -8,5 +8,4 @@ export {
   isWorkloadNodeUnready,
   isInternetConnectionUnhealthy,
   isInternetConnectionRed,
-  type ReachabilityGraph,
 } from './reachabilityHealth';

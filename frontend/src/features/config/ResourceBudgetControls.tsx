@@ -5,7 +5,7 @@ import { classNames } from '@/lib/utils';
 /**
  * Renders CPU/Memory allocation/limit input controls with live value display.
  */
-export interface ResourceBudgetControlsProps {
+interface ResourceBudgetControlsProps {
   cpuValue: string;
   memoryValue: string;
   onCpuChange: (val: string) => void;

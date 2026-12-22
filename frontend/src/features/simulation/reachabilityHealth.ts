@@ -75,7 +75,7 @@ const checkNodeUnreadyInternal = (
 };
 
 /** Minimal graph slice needed to evaluate downstream connection health. */
-export interface ReachabilityGraph {
+interface ReachabilityGraph {
   nodes: Node[];
   edgeMap?: Map<string, Edge[]>;
   nodeMap?: Map<string, Node>;

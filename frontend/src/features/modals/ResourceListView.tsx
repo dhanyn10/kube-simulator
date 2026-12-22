@@ -13,7 +13,7 @@ export {
   useResourceColumnVisibility,
 } from './useResourceColumnVisibility';
 
-export interface ResourceListViewProps {
+interface ResourceListViewProps {
   readonly resourceType: 'ConfigMap' | 'Secret';
   readonly storageKey: string;
   readonly search: string;

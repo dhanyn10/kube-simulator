@@ -1,7 +1,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import { checkPvcTemplateTopologyConflict } from '@/constants/connections';
 
-export const getConnectedPvcEndpoint = (
+const getConnectedPvcEndpoint = (
   edge: Edge,
   pvcId: string,
   workloadId: string
@@ -15,7 +15,7 @@ export const getConnectedPvcEndpoint = (
   return null;
 };
 
-export const collectExistingPvcWorkloads = (
+const collectExistingPvcWorkloads = (
   currentEdgeId: string | undefined,
   pvcId: string,
   workloadId: string,

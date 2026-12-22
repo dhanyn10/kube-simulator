@@ -23,7 +23,7 @@ const applySuggestion = (opts: ApplySuggestionOptions) => {
   onFocusInput?.();
 };
 
-export interface HandleTabKeyOptions {
+interface HandleTabKeyOptions {
   e: React.KeyboardEvent<HTMLInputElement>;
   isDropdownOpen: boolean;
   suggestions: SuggestionItem[];
@@ -56,7 +56,7 @@ export const handleTabKey = (opts: HandleTabKeyOptions) => {
   }
 };
 
-export interface HandleDropdownKeysOptions {
+interface HandleDropdownKeysOptions {
   e: React.KeyboardEvent<HTMLInputElement>;
   suggestions: SuggestionItem[];
   selectedIndex: number;
@@ -82,7 +82,7 @@ const getNextEnabledIndex = (items: SuggestionItem[], start: number, step: 1 | -
   return -1;
 };
 
-export interface HandleEnterKeyOptions {
+interface HandleEnterKeyOptions {
   e: React.KeyboardEvent<HTMLInputElement>;
   suggestions: SuggestionItem[];
   selectedIndex: number;
@@ -163,7 +163,7 @@ export const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => 
   return false;
 };
 
-export interface HandleHistoryKeysOptions {
+interface HandleHistoryKeysOptions {
   e: React.KeyboardEvent<HTMLInputElement>;
   commandHistory: string[];
   historyIndex: number;

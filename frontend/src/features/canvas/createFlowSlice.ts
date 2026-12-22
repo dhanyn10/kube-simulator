@@ -40,8 +40,6 @@ import {
 } from './flowConnectionSyncHelpers';
 import { createValidateEdge } from './flowValidationHelpers';
 
-export type { QuickConnectDirection };
-export type { ConnectedNodeSyncContext } from './flowConnectionSyncHelpers';
 export {
   shouldApplyTargetServiceSelector,
   syncConnectedSourceNode,
@@ -50,7 +48,7 @@ export {
 } from './flowConnectionSyncHelpers';
 export { syncRoleRulesFromConnections };
 /** Layout directions supported by automatic graph layout. */
-export type LayoutDirection = 'LR' | 'TB';
+type LayoutDirection = 'LR' | 'TB';
 
 /** Core flow state and actions for nodes, edges, and selection. */
 export interface FlowSlice {

@@ -124,7 +124,7 @@ const ResourceComponentCell: React.FC<{
   );
 };
 
-export interface ResourceTableRowProps {
+interface ResourceTableRowProps {
   readonly item: OverviewItem;
   readonly columns: ResourceColumnVisibility;
   readonly isDark: boolean;

@@ -3,7 +3,7 @@ import { classNames } from '@/lib/utils';
 import type { CommandDecoration } from './useCommandDecorations';
 
 /** Props for the terminal command overview ruler. */
-export interface CommandOverviewRulerProps {
+interface CommandOverviewRulerProps {
   /** Command markers with their relative scroll positions. */
   decorations: CommandDecoration[];
   /** Scrolls the activity log to the selected command. */

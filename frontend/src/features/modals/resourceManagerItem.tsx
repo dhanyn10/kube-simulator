@@ -13,7 +13,7 @@ const getItemCardClass = (isTarget: boolean, colorMode: 'dark' | 'light'): strin
 };
 
 /** Props for a single runtime setup image card on the Resource Manager list. */
-export interface SetupImageItemProps {
+interface SetupImageItemProps {
   /** The setup image item rendered by this card. */
   readonly item: RegistryImageItem;
   /** Whether this item is the currently focused/target image. */

@@ -3,7 +3,7 @@ import { Grid, X, Clock } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
-export interface CanvasProfilePopoverProps {
+interface CanvasProfilePopoverProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly colorMode: 'dark' | 'light';

@@ -6,9 +6,7 @@ import { classNames } from '@/lib/utils';
 import { getItemActionTitles } from '@/features/workload/attachedResourceListHelpers';
 import type { BaseAttachedItem } from '@/features/workload/attachedResourceListHelpers';
 
-export type { BaseAttachedItem };
-
-export interface AttachedResourceListModalProps<T extends BaseAttachedItem> {
+interface AttachedResourceListModalProps<T extends BaseAttachedItem> {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly title: string;

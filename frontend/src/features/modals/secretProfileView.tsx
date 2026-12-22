@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { ResourcePrecedenceView } from './ResourcePrecedenceView';
 
-export interface SecretProfileViewProps {
+interface SecretProfileViewProps {
   readonly selectedProfile: string | null;
   readonly profileItems: OverviewItem[];
   readonly isDark: boolean;

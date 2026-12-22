@@ -3,7 +3,7 @@ import { sanitizeSlug } from '@/lib/utils';
 import type { ComponentOption } from '@/features/ui/formTypes';
 import { buildSecretItem, syncNodesSecret } from './secretModalHelpers';
 
-export interface BuildSecretSaveItemParams {
+interface BuildSecretSaveItemParams {
   readonly nodes: any[];
   readonly dataItems: readonly any[];
   readonly activeItem: K8sSecretItem | null;

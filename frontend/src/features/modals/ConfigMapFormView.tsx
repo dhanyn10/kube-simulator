@@ -10,7 +10,7 @@ import { ConfigMapAutocompletePortal } from './ConfigMapAutocompletePortal';
 import type { ConfigRow } from './configMapModalHelpers';
 import type { ActiveDropdownState, DropdownPosition } from './useAutocompletePortal';
 
-export interface ConfigMapFormViewProps {
+interface ConfigMapFormViewProps {
   readonly isDark: boolean;
   readonly onBackToList: () => void;
   readonly attachedComponents: readonly ComponentOption[];

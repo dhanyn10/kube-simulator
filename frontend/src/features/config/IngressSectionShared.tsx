@@ -2,7 +2,7 @@ import { useFlowStore } from '@/store';
 import { normalizeIngressEnvironment } from '@/lib/utils';
 import { resolveIngressLocalAccess } from './localAccess';
 
-export interface IngressNodeProps {
+interface IngressNodeProps {
   readonly selectedNode: any;
 }
 

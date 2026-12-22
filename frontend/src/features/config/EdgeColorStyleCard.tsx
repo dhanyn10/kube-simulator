@@ -4,7 +4,7 @@ import { classNames } from '@/lib/utils';
 import { ColorPalette } from '@/features/ui/ColorPalette';
 import { formatColorName } from './useEdgeConfig';
 
-export interface EdgeColorStyleCardProps {
+interface EdgeColorStyleCardProps {
   readonly icon: LucideIcon;
   readonly iconClassName: string;
   readonly label: string;

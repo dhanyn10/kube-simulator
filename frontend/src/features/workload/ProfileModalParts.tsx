@@ -13,12 +13,12 @@ import {
 } from '@/types';
 import { extractAllOverviewItems } from './attachedResourceOverviewHelpers';
 
-export type ProfileModalMode = 'form' | 'list';
+type ProfileModalMode = 'form' | 'list';
 export type ProfileColorMode = 'dark' | 'light';
-export type ProfileAccent = 'fuchsia' | 'emerald';
+type ProfileAccent = 'fuchsia' | 'emerald';
 
 /** Any saved library item that can be rendered by the recorded-profile list. */
-export type ProfileSavedResource =
+type ProfileSavedResource =
   | K8sHpaItem
   | K8sVpaItem
   | K8sConfigMapItem
@@ -26,7 +26,7 @@ export type ProfileSavedResource =
   | K8sResourceLimitItem;
 
 /** Accent classes shared by the profile modal footer buttons. */
-export const PROFILE_ACCENT_BUTTON: Record<ProfileAccent, string> = {
+const PROFILE_ACCENT_BUTTON: Record<ProfileAccent, string> = {
   fuchsia: 'bg-fuchsia-600 hover:bg-fuchsia-500',
   emerald: 'bg-emerald-600 hover:bg-emerald-500',
 };

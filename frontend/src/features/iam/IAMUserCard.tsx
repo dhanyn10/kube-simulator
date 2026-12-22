@@ -4,7 +4,7 @@ import { classNames } from '@/lib/utils';
 import { KubeIAMUser } from '@/types';
 import { getUserCardBgClass } from './kubeIamHelpers';
 
-export interface IAMUserCardProps {
+interface IAMUserCardProps {
   readonly user: KubeIAMUser;
   readonly isActive: boolean;
   readonly isDark: boolean;

@@ -3,7 +3,7 @@ import { SlidersHorizontal, Check } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { type ResourceColumnVisibility } from './useResourceColumnVisibility';
 
-export interface ResourceColumnDropdownProps {
+interface ResourceColumnDropdownProps {
   readonly isOpen: boolean;
   readonly onToggleOpen: () => void;
   readonly columns: ResourceColumnVisibility;

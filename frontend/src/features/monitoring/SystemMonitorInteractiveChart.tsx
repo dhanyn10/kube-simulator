@@ -5,7 +5,7 @@ import { SystemMonitorCanvasRenderer, type CanvasSeriesItem } from './CanvasRend
 import { useInteractiveChartModel } from './chartScalesHooks';
 import { SystemMonitorChartCanvas } from './SystemMonitorChartCanvas';
 
-export interface SystemMonitorInteractiveChartProps {
+interface SystemMonitorInteractiveChartProps {
   heightClass?: string;
   isDark?: boolean;
   interval?: TimeRangeFilter;

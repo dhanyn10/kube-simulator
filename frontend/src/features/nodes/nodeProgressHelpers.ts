@@ -4,7 +4,7 @@
 
 import { classNames } from '@/lib/utils';
 
-export interface ProgressSegmentStyle {
+interface ProgressSegmentStyle {
   circleBgClass: string;
   circleStrokeClass: string;
   textClass: string;

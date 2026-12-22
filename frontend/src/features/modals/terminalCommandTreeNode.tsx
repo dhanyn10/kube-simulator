@@ -3,7 +3,7 @@ import { ChevronRight, ChevronDown, ArrowRight } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { CommandTreeNode } from './terminalCommandTreeHelpers';
 
-export interface TreeNodeItemProps {
+interface TreeNodeItemProps {
   readonly node: CommandTreeNode;
   readonly level: number;
   readonly expandedNodes: Set<string>;

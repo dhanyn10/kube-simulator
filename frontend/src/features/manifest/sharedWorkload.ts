@@ -36,13 +36,13 @@ export const getWorkloadEffectiveData = (node: any, nodeMap: Map<string, any>): 
 };
 
 /** Resolves the container image while honoring YAML export settings. */
-export const resolveContainerImage = (data: any): string | undefined => {
+const resolveContainerImage = (data: any): string | undefined => {
   const image = data.image !== undefined ? data.image : 'nginx:alpine';
   return data.yamlSettings?.image !== false && image ? image : undefined;
 };
 
 /** Resolves the pod restart policy for controllers and standalone pods. */
-export const resolveRestartPolicy = (data: any, isController: boolean): string => {
+const resolveRestartPolicy = (data: any, isController: boolean): string => {
   if (data.yamlSettings?.restartPolicy === false) return '';
   if (!isController && data.restartPolicy) return data.restartPolicy;
   return 'Always';

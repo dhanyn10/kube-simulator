@@ -16,7 +16,7 @@ export const SIMULATION_RUNTIME_FIELDS = [
   'vpaSampleCount',
 ] as const;
 
-export type SimulationRuntimeField = (typeof SIMULATION_RUNTIME_FIELDS)[number];
+type SimulationRuntimeField = (typeof SIMULATION_RUNTIME_FIELDS)[number];
 
 /** Value written when the runtime field is cleared. */
 export const SIMULATION_RUNTIME_DEFAULTS: Record<SimulationRuntimeField, unknown> = {

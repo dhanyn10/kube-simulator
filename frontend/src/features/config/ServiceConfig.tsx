@@ -10,7 +10,7 @@ import { ServiceCoreSections, type ServiceSectionProps } from './ServiceConfigSe
 
 export { SERVICE_TYPE_OPTIONS } from './ServiceConfigSections';
 
-export type ServiceConfigProps = ServiceSectionProps;
+type ServiceConfigProps = ServiceSectionProps;
 
 /**
  * Compact Service settings shown in the right sidebar.

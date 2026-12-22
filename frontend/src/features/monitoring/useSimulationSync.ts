@@ -5,7 +5,7 @@ import { broadcastMetrics } from '@/features/simulation/simulationManager';
 import { resolvePrimaryHpaTarget } from '@/features/workload/hpaConfig';
 import { handleSimulationControl } from './simulationControlHelpers';
 
-export interface SimulationSyncOptions {
+interface SimulationSyncOptions {
   onDetachOpen?: () => void;
 }
 

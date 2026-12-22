@@ -1,7 +1,7 @@
 import { normalizeIngressPath, safeRandom } from '@/lib/utils';
 
 /** ClusterIP services and their names available to an Ingress node. */
-export interface IngressClusterIpServices {
+interface IngressClusterIpServices {
   readonly clusterIpServices: any[];
   readonly availableServiceNames: string[];
 }

@@ -12,7 +12,7 @@ export interface ScrubberSeriesValue {
   isOOM?: boolean;
 }
 
-export interface SystemMonitorScrubberProps {
+interface SystemMonitorScrubberProps {
   readonly hoverPercent: number;
   readonly timeLabel: string;
   readonly values: ScrubberSeriesValue[];

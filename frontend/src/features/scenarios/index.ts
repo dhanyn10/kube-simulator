@@ -1,2 +1,1 @@
-export * from './scenarioCatalog';
-export * from './scenarioDetector';
+export { scenarios } from './scenarioCatalog';

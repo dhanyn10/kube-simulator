@@ -4,7 +4,7 @@ import { K8sNodeData, K8sConfigMapItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
 
-export interface PodConfigMapVarsProps {
+interface PodConfigMapVarsProps {
   readonly data: K8sNodeData;
   readonly nodeId: string;
 }

@@ -9,7 +9,7 @@ export const COMMON_SUGGESTIONS: Record<string, string[]> = {
 
 export const DEFAULT_VERBS = ['get', 'list', 'watch'];
 
-export const SINGLE_CHILD_TYPE_MAP: Record<string, string> = {
+const SINGLE_CHILD_TYPE_MAP: Record<string, string> = {
   Pod: 'pods',
   Service: 'services',
   ConfigMap: 'configmaps',

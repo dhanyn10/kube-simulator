@@ -3,7 +3,7 @@ import { SystemMonitorStatCard } from './StatCard';
 import type { SystemMonitorColorMode, SystemMonitorClusterTotals } from './systemMonitorTypes';
 import type { MonitoredThreshold } from './dashboardHelpers';
 
-export interface SystemMonitorKpiGridProps {
+interface SystemMonitorKpiGridProps {
   readonly clusterTotals: SystemMonitorClusterTotals;
   readonly colorMode: SystemMonitorColorMode;
   readonly cpuSparkline: number[];

@@ -6,7 +6,7 @@ import { restoreRecentFile, deleteRecentFile, openRecentFileFolder, clearAllAuto
 import { useRecentFilesState } from './useRecentFilesState';
 import { getBackendGateway } from '@/gateway';
 
-export interface UseSaveModalParams {
+interface UseSaveModalParams {
   readonly isOpen: boolean;
   readonly onClose: () => void;
 }

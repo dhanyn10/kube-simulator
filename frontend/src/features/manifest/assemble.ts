@@ -12,7 +12,7 @@ import { buildConfigMapManifest, buildSecretManifest, buildPvcManifest, isStatef
 import { buildAttachedConfigMapManifest, buildAttachedSecretManifest, buildAttachedHpaManifest, buildAttachedVpaManifest, buildAttachedRoleManifest, buildAttachedRoleBindingManifest, buildRoleBindingManifestForNode, buildRoleManifest, KIND_ORDER } from './attached';
 
 /** Builds the primary Kubernetes manifest for one canvas node, or null when skipped. */
-export const buildNodeManifest = (
+const buildNodeManifest = (
   node: any,
   nodeMap: Map<string, any>,
   sourceEdgeMap: Map<string, any[]>,

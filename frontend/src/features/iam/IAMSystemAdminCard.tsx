@@ -3,7 +3,7 @@ import { ShieldCheck, CheckCircle2, UserCheck } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { getAdminCardBgClass } from './kubeIamHelpers';
 
-export interface IAMSystemAdminCardProps {
+interface IAMSystemAdminCardProps {
   readonly isActive: boolean;
   readonly isDark: boolean;
   readonly onSelectActive: (username: string) => void;

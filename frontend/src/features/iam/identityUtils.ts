@@ -3,7 +3,7 @@ import { K8sDigitalCertificate, KubeIAMUser } from '@/types';
 /**
  * Generates a formatted random hex serial number string (e.g., "7F:3A:91:02:4B:88:E1:90").
  */
-export function generateHexSerial(): string {
+function generateHexSerial(): string {
   const uuidHex = crypto.randomUUID().replaceAll('-', '').substring(0, 16).toUpperCase();
   const parts: string[] = [];
   for (let i = 0; i < uuidHex.length; i += 2) {

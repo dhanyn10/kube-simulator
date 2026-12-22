@@ -3,7 +3,7 @@ import { NodeProps } from '@xyflow/react';
 import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 
-export interface SimpleResourceNodeProps extends NodeProps {
+interface SimpleResourceNodeProps extends NodeProps {
   title: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
   color: string;

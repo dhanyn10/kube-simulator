@@ -44,7 +44,10 @@ All product features are migrated and live in `src/features/<name>/`:
 
 - **Barrels**: `src/features/<name>/index.ts` is the public API for root files
   (`src/*.tsx?`) and `src/hooks/` only. Any other consumer imports a leaf module
-  (`@/features/<name>/<module>`).
+  (`@/features/<name>/<module>`). Each barrel re-exports only the symbols that
+  are actually consumed through the barrel; all other symbols are imported from
+  leaf modules directly. Feature modules only export symbols that are consumed
+  somewhere in `src/` or `test/` (internal-only helpers stay module-private).
 - **Cross-feature imports** use leaf modules only — never another feature's
   barrel and never a relative path across features.
 - **Feature barrels** only re-export modules owned by that feature (`./...`).

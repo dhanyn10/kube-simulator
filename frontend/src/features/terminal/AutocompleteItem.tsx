@@ -4,7 +4,7 @@ import { classNames } from '@/lib/utils';
 import type { SuggestionItem } from './autocomplete/types';
 import { useFlowStore } from '@/store';
 
-export interface AutocompleteItemProps {
+interface AutocompleteItemProps {
   item: SuggestionItem;
   index: number;
   optionId?: string;

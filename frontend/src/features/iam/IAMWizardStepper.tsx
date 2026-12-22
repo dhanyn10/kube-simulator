@@ -4,7 +4,7 @@ import { classNames } from '@/lib/utils';
 import type { IAMStep } from './useKubeIamWizard';
 import { getStepBadgeClass, getStepTextClass } from './kubeIamHelpers';
 
-export interface IAMStepperProps {
+interface IAMStepperProps {
   readonly currentStep: IAMStep;
   readonly colorMode: string;
   readonly isEditMode?: boolean;

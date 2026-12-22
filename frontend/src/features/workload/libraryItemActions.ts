@@ -22,7 +22,7 @@ interface ReusableLibraryItem {
 }
 
 /** Store, storage, and log adapter for one item kind (HPA or VPA). */
-export interface LibraryItemAdapter<T extends ReusableLibraryItem> {
+interface LibraryItemAdapter<T extends ReusableLibraryItem> {
   /** Human-readable label used in log messages, e.g. `HPA`. */
   label: string;
   /** Prefix for generated IDs, e.g. `hpa`. */
@@ -41,7 +41,7 @@ export interface LibraryItemAdapter<T extends ReusableLibraryItem> {
 }
 
 /** Actions returned by {@link createLibraryItemActions}. */
-export interface LibraryItemActions<T extends ReusableLibraryItem> {
+interface LibraryItemActions<T extends ReusableLibraryItem> {
   createItemId: () => string;
   saveItem: (item: T, nodeId?: string) => void;
   detachItem: (nodeId: string, itemId: string, itemName: string) => void;

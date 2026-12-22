@@ -5,7 +5,7 @@ import { classNames } from '@/lib/utils';
 /**
  * Renders the Service Port / Target Port (container) number inputs used in Service config.
  */
-export interface PortMappingConfigProps {
+interface PortMappingConfigProps {
   port: number | string;
   targetPort?: number | string;
   onPortChange: (val: number) => void;

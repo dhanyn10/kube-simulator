@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InternetProfileItem } from '@/features/ui/kubechart';
 import { buildInternetProfile, saveInternetProfileSafely } from './internetProfilePersistence';
 
-export type AutoSaveStatus = 'idle' | 'saving' | 'saved';
+type AutoSaveStatus = 'idle' | 'saving' | 'saved';
 export type InternetProfileViewMode = 'grid' | 'details' | 'custom';
 
 interface UseInternetProfileAutoSaveParams {

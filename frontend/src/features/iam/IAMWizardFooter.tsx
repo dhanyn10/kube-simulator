@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import type { IAMStep } from './useKubeIamWizard';
 
-export interface IAMWizardFooterProps {
+interface IAMWizardFooterProps {
   readonly currentStep: IAMStep;
   readonly colorMode: string;
   readonly isEditMode?: boolean;

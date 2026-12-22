@@ -3,7 +3,7 @@ import { safeRandom } from '@/lib/utils';
 import { buildLiveEdgeDeletedCommand } from '@/features/terminal/liveCommands';
 import { runLiveCommand } from '@/features/terminal/liveCommandPort';
 
-export const collectRemovedIngressServices = (
+const collectRemovedIngressServices = (
   ingressId: string,
   removedEdges: Edge[],
   allNodes: Node[]
@@ -19,7 +19,7 @@ export const collectRemovedIngressServices = (
   return labels;
 };
 
-export const clearRemovedIngressServicesFromPaths = (
+const clearRemovedIngressServicesFromPaths = (
   rawPaths: any[] | undefined,
   removedLabels: Set<string>
 ): any[] | undefined => {
@@ -27,7 +27,7 @@ export const clearRemovedIngressServicesFromPaths = (
   return rawPaths.map((p) => (removedLabels.has(p?.serviceName) ? { ...p, serviceName: '' } : p));
 };
 
-export const reconcileIngressOnRemovedEdges = (
+const reconcileIngressOnRemovedEdges = (
   node: Node,
   removedEdges: Edge[],
   allNodes: Node[]
@@ -57,7 +57,7 @@ export const reconcileIngressOnRemovedEdges = (
   };
 };
 
-export const isServiceEdgeMatching = (
+const isServiceEdgeMatching = (
   edge: Edge,
   serviceNodeId: string,
   currentSelector: string,
@@ -77,7 +77,7 @@ export const isServiceEdgeMatching = (
   return tLabel === currentSelector;
 };
 
-export const reconcileServiceOnEdgeChange = (
+const reconcileServiceOnEdgeChange = (
   node: Node,
   nextEdges: Edge[],
   allNodes: Node[]

@@ -34,7 +34,7 @@ export const HPA_DETAIL_COLUMNS: ProfileDetailColumn[] = [
   },
 ];
 
-export interface HpaFormViewProps {
+interface HpaFormViewProps {
   readonly colorMode: ProfileColorMode;
   readonly hpaName: string;
   readonly setHpaName: (value: string) => void;

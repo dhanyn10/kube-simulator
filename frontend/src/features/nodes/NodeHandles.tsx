@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { classNames } from '@/lib/utils';
 
-export interface NodeHandlesProps {
+interface NodeHandlesProps {
   color?: string;
   className?: string;
   bottomSourceClassName?: string;

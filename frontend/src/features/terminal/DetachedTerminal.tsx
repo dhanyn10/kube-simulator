@@ -7,7 +7,7 @@ import type { TerminalSyncActions } from './useTerminalSync';
 import { TerminalPanel } from './TerminalPanel';
 
 /** Props for the detached terminal window shell. */
-export interface DetachedTerminalProps {
+interface DetachedTerminalProps {
   /** Cross-window actions supplied by the main window's terminal sync hook. */
   syncActions: TerminalSyncActions;
 }

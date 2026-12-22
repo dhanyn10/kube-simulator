@@ -22,13 +22,13 @@ const MOCK_WORKER_IP_OCTETS = ['192', '168', '1'] as const;
  * @param index - Worker index (offset added to the last octet).
  * @returns Mock IP string (e.g. '192.168.1.101').
  */
-export const getMockWorkerIp = (index: number): string =>
+const getMockWorkerIp = (index: number): string =>
   [...MOCK_WORKER_IP_OCTETS, String(100 + index)].join('.');
 
 /**
  * Tailwind badge styles used for worker node cards in the Pod component.
  */
-export const WORKER_COLOR_PALETTES = [
+const WORKER_COLOR_PALETTES = [
   { badgeBg: 'bg-cyan-500/10', badgeText: 'text-cyan-400', badgeBorder: 'border-cyan-500/20' },
   { badgeBg: 'bg-purple-500/10', badgeText: 'text-purple-400', badgeBorder: 'border-purple-500/20' },
   { badgeBg: 'bg-amber-500/10', badgeText: 'text-amber-400', badgeBorder: 'border-amber-500/20' },
@@ -143,7 +143,7 @@ export const getAssignedWorker = (
 };
 
 /** Result of evaluating one traffic hop from service entry to target pod. */
-export interface TrafficHopResult {
+interface TrafficHopResult {
   entryNode: string;
   targetNode: string;
   policy: 'Cluster' | 'Local';
@@ -197,7 +197,7 @@ export const getWorkerForIndex = (
 };
 
 /** Minimal node shape used when resolving Service endpoints. */
-export interface EndpointCandidate {
+interface EndpointCandidate {
   id: string;
   type?: string;
   parentId?: string;
@@ -240,7 +240,7 @@ export const resolveServiceEndpointPods = (
 };
 
 /** Chosen kube-proxy route plus endpoint counts for the Service. */
-export interface KubeProxyRoute extends TrafficHopResult {
+interface KubeProxyRoute extends TrafficHopResult {
   endpointCount: number;
   localEndpointCount: number;
 }

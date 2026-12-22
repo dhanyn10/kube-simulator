@@ -23,7 +23,7 @@ import {
 import { type CanvasSeriesItem } from './CanvasRenderer';
 import { ZapOff, AlertTriangle } from 'lucide-react';
 
-export interface SystemMonitorTimeSeriesPanelProps extends BaseSystemMonitorPanelProps {
+interface SystemMonitorTimeSeriesPanelProps extends BaseSystemMonitorPanelProps {
   title: string;
   description?: string;
   metricKey: 'cpuPercent' | 'memoryPercent' | 'cpuValue' | 'memoryValue';

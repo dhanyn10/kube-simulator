@@ -3,7 +3,7 @@ import { Layers } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { K8sConfigMapItem } from '@/types';
 
-export interface ConfigMapImportDataDropdownProps {
+interface ConfigMapImportDataDropdownProps {
   readonly isOpen: boolean;
   readonly onToggleOpen: () => void;
   readonly existingConfigMaps: readonly K8sConfigMapItem[];

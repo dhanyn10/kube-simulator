@@ -5,7 +5,7 @@ import { classNames } from '@/lib/utils';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 
-export interface TerminalContextMenuProps {
+interface TerminalContextMenuProps {
   x: number;
   y: number;
   onClose: () => void;

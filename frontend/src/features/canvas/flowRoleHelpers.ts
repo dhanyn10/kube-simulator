@@ -1,6 +1,6 @@
 import type { Edge, Node } from '@xyflow/react';
 
-export const NODE_TYPE_TO_RESOURCE: Record<string, string> = {
+const NODE_TYPE_TO_RESOURCE: Record<string, string> = {
   Pod: 'pods',
   Service: 'services',
   PVC: 'persistentvolumeclaims',
@@ -10,7 +10,7 @@ export const NODE_TYPE_TO_RESOURCE: Record<string, string> = {
   StatefulSet: 'statefulsets',
 };
 
-export const getDerivedResourcesForNode = (cn: Node, nodes: Node[], derivedResourcesSet: Set<string>) => {
+const getDerivedResourcesForNode = (cn: Node, nodes: Node[], derivedResourcesSet: Set<string>) => {
   if (cn.type === 'Deployment' || cn.type === 'StatefulSet') {
     derivedResourcesSet.add(cn.type === 'StatefulSet' ? 'statefulsets' : 'deployments');
     const childPods = nodes.filter((p) => p.parentId === cn.id);
@@ -25,7 +25,7 @@ export const getDerivedResourcesForNode = (cn: Node, nodes: Node[], derivedResou
   }
 };
 
-export const getConnectedNodesForRole = (roleNodeId: string, nodes: Node[], edges: Edge[]): Node[] => {
+const getConnectedNodesForRole = (roleNodeId: string, nodes: Node[], edges: Edge[]): Node[] => {
   const connectedNodeIds = new Set<string>();
   edges.forEach((e) => {
     if (e.source === roleNodeId) connectedNodeIds.add(e.target);

@@ -5,7 +5,7 @@ import { formatCPU, formatMemory } from '@/lib/utils';
 import type { SimulationMetricPoint } from '@/store/types';
 import { LineChart } from './LineChart';
 
-export interface MonitoringWorkloadListProps {
+interface MonitoringWorkloadListProps {
   readonly workloads: readonly Node[];
   readonly simulationMetrics: Record<string, SimulationMetricPoint[]>;
 }

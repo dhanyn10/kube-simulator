@@ -13,7 +13,7 @@ import {
 import { type CanvasSeriesItem } from './CanvasRenderer';
 import { Activity, Globe } from 'lucide-react';
 
-export type SystemMonitorNetworkPanelProps = BaseSystemMonitorPanelProps;
+type SystemMonitorNetworkPanelProps = BaseSystemMonitorPanelProps;
 
 export const SystemMonitorNetworkPanel = memo(({
   deployments,

@@ -1,7 +1,7 @@
 /** Severity levels supported by the application logger. */
-export type LogLevel = 'info' | 'warn' | 'error';
+type LogLevel = 'info' | 'warn' | 'error';
 /** Callback receiving forwarded log entries with an optional scope. */
-export type LogConsumer = (level: LogLevel, message: string, scope?: string) => void;
+type LogConsumer = (level: LogLevel, message: string, scope?: string) => void;
 
 let activeConsumer: LogConsumer | null = null;
 

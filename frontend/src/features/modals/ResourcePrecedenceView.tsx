@@ -17,7 +17,7 @@ import { useFlowStore } from '@/store/useFlowStore';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 
-export interface ResourcePrecedenceViewProps {
+interface ResourcePrecedenceViewProps {
   readonly resourceType: 'ConfigMap' | 'Secret';
   readonly profileName: string;
   readonly items: readonly OverviewItem[];

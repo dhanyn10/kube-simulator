@@ -11,7 +11,7 @@ import {
 } from './logRetentionHelpers';
 
 /** Result of {@link useLogRetentionSettings}. */
-export interface UseLogRetentionSettingsResult {
+interface UseLogRetentionSettingsResult {
   /** Latest storage snapshot from the backend, or null before the first load. */
   storageInfo: LogStorageInfo | null;
   /** Whether a backend read is in flight. */

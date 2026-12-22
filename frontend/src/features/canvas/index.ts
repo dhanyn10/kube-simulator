@@ -6,8 +6,8 @@
  * layout and shared node helpers. Consumers import from `@/features/canvas`.
  */
 
-export * from './autoLayout';
-export * from './layoutGeometry';
-export * from './createFlowSlice';
-export * from './deploymentYogaLayout';
-export * from './helpers';
+
+export { computeAutoLayout } from './autoLayout';
+export type { LayoutNodeLike } from './layoutGeometry';
+export { DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, DEFAULT_FIT_PADDING, DEFAULT_FIT_MIN_ZOOM, DEFAULT_FIT_MAX_ZOOM, DEFAULT_CANVAS_GRID_SIZE, normalizeCanvasGridSize, getDefaultNodeDimensions, getNodeCenterOffset, getNodeSize, createNodeMap, getAbsoluteNodePosition, getAbsoluteNodesBounds, calculateFitViewport } from './layoutGeometry';
+export { syncRoleRulesFromConnections, shouldApplyTargetServiceSelector, syncConnectedSourceNode, syncConnectedTargetNode, checkPvcTopologyError } from './createFlowSlice';

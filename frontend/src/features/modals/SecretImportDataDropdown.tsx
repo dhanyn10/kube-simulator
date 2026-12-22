@@ -3,7 +3,7 @@ import { Layers } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { K8sSecretItem } from '@/types';
 
-export interface SecretImportDataDropdownProps {
+interface SecretImportDataDropdownProps {
   readonly isOpen: boolean;
   readonly onToggleOpen: () => void;
   readonly existingSecrets: readonly K8sSecretItem[];

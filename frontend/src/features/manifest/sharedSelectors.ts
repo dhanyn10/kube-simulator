@@ -5,7 +5,7 @@
 import { sanitizeName } from './sharedPrimitives';
 
 /** Checks whether a Service selector references the given workload node. */
-export const isMatchingServiceSelector = (svc: any, node: any): boolean => {
+const isMatchingServiceSelector = (svc: any, node: any): boolean => {
   const sel = svc?.data?.selector;
   if (!sel) return false;
   const nodeLabel = node.data?.label;
@@ -18,7 +18,7 @@ export const isMatchingServiceSelector = (svc: any, node: any): boolean => {
 };
 
 /** Finds Services connected to or selecting a StatefulSet. */
-export const findCandidateServicesForStatefulSet = (
+const findCandidateServicesForStatefulSet = (
   node: any,
   _name: string,
   targetEdgeMap: Map<string, any[]>,

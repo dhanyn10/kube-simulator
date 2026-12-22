@@ -1,7 +1,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import type { K8sNodeData } from '@/types';
 
-export const getIngressTargetServices = (
+const getIngressTargetServices = (
   targetNode: Node,
   newData: Partial<K8sNodeData>
 ): Set<string> => {
@@ -16,7 +16,7 @@ export const getIngressTargetServices = (
   return effectiveBackend ? new Set([effectiveBackend]) : new Set();
 };
 
-export const syncIngressEdgesFromFormSelection = (
+const syncIngressEdgesFromFormSelection = (
   targetNode: Node,
   newData: Partial<K8sNodeData>,
   nodes: Node[],
@@ -55,7 +55,7 @@ export const syncIngressEdgesFromFormSelection = (
   return nextEdges;
 };
 
-export const getServiceTargetLabels = (
+const getServiceTargetLabels = (
   targetNode: Node,
   newData: Partial<K8sNodeData>,
   effectiveServiceType: string
@@ -71,7 +71,7 @@ export const getServiceTargetLabels = (
   return effectiveSelector ? new Set([String(effectiveSelector)]) : new Set();
 };
 
-export const syncServiceEdgesFromFormSelection = (
+const syncServiceEdgesFromFormSelection = (
   targetNode: Node,
   newData: Partial<K8sNodeData>,
   nodes: Node[],

@@ -17,7 +17,7 @@ import {
  * @param tickCount - Number of Y axis ticks to generate.
  * @returns Memoized `yScale`, `xTicks`, and `xAxisUnit`.
  */
-export const useChartScales = (
+const useChartScales = (
   dynamicMax: number,
   unit: string = '',
   interval?: TimeRangeFilter,
@@ -29,7 +29,7 @@ export const useChartScales = (
   return { yScale, xTicks, xAxisUnit };
 };
 
-export interface ChartHoverState {
+interface ChartHoverState {
   percent: number;
   timeLabel: string;
 }

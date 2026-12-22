@@ -9,7 +9,7 @@ import type { K8sNodeData } from '@/types';
 import { SetupImageItem } from './resourceManagerItem';
 
 /** Props interface for the ResourceManager modal component. */
-export interface ResourceManagerProps {
+interface ResourceManagerProps {
   /** Controls modal visibility state. */
   readonly isOpen: boolean;
   /** Callback fired when the modal is closed. */

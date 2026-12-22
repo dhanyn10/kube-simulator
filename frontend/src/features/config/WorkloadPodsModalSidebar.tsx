@@ -7,7 +7,7 @@ export type ModalTabType = 'setup' | 'pods';
 /**
  * Returns the workload tab button class for the active/inactive states (dark aware).
  */
-export const getWorkloadTabClass = (isActive: boolean, isDark: boolean): string => {
+const getWorkloadTabClass = (isActive: boolean, isDark: boolean): string => {
   if (isActive) {
     return 'bg-blue-600 text-white shadow-sm';
   }
@@ -20,7 +20,7 @@ export const getWorkloadTabClass = (isActive: boolean, isDark: boolean): string 
 /**
  * Returns the pod count badge class for the active/inactive states (dark aware).
  */
-export const getPodBadgeCountClass = (isActive: boolean, isDark: boolean): string => {
+const getPodBadgeCountClass = (isActive: boolean, isDark: boolean): string => {
   if (isActive) {
     return 'bg-white/20 text-white';
   }

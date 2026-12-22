@@ -8,7 +8,7 @@ import { COMMON_SUGGESTIONS } from './useRoleModal';
 /**
  * Props for RuleCardRow component.
  */
-export interface RuleCardRowProps {
+interface RuleCardRowProps {
   readonly rule: K8sRoleRule;
   readonly idx: number;
   readonly totalRules: number;

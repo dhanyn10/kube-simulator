@@ -26,7 +26,7 @@ export const determineServiceNodePort = (nodeData: any): number | undefined => {
 };
 
 /** Checks whether a Service is an ingress controller or explicitly targets an Ingress. */
-export const isTargetingIngress = (
+const isTargetingIngress = (
   node: any,
   nodeMap: Map<string, any>,
   sourceEdgeMap: Map<string, any[]>
@@ -81,7 +81,7 @@ export const determineServiceSelector = (
 };
 
 /** Returns true for StatefulSet nodes and their child pods. */
-export const isStatefulWorkloadNode = (n: any, nodeMap: Map<string, any>): boolean => {
+const isStatefulWorkloadNode = (n: any, nodeMap: Map<string, any>): boolean => {
   if (!n) return false;
   if (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet') return true;
   if (n.parentId) {
@@ -94,7 +94,7 @@ export const isStatefulWorkloadNode = (n: any, nodeMap: Map<string, any>): boole
 };
 
 /** Checks whether an edge endpoint is a StatefulSet-related node. */
-export const hasStatefulWorkloadInEdges = (
+const hasStatefulWorkloadInEdges = (
   edges: any[],
   nodeMap: Map<string, any>,
   endpoint: 'source' | 'target'
@@ -102,7 +102,7 @@ export const hasStatefulWorkloadInEdges = (
   edges.some((edge) => isStatefulWorkloadNode(nodeMap.get(edge[endpoint]), nodeMap));
 
 /** Checks whether a workload matches a StatefulSet Service selector. */
-export const matchesStatefulSelector = (
+const matchesStatefulSelector = (
   candidate: any,
   selector: string,
   sanitizedSelector: string
@@ -164,7 +164,7 @@ export const findNodeInEdgesByType = (
 };
 
 /** Finds the workload connected to or selected by a Service. */
-export const findConnectedWorkloadForService = (
+const findConnectedWorkloadForService = (
   node: any,
   nodeMap: Map<string, any>,
   sourceEdgeMap: Map<string, any[]>,
@@ -202,7 +202,7 @@ export const findConnectedWorkloadForService = (
 };
 
 /** Resolves a workload port from the workload or one of its child pods. */
-export const resolveWorkloadPort = (workload: any, nodeMap: Map<string, any>): number | undefined => {
+const resolveWorkloadPort = (workload: any, nodeMap: Map<string, any>): number | undefined => {
   if (!workload) return undefined;
   if (workload.data?.port && !Number.isNaN(Number(workload.data.port))) {
     return Number(workload.data.port);

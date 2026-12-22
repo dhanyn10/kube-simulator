@@ -9,7 +9,7 @@ import { TerminalAuthSelector } from './components/TerminalAuthSelector';
 import { TerminalSearchFilter } from './components/TerminalSearchFilter';
 import { TerminalToolbarActions } from './components/TerminalToolbarActions';
 
-export interface TerminalToolbarProps {
+interface TerminalToolbarProps {
   terminalActiveTab: 'activity' | 'logs';
   setTerminalActiveTab: (tab: 'activity' | 'logs') => void;
   activityTabClass: string;

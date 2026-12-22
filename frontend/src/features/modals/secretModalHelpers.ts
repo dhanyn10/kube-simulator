@@ -1,4 +1,4 @@
-export type SecretModalViewMode = 'form' | 'list' | 'profile';
+type SecretModalViewMode = 'form' | 'list' | 'profile';
 
 export {
   resolveTargetOptionLabel,
@@ -7,15 +7,12 @@ export {
 } from '@/features/workload/podReplicaGroupHelpers';
 export { extractUniqueRawItems } from './configMapModalHelpers';
 export {
-  type SecretLogLevel,
   buildSecretItem,
   findAllAttachedSecretComponents,
   syncNodesSecret,
   mergeAttachedSecretComponents,
   removeSecretFromNodeOrStore,
-  type DetachSecretParams,
   detachSecretComponent,
-  type AttachSecretParams,
   attachSecretComponent,
 } from './secretAttachmentHelpers';
 

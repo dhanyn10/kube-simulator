@@ -5,7 +5,7 @@ import type { TrafficYAxisTick } from './interactiveTrafficChartConfig';
 import { ActiveTrafficIndicator, HoverMinuteIndicator } from './InteractiveTrafficChartIndicators';
 import { InteractiveTrafficChartPoints } from './InteractiveTrafficChartPoints';
 
-export interface InteractiveTrafficChartSvgProps {
+interface InteractiveTrafficChartSvgProps {
   readonly svgRef: React.RefObject<SVGSVGElement | null>;
   readonly profileName: string;
   readonly width: number;

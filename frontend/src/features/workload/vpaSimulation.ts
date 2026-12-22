@@ -19,7 +19,7 @@ import {
 import { scheduleVpaHistoryPersist } from './vpaHistoryStorage';
 
 /** How often (in ticks) the recommendation is recomputed and written to node data. */
-export const VPA_RECOMMENDATION_UPDATE_INTERVAL = 5;
+const VPA_RECOMMENDATION_UPDATE_INTERVAL = 5;
 
 const VPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 

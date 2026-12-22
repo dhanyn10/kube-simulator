@@ -9,7 +9,7 @@ import {
   VpaBadges,
 } from './AttachedResourceBadges';
 
-export interface AttachedResourcesFooterProps {
+interface AttachedResourcesFooterProps {
   readonly data: K8sNodeData;
   readonly nodeId?: string;
 }

@@ -12,7 +12,7 @@ import {
 } from './sharedPrimitives';
 
 /** Builds one Ingress path entry with a validated path type and backend Service. */
-export const buildIngressPathEntry = (
+const buildIngressPathEntry = (
   rule: IngressPathRuleInput,
   defaultServiceName: string,
   defaultServicePort: number

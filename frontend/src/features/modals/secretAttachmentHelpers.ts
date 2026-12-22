@@ -5,7 +5,7 @@ import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from '@/features/workload
 import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
 
-export type SecretLogLevel = 'info' | 'warn' | 'error';
+type SecretLogLevel = 'info' | 'warn' | 'error';
 
 /**
  * Constructs a standardized K8sSecretItem object with ID fallback.
@@ -175,7 +175,7 @@ export function removeSecretFromNodeOrStore(
   deleteSavedSecret?.(item.rawItem.id);
 }
 
-export interface DetachSecretParams {
+interface DetachSecretParams {
   nodes: any[];
   componentId: string;
   targetSecId: string | undefined;
@@ -225,7 +225,7 @@ export function detachSecretComponent(params: DetachSecretParams): void {
   });
 }
 
-export interface AttachSecretParams {
+interface AttachSecretParams {
   nodes: any[];
   comp: ComponentOption;
   targetId: string;

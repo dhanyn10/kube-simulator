@@ -1,6 +1,6 @@
 import type { Edge, Node } from '@xyflow/react';
 
-export const invalidateIngressReference = (n: Node, oldLabel: string): Node => {
+const invalidateIngressReference = (n: Node, oldLabel: string): Node => {
   const matchesBackend = n.data?.backendServiceName === oldLabel;
   const rawPaths = n.data?.ingressPaths as any[] | undefined;
   const matchesPaths = Array.isArray(rawPaths) && rawPaths.some((p) => p?.serviceName === oldLabel);
@@ -21,7 +21,7 @@ export const invalidateIngressReference = (n: Node, oldLabel: string): Node => {
   };
 };
 
-export const invalidateServiceReference = (n: Node, oldLabel: string): Node => {
+const invalidateServiceReference = (n: Node, oldLabel: string): Node => {
   const rawIngressTargets = n.data?.ingressTargets as string[] | undefined;
   const hasIngressMatch = Array.isArray(rawIngressTargets) && rawIngressTargets.includes(oldLabel);
   const hasSelectorMatch = n.data?.selector === oldLabel;
@@ -78,7 +78,7 @@ export const invalidateTargetReferences = (oldLabel: string | undefined, nodes: 
   });
 };
 
-export const renameServiceReference = (n: Node, oldLabel: string, newLabel: string): Node => {
+const renameServiceReference = (n: Node, oldLabel: string, newLabel: string): Node => {
   const rawIngressTargets = n.data?.ingressTargets as string[] | undefined;
   const hasIngressMatch = Array.isArray(rawIngressTargets) && rawIngressTargets.includes(oldLabel);
   const hasSelectorMatch = n.data?.selector === oldLabel;
@@ -106,7 +106,7 @@ export const renameServiceReference = (n: Node, oldLabel: string, newLabel: stri
   };
 };
 
-export const isTargetConnected = (nId: string, targetId: string, edges: Edge[], nodes: Node[]): boolean => {
+const isTargetConnected = (nId: string, targetId: string, edges: Edge[], nodes: Node[]): boolean => {
   const targetAndChildIds = new Set<string>([targetId]);
   for (const node of nodes) {
     if (node.parentId === targetId) {

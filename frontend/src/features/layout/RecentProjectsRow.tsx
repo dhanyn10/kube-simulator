@@ -44,7 +44,7 @@ export const ProjectFileIcon: React.FC<{ readonly isFileLoading: boolean; readon
   return <FileText size={15} />;
 };
 
-export interface RecentProjectsLoadingRowProps {
+interface RecentProjectsLoadingRowProps {
   readonly isDark: boolean;
   readonly testId?: string;
 }
@@ -95,7 +95,7 @@ export const RecentProjectsEmptyRow: React.FC = () => (
 /**
  * Props for `RecentProjectsTableRow` (a clickable row to restore a saved project).
  */
-export interface RecentProjectsTableRowProps {
+interface RecentProjectsTableRowProps {
   readonly file: RecentFileItem;
   readonly isDark: boolean;
   readonly isContextMenuActive: boolean;
@@ -216,7 +216,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
   );
 };
 
-export interface RenderRecentProjectsBodyParams {
+interface RenderRecentProjectsBodyParams {
   readonly isLoading?: boolean;
   readonly recentFiles: readonly RecentFileItem[];
   readonly isDark: boolean;

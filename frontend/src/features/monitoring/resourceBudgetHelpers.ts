@@ -8,25 +8,7 @@ import {
 
 const getLibraryItems = (): K8sResourceLimitItem[] => useFlowStore.getState().savedResourceLimits;
 
-/**
- * Calculates aggregated CPU and Memory request/limit resource totals and flags missing limits across workload canvas nodes.
- *
- * @param nodes - Array of active canvas nodes.
- * @returns Object containing calculated CPU requests/limits, Memory requests/limits, and a missing limit flag.
- */
-export interface WorkloadResourceTotals {
-  cpuReq: number;
-  memReq: number;
-  cpuLim: number;
-  memLim: number;
-  hasMissingLimits: boolean;
-  totalPodCount: number;
-  constrainedPodCount: number;
-  totalCpuLimMilli: number;
-  totalMemLimMiB: number;
-}
-
-export interface WorkloadLimitMetrics {
+interface WorkloadLimitMetrics {
   totalPodCount: number;
   constrainedPodCount: number;
   totalCpuLimMilli: number;

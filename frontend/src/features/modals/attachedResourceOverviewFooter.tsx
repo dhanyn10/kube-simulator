@@ -5,7 +5,7 @@ import { getResourceOverviewMeta } from '@/features/workload/attachedResourceOve
 
 type OverviewMeta = ReturnType<typeof getResourceOverviewMeta>;
 
-export interface AttachedResourceOverviewFooterProps {
+interface AttachedResourceOverviewFooterProps {
   readonly type: K8sResourceType;
   readonly meta: OverviewMeta;
   readonly filteredCount: number;

@@ -27,8 +27,3 @@ export type K8sManifest =
   | Deployment | StatefulSet | ReplicaSet | Ingress | HorizontalPodAutoscaler
   | VerticalPodAutoscaler
   | Role | ClusterRole | RoleBinding | ClusterRoleBinding;
-
-/** Map of canvas node ids to node objects. */
-export type NodeMap = Map<string, any>;
-/** Map of canvas edge endpoint ids to their incident edges. */
-export type EdgeMap = Map<string, any[]>;

@@ -177,7 +177,7 @@ export const filterOverviewItems = (
 };
 
 /** Modal header and appearance configuration metadata. */
-export interface ResourceOverviewMeta {
+interface ResourceOverviewMeta {
   title: string;
   subtitle: string;
   icon: LucideIcon;

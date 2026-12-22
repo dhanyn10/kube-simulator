@@ -4,7 +4,7 @@ import { classNames } from '@/lib/utils';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
 
-export interface SystemMonitorContextMenuProps {
+interface SystemMonitorContextMenuProps {
   readonly x: number;
   readonly y: number;
   readonly isDark: boolean;

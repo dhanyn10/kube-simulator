@@ -9,7 +9,7 @@ import { getContainerFocusBorderClass } from './roleModalHelpers';
 /**
  * Props for TagInput component.
  */
-export interface TagInputProps {
+interface TagInputProps {
   readonly id?: string;
   readonly tags: readonly string[];
   readonly onChange: (tags: string[]) => void;

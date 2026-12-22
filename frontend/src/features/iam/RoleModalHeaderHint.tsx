@@ -5,7 +5,7 @@ import { classNames } from '@/lib/utils';
 /**
  * Props for RoleModalHeaderHint component.
  */
-export interface RoleModalHeaderHintProps {
+interface RoleModalHeaderHintProps {
   readonly colorMode: string;
 }
 

@@ -35,7 +35,7 @@ export const buildRoleManifest = (node: any, metadata: any): Role | ClusterRole 
 };
 
 /** Resolves the namespace field for a RoleBinding subject. */
-export const buildSubjectNamespace = (
+const buildSubjectNamespace = (
   subject: any,
   isServiceAccount: boolean,
   defaultNamespace?: string

@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Node } from '@xyflow/react';
 import { TERMINAL_LOGGABLE_TYPES } from '@/constants/terminal';
 
-export interface UseTerminalLogsOptions {
+interface UseTerminalLogsOptions {
   terminalActiveTab: 'activity' | 'logs';
   terminalSelectedResourceId: string | null;
   setTerminalSelectedResourceId: (id: string | null) => void;

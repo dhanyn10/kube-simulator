@@ -5,7 +5,7 @@ import type { KubeIAMPolicy } from '@/types';
 import { DEFAULT_POLICIES } from './useKubeIamWizard';
 import { getPolicyRowClass } from './kubeIamHelpers';
 
-export interface IAMStep1DetailsProps {
+interface IAMStep1DetailsProps {
   readonly username: string;
   readonly usernameError: string;
   readonly colorMode: string;
@@ -60,7 +60,7 @@ export const IAMStep1Details: React.FC<IAMStep1DetailsProps> = ({
   );
 };
 
-export interface IAMStep2PermissionsProps {
+interface IAMStep2PermissionsProps {
   readonly username: string;
   readonly selectedPolicies: readonly string[];
   readonly policySearch: string;
@@ -182,7 +182,7 @@ export const IAMStep2Permissions: React.FC<IAMStep2PermissionsProps> = ({
   );
 };
 
-export interface IAMStep3ReviewProps {
+interface IAMStep3ReviewProps {
   readonly username: string;
   readonly computedAccessType: string;
   readonly selectedPolicies: readonly string[];

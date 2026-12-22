@@ -17,7 +17,7 @@ import {
 
 export { SERVICE_TYPE_OPTIONS } from './serviceSectionHelpers';
 export type { ServiceSectionProps } from './serviceSectionHelpers';
-export { HeadlessRecommendationBanner, ServiceValidationSummary, ServiceHeadlessSection } from './ServiceHeadlessSections';
+export { ServiceValidationSummary, ServiceHeadlessSection } from './ServiceHeadlessSections';
 export { ServiceTypeSection, ServiceSelectorSection } from './ServiceBasicSections';
 export { ServicePortSection, ServiceTargetPortSection, ServiceNodePortSection } from './ServicePortSections';
 

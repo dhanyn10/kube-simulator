@@ -16,7 +16,7 @@ import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/featu
 import { ItemDetailSection } from './attachedResourceOverviewDetails';
 import { AttachedResourceOverviewFooter } from './attachedResourceOverviewFooter';
 
-export interface AttachedResourceOverviewModalProps {
+interface AttachedResourceOverviewModalProps {
   readonly type: K8sResourceType | null;
   readonly onClose: () => void;
 }

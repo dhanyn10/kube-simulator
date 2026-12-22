@@ -27,7 +27,7 @@ export interface DetectedResource {
 }
 
 /** Result of detecting the scenario that matches the canvas. */
-export interface ScenarioDetectionResult {
+interface ScenarioDetectionResult {
   resources: DetectedResource[];
   totalCards: number;
   totalItems: number;
@@ -184,7 +184,7 @@ export const getResourceIcon = (resourceName: string, size: number = 11): React.
 };
 
 /** Props for a single resource badge. */
-export interface ResourceBadgeProps {
+interface ResourceBadgeProps {
   readonly resource: DetectedResource;
   readonly colorMode?: string;
   readonly size?: 'sm' | 'md';
@@ -219,7 +219,7 @@ export const ResourceBadge: React.FC<ResourceBadgeProps> = ({
 };
 
 /** Props for a list of resource badges. */
-export interface ResourceBadgeListProps {
+interface ResourceBadgeListProps {
   readonly resources: readonly DetectedResource[];
   readonly colorMode?: string;
   readonly size?: 'sm' | 'md';

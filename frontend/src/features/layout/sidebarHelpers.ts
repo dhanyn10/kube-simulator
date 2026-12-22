@@ -23,7 +23,7 @@ export const ITEM_STYLES: Record<string, { border: string; text: string }> = {
 };
 
 /** Definition interface for sidebar accordion section categories. */
-export interface SidebarSectionDef {
+interface SidebarSectionDef {
   id: string;
   title: string;
   filter: (type: string) => boolean;
@@ -79,7 +79,7 @@ export function filterSidebarItems<T extends { label: string }>(items: T[], sear
 }
 
 /** Helper context interface for executeSidebarAddNode handler. */
-export interface SidebarAddNodeContext {
+interface SidebarAddNodeContext {
   nodes?: any[];
   configuringNodeId?: string | null;
   setKubeIamModalOpen?: (open: boolean) => void;

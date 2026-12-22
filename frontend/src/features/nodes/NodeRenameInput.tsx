@@ -1,7 +1,7 @@
 import { AlertCircle } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 
-export interface NodeRenameInputProps {
+interface NodeRenameInputProps {
   isEditing: boolean;
   setIsEditing: (editing: boolean) => void;
   editValue: string;

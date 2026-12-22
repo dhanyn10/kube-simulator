@@ -11,7 +11,7 @@ import {
   aggregateMetricSeries,
 } from './chartSeriesHelpers';
 
-export interface NetworkMetricsResult {
+interface NetworkMetricsResult {
   trafficData: number[];
   currentTrafficRpm: number;
   currentLatency: number;
@@ -153,7 +153,7 @@ export const calculateNetworkMetrics = (
   };
 };
 
-export interface ReplicaSeriesItem {
+interface ReplicaSeriesItem {
   id: string;
   label: string;
   color: string;

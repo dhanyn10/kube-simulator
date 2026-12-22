@@ -13,7 +13,6 @@ import {
 export {
   COMMON_SUGGESTIONS,
   DEFAULT_VERBS,
-  SINGLE_CHILD_TYPE_MAP,
   deriveApiGroupsFromResources,
   deriveDeploymentResources,
   collectNamespaceChildResources,
@@ -24,7 +23,7 @@ export {
   isUserAvailableForRole,
 } from './roleModalAccessHelpers';
 
-export interface UseRoleModalParams {
+interface UseRoleModalParams {
   readonly isOpen: boolean;
   readonly targetNodeId: string | null;
   readonly initialRole?: K8sRoleItem | null;

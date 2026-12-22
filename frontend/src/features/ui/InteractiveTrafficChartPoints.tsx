@@ -5,7 +5,7 @@ import { calculateDynamicLabelStep } from './kubechartInteraction';
 import { getGuideLineStroke, getPointFillClass } from './profileChartHelpers';
 import { InteractiveTrafficChartTooltip } from './InteractiveTrafficChartTooltip';
 
-export interface InteractiveTrafficChartPointsProps {
+interface InteractiveTrafficChartPointsProps {
   readonly points: ChartPoint[];
   readonly draggingHour: string | null;
   readonly isSimulating: boolean;

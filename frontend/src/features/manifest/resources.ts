@@ -116,7 +116,7 @@ export const isStatefulSetVolumeClaimTemplate = (
 };
 
 /** Workload kinds that can be targeted by an HPA. */
-export const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
 /** Finds the workload targeted by an HPA through edges or explicit configuration. */
 export const findHpaScaleTarget = (
@@ -158,7 +158,7 @@ export const findHpaScaleTarget = (
 };
 
 /** Builds autoscaling/v2 CPU and memory metric targets for an HPA. */
-export const buildHpaMetrics = (data: any) => {
+const buildHpaMetrics = (data: any) => {
   const metrics: any[] = [];
 
   if (data?.yamlSettings?.targetCPU !== false && data?.targetCPU != null) {

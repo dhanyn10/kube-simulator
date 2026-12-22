@@ -2,9 +2,9 @@ import React from 'react';
 import { Plus, ArrowLeft } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 
-export type ResourceModalMode = 'form' | 'list' | 'profile';
+type ResourceModalMode = 'form' | 'list' | 'profile';
 
-export interface ResourceModalFooterProps {
+interface ResourceModalFooterProps {
   readonly mode: ResourceModalMode;
   readonly isDark: boolean;
   readonly onAddNewFromList: () => void;

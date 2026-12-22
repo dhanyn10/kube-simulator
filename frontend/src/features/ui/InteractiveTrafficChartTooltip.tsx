@@ -1,7 +1,7 @@
 import React from 'react';
 import { classNames } from '@/lib/utils';
 
-export interface InteractiveTrafficChartTooltipProps {
+interface InteractiveTrafficChartTooltipProps {
   readonly x: number;
   readonly y: number;
   readonly label: string;

@@ -8,7 +8,7 @@ export interface ComponentGroup {
   readonly items: OverviewItem[];
 }
 
-export const isUnattachedItem = (item: OverviewItem): boolean =>
+const isUnattachedItem = (item: OverviewItem): boolean =>
   !item.ownerNode?.id ||
   item.ownerNode.id === 'cluster-storage' ||
   item.ownerNode.id === 'unattached' ||

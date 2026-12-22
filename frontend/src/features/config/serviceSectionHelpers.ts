@@ -26,7 +26,7 @@ export interface SelectorDropdownOption {
   port?: number;
 }
 
-export interface ServicePortFieldConfig {
+interface ServicePortFieldConfig {
   readonly title: string;
   readonly inputTestId: string;
   readonly errorTestId: string;

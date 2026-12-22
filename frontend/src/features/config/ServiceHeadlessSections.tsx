@@ -8,7 +8,7 @@ import {
   isTargetStatefulSet,
 } from './serviceSectionHelpers';
 
-export const HeadlessRecommendationBanner = ({
+const HeadlessRecommendationBanner = ({
   colorMode,
   targetSelector,
   onSwitchToHeadless,

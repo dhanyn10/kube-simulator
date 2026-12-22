@@ -10,12 +10,7 @@ import { ModalTabType, WorkloadSidebarMenu } from './WorkloadPodsModalSidebar';
 import { WorkloadPodsListTab } from './WorkloadPodsListTab';
 import { WorkloadSetupTab } from './WorkloadSetupTab';
 
-export {
-  getWorkloadTabClass,
-  getPodBadgeCountClass,
-} from './WorkloadPodsModalSidebar';
-
-export interface WorkloadPodsModalProps {
+interface WorkloadPodsModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly selectedNode: any;

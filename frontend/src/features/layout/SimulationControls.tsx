@@ -2,7 +2,7 @@
 import { classNames } from '@/lib/utils';
 import { useSimulationControls } from './useSimulationControls';
 
-export { getSimulationButtonTitle, getSimulationButtonClass, getStopButtonClass } from './useSimulationControls';
+export { getSimulationButtonTitle, getSimulationButtonClass } from './useSimulationControls';
 
 interface SimulationControlsProps {
   readonly isSimulating: boolean;

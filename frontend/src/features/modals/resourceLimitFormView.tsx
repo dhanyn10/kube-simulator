@@ -7,7 +7,7 @@ import { CPU_OPTIONS, MEMORY_OPTIONS } from '@/constants/config';
 
 export type ColorMode = 'dark' | 'light';
 
-export interface ResourceLimitFormViewProps {
+interface ResourceLimitFormViewProps {
   readonly colorMode: ColorMode;
   readonly name: string;
   readonly setName: (value: string) => void;

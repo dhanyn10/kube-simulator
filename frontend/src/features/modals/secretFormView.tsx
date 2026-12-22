@@ -8,7 +8,7 @@ import { ConfigMapComponentSection } from './ConfigMapComponentSection';
 import { SecretImportDataDropdown } from './SecretImportDataDropdown';
 import { ResourceModalFooter } from './ResourceModalFooter';
 
-export interface SecretModalFooterProps {
+interface SecretModalFooterProps {
   readonly mode: 'form' | 'list' | 'profile';
   readonly isDark: boolean;
   readonly hasExistingItem: boolean;
@@ -43,7 +43,7 @@ export const SecretModalFooter: React.FC<SecretModalFooterProps> = ({
   />
 );
 
-export interface SecretFormViewProps {
+interface SecretFormViewProps {
   readonly isDark: boolean;
   readonly colorMode: 'dark' | 'light';
   readonly activeItem: K8sSecretItem | null;

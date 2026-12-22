@@ -5,9 +5,7 @@ import { K8sNodeData } from '@/types';
 import { useAttachedResourceSettings } from './useAttachedResourceSettings';
 import type { BaseResourceItem } from './useAttachedResourceSettings';
 
-export type { BaseResourceItem };
-
-export interface AttachedResourceSettingsSectionProps<T extends BaseResourceItem> {
+interface AttachedResourceSettingsSectionProps<T extends BaseResourceItem> {
   readonly data: K8sNodeData;
   readonly nodeId: string;
   readonly resourceKey: keyof K8sNodeData;

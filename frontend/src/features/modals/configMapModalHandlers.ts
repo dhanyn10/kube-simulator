@@ -17,9 +17,7 @@ export {
 } from './configMapModalListHandlers';
 
 export {
-  type ComponentActionBaseDeps,
   removeComponentFromConfigMap,
   attachComponentToConfigMap,
-  type UseExistingConfigMapDeps,
   selectExistingConfigMap,
 } from './configMapModalComponentHandlers';

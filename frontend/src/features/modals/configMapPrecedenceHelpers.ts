@@ -3,7 +3,7 @@ import { K8sConfigMapItem, K8sSecretItem } from '@/types';
 import { saveConfigMapsToLocal } from '@/storage/configMapStorage';
 import { saveSecretsToLocal } from '@/storage/secretStorage';
 
-export interface KeyOverrideResult {
+interface KeyOverrideResult {
   isOverridden: boolean;
   overriddenByCmName?: string;
   overriddenByName?: string;
@@ -89,10 +89,10 @@ export function reorderItems<T>(items: readonly T[], fromIndex: number, toIndex:
 /**
  * Generic precedence synchronizer for ConfigMap or Secret order across nodes and local store.
  */
-export type PrecedenceResourceType = 'ConfigMap' | 'Secret';
-export type PrecedenceLogLevel = 'info' | 'warn' | 'error';
+type PrecedenceResourceType = 'ConfigMap' | 'Secret';
+type PrecedenceLogLevel = 'info' | 'warn' | 'error';
 
-export interface SyncPrecedenceParams {
+interface SyncPrecedenceParams {
   resourceType: PrecedenceResourceType;
   reorderedItems: readonly OverviewItem[];
   nodes: any[];

@@ -8,13 +8,13 @@ export interface ManifestLabelSelector {
   readonly [key: string]: string;
 }
 
-export interface ManifestPort {
+interface ManifestPort {
   readonly port?: number;
   readonly targetPort?: number | string;
   readonly nodePort?: number;
 }
 
-export interface ManifestContainer {
+interface ManifestContainer {
   readonly image?: string;
   readonly ports?: Array<{ readonly containerPort?: number }>;
 }

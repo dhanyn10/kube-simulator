@@ -25,5 +25,3 @@ export interface SystemMonitorClusterTotals {
   totalTrafficRpm: number;
   errorRate: number;
 }
-
-export type ClusterTotals = SystemMonitorClusterTotals;

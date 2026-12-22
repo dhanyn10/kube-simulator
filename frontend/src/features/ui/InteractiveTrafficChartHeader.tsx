@@ -2,7 +2,7 @@ import React from 'react';
 import { Activity, Edit2 } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 
-export interface InteractiveTrafficChartHeaderProps {
+interface InteractiveTrafficChartHeaderProps {
   readonly name: string;
   readonly colorMode: string;
   readonly isDark: boolean;

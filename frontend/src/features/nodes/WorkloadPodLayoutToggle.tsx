@@ -3,7 +3,7 @@ import { PodLayoutMode } from '@/types';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
-export interface WorkloadPodLayoutToggleProps {
+interface WorkloadPodLayoutToggleProps {
   readonly nodeId: string;
   readonly mode?: PodLayoutMode;
   readonly colorMode: string;

@@ -33,7 +33,7 @@ export const getConnectedPvcNodes = (
 };
 
 /** Builds pod volume and volumeMount entries for connected PVCs. */
-export const getVolumeConfigForWorkload = (
+const getVolumeConfigForWorkload = (
   pvcNodes: any[]
 ): { volumes?: any[]; volumeMounts?: any[] } => {
   if (pvcNodes.length === 0) return {};

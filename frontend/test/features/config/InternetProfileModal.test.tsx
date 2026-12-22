@@ -5,8 +5,6 @@ import { InternetProfileModal } from '@/features/config/InternetProfileModal';
 import { ECOMMERCE_PROFILE } from '@/features/config';
 import { HOURS_OF_DAY } from '@/features/ui';
 import { useFlowStore } from '@/store/useFlowStore';
-import * as kubechart from '@/features/ui';
-
 
 const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();

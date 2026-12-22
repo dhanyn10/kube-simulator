@@ -71,7 +71,7 @@ export const ServiceDropdownShell = ({
   </div>
 );
 
-export interface ServiceDropdownState {
+interface ServiceDropdownState {
   readonly isOpen: boolean;
   readonly dropdownRef: RefObject<HTMLDivElement | null>;
   readonly toggle: () => void;

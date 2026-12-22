@@ -32,26 +32,8 @@ export const getNamespace = (node: any, nodeMap: Map<string, any>): string => {
   return '';
 };
 
-/** Checks whether any target workload has an attached or connected ResourceLimit node. */
-export const hasConnectedResourceLimit = (
-  targetIDs: string[],
-  targetEdgeMap: Map<string, any[]>,
-  sourceEdgeMap: Map<string, any[]>,
-  nodeMap: Map<string, any>
-): boolean => {
-  return targetIDs.some((id) => {
-    const targetEdges = targetEdgeMap.get(id) || [];
-    if (targetEdges.some((e) => nodeMap.get(e.source)?.type === 'ResourceLimit')) {
-      return true;
-    }
-
-    const sourceEdges = sourceEdgeMap.get(id) || [];
-    return sourceEdges.some((e) => nodeMap.get(e.target)?.type === 'ResourceLimit');
-  });
-};
-
 /** Builds a Kubernetes resources block from CPU and memory request/limit fields. */
-export const createResourceObject = (data: any) => {
+const createResourceObject = (data: any) => {
   let effectiveCpuReq = data.cpuRequest || data.cpuLimit;
   let effectiveMemReq = data.memoryRequest || data.memoryLimit;
 

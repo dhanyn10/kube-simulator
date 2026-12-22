@@ -5,7 +5,7 @@
 import { sanitizeConfigKey, sanitizeName } from './sharedPrimitives';
 
 /** Appends de-duplicated environment entries from attached ConfigMaps. */
-export const getEnvFromAttachedConfigMaps = (
+const getEnvFromAttachedConfigMaps = (
   configMaps: any[],
   seenKeys: Set<string>,
   env: any[]
@@ -33,7 +33,7 @@ export const getEnvFromAttachedConfigMaps = (
 };
 
 /** Appends de-duplicated environment entries from attached Secrets. */
-export const getEnvFromAttachedSecrets = (
+const getEnvFromAttachedSecrets = (
   secrets: any[],
   seenKeys: Set<string>,
   env: any[]
@@ -62,7 +62,7 @@ export const getEnvFromAttachedSecrets = (
 };
 
 /** Appends environment entries from a connected ConfigMap or Secret node. */
-export const getEnvFromConnectedNode = (
+const getEnvFromConnectedNode = (
   sourceNode: any,
   seenKeys: Set<string>,
   env: any[]

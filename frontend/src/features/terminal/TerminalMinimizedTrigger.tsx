@@ -1,7 +1,7 @@
 import { Terminal } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 
-export interface TerminalMinimizedTriggerProps {
+interface TerminalMinimizedTriggerProps {
   setTerminalOpen: (open: boolean) => void;
   isSimulating: boolean;
   colorMode: 'dark' | 'light';

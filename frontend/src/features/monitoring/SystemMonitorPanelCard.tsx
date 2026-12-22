@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { classNames } from '@/lib/utils';
 
-export interface SystemMonitorPanelCardProps {
+interface SystemMonitorPanelCardProps {
   isDark?: boolean;
   headerLeft: ReactNode;
   headerRight?: ReactNode;

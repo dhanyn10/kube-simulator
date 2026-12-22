@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 
-export interface ContextMenuItemProps {
+interface ContextMenuItemProps {
   readonly icon: LucideIcon;
   readonly iconClassName?: string;
   readonly label: string;

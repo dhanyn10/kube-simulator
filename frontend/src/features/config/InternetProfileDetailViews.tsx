@@ -34,7 +34,7 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
   );
 };
 
-export interface InternetProfileDetailsViewProps {
+interface InternetProfileDetailsViewProps {
   readonly detailProfile: InternetProfileItem;
   readonly activeProfileName: string;
   readonly autoSaveStatus: 'idle' | 'saving' | 'saved';
@@ -120,7 +120,7 @@ export const InternetProfileDetailsView = ({
   </div>
 );
 
-export interface InternetProfileCustomViewProps {
+interface InternetProfileCustomViewProps {
   readonly newProfileName: string;
   readonly customHourlyValues: Record<string, number>;
   readonly colorMode: string;

@@ -25,12 +25,12 @@ export interface MenuBarActionCallbacks {
   readonly onNewArchitecture?: () => void;
 }
 
-export interface MenuBarMenu {
+interface MenuBarMenu {
   readonly label: string;
   readonly items: MenuItem[];
 }
 
-export interface MenuBarItemsContext extends MenuBarActionCallbacks {
+interface MenuBarItemsContext extends MenuBarActionCallbacks {
   readonly colorMode: 'dark' | 'light';
   readonly currentProject: { id?: number; name?: string } | null;
   readonly nodes: any[];

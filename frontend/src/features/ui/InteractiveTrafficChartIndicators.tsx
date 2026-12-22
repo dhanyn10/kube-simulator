@@ -2,7 +2,7 @@ import React from 'react';
 import type { ProfileHoverData } from './kubechartTypes';
 import { InteractiveTrafficChartTooltip } from './InteractiveTrafficChartTooltip';
 
-export interface ActiveTrafficIndicatorProps {
+interface ActiveTrafficIndicatorProps {
   readonly point: { x: number; y: number; val: number; hour: string };
   readonly isRed?: boolean;
   readonly padTop: number;
@@ -37,7 +37,7 @@ export const ActiveTrafficIndicator: React.FC<ActiveTrafficIndicatorProps> = ({
   </g>
 );
 
-export interface HoverMinuteIndicatorProps {
+interface HoverMinuteIndicatorProps {
   readonly hoverData: ProfileHoverData;
   readonly colorMode: string;
   readonly padTop: number;

@@ -4,7 +4,7 @@ import { classNames } from '@/lib/utils';
 import type { KubeIAMPolicy, KubeIAMUser } from '@/types';
 import { getLastUsedActivityClass, type AttachedRoleInfo } from './kubeIamHelpers';
 
-export interface IAMUserSummaryCardsProps {
+interface IAMUserSummaryCardsProps {
   readonly user: KubeIAMUser;
   readonly isActive: boolean;
   readonly isDark: boolean;
@@ -51,7 +51,7 @@ export const IAMUserSummaryCards: React.FC<IAMUserSummaryCardsProps> = ({
   </div>
 );
 
-export interface IAMUserPolicyTableProps {
+interface IAMUserPolicyTableProps {
   readonly policies: readonly KubeIAMPolicy[];
   readonly isDark: boolean;
 }
@@ -93,7 +93,7 @@ export const IAMUserPolicyTable: React.FC<IAMUserPolicyTableProps> = ({ policies
   </div>
 );
 
-export interface IAMUserRoleBindingsTableProps {
+interface IAMUserRoleBindingsTableProps {
   readonly user: KubeIAMUser;
   readonly attachedRoles: readonly AttachedRoleInfo[];
   readonly isDark: boolean;

@@ -6,7 +6,7 @@ import { RuleCardRow } from './RuleCardRow';
 /**
  * Props for RoleRulesSection component.
  */
-export interface RoleRulesSectionProps {
+interface RoleRulesSectionProps {
   readonly rules: readonly K8sRoleRule[];
   readonly colorMode: string;
   readonly onAddRule: () => void;

@@ -9,7 +9,7 @@ export interface CanvasSeriesItem {
   lineWidth?: number;
 }
 
-export interface SystemMonitorCanvasRendererProps {
+interface SystemMonitorCanvasRendererProps {
   series: CanvasSeriesItem[];
   maxVal: number;
   capacity?: number;

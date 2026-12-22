@@ -9,7 +9,7 @@ import {
 } from '@/features/canvas/layoutGeometry';
 
 /** Alignment guide line coordinates shown while dragging a node. */
-export interface AlignmentGuideLines {
+interface AlignmentGuideLines {
   horizontal: number | null;
   vertical: number | null;
   snapX?: number;
@@ -17,7 +17,7 @@ export interface AlignmentGuideLines {
 }
 
 /** Bounding box of a node used for alignment calculations. */
-export interface NodeBounds {
+interface NodeBounds {
   left: number;
   right: number;
   centerX: number;
@@ -29,7 +29,7 @@ export interface NodeBounds {
 }
 
 /** Result of matching a dragged node against an alignment target. */
-export interface MatchResult {
+interface MatchResult {
   line: number;
   snap: number;
 }

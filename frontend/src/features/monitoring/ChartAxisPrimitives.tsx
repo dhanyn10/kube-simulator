@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { classNames } from '@/lib/utils';
 import type { XAxisTick, YAxisScaleTick } from './chartAxisHelpers';
 
-export interface SystemMonitorAxisBottomProps {
+interface SystemMonitorAxisBottomProps {
   xTicks: XAxisTick[];
   isDark?: boolean;
   unit?: string;
@@ -104,7 +104,7 @@ export const SystemMonitorAxisBottom = memo(({
 
 SystemMonitorAxisBottom.displayName = 'SystemMonitorAxisBottom';
 
-export interface SystemMonitorYScaleOverlayProps {
+interface SystemMonitorYScaleOverlayProps {
   ticks: YAxisScaleTick[];
   isDark?: boolean;
 }
@@ -133,7 +133,7 @@ export const SystemMonitorYScaleOverlay = memo(({ ticks, isDark = true }: System
 
 SystemMonitorYScaleOverlay.displayName = 'SystemMonitorYScaleOverlay';
 
-export interface SystemMonitorVerticalGridProps {
+interface SystemMonitorVerticalGridProps {
   xTicks: XAxisTick[];
   isDark?: boolean;
 }
@@ -168,7 +168,7 @@ export const SystemMonitorVerticalGrid = memo(({ xTicks, isDark = true }: System
 
 SystemMonitorVerticalGrid.displayName = 'SystemMonitorVerticalGrid';
 
-export interface SystemMonitorHorizontalGridProps {
+interface SystemMonitorHorizontalGridProps {
   isDark?: boolean;
 }
 

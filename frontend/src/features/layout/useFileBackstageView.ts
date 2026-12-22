@@ -12,7 +12,7 @@ import {
 } from './fileBackstageHelpers';
 import { useRecentFilesState } from './useRecentFilesState';
 
-export interface UseFileBackstageViewParams {
+interface UseFileBackstageViewParams {
   readonly isOpen: boolean;
   readonly onClose: () => void;
 }

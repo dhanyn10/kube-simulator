@@ -16,7 +16,7 @@ import {
 import { type CanvasSeriesItem } from './CanvasRenderer';
 import { Layers } from 'lucide-react';
 
-export type SystemMonitorReplicasPanelProps = BaseSystemMonitorPanelProps;
+type SystemMonitorReplicasPanelProps = BaseSystemMonitorPanelProps;
 
 export const SystemMonitorReplicasPanel = memo(({
   deployments,

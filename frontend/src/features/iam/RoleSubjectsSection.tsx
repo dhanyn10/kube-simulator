@@ -9,7 +9,7 @@ import { getContainerFocusBorderClass } from './roleModalHelpers';
 /**
  * Props for RoleSubjectsSection component.
  */
-export interface RoleSubjectsSectionProps {
+interface RoleSubjectsSectionProps {
   readonly iamUsers: readonly KubeIAMUser[];
   readonly assignedUsers: readonly string[];
   readonly userSearchQuery: string;

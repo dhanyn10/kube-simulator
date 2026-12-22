@@ -14,13 +14,13 @@ export const sanitizeName = (label: string): string => {
 };
 
 /** Ingress class used when a node does not provide a valid class name. */
-export const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
+const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
 /** Default service port used when a node does not provide a valid port. */
 export const DEFAULT_SERVICE_PORT = 80;
 /** Kubernetes Ingress path types accepted by the manifest generator. */
 export const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
 /** Service types accepted by the manifest generator. */
-export const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
+const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
 /** External traffic policies accepted for NodePort and LoadBalancer services. */
 export const VALID_EXTERNAL_TRAFFIC_POLICIES = new Set(['Cluster', 'Local']);
 

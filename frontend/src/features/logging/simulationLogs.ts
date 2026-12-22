@@ -11,7 +11,7 @@ const K8S_RESOURCE_TYPES = new Set([
 const WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
 /** Returns the Kubernetes API group suffix used in activity log lines. */
-export const getResourceGroup = (type: string): string => {
+const getResourceGroup = (type: string): string => {
   if (WORKLOAD_TYPES.has(type)) return '.apps';
   if (type === 'Ingress') return '.networking.k8s.io';
   if (type === 'HPA') return '.autoscaling';

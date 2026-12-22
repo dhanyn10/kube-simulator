@@ -6,13 +6,13 @@ import rawPredefinedKeys from './configMapPredefinedKeys.json';
 
 export type ConfigRow = KeyValueItem;
 
-export interface ValueSuggestionItem {
+interface ValueSuggestionItem {
   readonly value: string;
   readonly label: string;
   readonly description: string;
 }
 
-export interface KeySuggestion {
+interface KeySuggestion {
   readonly key: string;
   readonly label: string;
   readonly valueSuggestions: readonly ValueSuggestionItem[];

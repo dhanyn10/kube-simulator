@@ -17,7 +17,7 @@ export interface VpaSample {
   memMiB: number;
 }
 
-export interface VpaRecommendation {
+interface VpaRecommendation {
   cpuMilli: number;
   memMiB: number;
   samples: number;
@@ -26,11 +26,11 @@ export interface VpaRecommendation {
 /** Maximum samples retained per workload (bounded in-memory ring buffer). */
 export const VPA_SAMPLE_WINDOW = 240;
 /** Target quantile used for the recommended CPU request. */
-export const VPA_CPU_QUANTILE = 0.9;
+const VPA_CPU_QUANTILE = 0.9;
 /** Target quantile used for the recommended memory request. */
-export const VPA_MEMORY_QUANTILE = 0.9;
+const VPA_MEMORY_QUANTILE = 0.9;
 /** Half-life (in ticks) for the exponential decay applied to older samples. */
-export const VPA_DECAY_HALF_LIFE_TICKS = 60;
+const VPA_DECAY_HALF_LIFE_TICKS = 60;
 
 const history = new Map<string, VpaSample[]>();
 

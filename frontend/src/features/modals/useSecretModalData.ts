@@ -14,7 +14,7 @@ import {
   extractUniqueRawItems,
 } from './secretModalHelpers';
 
-export interface UseSecretModalDataParams {
+interface UseSecretModalDataParams {
   readonly isOpen: boolean;
   readonly nodes: any[];
   readonly savedSecrets: K8sSecretItem[];

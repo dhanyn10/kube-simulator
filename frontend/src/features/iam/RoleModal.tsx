@@ -8,7 +8,7 @@ import { RoleModalHeaderHint } from './RoleModalHeaderHint';
 import { RoleSubjectsSection } from './RoleSubjectsSection';
 import { RoleRulesSection } from './RoleRulesSection';
 
-export interface RoleModalProps {
+interface RoleModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly targetNodeId: string | null;

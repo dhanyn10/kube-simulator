@@ -15,7 +15,7 @@ export interface HpaMetricConfig {
   targetMemory?: number;
 }
 
-export type HpaConfigSource = 'attached' | 'connected' | 'node';
+type HpaConfigSource = 'attached' | 'connected' | 'node';
 
 export interface ResolvedHpaConfig extends Required<Pick<HpaMetricConfig, 'targetCPU'>> {
   minReplicas: number;
@@ -26,7 +26,7 @@ export interface ResolvedHpaConfig extends Required<Pick<HpaMetricConfig, 'targe
   hpaName?: string;
 }
 
-export interface ResolvedWorkloadHpaConfigs {
+interface ResolvedWorkloadHpaConfigs {
   configs: ResolvedHpaConfig[];
   connectedHpa?: Node;
 }
@@ -104,7 +104,7 @@ const getAttachedHpaItems = (data?: HpaSourceData): any[] => {
  * @returns The connected `HPA` node, or `undefined` when no HPA targets the workload.
  * @remarks Only edges pointing at the workload are considered; the first match wins.
  */
-export const findConnectedHpaNode = (
+const findConnectedHpaNode = (
   workloadId: string,
   nodes: readonly HpaNodeView[],
   edges: readonly HpaEdgeView[]

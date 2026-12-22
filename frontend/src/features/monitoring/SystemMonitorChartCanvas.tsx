@@ -8,7 +8,7 @@ import {
   SystemMonitorYScaleOverlay,
 } from './ChartAxisPrimitives';
 
-export interface SystemMonitorChartCanvasProps {
+interface SystemMonitorChartCanvasProps {
   heightClass?: string;
   isDark?: boolean;
   xTicks: XAxisTick[];

@@ -5,9 +5,9 @@ import type { ComponentOption } from '@/features/ui/formTypes';
 
 export type { ComponentOption } from '@/features/ui/formTypes';
 
-export type ComponentSectionAccentColor = 'teal' | 'indigo' | 'rose';
+type ComponentSectionAccentColor = 'teal' | 'indigo' | 'rose';
 
-export interface ConfigMapComponentSectionProps {
+interface ConfigMapComponentSectionProps {
   readonly attachedComponents: readonly ComponentOption[];
   readonly availableComponents: readonly ComponentOption[];
   readonly onRemoveComponent: (componentId: string) => void;

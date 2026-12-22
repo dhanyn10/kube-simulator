@@ -102,7 +102,7 @@ export const resolveEffectiveServiceSelector = (
 };
 
 /** Describes the Service and workload joined by a newly drawn connection. */
-export interface ServiceWorkloadAttachment {
+interface ServiceWorkloadAttachment {
   serviceId: string;
   workloadId: string;
   /** Sanitized selector label the workload resolves to (controller-aware). */

@@ -7,7 +7,7 @@ export type CanvasControlId =
   | 'reset-view'
   | 'autofocus';
 
-export interface CanvasControlDefinition {
+interface CanvasControlDefinition {
   id: CanvasControlId;
   title: string;
   testId: string;

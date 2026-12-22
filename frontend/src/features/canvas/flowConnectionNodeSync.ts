@@ -3,7 +3,7 @@ import { evaluatePvcRealtimeStatus } from '@/features/simulation/pvcAnalysis';
 import { buildConnectedIngressData } from './flowEdgeHelpers';
 
 /** Context passed while synchronizing nodes connected to an edited node. */
-export interface ConnectedNodeSyncContext {
+interface ConnectedNodeSyncContext {
   syncedNodesList: Node[];
   edgesList: Edge[];
   srcId: string;
@@ -12,7 +12,7 @@ export interface ConnectedNodeSyncContext {
   tgtNode?: Node;
 }
 
-export const isValidServiceSelectorTarget = (
+const isValidServiceSelectorTarget = (
   serviceData: Record<string, any> | undefined,
   targetType: string
 ): boolean => {
@@ -23,7 +23,7 @@ export const isValidServiceSelectorTarget = (
   return targetType === 'ingress' && serviceType === 'LoadBalancer';
 };
 
-export const buildConnectedServiceIngressData = (
+const buildConnectedServiceIngressData = (
   data: Record<string, any>,
   targetLabel: string,
   allNodes: Node[]
@@ -44,7 +44,7 @@ export const buildConnectedServiceIngressData = (
   };
 };
 
-export const buildConnectedServiceWorkloadData = (
+const buildConnectedServiceWorkloadData = (
   data: Record<string, any>,
   targetNodeInStore: Node | undefined,
   targetLabel: string,
@@ -66,7 +66,7 @@ export const buildConnectedServiceWorkloadData = (
   };
 };
 
-export const buildConnectedServiceData = (
+const buildConnectedServiceData = (
   currentData: Record<string, any> | undefined,
   targetNodeInStore: Node | undefined,
   tgtId: string,
@@ -114,7 +114,7 @@ export const shouldApplyTargetServiceSelector = (
   return currentSelector === sourceLabel;
 };
 
-export const syncConnectedPvcNode = (
+const syncConnectedPvcNode = (
   node: Node,
   syncedNodesList: Node[],
   edgesList: Edge[]

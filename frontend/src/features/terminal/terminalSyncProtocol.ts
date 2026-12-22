@@ -15,7 +15,7 @@ export const TERMINAL_CHANNEL_NAME = 'terminal-sync-channel';
 export const TERMINAL_SYNC_DEBOUNCE_MS = 120;
 
 /** Serializable terminal state shared with the detached window. */
-export interface TerminalSyncState {
+interface TerminalSyncState {
   colorMode?: 'dark' | 'light';
   terminalActiveTab?: 'activity' | 'logs';
   terminalSelectedResourceId?: string | null;
