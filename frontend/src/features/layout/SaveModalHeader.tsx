@@ -2,7 +2,7 @@ import React from 'react';
 import { Folder } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDateModified, getHeaderProfileName } from './fileBackstageHelpers';
-import { ResourceBadgeList, DetectedResource } from '@/scenarios';
+import { ResourceBadgeList, DetectedResource } from '@/features/scenarios/scenarioDetector';
 
 interface SaveModalHeaderProps {
   readonly currentProject: { id: number; name: string } | null;

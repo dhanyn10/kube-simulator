@@ -49,5 +49,3 @@ export const scenarios: Scenario[] = [
 ]
   .map(normalizeScenario)
   .sort((a, b) => difficultyWeight[a.difficulty] - difficultyWeight[b.difficulty]);
-
-export * from './scenarioDetector';

@@ -22,7 +22,7 @@ import {
   ResourceBadge,
   ResourceBadgeList,
   RESOURCE_CONFIG,
-} from '@/scenarios/scenarioDetector';
+} from '@/features/scenarios/scenarioDetector';
 
 describe('scenarioDetector', () => {
   describe('detectScenarioResources', () => {

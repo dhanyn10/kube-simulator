@@ -22,7 +22,7 @@ const FEATURES_DIR = join(SRC, 'features');
 /** Features that have been migrated and must be imported via `@/features/<name>`. */
 const MIGRATED_FEATURES = [
   'terminal', 'edges', 'workload', 'nodes', 'menubar', 'monitoring', 'layout', 'config', 'ui', 'iam', 'modals',
-  'simulation', 'manifest', 'canvas', 'logging',
+  'simulation', 'manifest', 'canvas', 'logging', 'scenarios',
 ] as const;
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -57,6 +57,7 @@ const LEGACY_PATHS: Record<string, string> = {
     + '@/store/deploymentYogaLayout|@/store/helpers|@/lib/podReplicaHelpers|@/lib/podSizing|'
     + '@/lib/quickConnectHelpers|@/lib/secretNodeHelpers|@/store/layoutHelpers',
   logging: '@/lib/logger|@/store/slices/createLogSlice|@/store/handlers/logThrottle|@/store/ui/simulationLogs',
+  scenarios: '@/scenarios',
 };
 
 const SKIP_DIRS = new Set(['node_modules', 'wailsjs', 'bindings', 'features', '.git', 'dist']);
@@ -162,6 +163,7 @@ const LEGACY_LOCATIONS: Record<string, string[]> = {
     'lib/liveCommands.ts',
     'store/handlers/liveCommandPort.ts',
   ],
+  scenarios: ['scenarios'],
 };
 
 const isGone = (location: string): boolean => !existsSync(join(SRC, `${location}.ts`)) && !existsSync(join(SRC, location));

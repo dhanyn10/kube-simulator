@@ -5,7 +5,7 @@ import { Modal } from '@/features/ui/Modal';
 import { useSaveModal } from './useSaveModal';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import { renderRecentProjectsBody } from './RecentProjectsRow';
-import { detectScenarioResources } from '@/scenarios';
+import { detectScenarioResources } from '@/features/scenarios/scenarioDetector';
 import { SaveModalHeader } from './SaveModalHeader';
 import { SaveModalContextMenu } from './SaveModalContextMenu';
 

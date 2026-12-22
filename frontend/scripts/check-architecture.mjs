@@ -46,7 +46,6 @@ const LAYERS = new Set([
   'store',
   'features',
   'hooks',
-  'scenarios',
 ]);
 
 /**
@@ -79,7 +78,7 @@ const RULES = [
   },
   {
     from: 'features',
-    allowed: ['features', 'store', 'lib', 'domain', 'constants', 'gateway', 'storage', 'hooks', 'scenarios'],
+    allowed: ['features', 'store', 'lib', 'domain', 'constants', 'gateway', 'storage', 'hooks'],
     reason: 'features may only depend on shared platform layers and other features',
   },
   {

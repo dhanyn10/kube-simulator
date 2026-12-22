@@ -31,14 +31,14 @@ hooks / App.tsx / main.tsx        root + cross-window hooks (barrel consumers)
 | Application state | `src/store/` | Composition root for slices; may import feature leaf modules, never feature barrels. |
 | Product features | `src/features/<name>/` | Feature UI, hooks, helpers and feature-local state. |
 | Root / hooks | `src/App.tsx`, `src/main.tsx`, `src/hooks/` | The only consumers of feature barrels (`@/features/<name>`). |
-| Scenarios | `src/scenarios/` | Static scenario data and detector; depends on `lib` only. |
 
 ## Features
 
 All product features are migrated and live in `src/features/<name>/`:
 
 `terminal`, `edges`, `workload`, `nodes`, `menubar`, `monitoring`, `layout`,
-`config`, `ui`, `iam`, `modals`, `simulation`, `manifest`, `canvas`, `logging`.
+`config`, `ui`, `iam`, `modals`, `simulation`, `manifest`, `canvas`, `logging`,
+`scenarios`.
 
 ### Feature boundaries
 
@@ -66,7 +66,7 @@ composition root; features may read state and dispatch actions through
 - Feature tests mirror the source layout: `test/features/<name>/`.
 - Platform tests stay under `test/hooks/`, `test/store/`, `test/lib/`,
   `test/domain/`, `test/gateway/`, `test/storage/`, `test/constants/`,
-  `test/integration/` and `test/scenarios/`.
+  `test/integration/` and `test/architecture/`.
 - Legacy `test/activities/` and `test/components/` directories are gone.
 
 ## Guards

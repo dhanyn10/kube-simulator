@@ -2,13 +2,9 @@ import { useState } from 'react';
 import { BookOpen, GraduationCap, Zap, AlertCircle } from 'lucide-react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import {
-  scenarios,
-  Scenario,
-  ScenarioLevel,
-  detectScenarioResources,
-  ResourceBadgeList,
-} from '@/scenarios';
+import { scenarios } from '@/features/scenarios/scenarioCatalog';
+import type { Scenario, ScenarioLevel } from '@/features/scenarios/scenarioCatalog';
+import { detectScenarioResources, ResourceBadgeList } from '@/features/scenarios/scenarioDetector';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { registerEmbeddedResourceLimitItems } from '@/features/workload/resourceLimitItemActions';
 import { registerEmbeddedHpaItems } from '@/features/workload/hpaItemActions';

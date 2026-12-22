@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect, vi } from 'vitest';
-import { scenarios } from '@/scenarios';
+import { scenarios } from '@/features/scenarios';
 import { useFlowStore } from '@/store';
 import { isServiceSelectorMatching } from '@/features/simulation';
 
@@ -71,7 +71,7 @@ describe('Scenarios', () => {
 
   it('handles pvc scenarios where difficulty is missing and level is used', async () => {
     vi.resetModules();
-    vi.doMock('@/scenarios/pvc-scenarios.json', () => ({
+    vi.doMock('@/features/scenarios/pvc-scenarios.json', () => ({
       default: [
         {
           id: 'pvc-fallback-level',
@@ -83,14 +83,14 @@ describe('Scenarios', () => {
       ]
     }));
 
-    const { scenarios: reloadedScenarios } = await import('@/scenarios');
+    const { scenarios: reloadedScenarios } = await import('@/features/scenarios');
     const matched = reloadedScenarios.find(s => s.id === 'pvc-fallback-level');
     expect(matched).toBeDefined();
     expect(matched?.level).toBe('Intermediate');
     expect(matched?.difficulty).toBe('Intermediate');
     expect(matched?.data.nodes).toEqual([]);
 
-    vi.doUnmock('@/scenarios/pvc-scenarios.json');
+    vi.doUnmock('@/features/scenarios/pvc-scenarios.json');
   });
 
   it('includes multi-worker traffic policy scenario covering all worker and policy options', () => {
@@ -242,7 +242,7 @@ describe('Scenarios', () => {
 
   it('falls back to Basic and inline node/edge arrays when metadata is missing', async () => {
     vi.resetModules();
-    vi.doMock('@/scenarios/config-scenarios.json', () => ({
+    vi.doMock('@/features/scenarios/config-scenarios.json', () => ({
       default: [
         {
           id: 'config-no-meta',
@@ -260,7 +260,7 @@ describe('Scenarios', () => {
     }));
 
     try {
-      const { scenarios: reloaded } = await import('@/scenarios');
+      const { scenarios: reloaded } = await import('@/features/scenarios');
 
       const noMeta = reloaded.find((scenario) => scenario.id === 'config-no-meta');
       expect(noMeta?.difficulty).toBe('Basic');
@@ -270,7 +270,7 @@ describe('Scenarios', () => {
       const empty = reloaded.find((scenario) => scenario.id === 'config-empty');
       expect(empty?.data).toEqual({ nodes: [], edges: [] });
     } finally {
-      vi.doUnmock('@/scenarios/config-scenarios.json');
+      vi.doUnmock('@/features/scenarios/config-scenarios.json');
       vi.resetModules();
     }
   });

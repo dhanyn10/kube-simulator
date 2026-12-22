@@ -43,6 +43,7 @@ guard commands (`pnpm arch:check` + `test/architecture/featureBoundaries.test.ts
 | K8s manifest generation + YAML viewer/runbook/readiness helpers | `src/features/manifest/` | `@/features/manifest` |
 | Canvas graph layout, geometry & flow slice | `src/features/canvas/` | `@/features/canvas` |
 | Application logging, throttling, retention & log slice | `src/features/logging/` | `@/features/logging` |
+| Canvas scenario catalog + resource detector | `src/features/scenarios/` | `@/features/scenarios` |
 
 **Migration complete.** `src/features/` now holds every product feature; the
 former `src/activities/` and `src/components/` trees are gone. Shared platform
@@ -152,6 +153,11 @@ A follow-up batch split the remaining >300-line feature modules in `ui`,
 `config`, `simulation`, `manifest`, `layout`, `modals`, `nodes`, `canvas`,
 `terminal`, `workload`, and `iam` into sibling helpers/subcomponents. Every
 source file under `src/features/` is now ≤300 lines.
+
+`src/lib/utils.ts` is a thin entrypoint re-exporting `classNames.ts`,
+`stringHelpers.ts`, `ingressHostHelpers.ts`, and `resourceUnits.ts`. The
+`safeRandom` primitive and pod-naming helpers stay defined in `utils.ts` so
+existing `vi.spyOn(utils, 'safeRandom')` tests keep working.
 
 ### Feature test layout (E5)
 

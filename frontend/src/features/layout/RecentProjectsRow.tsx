@@ -6,7 +6,7 @@ import {
   getSaveRowBgClass,
   parseNodesFromContent,
 } from './fileBackstageHelpers';
-import { detectScenarioResources, ResourceBadgeList } from '@/scenarios';
+import { detectScenarioResources, ResourceBadgeList } from '@/features/scenarios/scenarioDetector';
 
 /**
  * Returns the highlight class for a recent-projects table row when its context menu is active.

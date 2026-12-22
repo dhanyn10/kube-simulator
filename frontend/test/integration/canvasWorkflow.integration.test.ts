@@ -7,7 +7,7 @@ import {
   hasValidServiceSelectorTarget,
   hasValidIngressBackend,
 } from '@/features/simulation';
-import { scenarios } from '@/scenarios';
+import { scenarios } from '@/features/scenarios';
 import type { Node, Edge } from '@xyflow/react';
 
 describe('Canvas UI & Workflow Integration Tests', () => {
