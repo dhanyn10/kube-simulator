@@ -449,4 +449,29 @@ describe('architecture guard: migrated features', () => {
     expect(offenders, `Import leaf modules instead of removed terminal facades:\n${offenders.join('\n')}`)
       .toEqual([]);
   });
+
+  it('mirrors feature tests under test/features and has removed legacy test directories', () => {
+    expect(existsSync(join(TEST, 'activities')), 'Legacy test/activities directory should be removed').toBe(false);
+    expect(existsSync(join(TEST, 'components')), 'Legacy test/components directory should be removed').toBe(false);
+
+    const featuresTestRoot = join(TEST, 'features');
+    const testFeatureDirs = readdirSync(featuresTestRoot).filter((entry) =>
+      statSync(join(featuresTestRoot, entry)).isDirectory()
+    );
+
+    for (const dir of testFeatureDirs) {
+      expect(FEATURE_SET.has(dir), `test/features/${dir} must map to a migrated feature`).toBe(true);
+      expect(
+        existsSync(join(SRC, 'features', dir)),
+        `src/features/${dir} must exist for test/features/${dir}`
+      ).toBe(true);
+    }
+
+    for (const feature of MIGRATED_FEATURES) {
+      expect(
+        testFeatureDirs.includes(feature),
+        `Feature "${feature}" must have tests under test/features/${feature}`
+      ).toBe(true);
+    }
+  });
 });

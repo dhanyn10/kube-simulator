@@ -14,6 +14,9 @@
 ## Testing
 - Run Vitest tests with `cd frontend && pnpm test`.
 - Run Go backend tests with `go test -v ./...`.
+- Feature tests live under `test/features/<name>/`, mirroring `src/features/<name>/`.
+  Legacy `test/activities/` and `test/components/` directories are removed (E5);
+  platform tests stay under `test/hooks`, `test/store`, `test/lib`, etc.
 
 ## Architecture Map
 
@@ -142,6 +145,14 @@ feature while keeping the original module as the public entrypoint.
 | `modals/ResourcePrecedenceView.tsx` | `ResourcePrecedenceGroupCard.tsx`, `ResourcePrecedenceTable.tsx`, `resourcePrecedenceViewHelpers.ts` |
 | `modals/WorkerBudgetModal.tsx` | `workerBudgetModalParts.tsx`, `WorkerBudgetContextMenu.tsx` |
 | `modals/ConfigMapModal.tsx` | `ConfigMapFormView.tsx`, `configMapModalHandlers.ts`, `useConfigMapModalContainer.ts` |
+
+### Feature test layout (E5)
+
+Feature tests live in `test/features/<name>/`, mirroring `src/features/<name>/`.
+Each migrated feature has its own test directory and every directory under
+`test/features/` maps to a migrated feature. The former `test/activities/` and
+`test/components/` trees were removed; the architecture guard
+(`test/architecture/featureBoundaries.test.ts`) enforces this layout.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |
