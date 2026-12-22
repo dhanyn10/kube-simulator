@@ -49,16 +49,16 @@ export class WailsBackendGateway extends BaseBackendGateway {
   }
 
   private context(): WailsGatewayContext {
-    const gateway = this;
+    const getApp = (): any => this.app;
+    const getRuntime = (): any => this.runtime;
     return {
-      get app(): any { return gateway.app; },
-      get runtime(): any { return gateway.runtime; },
-      emitEvent(eventName: string, ...args: any[]): void {
-        gateway.emitEvent(eventName, ...args);
+      get app(): any { return getApp(); },
+      get runtime(): any { return getRuntime(); },
+      emitEvent: (eventName: string, ...args: any[]): void => {
+        this.emitEvent(eventName, ...args);
       },
-      writeLog(category: string, level: string, message: string): Promise<boolean> {
-        return gateway.writeLog(category, level, message);
-      },
+      writeLog: (category: string, level: string, message: string): Promise<boolean> =>
+        this.writeLog(category, level, message),
     };
   }
 
