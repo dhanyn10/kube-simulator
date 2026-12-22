@@ -25,7 +25,7 @@ import {
   OverviewItem,
   extractAllOverviewItems,
   filterOverviewItems,
-} from './attachedResourceOverviewHelpers';
+} from '@/features/workload/attachedResourceOverviewHelpers';
 import { ConfigMapComponentSection, ComponentOption } from './ConfigMapComponentSection';
 import { SecretImportDataDropdown } from './SecretImportDataDropdown';
 import { SecretListView } from './SecretListView';

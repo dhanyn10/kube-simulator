@@ -5,7 +5,7 @@ import {
   SecretListView,
   getInitialSecretColumnVisibility,
 } from '@/features/modals/SecretListView';
-import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 
 describe('SecretListView', () => {
   const mockOnSearchChange = vi.fn();

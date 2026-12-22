@@ -7,10 +7,12 @@ import type { K8sConfigMapItem, K8sNodeData } from '@/types';
 import { cn } from '@/lib/utils';
 import { useConfigMapModal } from './useConfigMapModal';
 import {
-  buildConfigMapItem,
   getPodReplicaGroupInfo,
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
+} from '@/features/workload/podReplicaGroupHelpers';
+import {
+  buildConfigMapItem,
   extractUniqueRawItems,
 } from './configMapModalHelpers';
 import { centerDropdownItem } from '@/features/ui/autocompleteUtils';
@@ -19,8 +21,8 @@ import { getActiveProfileName } from '@/store/useFlowStore';
 import {
   extractAllOverviewItems,
   filterOverviewItems,
-} from './attachedResourceOverviewHelpers';
-import type { OverviewItem } from './attachedResourceOverviewHelpers';
+} from '@/features/workload/attachedResourceOverviewHelpers';
+import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { ConfigMapComponentSection } from './ConfigMapComponentSection';
 import type { ComponentOption } from '@/features/ui/formTypes';

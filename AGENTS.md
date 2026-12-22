@@ -25,7 +25,7 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | --- | --- | --- |
 | Terminal / Kube Console | `src/features/terminal/` | `@/features/terminal` |
 | Edge rendering + edge behaviour | `src/features/edges/` | `@/features/edges` |
-| Workload frameworks, resource profiles & item actions | `src/features/workload/` | `@/features/workload` |
+| Workload frameworks, resource profiles, pod replica helpers & item actions | `src/features/workload/` | `@/features/workload` |
 | Canvas nodes (behaviour + components) | `src/features/nodes/` | `@/features/nodes` |
 | Menubar + dropdowns | `src/features/menubar/` | `@/features/menubar` |
 | Monitoring dashboards + charts | `src/features/monitoring/` | `@/features/monitoring` |
@@ -108,7 +108,7 @@ Cross-feature ownership moved during E1:
 modules (`@/features/canvas/quickConnectHelpers`, `@/features/iam/rbacNodeHelpers`,
 `@/features/workload/resourceLimitHelpers`) as leaf paths when crossing features.
 
-### Modals cleanup (E3a)
+### Modals cleanup (E3a / E3b)
 
 Non-dialog domain helpers and shared primitives were moved out of `modals` into
 their owning features:
@@ -118,11 +118,14 @@ their owning features:
 | `yamlManifestModel.ts`, `yamlReadinessPolicy.ts`, `yamlReadinessWarnings.ts`, `yamlRunbookBuilder.ts`, `yamlRunbookCleanupSteps.ts`, `yamlRunbookLocalSteps.ts`, `yamlRunbookModel.ts`, `yamlRunbookPrerequisiteSteps.ts`, `yamlSearchHelpers.ts`, `YamlModal.tsx`, `YamlRunbook.tsx`, `YamlManifestSidebar.tsx`, `YamlModalStepper.tsx`, `YamlModalFooter.tsx`, `YamlSearchBar.tsx` | `manifest` |
 | `KubeIAMModal.tsx`, `RoleModal.tsx` | `iam` |
 | `Modal.tsx`, `SettingsModalShell.tsx` | `ui` |
+| `attachedResourceOverviewHelpers.ts`, `attachedResourceListHelpers.ts`, `ProfileModalParts.tsx`, `RecordedProfileList.tsx` | `workload` |
 
 The profile chart math (`kubechart.ts`) was already moved to `ui` in E1.
-Profile modal parts and attached-resource overview helpers stay in `modals`
-until E3b because they depend on ConfigMap/Secret modal helpers that are still
-owned by the modal dialogs.
+Pod naming and replica-group helpers (`extractPodBaseName`,
+`extractPodHashFromLabel`, `getPodReplicaGroupInfo`, workload component option
+helpers) live in `workload/podReplicaGroupHelpers.ts` so `modals` no longer
+depends on `nodes` for ConfigMap/Secret targeting. `extractPodBaseName` is
+imported from the workload leaf by `nodes`, `config`, and `hooks`.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

@@ -10,7 +10,7 @@ import {
   extractAllOverviewItems,
   filterOverviewItems,
   getResourceOverviewMeta,
-} from './attachedResourceOverviewHelpers';
+} from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeConfigMapFromLocal } from '@/storage/configMapStorage';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
 import { deleteResourceLimitLibraryItem, detachResourceLimitItem } from '@/features/workload/resourceLimitItemActions';

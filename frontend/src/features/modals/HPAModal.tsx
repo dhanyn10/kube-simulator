@@ -1,14 +1,14 @@
 import React from 'react';
 import { ArrowsFromAxisHorizontalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { Modal } from '@/features/ui/Modal';
-import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
+import { RecordedProfileList, type ProfileDetailColumn } from '@/features/workload/RecordedProfileList';
 import {
   ProfileFormBackButton,
   ProfileModalFooter,
   profileFormInputClass,
   useRecordedProfileModal,
   type ProfileColorMode,
-} from './ProfileModalParts';
+} from '@/features/workload/ProfileModalParts';
 import { K8sHpaItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { HPA_DEFAULT_TARGET_CPU } from '@/features/workload/hpaConfig';

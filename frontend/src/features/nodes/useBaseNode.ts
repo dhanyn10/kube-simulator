@@ -11,10 +11,10 @@ import { K8sNodeData } from '@/types';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 import { findNodeById } from '@/features/nodes/nodeLookup';
 import {
-  extractPodBaseName,
   evaluateAutocompleteHover,
   formatDisplayLabel,
 } from './baseNodeHelpers';
+import { extractPodBaseName } from '@/features/workload/podReplicaGroupHelpers';
 
 /**
  * Custom hook encapsulating business logic, status styles, display label formatting,

@@ -5,32 +5,6 @@
 import { K8sNodeData } from '@/types';
 
 /**
- * Extracts base application name for Pod resource cards.
- *
- * @param data - Kubernetes node data object.
- * @returns Clean base name string for editing and display.
- */
-export const extractPodBaseName = (data: K8sNodeData): string => {
-  if (data.type && data.type !== 'Pod') return data.baseName || data.label || 'pod';
-  if (data.baseName) return data.baseName;
-
-  const hash = data.podHash;
-  const suf = data.replicaSuffix;
-  const label = data.label;
-
-  if (hash && suf && label?.endsWith(`-${hash}-${suf}`)) {
-    return label.slice(0, -(hash.length + suf.length + 2));
-  }
-  if (hash && label?.endsWith(`-${hash}`)) {
-    return label.slice(0, -(hash.length + 1));
-  }
-  if (suf && label?.endsWith(`-${suf}`)) {
-    return label.slice(0, -(suf.length + 1));
-  }
-  return data.label || 'pod';
-};
-
-/**
  * Evaluates whether a canvas node is targeted by terminal autocomplete hover,
  * and determines the exact pod replica index targeted for segment highlighting.
  *

@@ -1,8 +1,8 @@
 import { K8sSecretItem } from '@/types';
 import { sanitizeSlug } from '@/lib/utils';
 import type { ComponentOption } from '@/features/ui/formTypes';
-import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from './configMapModalHelpers';
-import { OverviewItem } from './attachedResourceOverviewHelpers';
+import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from '@/features/workload/podReplicaGroupHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { removeSecretFromLocal } from '@/storage/secretStorage';
 
 export type SecretModalViewMode = 'form' | 'list' | 'profile';
@@ -12,8 +12,8 @@ export {
   resolveTargetOptionLabel,
   getAvailableWorkloadComponents,
   appendTargetComponentOption,
-  extractUniqueRawItems,
-} from './configMapModalHelpers';
+} from '@/features/workload/podReplicaGroupHelpers';
+export { extractUniqueRawItems } from './configMapModalHelpers';
 
 /**
  * Constructs a standardized K8sSecretItem object with ID fallback.

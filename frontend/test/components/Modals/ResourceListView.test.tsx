@@ -4,7 +4,7 @@ import {
   ResourceListView,
   getInitialResourceColumnVisibility,
 } from '@/features/modals/ResourceListView';
-import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { Database } from 'lucide-react';
 
 describe('ResourceListView', () => {

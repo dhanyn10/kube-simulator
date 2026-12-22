@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getItemActionTitles } from '@/features/modals/attachedResourceListHelpers';
+import { getItemActionTitles } from '@/features/workload/attachedResourceListHelpers';
 
 describe('attachedResourceListHelpers', () => {
   it('getItemActionTitles formats titles based on item or itemTypeName', () => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { OverviewItem } from './attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import { ResourcePrecedenceView } from './ResourcePrecedenceView';
 
 export interface ConfigMapPrecedenceViewProps {

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import {
-  extractPodBaseName,
   evaluateAutocompleteHover,
   formatDisplayLabel,
 } from '@/features/nodes/baseNodeHelpers';
+import { extractPodBaseName } from '@/features/workload/podReplicaGroupHelpers';
 import { useBaseNodeHandler } from '@/features/nodes/useBaseNode';
 import { useFlowStore } from '@/store';
 import { K8sNodeData } from '@/types';

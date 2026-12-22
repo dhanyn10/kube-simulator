@@ -12,7 +12,7 @@ import {
   getSecretModalSubtitle,
 } from '@/features/modals/secretModalHelpers';
 import { K8sSecretItem } from '@/types';
-import { OverviewItem } from '@/features/modals/attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 
 describe('secretModalHelpers', () => {
   describe('resolveTargetOptionLabel', () => {

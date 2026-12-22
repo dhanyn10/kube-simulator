@@ -293,6 +293,10 @@ describe('architecture guard: migrated features', () => {
       'features/modals/RoleModal.tsx': 'iam',
       'features/modals/Modal.tsx': 'ui',
       'features/modals/SettingsModalShell.tsx': 'ui',
+      'features/modals/attachedResourceOverviewHelpers.ts': 'workload',
+      'features/modals/attachedResourceListHelpers.ts': 'workload',
+      'features/modals/ProfileModalParts.tsx': 'workload',
+      'features/modals/RecordedProfileList.tsx': 'workload',
     };
 
     for (const [oldPath, feature] of Object.entries(relocated)) {
@@ -303,6 +307,11 @@ describe('architecture guard: migrated features', () => {
         `${feature}/${fileName} should exist`
       ).toBe(true);
     }
+
+    expect(
+      existsSync(join(SRC, 'features/workload/podReplicaGroupHelpers.ts')),
+      'workload/podReplicaGroupHelpers.ts should own pod replica naming/grouping'
+    ).toBe(true);
 
     const movedNames = Object.keys(relocated).map((oldPath) =>
       oldPath.split('/').pop()!.replace(/\.tsx?$/, '')

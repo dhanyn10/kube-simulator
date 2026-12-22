@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Settings, Lock, GripVertical, Edit2, Trash2, Box } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { OverviewItem } from './attachedResourceOverviewHelpers';
+import { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import {
   checkIsKeyOverridden,
   reorderItems,
