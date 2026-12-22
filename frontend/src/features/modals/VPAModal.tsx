@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';

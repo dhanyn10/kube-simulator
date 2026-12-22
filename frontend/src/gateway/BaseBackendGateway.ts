@@ -11,7 +11,7 @@ import {
   LogStorageInfo,
   LogFields,
 } from './IBackendGateway';
-import { generateYamlClientSide } from '@/features/manifest';
+import { generateYamlClientSide } from '@/features/manifest/assemble';
 
 /**
  * Base Abstract Gateway providing common helpers and single source of truth

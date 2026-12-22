@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { K8sNodeData, K8sRoleItem } from '@/types';
-import { RoleModal } from '@/features/modals/RoleModal';
+import { RoleModal } from '@/features/iam/RoleModal';
 import { RoleListModal } from '@/features/modals/RoleListModal';
 import { AttachedResourceSettingsSection } from './AttachedResourceSettingsSection';
 

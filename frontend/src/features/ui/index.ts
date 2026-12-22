@@ -17,6 +17,8 @@ export * from './ColorPalette';
 export * from './ConfigFieldControls';
 export * from './ConfigSectionControls';
 export * from './ContextMenu';
+export * from './Modal';
+export * from './SettingsModalShell';
 export * from './ImageDropdown';
 export * from './MiniCurvePreview';
 export * from './InteractiveTrafficChart';

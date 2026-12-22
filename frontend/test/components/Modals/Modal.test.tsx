@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 import { Shield } from 'lucide-react';
-import { Modal } from '@/features/modals/Modal';
+import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
 
 describe('Modal component', () => {

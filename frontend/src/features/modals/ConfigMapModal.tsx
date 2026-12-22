@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Settings, Plus, ArrowLeft } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { ConfigMapListView } from './ConfigMapListView';
 import { ConfigMapPrecedenceView } from './ConfigMapPrecedenceView';
 import type { K8sConfigMapItem, K8sNodeData } from '@/types';

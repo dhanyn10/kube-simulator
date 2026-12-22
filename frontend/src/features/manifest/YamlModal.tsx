@@ -10,7 +10,7 @@ import { cn, beautifyYaml } from '@/lib/utils';
 import { parseYamlSearchLines, getNextMatchIndex } from './yamlSearchHelpers';
 import { buildYamlRunbook, getStepsByStage } from './yamlRunbookBuilder';
 import type { YamlStage } from './yamlRunbookModel';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { YamlRunbook } from './YamlRunbook';
 import { YamlModalStepper } from './YamlModalStepper';
 import { YamlManifestSidebar } from './YamlManifestSidebar';

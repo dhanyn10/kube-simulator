@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
-import { RoleModal } from '@/features/modals/RoleModal';
+import { RoleModal } from '@/features/iam/RoleModal';
 import { useFlowStore } from '@/store';
 
 vi.mock('@xyflow/react', async (importOriginal) => {

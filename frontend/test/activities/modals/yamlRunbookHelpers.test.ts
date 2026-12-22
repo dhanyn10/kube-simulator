@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import yaml from 'js-yaml';
-import { buildYamlRunbook, getStepsByStage } from '@/features/modals/yamlRunbookBuilder';
-import { analyzeLocalTestReadiness } from '@/features/modals/yamlReadinessWarnings';
-import { getLocalPodCeiling } from '@/features/modals/yamlReadinessPolicy';
-import type { YamlRunbookStep } from '@/features/modals/yamlRunbookModel';
+import { buildYamlRunbook, getStepsByStage } from '@/features/manifest/yamlRunbookBuilder';
+import { analyzeLocalTestReadiness } from '@/features/manifest/yamlReadinessWarnings';
+import { getLocalPodCeiling } from '@/features/manifest/yamlReadinessPolicy';
+import type { YamlRunbookStep } from '@/features/manifest/yamlRunbookModel';
 
 const stepById = (steps: ReturnType<typeof buildYamlRunbook>, id: string) =>
   steps.find((step) => step.id === id);

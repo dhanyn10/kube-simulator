@@ -4,7 +4,7 @@ import { X, Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { useOutsideContextMenu } from '@/hooks/useOutsideContextMenu';
-import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
+import { useContextMenuPosition } from './contextMenuUtils';
 
 type ColorMode = 'dark' | 'light';
 

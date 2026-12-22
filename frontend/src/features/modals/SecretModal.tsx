@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Lock, ArrowLeft } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { K8sSecretItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { getActiveProfileName } from '@/store/useFlowStore';

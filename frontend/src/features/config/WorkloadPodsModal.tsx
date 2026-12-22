@@ -14,7 +14,7 @@ import {
   X,
   Info,
 } from 'lucide-react';
-import { Modal } from '@/features/modals/Modal';
+import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { ConfigSection, NumberStepper } from '@/features/ui/ConfigSectionControls';

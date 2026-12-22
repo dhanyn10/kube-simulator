@@ -29,13 +29,13 @@ The frontend is migrating toward feature-based ("screaming") structure. Look in
 | Canvas nodes (behaviour + components) | `src/features/nodes/` | `@/features/nodes` |
 | Menubar + dropdowns | `src/features/menubar/` | `@/features/menubar` |
 | Monitoring dashboards + charts | `src/features/monitoring/` | `@/features/monitoring` |
-| Shared UI primitives, chart math, window controls, Log + Settings sections | `src/features/ui/` | `@/features/ui` |
-| IAM users, RBAC roles, wizard/role hooks & helpers | `src/features/iam/` | `@/features/iam` |
+| Shared UI primitives, chart math, modal primitives, window controls, Log + Settings sections | `src/features/ui/` | `@/features/ui` |
+| IAM users, RBAC roles, wizard/role hooks, helpers & dialogs | `src/features/iam/` | `@/features/iam` |
 | Node configuration, ingress/service/workload/internet settings + their modals | `src/features/config/` | `@/features/config` |
 | Sidebars, canvas controls, SaveModal & layout helpers | `src/features/layout/` | `@/features/layout` |
 | Application dialogs + modal state | `src/features/modals/` | `@/features/modals` |
 | Cluster simulation engine | `src/features/simulation/` | `@/features/simulation` |
-| K8s manifest generation | `src/features/manifest/` | `@/features/manifest` |
+| K8s manifest generation + YAML viewer/runbook/readiness helpers | `src/features/manifest/` | `@/features/manifest` |
 | Canvas graph layout, geometry & flow slice | `src/features/canvas/` | `@/features/canvas` |
 | Application logging, throttling, retention & log slice | `src/features/logging/` | `@/features/logging` |
 
@@ -107,6 +107,22 @@ Cross-feature ownership moved during E1:
 `rbacNodeHelpers`, or `resourceLimitHelpers`; import those from their owning
 modules (`@/features/canvas/quickConnectHelpers`, `@/features/iam/rbacNodeHelpers`,
 `@/features/workload/resourceLimitHelpers`) as leaf paths when crossing features.
+
+### Modals cleanup (E3a)
+
+Non-dialog domain helpers and shared primitives were moved out of `modals` into
+their owning features:
+
+| Module | Owner |
+| --- | --- |
+| `yamlManifestModel.ts`, `yamlReadinessPolicy.ts`, `yamlReadinessWarnings.ts`, `yamlRunbookBuilder.ts`, `yamlRunbookCleanupSteps.ts`, `yamlRunbookLocalSteps.ts`, `yamlRunbookModel.ts`, `yamlRunbookPrerequisiteSteps.ts`, `yamlSearchHelpers.ts`, `YamlModal.tsx`, `YamlRunbook.tsx`, `YamlManifestSidebar.tsx`, `YamlModalStepper.tsx`, `YamlModalFooter.tsx`, `YamlSearchBar.tsx` | `manifest` |
+| `KubeIAMModal.tsx`, `RoleModal.tsx` | `iam` |
+| `Modal.tsx`, `SettingsModalShell.tsx` | `ui` |
+
+The profile chart math (`kubechart.ts`) was already moved to `ui` in E1.
+Profile modal parts and attached-resource overview helpers stay in `modals`
+until E3b because they depend on ConfigMap/Secret modal helpers that are still
+owned by the modal dialogs.
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Globe, Plus, Trash2, Check, Sparkles, LayoutGrid, ArrowLeft, Eye, Shuffle, Pause, Square, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Modal } from '@/features/modals/Modal';
+import { Modal } from '@/features/ui/Modal';
 import {
   useInternetProfileModal,
   ECOMMERCE_PROFILE

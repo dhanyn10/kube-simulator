@@ -16,19 +16,18 @@ import { TerminalPanel, DetachedTerminal, useTerminalSync } from '@/features/ter
 import { MenuBar } from '@/features/menubar';
 import { ContextMenu, SidebarContextMenu, useGlobalContextMenu } from '@/features/ui';
 import { DetachedMonitoring, LogToast, useSimulationSync } from '@/features/monitoring';
+import { YamlModal } from '@/features/manifest';
+import { KubeIAMModal, RoleModal } from '@/features/iam';
 import {
-  YamlModal,
   ScenarioModal,
   LogModal,
   AboutDialog,
   SettingsModal,
-  RoleModal,
   ConfigMapModal,
   SecretModal,
   HPAModal,
   VPAModal,
   ResourceLimitModal,
-  KubeIAMModal,
   WorkerBudgetModal,
   TerminalCommandTreeModal,
   AttachedResourceOverviewModal,

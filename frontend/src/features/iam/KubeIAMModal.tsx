@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { UserCheck } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { useFlowStore } from '@/store';
 import { KubeIAMUser } from '@/types';
-import { useKubeIamWizard } from '@/features/iam/useKubeIamWizard';
-import { getAttachedRolesForUser } from '@/features/iam/kubeIamHelpers';
-import { IAMUserDetailView } from '@/features/iam/IAMUserDetailView';
-import { IAMUserListView } from '@/features/iam/IAMUserListView';
-import { IAMStepper } from '@/features/iam/IAMWizardStepper';
-import { IAMStep1Details, IAMStep2Permissions, IAMStep3Review } from '@/features/iam/IAMWizardSteps';
-import { IAMWizardFooter } from '@/features/iam/IAMWizardFooter';
+import { useKubeIamWizard } from './useKubeIamWizard';
+import { getAttachedRolesForUser } from './kubeIamHelpers';
+import { IAMUserDetailView } from './IAMUserDetailView';
+import { IAMUserListView } from './IAMUserListView';
+import { IAMStepper } from './IAMWizardStepper';
+import { IAMStep1Details, IAMStep2Permissions, IAMStep3Review } from './IAMWizardSteps';
+import { IAMWizardFooter } from './IAMWizardFooter';
 
 /**
  * Kube IAM Management modal: user list/detail views, wizard (steps 1–3), create/edit/delete users.

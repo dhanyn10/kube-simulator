@@ -272,6 +272,51 @@ describe('architecture guard: migrated features', () => {
     expect(offenders, `Import relocated lib modules from their new home:\n${offenders.join('\n')}`).toEqual([]);
   });
 
+  it('has relocated modals domain helpers and primitives to their owning features', () => {
+    const relocated: Record<string, string> = {
+      'features/modals/yamlManifestModel.ts': 'manifest',
+      'features/modals/yamlReadinessPolicy.ts': 'manifest',
+      'features/modals/yamlReadinessWarnings.ts': 'manifest',
+      'features/modals/yamlRunbookBuilder.ts': 'manifest',
+      'features/modals/yamlRunbookCleanupSteps.ts': 'manifest',
+      'features/modals/yamlRunbookLocalSteps.ts': 'manifest',
+      'features/modals/yamlRunbookModel.ts': 'manifest',
+      'features/modals/yamlRunbookPrerequisiteSteps.ts': 'manifest',
+      'features/modals/yamlSearchHelpers.ts': 'manifest',
+      'features/modals/YamlModal.tsx': 'manifest',
+      'features/modals/YamlRunbook.tsx': 'manifest',
+      'features/modals/YamlManifestSidebar.tsx': 'manifest',
+      'features/modals/YamlModalStepper.tsx': 'manifest',
+      'features/modals/YamlModalFooter.tsx': 'manifest',
+      'features/modals/YamlSearchBar.tsx': 'manifest',
+      'features/modals/KubeIAMModal.tsx': 'iam',
+      'features/modals/RoleModal.tsx': 'iam',
+      'features/modals/Modal.tsx': 'ui',
+      'features/modals/SettingsModalShell.tsx': 'ui',
+    };
+
+    for (const [oldPath, feature] of Object.entries(relocated)) {
+      const fileName = oldPath.split('/').pop()!;
+      expect(isGone(oldPath), `${oldPath} should live in ${feature}/`).toBe(true);
+      expect(
+        existsSync(join(SRC, 'features', feature, fileName)),
+        `${feature}/${fileName} should exist`
+      ).toBe(true);
+    }
+
+    const movedNames = Object.keys(relocated).map((oldPath) =>
+      oldPath.split('/').pop()!.replace(/\.tsx?$/, '')
+    );
+    const legacyPattern = new RegExp(`from ['"]@/features/modals/(?:${movedNames.join('|')})['"]`);
+    const offenders: string[] = [];
+    for (const file of [...listSourceFiles(SRC), ...listSourceFiles(TEST)]) {
+      const rel = relative(SRC, file).replaceAll('\\', '/');
+      if (legacyPattern.test(readFileSync(file, 'utf8'))) offenders.push(rel);
+    }
+    expect(offenders, `Import relocated modals modules from their new home:\n${offenders.join('\n')}`)
+      .toEqual([]);
+  });
+
   it('keeps a public barrel for every migrated feature', () => {
     for (const feature of MIGRATED_FEATURES) {
       const barrel = join(SRC, 'features', feature, 'index.ts');

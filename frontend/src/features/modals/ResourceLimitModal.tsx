@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Gauge, AlertTriangle, ArrowLeft } from 'lucide-react';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import { K8sResourceLimitItem } from '@/types';
 import { useFlowStore } from '@/store';

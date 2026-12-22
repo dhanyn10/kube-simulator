@@ -1,5 +1,5 @@
 import { Network, Server, SlidersHorizontal } from 'lucide-react';
-import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/features/modals/SettingsModalShell';
+import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/features/ui/SettingsModalShell';
 import {
   ServiceGeneralSection,
   ServiceExposureSection,

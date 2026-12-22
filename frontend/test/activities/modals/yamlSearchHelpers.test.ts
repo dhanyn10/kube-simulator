@@ -4,7 +4,7 @@ import {
   parseYamlSearchLines,
   getMatchCountDisplay,
   getNextMatchIndex,
-} from '@/features/modals/yamlSearchHelpers';
+} from '@/features/manifest/yamlSearchHelpers';
 
 describe('yamlSearchHelpers', () => {
   describe('buildSearchSegmentsForLine', () => {

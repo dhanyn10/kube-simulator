@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, type Ref } from 'react';
 import { Box, Search, Gauge, HardDrive, Zap, Cpu, Check, Copy } from 'lucide-react';
 import { useFlowStore } from '@/store';
 import { cn } from '@/lib/utils';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { DEFAULT_REGISTRY_IMAGES, type RegistryImageItem } from '@/constants/config';
 import { getImageCharacteristics } from '@/constants/imageCharacteristics';
 import type { K8sNodeData } from '@/types';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowsFromAxisHorizontalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
-import { Modal } from './Modal';
+import { Modal } from '@/features/ui/Modal';
 import { RecordedProfileList, type ProfileDetailColumn } from './RecordedProfileList';
 import {
   ProfileFormBackButton,

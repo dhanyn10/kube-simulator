@@ -5,8 +5,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scenarios } from '@/scenarios';
 import { generateYamlClientSide } from '@/features/manifest';
-import { buildYamlRunbook } from '@/features/modals/yamlRunbookBuilder';
-import { getLocalPodCeiling } from '@/features/modals/yamlReadinessPolicy';
+import { buildYamlRunbook } from '@/features/manifest/yamlRunbookBuilder';
+import { getLocalPodCeiling } from '@/features/manifest/yamlReadinessPolicy';
 
 const WORKLOAD_KINDS = ['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet'];
 

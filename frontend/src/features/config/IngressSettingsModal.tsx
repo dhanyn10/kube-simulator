@@ -1,5 +1,5 @@
 import { Globe, Route, SlidersHorizontal } from 'lucide-react';
-import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/features/modals/SettingsModalShell';
+import { SettingsModalShell, useSettingsTabs, type SettingsModalTab } from '@/features/ui/SettingsModalShell';
 import { IngressPathsForm } from './IngressPathsForm';
 import {
   IngressBackendSection,

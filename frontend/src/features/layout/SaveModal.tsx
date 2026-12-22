@@ -1,7 +1,7 @@
 import React from 'react';
 import { Save, Folder, FilePlus, Sun, Moon, PackageOpen, FolderOpen, Trash2, X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Modal } from '@/features/modals/Modal';
+import { Modal } from '@/features/ui/Modal';
 import { useSaveModal } from './useSaveModal';
 import { useContextMenuPosition } from '@/features/ui/contextMenuUtils';
 import {

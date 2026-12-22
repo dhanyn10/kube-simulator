@@ -10,6 +10,18 @@ export type { K8sManifest } from './types';
 export { sanitizeConfigKey } from './shared';
 export { isStatefulSetVolumeClaimTemplate } from './resources';
 export { generateYamlClientSide } from './assemble';
+export type {
+  YamlRunbookCommand,
+  YamlRunbookStep,
+  YamlStage,
+} from './yamlRunbookModel';
+export { analyzeLocalTestReadiness } from './yamlReadinessWarnings';
+export { getLocalPodCeiling } from './yamlReadinessPolicy';
+export { buildYamlRunbook, getStepsByStage } from './yamlRunbookBuilder';
+export * from './yamlSearchHelpers';
+export * from './YamlModal';
+export * from './YamlRunbook';
+export * from './YamlSearchBar';
 import { generateYamlClientSide } from './assemble';
 
 /** Canvas export helper: async wrapper around {@link generateYamlClientSide}. */
