@@ -127,6 +127,16 @@ helpers) live in `workload/podReplicaGroupHelpers.ts` so `modals` no longer
 depends on `nodes` for ConfigMap/Secret targeting. `extractPodBaseName` is
 imported from the workload leaf by `nodes`, `config`, and `hooks`.
 
+### Large-file splits (E4)
+
+Monolithic source files are split into cohesive helper modules inside the same
+feature while keeping the original module as the public entrypoint.
+
+| Original module | Extracted helpers |
+| --- | --- |
+| `canvas/createFlowSlice.ts` | `flowEdgeHelpers.ts`, `flowRoleHelpers.ts`, `flowNodeChangeHelpers.ts`, `flowConnectionSyncHelpers.ts` |
+| `nodes/nodeActions.ts` | `nodeUpdateSyncHelpers.ts`, `nodeFormEdgeSyncHelpers.ts`, `nodeGeometryHelpers.ts`, `nodeUpdateHelpers.ts` |
+
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |
 | --- | --- | --- |
