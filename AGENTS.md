@@ -134,8 +134,14 @@ feature while keeping the original module as the public entrypoint.
 
 | Original module | Extracted helpers |
 | --- | --- |
-| `canvas/createFlowSlice.ts` | `flowEdgeHelpers.ts`, `flowRoleHelpers.ts`, `flowNodeChangeHelpers.ts`, `flowConnectionSyncHelpers.ts` |
+| `canvas/createFlowSlice.ts` | `flowEdgeHelpers.ts`, `flowRoleHelpers.ts`, `flowNodeChangeHelpers.ts`, `flowConnectionSyncHelpers.ts`, `flowValidationHelpers.ts` |
 | `nodes/nodeActions.ts` | `nodeUpdateSyncHelpers.ts`, `nodeFormEdgeSyncHelpers.ts`, `nodeGeometryHelpers.ts`, `nodeUpdateHelpers.ts` |
+| `canvas/deploymentYogaLayout.ts` | `yogaEngine.ts`, `yogaAttachedNode.ts`, `cardContentHeights.ts`, `cardYogaLayout.ts`, `containerLayoutMetrics.ts`, `workloadLayoutEngine.ts` |
+| `canvas/helpers.ts` | `nodeGraphHelpers.ts`, `podSyncHelpers.ts`, `workloadLayoutHelpers.ts`, `nodeSizeHelpers.ts`, `collisionResolutionHelpers.ts` |
+| `nodes/nodeDragHandlers.ts` | `nodeDragContainerHelpers.ts`, `nodeDragReconcileHelpers.ts` |
+| `modals/ResourcePrecedenceView.tsx` | `ResourcePrecedenceGroupCard.tsx`, `ResourcePrecedenceTable.tsx`, `resourcePrecedenceViewHelpers.ts` |
+| `modals/WorkerBudgetModal.tsx` | `workerBudgetModalParts.tsx`, `WorkerBudgetContextMenu.tsx` |
+| `modals/ConfigMapModal.tsx` | `ConfigMapFormView.tsx`, `configMapModalHandlers.ts`, `useConfigMapModalContainer.ts` |
 
 ### Shared platform (stays outside `features/`)
 | Area | Location | Notes |

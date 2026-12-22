@@ -1,45 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Settings } from 'lucide-react';
+import React from 'react';
+import { Settings, ArrowLeft as ArrowLeftIcon } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { ConfigMapListView } from './ConfigMapListView';
 import { ConfigMapPrecedenceView } from './ConfigMapPrecedenceView';
-import type { K8sConfigMapItem } from '@/types';
-import { useConfigMapModal } from './useConfigMapModal';
-import {
-  getAvailableWorkloadComponents,
-  appendTargetComponentOption,
-} from '@/features/workload/podReplicaGroupHelpers';
-import { extractUniqueRawItems } from './configMapModalHelpers';
-import { centerDropdownItem } from '@/features/ui/autocompleteUtils';
-import { useFlowStore } from '@/store';
-import { getActiveProfileName } from '@/store/useFlowStore';
-import {
-  extractAllOverviewItems,
-  filterOverviewItems,
-} from '@/features/workload/attachedResourceOverviewHelpers';
-import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
-import type { ComponentOption } from '@/features/ui/formTypes';
 import { ResourceModalFooter } from './ResourceModalFooter';
-import { useOutsideMouseDown } from '@/hooks/useOutsideMouseDown';
-import {
-  findAllAttachedComponents,
-  getModalTitle,
-  getModalSubtitle,
-} from './configMapModalActions';
-import type {
-  ConfigMapModalMode,
-  ConfigMapModalProps,
-} from './configMapModalActions';
-import {
-  addNewConfigMapFromList,
-  attachComponentToConfigMap,
-  deleteConfigMapFromList,
-  editConfigMapFromList,
-  removeComponentFromConfigMap,
-  saveConfigMapModal,
-  selectExistingConfigMap,
-} from './configMapModalHandlers';
 import { ConfigMapFormView } from './ConfigMapFormView';
+import { getModalTitle, getModalSubtitle } from './configMapModalActions';
+import type { ConfigMapModalProps } from './configMapModalActions';
+import { useConfigMapModalContainer } from './useConfigMapModalContainer';
 
 export type {
   ConfigMapModalMode,
@@ -67,215 +35,55 @@ export const ConfigMapModal: React.FC<ConfigMapModalProps> = ({
   initialViewMode,
   onSave,
 }) => {
-  const [mode, setMode] = useState<ConfigMapModalMode>('form');
-  const [selectedProfile, setSelectedProfile] = useState<string>('');
-  const [search, setSearch] = useState('');
-
-  const nodes = useFlowStore((state) => state.nodes);
-  const currentProject = useFlowStore((state) => state.currentProject);
-  const savedConfigMaps = useFlowStore((state) => state.savedConfigMaps);
-  const updateNodeData = useFlowStore((state) => state.updateNodeData);
-  const deleteSavedConfigMap = useFlowStore((state) => state.deleteSavedConfigMap);
-  const addLog = useFlowStore((state) => state.addLog);
-
   const {
+    mode,
+    setMode,
+    selectedProfile,
+    setSelectedProfile,
+    search,
+    setSearch,
     isDark,
+    filteredItems,
+    handleEditFromList,
+    handleDeleteFromList,
+    handleAddNewFromList,
+    profileItems,
+    attachedComponents,
+    availableComponents,
+    handleRemoveComponent,
+    handleAttachComponent,
+    activeItem,
+    cmId,
     cmName,
     setCmName,
     rows,
-    activeItem,
-    setActiveItem,
-    cmId,
-    loadConfigMap,
-    activeDropdown,
+    isImportDropdownOpen,
+    setIsImportDropdownOpen,
+    importDropdownRef,
+    existingConfigMapsWithData,
+    handleUseExistingConfigMap,
+    portalContainerRef,
+    setPortalSelectedIndex,
+    handleRowChange,
     setActiveDropdown,
+    activeDropdown,
     dropdownPos,
     activeRow,
     filteredKeys,
     filteredValues,
     handleAddRow,
-    handleRemoveRow,
-    handleRowChange,
     handleInputFocusOrChange,
-  } = useConfigMapModal({
+    handleRemoveRow,
+    handleSaveModal,
+  } = useConfigMapModalContainer({
     isOpen,
     onClose,
     targetNodeId,
+    targetNodeLabel,
     initialConfigMap,
+    initialViewMode,
     onSave,
   });
-
-  const [attachedComponents, setAttachedComponents] = useState<ComponentOption[]>([]);
-  const [isImportDropdownOpen, setIsImportDropdownOpen] = useState(false);
-  const importDropdownRef = useRef<HTMLDivElement>(null);
-
-  const portalContainerRef = useRef<HTMLDivElement>(null);
-  const [portalSelectedIndex, setPortalSelectedIndex] = useState<number>(0);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (initialViewMode === 'list') {
-      setMode('list');
-    } else {
-      setMode('form');
-    }
-  }, [isOpen, initialViewMode, initialConfigMap?.id]);
-
-  const initialKey = initialConfigMap
-    ? (initialConfigMap.id || initialConfigMap.name || 'unnamed')
-    : (targetNodeId || 'new');
-  useEffect(() => {
-    if (!isOpen) return;
-    const initialCmId = initialConfigMap?.id;
-    const initialCmName = initialConfigMap?.name;
-    const resName = initialConfigMap?.resourceName;
-    const currentNodes = useFlowStore.getState().nodes;
-    const initialComps = findAllAttachedComponents(
-      initialCmId,
-      initialCmName,
-      currentNodes,
-      resName
-    );
-
-    const resolved = appendTargetComponentOption(
-      initialComps,
-      targetNodeId,
-      targetNodeLabel,
-      currentNodes
-    );
-    setAttachedComponents(resolved);
-  }, [isOpen, initialKey, targetNodeId]);
-
-  useOutsideMouseDown(importDropdownRef, isImportDropdownOpen, () => {
-    setIsImportDropdownOpen(false);
-  });
-
-  useEffect(() => {
-    setPortalSelectedIndex(0);
-  }, [activeDropdown?.rowId, activeDropdown?.field]);
-
-  useEffect(() => {
-    if (portalContainerRef.current) {
-      const total = activeDropdown?.field === 'key' ? filteredKeys.length : filteredValues.length;
-      centerDropdownItem(portalContainerRef.current, portalSelectedIndex, total);
-    }
-  }, [portalSelectedIndex, activeDropdown?.field, filteredKeys.length, filteredValues.length]);
-
-  const currentProfileName = getActiveProfileName(currentProject);
-  const allItems = useMemo(
-    () => extractAllOverviewItems(nodes, 'ConfigMap', savedConfigMaps, currentProfileName),
-    [nodes, savedConfigMaps, currentProfileName]
-  );
-  const filteredItems = useMemo(
-    () => filterOverviewItems(allItems, search, 'ConfigMap'),
-    [allItems, search]
-  );
-
-  const profileItems = useMemo(
-    () => allItems.filter((item) => item.profileName === selectedProfile),
-    [allItems, selectedProfile]
-  );
-
-  const availableComponents = useMemo(() => getAvailableWorkloadComponents(nodes), [nodes]);
-
-  const existingConfigMapsWithData = useMemo(
-    () => extractUniqueRawItems<K8sConfigMapItem>(allItems, activeItem?.id || initialConfigMap?.id),
-    [allItems, activeItem?.id, initialConfigMap?.id]
-  );
-
-  if (!isOpen) return null;
-
-  const handleEditFromList = (item: OverviewItem) => {
-    editConfigMapFromList(item, {
-      nodes,
-      loadConfigMap,
-      setAttachedComponents,
-      setMode,
-    });
-  };
-
-  const handleAddNewFromList = () => {
-    addNewConfigMapFromList({
-      loadConfigMap,
-      setAttachedComponents,
-      setMode,
-    });
-  };
-
-  const handleDeleteFromList = (item: OverviewItem) => {
-    deleteConfigMapFromList(item, {
-      nodes,
-      updateNodeData,
-      deleteSavedConfigMap,
-      addLog,
-    });
-  };
-
-  const handleRemoveComponent = (componentId: string) => {
-    removeComponentFromConfigMap(componentId, {
-      nodes,
-      activeItem,
-      initialConfigMap,
-      cmId,
-      cmName,
-      rows,
-      currentProfileName,
-      attachedComponents,
-      updateNodeData,
-      addLog,
-      setActiveItem,
-      setAttachedComponents,
-    });
-  };
-
-  const handleAttachComponent = (comp: ComponentOption) => {
-    attachComponentToConfigMap(comp, {
-      nodes,
-      activeItem,
-      initialConfigMap,
-      cmId,
-      cmName,
-      rows,
-      currentProfileName,
-      attachedComponents,
-      updateNodeData,
-      addLog,
-      setActiveItem,
-      setAttachedComponents,
-    });
-  };
-
-  const handleUseExistingConfigMap = (sourceCm: K8sConfigMapItem) => {
-    selectExistingConfigMap(sourceCm, {
-      nodes,
-      attachedComponents,
-      targetNodeLabel,
-      targetNodeId,
-      loadConfigMap,
-      setSelectedProfile,
-      setAttachedComponents,
-      setIsImportDropdownOpen,
-      addLog,
-    });
-  };
-
-  const handleSaveModal = () => {
-    saveConfigMapModal({
-      nodes,
-      rows,
-      activeItem,
-      initialConfigMap,
-      cmId,
-      cmName,
-      attachedComponents,
-      selectedProfile,
-      updateNodeData,
-      onSave,
-      setActiveItem,
-      setAttachedComponents,
-      setMode,
-    });
-  };
 
   const hasExistingItem = Boolean(activeItem || initialConfigMap);
   const modalTitle = getModalTitle(mode, hasExistingItem, selectedProfile);

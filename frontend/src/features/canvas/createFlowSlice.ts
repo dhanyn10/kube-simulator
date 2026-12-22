@@ -9,8 +9,6 @@ import {
   applyEdgeChanges,
 } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
-import { getConnectionError } from '@/constants/connections';
-import { resolveNodeNamespace } from '@/features/workload/namespaceUtils';
 import { buildLiveEdgeCreatedCommand } from '@/features/terminal/liveCommands';
 import { runLiveCommand } from '@/features/terminal/liveCommandPort';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
@@ -38,9 +36,9 @@ import {
 } from './flowNodeChangeHelpers';
 import {
   applyConnectedNodesSync,
-  checkPvcTopologyError,
   resolveConnectionHandles,
 } from './flowConnectionSyncHelpers';
+import { createValidateEdge } from './flowValidationHelpers';
 
 export type { QuickConnectDirection };
 export type { ConnectedNodeSyncContext } from './flowConnectionSyncHelpers';
@@ -138,30 +136,7 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
       };
     });
   },
-  validateEdge: (edge: Edge) => {
-    const { nodes, edges } = get();
-    const sourceNode = nodes.find((n) => n.id === edge.source);
-    const targetNode = nodes.find((n) => n.id === edge.target);
-    if (!sourceNode || !targetNode) return edge;
-
-    const sourceNamespace = resolveNodeNamespace(sourceNode, nodes);
-    const targetNamespace = resolveNodeNamespace(targetNode, nodes);
-    let error = getConnectionError(
-      sourceNode.type || '',
-      targetNode.type || '',
-      sourceNode.data,
-      targetNode.data,
-      sourceNamespace,
-      targetNamespace
-    );
-    if (!error) {
-      error = checkPvcTopologyError(edge, sourceNode, targetNode, nodes, edges);
-    }
-    return {
-      ...edge,
-      data: { ...edge.data, validationError: error },
-    };
-  },
+  validateEdge: createValidateEdge(get),
   onConnect: (connection: Connection) => {
     const { nodes, validateEdge, activeIdentity, iamUsers, addLog } = get();
     const initialSourceNode = nodes.find((n) => n.id === connection.source);
