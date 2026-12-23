@@ -9,7 +9,9 @@ interface InteractiveTrafficChartPointsProps {
   readonly points: ChartPoint[];
   readonly draggingHour: string | null;
   readonly isSimulating: boolean;
+  readonly isPaused?: boolean;
   readonly isApplied?: boolean;
+  readonly editingLocked?: boolean;
   readonly minuteIdx: number;
   readonly isRed?: boolean;
   readonly colorMode: string;
@@ -23,7 +25,9 @@ const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPoints
   points,
   draggingHour,
   isSimulating,
+  isPaused,
   isApplied,
+  editingLocked = false,
   minuteIdx,
   isRed,
   colorMode,
@@ -39,12 +43,16 @@ const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPoints
     <>
       {points.map((pt, idx) => {
         const isDraggingThis = draggingHour === pt.hour;
-        const isSimulatingActive = !draggingHour && isSimulating && isApplied && pt.minuteIdx === minuteIdx;
+        const isSimulatingActive = (isSimulating || Boolean(isPaused)) && isApplied && pt.minuteIdx === minuteIdx;
         const isSameHour = pt.minuteIdx === minuteIdx;
         const showLabel = idx % labelStep === 0 || idx === points.length - 1;
 
         const guideLineStroke = getGuideLineStroke(false, isSimulatingActive, isSameHour, isRed);
         const pointFillClass = getPointFillClass(false, false, false, isDraggingThis, isRed);
+        const pointCursorClass = editingLocked ? "cursor-not-allowed" : "cursor-ns-resize";
+        const handlePointPointerDown = editingLocked
+          ? undefined
+          : (e: React.PointerEvent) => onPointerDown(pt.hour, e);
 
         return (
           <g key={`pt-${pt.hour}`}>
@@ -66,8 +74,8 @@ const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPoints
               cx={pt.x}
               cy={pt.y}
               r="10"
-              className="fill-transparent cursor-ns-resize"
-              onPointerDown={(e) => onPointerDown(pt.hour, e)}
+              className={classNames("fill-transparent", pointCursorClass)}
+              onPointerDown={handlePointPointerDown}
             />
 
             {/* Point Indicator Dot */}
@@ -76,11 +84,11 @@ const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPoints
               cy={pt.y}
               r={3}
               className={classNames(
-                "cursor-ns-resize transition-all",
+                editingLocked ? "cursor-not-allowed transition-all" : "cursor-ns-resize transition-all",
                 isDraggingThis ? pointFillClass : "fill-blue-500/70 hover:fill-blue-400"
               )}
               strokeWidth="1.5"
-              onPointerDown={(e) => onPointerDown(pt.hour, e)}
+              onPointerDown={handlePointPointerDown}
             />
 
             {/* Tooltip Card directly on chart when dragging point */}

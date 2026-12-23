@@ -5,10 +5,15 @@ import {
   handleMainWindowMessage,
 } from '@/hooks/sidebarSyncHelpers';
 import { handleDetachedMessage } from '@/hooks/sidebarSimulationSync';
+import {
+  getProfileSimulationClock,
+  resetProfileSimulationClock,
+} from '@/store/simulationClock';
 
 describe('sidebar simulation sync', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetProfileSimulationClock();
     useFlowStore.setState({
       colorMode: 'dark',
       configuringNodeId: null,
@@ -102,7 +107,7 @@ describe('sidebar simulation sync', () => {
     });
   });
 
-  it('broadcasts clock changes for the detached Traffic Profile and applies them locally', () => {
+  it('broadcasts clock changes for the detached Traffic Profile and applies them locally', async () => {
     const channel = { postMessage: vi.fn() } as any;
     const gw = { emitEvent: vi.fn() } as any;
     const subscriber = createSettingsSyncSubscriber(channel, gw);
@@ -112,7 +117,7 @@ describe('sidebar simulation sync', () => {
         {
           id: 'net-1',
           type: 'Internet',
-          data: { currentHourIndex: 1, currentMinuteIndex: 75 },
+          data: { currentHourIndex: 1, currentMinuteIndex: 75, currentTraffic: 420 },
         } as any,
       ],
     });
@@ -124,20 +129,64 @@ describe('sidebar simulation sync', () => {
         isSimulating: false,
         isPaused: false,
         simulationSpeed: 1,
-        clock: { nodeId: 'net-1', currentHourIndex: 1, currentMinuteIndex: 75 },
+        clock: {
+          nodeId: 'net-1',
+          currentHourIndex: 1,
+          currentMinuteIndex: 75,
+          currentTraffic: 420,
+        },
+      },
+    });
+
+    channel.postMessage.mockClear();
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 1, currentMinuteIndex: 80, currentTraffic: 430 },
+        } as any,
+      ],
+    });
+    subscriber(useFlowStore.getState());
+    expect(channel.postMessage).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 70));
+    expect(channel.postMessage).toHaveBeenCalledWith({
+      type: 'SIMULATION_STATE',
+      simulation: {
+        isSimulating: false,
+        isPaused: false,
+        simulationSpeed: 1,
+        clock: {
+          nodeId: 'net-1',
+          currentHourIndex: 1,
+          currentMinuteIndex: 80,
+          currentTraffic: 430,
+        },
       },
     });
 
     handleDetachedMessage(
       {
         type: 'SIMULATION_STATE',
-        simulation: { clock: { nodeId: 'net-1', currentHourIndex: 2, currentMinuteIndex: 130 } },
+        simulation: {
+          clock: {
+            nodeId: 'net-1',
+            currentHourIndex: 2,
+            currentMinuteIndex: 130,
+            currentTraffic: 510,
+          },
+        },
       },
       useFlowStore.getState()
     );
 
+    const clock = getProfileSimulationClock();
+    expect(clock.nodeId).toBe('net-1');
+    expect(clock.currentHourIndex).toBe(2);
+    expect(clock.currentMinuteIndex).toBe(130);
+    expect(clock.currentTraffic).toBe(510);
     const node = useFlowStore.getState().nodes.find((item: any) => item.id === 'net-1');
-    expect(node?.data.currentHourIndex).toBe(2);
-    expect(node?.data.currentMinuteIndex).toBe(130);
+    expect(node?.data.currentMinuteIndex).toBe(80);
   });
 });

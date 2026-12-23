@@ -1,7 +1,7 @@
-import React from 'react';
+import type React from 'react';
 import { ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
 import { classNames } from '@/lib/utils';
-import type { InternetProfileItem } from '@/features/ui/kubechart';
+import { formatMinuteToHHMM, type InternetProfileItem } from '@/features/ui/kubechart';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { getAutoSaveButtonClass } from './internetProfileModalStyles';
 
@@ -34,6 +34,55 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
   );
 };
 
+interface DetailSimulationStatusProps {
+  readonly isApplied: boolean;
+  readonly isSimulating: boolean;
+  readonly isPaused: boolean;
+  readonly currentMinuteIndex?: number;
+  readonly currentTraffic?: number;
+}
+
+const DetailSimulationStatus = ({
+  isApplied,
+  isSimulating,
+  isPaused,
+  currentMinuteIndex,
+  currentTraffic,
+}: DetailSimulationStatusProps) => {
+  let label = 'Simulation idle';
+  let tone = 'border-slate-700/60 bg-slate-800/60 text-slate-400';
+  if (!isApplied) {
+    label = 'Not applied to simulation';
+    tone = 'border-slate-700/60 bg-slate-800/60 text-slate-400';
+  } else if (isPaused && !isSimulating) {
+    label = `Simulation paused · ${formatMinuteToHHMM(currentMinuteIndex ?? 0)}`;
+    tone = 'border-amber-500/40 bg-amber-500/10 text-amber-300';
+  } else if (isSimulating) {
+    label = `Simulation live · ${formatMinuteToHHMM(currentMinuteIndex ?? 0)}`;
+    tone = 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+  }
+  const hasActual = isApplied && (isSimulating || isPaused) &&
+    typeof currentTraffic === 'number' && Number.isFinite(currentTraffic);
+
+  return (
+    <span
+      data-testid="detail-simulation-status"
+      data-status={!isApplied ? 'not-applied' : isPaused ? 'paused' : isSimulating ? 'live' : 'idle'}
+      className={classNames(
+        'inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-mono font-bold',
+        tone
+      )}
+    >
+      <span>{label}</span>
+      {hasActual && (
+        <span data-testid="detail-actual-traffic">
+          · Actual: {Math.round(currentTraffic).toLocaleString()} req/min
+        </span>
+      )}
+    </span>
+  );
+};
+
 interface InternetProfileDetailsViewProps {
   readonly detailProfile: InternetProfileItem;
   readonly isApplied: boolean;
@@ -41,6 +90,9 @@ interface InternetProfileDetailsViewProps {
   readonly colorMode: string;
   readonly currentHourIndex?: number;
   readonly currentMinuteIndex?: number;
+  readonly currentTraffic?: number;
+  readonly isSimulating: boolean;
+  readonly isPaused: boolean;
   readonly isRed: boolean;
   readonly onBack: () => void;
   readonly onManualAutoSave: () => void;
@@ -57,6 +109,9 @@ export const InternetProfileDetailsView = ({
   colorMode,
   currentHourIndex,
   currentMinuteIndex,
+  currentTraffic,
+  isSimulating,
+  isPaused,
   isRed,
   onBack,
   onManualAutoSave,
@@ -75,7 +130,14 @@ export const InternetProfileDetailsView = ({
         <ArrowLeft size={16} />
         <span>Back to Profiles Gallery</span>
       </button>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <DetailSimulationStatus
+          isApplied={isApplied}
+          isSimulating={isSimulating}
+          isPaused={isPaused}
+          currentMinuteIndex={currentMinuteIndex}
+          currentTraffic={currentTraffic}
+        />
         {/* Auto Save Button with 3-icon horizontal spinner indicator */}
         <button
           type="button"
@@ -112,6 +174,7 @@ export const InternetProfileDetailsView = ({
       isApplied={isApplied}
       currentHourIndex={currentHourIndex}
       currentMinuteIndex={currentMinuteIndex}
+      currentTraffic={currentTraffic}
       isRed={isRed}
       onUpdatePoint={onUpdatePoint}
       onUpdateProfile={onUpdateProfile}

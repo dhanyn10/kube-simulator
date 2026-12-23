@@ -6,6 +6,7 @@ import { getBackendGateway } from '@/gateway';
 import { useInternetProfileModal } from './useInternetProfileModal';
 import { isInternetConnectionRed } from './internetConfigHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
+import { useProfileSimulationClock } from '@/hooks/useProfileSimulationClock';
 import { InternetProfileGallery } from './InternetProfileGallery';
 import { TrafficProfileSimulationControls } from './TrafficProfileSimulationControls';
 import {
@@ -37,13 +38,16 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   onAttach,
   onDetach
 }) => {
-  const currentHourIndex = selectedNode?.data?.currentHourIndex;
-  const currentMinuteIndex = selectedNode?.data?.currentMinuteIndex;
+  const { currentHourIndex, currentMinuteIndex, currentTraffic } = useProfileSimulationClock(
+    detached,
+    selectedNode,
+  );
 
   const edges = useFlowStore((state) => state.edges);
   const nodes = useFlowStore((state) => state.nodes);
   const activeSimulationEdges = useFlowStore((state) => state.activeSimulationEdges);
   const isSimulating = useFlowStore((state) => state.isSimulating);
+  const isPaused = useFlowStore((state) => state.isPaused);
   const pauseSimulation = useFlowStore((state) => state.pauseSimulation);
   const stopSimulation = useFlowStore((state) => state.stopSimulation);
   const setInternetProfileModalOpen = useFlowStore((state) => state.setInternetProfileModalOpen);
@@ -137,6 +141,9 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
           currentMinuteIndex={currentMinuteIndex}
+          currentTraffic={currentTraffic}
+          isSimulating={isSimulating}
+          isPaused={isPaused}
           isRed={isRed}
           onBack={() => setViewMode('grid')}
           onManualAutoSave={handleManualAutoSave}

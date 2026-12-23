@@ -2,7 +2,11 @@ import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { logger } from '@/features/logging/logger';
 import { K8sResourceType } from '@/types';
-import { applySimulationControl, resolveProfileClock } from './sidebarSimulationSync';
+import {
+  applySimulationControl,
+  createSimulationStateBroadcaster,
+  resolveProfileClock,
+} from './sidebarSimulationSync';
 import { openModalRequest } from './sidebarModalRequests';
 
 export { handleDetachedMessage } from './sidebarSimulationSync';
@@ -40,6 +44,7 @@ export interface SidebarSyncMessage {
       nodeId: string;
       currentHourIndex?: number;
       currentMinuteIndex?: number;
+      currentTraffic?: number;
     };
   };
   data?: any;
@@ -219,7 +224,12 @@ export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: Back
     clockNodeId: initialClock?.nodeId,
     clockHour: initialClock?.currentHourIndex,
     clockMinute: initialClock?.currentMinuteIndex,
+    clockTraffic: initialClock?.currentTraffic,
   };
+  const broadcastSimulationState = createSimulationStateBroadcaster(
+    channel,
+    () => useFlowStore.getState()
+  );
 
   return (state: StoreState) => {
     const settingsChanged = state.configuringNodeId !== prev.configuringNodeId || state.configuringEdgeId !== prev.configuringEdgeId;
@@ -237,7 +247,8 @@ export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: Back
     const clockChanged =
       clock?.nodeId !== prev.clockNodeId ||
       clock?.currentHourIndex !== prev.clockHour ||
-      clock?.currentMinuteIndex !== prev.clockMinute;
+      clock?.currentMinuteIndex !== prev.clockMinute ||
+      clock?.currentTraffic !== prev.clockTraffic;
     const simulationChanged =
       state.isSimulating !== prev.isSimulating ||
       state.isPaused !== prev.isPaused ||
@@ -246,19 +257,12 @@ export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: Back
       prev.clockNodeId = clock?.nodeId;
       prev.clockHour = clock?.currentHourIndex;
       prev.clockMinute = clock?.currentMinuteIndex;
+      prev.clockTraffic = clock?.currentTraffic;
       prev.isSimulating = state.isSimulating;
       prev.isPaused = state.isPaused;
       prev.simulationSpeed = state.simulationSpeed;
       if (state.isInternetProfileModalDetached) {
-        channel.postMessage({
-          type: 'SIMULATION_STATE',
-          simulation: {
-            isSimulating: state.isSimulating,
-            isPaused: state.isPaused,
-            simulationSpeed: state.simulationSpeed,
-            ...(clock ? { clock } : {}),
-          },
-        });
+        broadcastSimulationState(state, clock, simulationChanged);
       }
     }
 

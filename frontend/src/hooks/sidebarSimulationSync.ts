@@ -1,4 +1,5 @@
 import { useFlowStore } from '@/store';
+import { setProfileSimulationClock } from '@/store/simulationClock';
 import type { SidebarSyncMessage } from './sidebarSyncHelpers';
 
 type StoreState = ReturnType<typeof useFlowStore.getState>;
@@ -57,33 +58,75 @@ export const resolveProfileClock = (state: StoreState) => {
     nodeId: String(targetId),
     currentHourIndex: target?.data?.currentHourIndex,
     currentMinuteIndex: target?.data?.currentMinuteIndex,
+    currentTraffic: target?.data?.currentTraffic,
   };
 };
 
+/** Mirrors the main window's profile clock into the detached window's lightweight store. */
 export const applyProfileClockSync = (
   clock: NonNullable<NonNullable<SidebarSyncMessage['simulation']>['clock']>,
 ) => {
-  const nodes = useFlowStore.getState().nodes;
-  const index = nodes.findIndex((node) => String(node.id) === clock.nodeId);
-  if (index === -1) return;
-  const node = nodes[index];
-  const data = node.data ?? {};
-  if (
-    data.currentHourIndex === clock.currentHourIndex &&
-    data.currentMinuteIndex === clock.currentMinuteIndex
-  ) {
-    return;
-  }
-  const nextNodes = [...nodes];
-  nextNodes[index] = {
-    ...node,
-    data: {
-      ...data,
-      currentHourIndex: clock.currentHourIndex,
-      currentMinuteIndex: clock.currentMinuteIndex,
-    },
+  setProfileSimulationClock(clock);
+};
+
+const CLOCK_BROADCAST_THROTTLE_MS = 50;
+
+/**
+ * Creates a throttled broadcaster for detached Traffic Profile simulation state.
+ * State/playback changes are sent immediately; clock/traffic updates are throttled.
+ */
+export const createSimulationStateBroadcaster = (
+  channel: BroadcastChannel,
+  getState: () => StoreState,
+) => {
+  let lastPostAt = 0;
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearPending = () => {
+    if (!pendingTimer) return;
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
   };
-  useFlowStore.setState({ nodes: nextNodes });
+
+  const post = (state: StoreState, clock: ReturnType<typeof resolveProfileClock>) => {
+    clearPending();
+    try {
+      channel.postMessage({
+        type: 'SIMULATION_STATE',
+        simulation: {
+          isSimulating: state.isSimulating,
+          isPaused: state.isPaused,
+          simulationSpeed: state.simulationSpeed,
+          ...(clock ? { clock } : {}),
+        },
+      });
+    } catch {
+      // Channel may already be closed while a throttled update is flushing.
+    }
+    lastPostAt = Date.now();
+  };
+
+  const schedule = () => {
+    if (pendingTimer) return;
+    const elapsed = Date.now() - lastPostAt;
+    const wait = Math.max(0, CLOCK_BROADCAST_THROTTLE_MS - elapsed);
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      const latest = getState();
+      if (!latest.isInternetProfileModalDetached) return;
+      post(latest, resolveProfileClock(latest));
+    }, wait);
+  };
+
+  return (state: StoreState, clock: ReturnType<typeof resolveProfileClock>, immediate: boolean) => {
+    if (!state.isInternetProfileModalDetached) return;
+    const elapsed = Date.now() - lastPostAt;
+    if (immediate || elapsed >= CLOCK_BROADCAST_THROTTLE_MS) {
+      post(state, clock);
+      return;
+    }
+    schedule();
+  };
 };
 
 /** Applies STATE_UPDATE and SIMULATION_STATE messages in detached windows. */

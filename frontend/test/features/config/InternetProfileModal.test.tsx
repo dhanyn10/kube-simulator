@@ -50,6 +50,7 @@ describe('InternetProfileModal', () => {
       edges: [],
       activeSimulationEdges: [],
       isSimulating: false,
+      isPaused: false,
       isInternetProfileModalOpen: false,
       isInternetProfileModalDetached: false,
       internetProfileTargetId: null,
@@ -75,6 +76,7 @@ describe('InternetProfileModal', () => {
   it('evaluates isRed boolean based on outgoing edges and connected node statuses', async () => {
     // Case 1: 0 outgoing edges (isRed: true)
     useFlowStore.setState({
+      isSimulating: true,
       nodes: [{ id: 'node-internet-1', type: 'Internet', data: {} }],
       edges: []
     });
@@ -136,7 +138,7 @@ describe('InternetProfileModal', () => {
       });
     });
     const dot4 = screen.getByTestId('mini-active-traffic-dot');
-    expect(dot4.querySelector('.fill-blue-400')).not.toBeNull();
+    expect(dot4.querySelector('.fill-emerald-400')).not.toBeNull();
 
     // Case 5: Edge pointing to ready Pod (isRed: false)
     act(() => {
@@ -149,7 +151,7 @@ describe('InternetProfileModal', () => {
       });
     });
     const dot5 = screen.getByTestId('mini-active-traffic-dot');
-    expect(dot5.querySelector('.fill-blue-400')).not.toBeNull();
+    expect(dot5.querySelector('.fill-emerald-400')).not.toBeNull();
 
     // Case 6: one ready replica keeps the connection healthy even when a sibling is unready
     act(() => {
@@ -164,7 +166,7 @@ describe('InternetProfileModal', () => {
       });
     });
     const dot6 = screen.getByTestId('mini-active-traffic-dot');
-    expect(dot6.querySelector('.fill-blue-400')).not.toBeNull();
+    expect(dot6.querySelector('.fill-emerald-400')).not.toBeNull();
   });
 
   it('renders light mode styling, singular "1 Available Profile" label, and handles card background/button styling', async () => {
@@ -290,15 +292,53 @@ describe('InternetProfileModal', () => {
       fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
     });
     await act(async () => {
-      useFlowStore.setState({ isSimulating: true, isPaused: false });
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
     });
     expect(screen.getByTestId('interactive-active-traffic-dot')).toBeDefined();
 
-    const nameInput = screen.getByRole('textbox');
+    const nameInput = screen.getByRole('textbox') as HTMLInputElement;
+    expect(nameInput.disabled).toBe(false);
     fireEvent.change(nameInput, { target: { value: 'Renamed Active Profile' } });
 
     expect(screen.getByRole('button', { name: /Applied/i })).toBeDefined();
     expect(screen.getByTestId('interactive-active-traffic-dot')).toBeDefined();
+  });
+
+  it('shows detail simulation status badge with clock, actual traffic, and paused state', async () => {
+    const nodeWithClock = {
+      ...dummyNode,
+      data: {
+        ...dummyNode.data,
+        currentMinuteIndex: 75,
+        currentTraffic: 900,
+      },
+    };
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={nodeWithClock}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+    const liveBadge = screen.getByTestId('detail-simulation-status');
+    expect(liveBadge.getAttribute('data-status')).toBe('live');
+    expect(liveBadge.textContent).toContain('Simulation live · 01:15');
+    expect(screen.getByTestId('detail-actual-traffic').textContent).toContain('900 req/min');
+
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    const pausedBadge = screen.getByTestId('detail-simulation-status');
+    expect(pausedBadge.getAttribute('data-status')).toBe('paused');
+    expect(pausedBadge.textContent).toContain('Simulation paused · 01:15');
   });
 
   it('allows clicking Details to open detailed view, editing name and points, and saving/applying detailed profile', async () => {
