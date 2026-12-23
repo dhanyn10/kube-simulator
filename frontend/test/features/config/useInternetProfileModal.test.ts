@@ -114,6 +114,27 @@ describe('useInternetProfileModal', () => {
     expect(result.current.profiles).toEqual([ECOMMERCE_PROFILE]);
   });
 
+  it('does not refetch profiles when selectedNode updates while modal remains open', async () => {
+    const { rerender } = renderHook(
+      ({ node }) => useInternetProfileModal(true, node, mockPerformUpdate, mockOnClose),
+      { initialProps: { node: dummyNode } }
+    );
+
+    await act(async () => {});
+    expect(mockGetInternetProfiles).toHaveBeenCalledTimes(1);
+    mockGetInternetProfiles.mockClear();
+
+    rerender({
+      node: {
+        ...dummyNode,
+        data: { ...dummyNode.data, currentMinuteIndex: 60 }
+      }
+    });
+    await act(async () => {});
+
+    expect(mockGetInternetProfiles).not.toHaveBeenCalled();
+  });
+
   it('handles apply profile when profileObj is provided, omitted, or missing hourly 00:00', () => {
     const { result } = renderHook(() =>
       useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
@@ -607,6 +628,46 @@ describe('useInternetProfileModal', () => {
       });
 
       expect(result.current.autoSaveStatus).toBe('idle');
+    });
+
+    it('keeps auto-save debounce timer when selectedNode and performUpdate change during simulation ticks', async () => {
+      const firstPerformUpdate = vi.fn();
+      const { result, rerender } = renderHook(
+        ({ node, performUpdate }) => useInternetProfileModal(true, node, performUpdate, mockOnClose),
+        { initialProps: { node: dummyNode, performUpdate: firstPerformUpdate } }
+      );
+
+      act(() => {
+        result.current.handleOpenDetails(ECOMMERCE_PROFILE.name);
+      });
+      act(() => {
+        result.current.handleUpdateDetailPoint('00:00', 3300);
+      });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+
+      const latestPerformUpdate = vi.fn();
+      rerender({
+        node: {
+          ...dummyNode,
+          data: { ...dummyNode.data, currentMinuteIndex: 60 }
+        },
+        performUpdate: latestPerformUpdate
+      });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+
+      expect(mockSaveInternetProfile).toHaveBeenCalledTimes(1);
+      expect(latestPerformUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          connectionProfile: expect.objectContaining({ name: expect.stringMatching(/^custom-/) }),
+          activeProfileName: expect.stringMatching(/^custom-/)
+        })
+      );
     });
 
     it('handles manual auto save click immediately and clears pending timer', async () => {
