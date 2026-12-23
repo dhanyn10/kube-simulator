@@ -62,6 +62,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     viewMode,
     setViewMode,
     detailProfile,
+    isDetailApplied,
     handleApplyProfile,
     handleOpenDetails,
     handleUpdateDetailPoint,
@@ -131,7 +132,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
       {viewMode === 'details' && (
         <InternetProfileDetailsView
           detailProfile={detailProfile}
-          activeProfileName={activeProfileName}
+          isApplied={isDetailApplied}
           autoSaveStatus={autoSaveStatus}
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}

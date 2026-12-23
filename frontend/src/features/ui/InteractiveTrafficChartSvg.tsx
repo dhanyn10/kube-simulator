@@ -26,6 +26,7 @@ interface InteractiveTrafficChartSvgProps {
   readonly hoverData: ProfileHoverData | null;
   readonly draggingHour: string | null;
   readonly isSimulating: boolean;
+  readonly isPaused?: boolean;
   readonly isApplied?: boolean;
   readonly isRed?: boolean;
   readonly onPointerMove: (e: React.PointerEvent) => void;
@@ -58,6 +59,7 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
   hoverData,
   draggingHour,
   isSimulating,
+  isPaused,
   isApplied,
   isRed,
   onPointerMove,
@@ -160,12 +162,13 @@ export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProp
       onKeyDown={onKeyboardKeyDown}
     />
 
-    {/* Minute-level Active Traffic Indicator Dot (shown when not hovering and not dragging) */}
-    {isSimulating && isApplied && !hoverData && !draggingHour && (
+    {/* Minute-level Active Traffic Indicator Dot (shown while running or paused, not hovering/dragging) */}
+    {(isSimulating || isPaused) && isApplied && !hoverData && !draggingHour && (
       <ActiveTrafficIndicator
         key={`interactive-active-traffic-dot-${minuteIdx}`}
         point={activeMinutePt}
         isRed={isRed}
+        isPaused={isPaused && !isSimulating}
         padTop={padTop}
         chartHeight={chartHeight}
       />

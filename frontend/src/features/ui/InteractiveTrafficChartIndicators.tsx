@@ -5,6 +5,7 @@ import { InteractiveTrafficChartTooltip } from './InteractiveTrafficChartTooltip
 interface ActiveTrafficIndicatorProps {
   readonly point: { x: number; y: number; val: number; hour: string };
   readonly isRed?: boolean;
+  readonly isPaused?: boolean;
   readonly padTop: number;
   readonly chartHeight: number;
 }
@@ -12,30 +13,36 @@ interface ActiveTrafficIndicatorProps {
 export const ActiveTrafficIndicator: React.FC<ActiveTrafficIndicatorProps> = ({
   point,
   isRed,
+  isPaused,
   padTop,
   chartHeight,
-}) => (
-  <g data-testid="interactive-active-traffic-dot">
-    <line
-      x1={point.x}
-      y1={padTop}
-      x2={point.x}
-      y2={padTop + chartHeight}
-      stroke={isRed ? '#f43f5e' : '#10b981'}
-      strokeDasharray="2 2"
-      strokeWidth="2"
-    />
-    <circle cx={point.x} cy={point.y} r="8" className="fill-transparent" />
-    <circle
-      cx={point.x}
-      cy={point.y}
-      r="5"
-      className={isRed ? "fill-rose-500 stroke-white dark:stroke-slate-900" : "fill-emerald-400 stroke-white dark:stroke-slate-900"}
-      strokeWidth="1.5"
-    />
-    <title>{`${point.hour} - ${point.val.toLocaleString()} req/min`}</title>
-  </g>
-);
+}) => {
+  let lineStroke = '#10b981';
+  let dotClass = 'fill-emerald-400 stroke-white dark:stroke-slate-900';
+  if (isRed) {
+    lineStroke = '#f43f5e';
+    dotClass = 'fill-rose-500 stroke-white dark:stroke-slate-900';
+  } else if (isPaused) {
+    lineStroke = '#f59e0b';
+    dotClass = 'fill-amber-400 stroke-white dark:stroke-slate-900';
+  }
+  return (
+    <g data-testid="interactive-active-traffic-dot" data-paused={isPaused ? 'true' : 'false'}>
+      <line
+        x1={point.x}
+        y1={padTop}
+        x2={point.x}
+        y2={padTop + chartHeight}
+        stroke={lineStroke}
+        strokeDasharray="2 2"
+        strokeWidth="2"
+      />
+      <circle cx={point.x} cy={point.y} r="8" className="fill-transparent" />
+      <circle cx={point.x} cy={point.y} r="5" className={dotClass} strokeWidth="1.5" />
+      <title>{`${isPaused ? 'Paused - ' : ''}${point.hour} - ${point.val.toLocaleString()} req/min`}</title>
+    </g>
+  );
+};
 
 interface HoverMinuteIndicatorProps {
   readonly hoverData: ProfileHoverData;

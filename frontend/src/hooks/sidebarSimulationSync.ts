@@ -46,12 +46,53 @@ export const applySimulationStateFields = (
   }
 };
 
+/** Resolves the target Internet node's simulation clock for detached profile windows. */
+export const resolveProfileClock = (state: StoreState) => {
+  const targetId =
+    state.internetProfileTargetId ??
+    state.nodes.find((node) => node.type === 'Internet')?.id;
+  if (!targetId) return null;
+  const target = state.nodes.find((node) => String(node.id) === String(targetId));
+  return {
+    nodeId: String(targetId),
+    currentHourIndex: target?.data?.currentHourIndex,
+    currentMinuteIndex: target?.data?.currentMinuteIndex,
+  };
+};
+
+export const applyProfileClockSync = (
+  clock: NonNullable<NonNullable<SidebarSyncMessage['simulation']>['clock']>,
+) => {
+  const nodes = useFlowStore.getState().nodes;
+  const index = nodes.findIndex((node) => String(node.id) === clock.nodeId);
+  if (index === -1) return;
+  const node = nodes[index];
+  const data = node.data ?? {};
+  if (
+    data.currentHourIndex === clock.currentHourIndex &&
+    data.currentMinuteIndex === clock.currentMinuteIndex
+  ) {
+    return;
+  }
+  const nextNodes = [...nodes];
+  nextNodes[index] = {
+    ...node,
+    data: {
+      ...data,
+      currentHourIndex: clock.currentHourIndex,
+      currentMinuteIndex: clock.currentMinuteIndex,
+    },
+  };
+  useFlowStore.setState({ nodes: nextNodes });
+};
+
 /** Applies STATE_UPDATE and SIMULATION_STATE messages in detached windows. */
 export const handleDetachedMessage = (msg: SidebarSyncMessage, store: StoreState) => {
   if (msg.type === 'SIMULATION_STATE') {
     const updates: DetachedStoreUpdates = {};
     applySimulationStateFields(msg.simulation, updates);
     if (Object.keys(updates).length > 0) useFlowStore.setState(updates);
+    if (msg.simulation?.clock) applyProfileClockSync(msg.simulation.clock);
     return;
   }
   if (msg.type !== 'STATE_UPDATE') return;

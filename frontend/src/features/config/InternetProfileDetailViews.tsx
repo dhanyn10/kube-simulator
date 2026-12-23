@@ -36,7 +36,7 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
 
 interface InternetProfileDetailsViewProps {
   readonly detailProfile: InternetProfileItem;
-  readonly activeProfileName: string;
+  readonly isApplied: boolean;
   readonly autoSaveStatus: 'idle' | 'saving' | 'saved';
   readonly colorMode: string;
   readonly currentHourIndex?: number;
@@ -52,7 +52,7 @@ interface InternetProfileDetailsViewProps {
 
 export const InternetProfileDetailsView = ({
   detailProfile,
-  activeProfileName,
+  isApplied,
   autoSaveStatus,
   colorMode,
   currentHourIndex,
@@ -95,13 +95,13 @@ export const InternetProfileDetailsView = ({
           onClick={() => void onSaveAndApply()}
           className={classNames(
             "px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border shadow-sm transition-all",
-            detailProfile.name === activeProfileName
+            isApplied
               ? "border-blue-500 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"
               : "bg-blue-600 hover:bg-blue-500 text-white border-transparent"
           )}
         >
           <Check size={14} />
-          <span>{detailProfile.name === activeProfileName ? 'Applied' : 'Save & Apply Profile'}</span>
+          <span>{isApplied ? 'Applied' : 'Save & Apply Profile'}</span>
         </button>
       </div>
     </div>
@@ -109,7 +109,7 @@ export const InternetProfileDetailsView = ({
     <InteractiveTrafficChart
       profile={detailProfile}
       colorMode={colorMode}
-      isApplied={detailProfile.name === activeProfileName}
+      isApplied={isApplied}
       currentHourIndex={currentHourIndex}
       currentMinuteIndex={currentMinuteIndex}
       isRed={isRed}

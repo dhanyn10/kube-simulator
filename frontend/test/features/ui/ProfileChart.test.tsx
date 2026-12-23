@@ -354,6 +354,27 @@ describe('ProfileChart', () => {
       expect(screen.queryByTestId('interactive-hover-minute-indicator')).not.toBeInTheDocument();
     });
 
+    it('keeps the active traffic dot visible with paused styling while simulation is paused', () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+
+      render(
+        <InteractiveTrafficChart
+          profile={dummyProfile}
+          colorMode="dark"
+          isApplied={true}
+          currentMinuteIndex={720}
+          isRed={false}
+          onUpdatePoint={vi.fn()}
+          onUpdateName={vi.fn()}
+        />
+      );
+
+      const dot = screen.getByTestId('interactive-active-traffic-dot');
+      expect(dot).toBeInTheDocument();
+      expect(dot.getAttribute('data-paused')).toBe('true');
+      expect(dot.querySelector('.fill-amber-400')).not.toBeNull();
+    });
+
     it('renders in light mode with pointer down, move, and up dragging', () => {
       useFlowStore.setState({ isSimulating: false });
       const onUpdatePoint = vi.fn();

@@ -20,6 +20,7 @@ interface UseInternetProfileActionsParams {
   readonly performUpdate: (updates: any) => void;
   readonly detailProfile: InternetProfileItem;
   readonly setDetailProfile: Dispatch<SetStateAction<InternetProfileItem>>;
+  readonly setDetailSourceProfileName: Dispatch<SetStateAction<string>>;
   readonly setViewMode: Dispatch<SetStateAction<InternetProfileViewMode>>;
   readonly newProfileName: string;
   readonly setNewProfileName: Dispatch<SetStateAction<string>>;
@@ -43,6 +44,7 @@ export const useInternetProfileActions = ({
   performUpdate,
   detailProfile,
   setDetailProfile,
+  setDetailSourceProfileName,
   setViewMode,
   newProfileName,
   setNewProfileName,
@@ -102,6 +104,7 @@ export const useInternetProfileActions = ({
     const target = profiles.find((p) => p.name === profileName) || ECOMMERCE_PROFILE;
     const detailObj = { ...target, hourly: { ...target.hourly } };
     setDetailProfile(detailObj);
+    setDetailSourceProfileName(target.name);
     prepareDetailTracking(detailObj, target.name);
     setIsModifiedCustom(false);
     setViewMode('details');

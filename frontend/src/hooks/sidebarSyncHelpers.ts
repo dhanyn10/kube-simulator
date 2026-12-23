@@ -2,9 +2,11 @@ import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { logger } from '@/features/logging/logger';
 import { K8sResourceType } from '@/types';
-import { applySimulationControl } from './sidebarSimulationSync';
+import { applySimulationControl, resolveProfileClock } from './sidebarSimulationSync';
+import { openModalRequest } from './sidebarModalRequests';
 
 export { handleDetachedMessage } from './sidebarSimulationSync';
+export { openModalRequest } from './sidebarModalRequests';
 
 export const SIDEBAR_CHANNEL_NAME = 'sidebar-sync-channel';
 
@@ -34,6 +36,11 @@ export interface SidebarSyncMessage {
     isSimulating?: boolean;
     isPaused?: boolean;
     simulationSpeed?: number;
+    clock?: {
+      nodeId: string;
+      currentHourIndex?: number;
+      currentMinuteIndex?: number;
+    };
   };
   data?: any;
   state?: {
@@ -170,43 +177,6 @@ export const isDetachedRightWindow = (): boolean => {
   return searchParams.get('mode') === 'sidebar-right';
 };
 
-export const openModalRequest = (
-  modalId: string,
-  nodeId: string | null = null,
-  gw?: BackendGateway,
-) => {
-  const store = useFlowStore.getState();
-  if (modalId === 'INTERNET_PROFILE_MODAL') {
-    if (nodeId) store.setInternetProfileTargetId(nodeId);
-    store.setInternetProfileModalOpen(true);
-    if (!gw) {
-      store.setInternetProfileModalDetached(false);
-      return;
-    }
-    store.setInternetProfileModalDetached(true);
-    const restoreAttached = () => {
-      useFlowStore.getState().setInternetProfileModalDetached(false);
-    };
-    void gw.openTrafficProfileWindow().then((opened) => {
-      if (!opened) restoreAttached();
-    }).catch(restoreAttached);
-  } else if (modalId === 'KUBE_IAM') {
-    store.setKubeIamModalOpen(true);
-  } else if (modalId === 'WORKER_BUDGET') {
-    store.setWorkerBudgetModalOpen(true);
-  } else if (modalId === 'CONFIG_MAP_LIST') {
-    store.setConfigMapModalTargetNode({ id: 'cluster-storage', label: 'Cluster ConfigMaps', initialViewMode: 'list' });
-  } else if (modalId === 'SECRET_LIST') {
-    store.setSecretModalTargetNode({ id: 'cluster-storage', label: 'Cluster Secrets', initialViewMode: 'list' });
-  } else if (modalId === 'HPA_LIST') {
-    store.setHpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster HPAs', initialViewMode: 'list' });
-  } else if (modalId === 'VPA_LIST') {
-    store.setVpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster VPAs', initialViewMode: 'list' });
-  } else if (modalId === 'RESOURCE_LIMIT_LIST') {
-    store.setResourceLimitModalTargetNode({ id: 'cluster-scaling', label: 'Cluster Resource Limits', initialViewMode: 'list' });
-  }
-};
-
 export const handleMainWindowMessage = (
   msg: SidebarSyncMessage,
   channel: BroadcastChannel,
@@ -236,14 +206,19 @@ export const handleMainWindowMessage = (
 
 /** Tracks the last broadcasted selecting state so we only broadcast real changes. */
 export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: BackendGateway) => {
+  const initialState = useFlowStore.getState();
+  const initialClock = resolveProfileClock(initialState);
   const prev = {
-    configuringNodeId: useFlowStore.getState().configuringNodeId,
-    configuringEdgeId: useFlowStore.getState().configuringEdgeId,
-    internetProfileTargetId: useFlowStore.getState().internetProfileTargetId,
-    isInternetProfileModalDetached: useFlowStore.getState().isInternetProfileModalDetached,
-    isSimulating: useFlowStore.getState().isSimulating,
-    isPaused: useFlowStore.getState().isPaused,
-    simulationSpeed: useFlowStore.getState().simulationSpeed,
+    configuringNodeId: initialState.configuringNodeId,
+    configuringEdgeId: initialState.configuringEdgeId,
+    internetProfileTargetId: initialState.internetProfileTargetId,
+    isInternetProfileModalDetached: initialState.isInternetProfileModalDetached,
+    isSimulating: initialState.isSimulating,
+    isPaused: initialState.isPaused,
+    simulationSpeed: initialState.simulationSpeed,
+    clockNodeId: initialClock?.nodeId,
+    clockHour: initialClock?.currentHourIndex,
+    clockMinute: initialClock?.currentMinuteIndex,
   };
 
   return (state: StoreState) => {
@@ -258,11 +233,19 @@ export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: Back
       }
     }
 
+    const clock = resolveProfileClock(state);
+    const clockChanged =
+      clock?.nodeId !== prev.clockNodeId ||
+      clock?.currentHourIndex !== prev.clockHour ||
+      clock?.currentMinuteIndex !== prev.clockMinute;
     const simulationChanged =
       state.isSimulating !== prev.isSimulating ||
       state.isPaused !== prev.isPaused ||
       state.simulationSpeed !== prev.simulationSpeed;
-    if (simulationChanged) {
+    if (clockChanged || simulationChanged) {
+      prev.clockNodeId = clock?.nodeId;
+      prev.clockHour = clock?.currentHourIndex;
+      prev.clockMinute = clock?.currentMinuteIndex;
       prev.isSimulating = state.isSimulating;
       prev.isPaused = state.isPaused;
       prev.simulationSpeed = state.simulationSpeed;
@@ -273,6 +256,7 @@ export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: Back
             isSimulating: state.isSimulating,
             isPaused: state.isPaused,
             simulationSpeed: state.simulationSpeed,
+            ...(clock ? { clock } : {}),
           },
         });
       }

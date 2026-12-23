@@ -274,6 +274,33 @@ describe('InternetProfileModal', () => {
     expect(mockDeleteInternetProfile).toHaveBeenCalledWith('Custom Heavy Load');
   });
 
+  it('keeps the detail chart applied while editing a profile that is currently applied', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
+    });
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+    expect(screen.getByTestId('interactive-active-traffic-dot')).toBeDefined();
+
+    const nameInput = screen.getByRole('textbox');
+    fireEvent.change(nameInput, { target: { value: 'Renamed Active Profile' } });
+
+    expect(screen.getByRole('button', { name: /Applied/i })).toBeDefined();
+    expect(screen.getByTestId('interactive-active-traffic-dot')).toBeDefined();
+  });
+
   it('allows clicking Details to open detailed view, editing name and points, and saving/applying detailed profile', async () => {
     await act(async () => {
       render(

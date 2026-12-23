@@ -49,6 +49,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   onUpdateName
 }) => {
   const isSimulating = useFlowStore((state) => state.isSimulating);
+  const isPaused = useFlowStore((state) => state.isPaused);
   const isDark = colorMode === 'dark';
   const svgRef = useRef<SVGSVGElement | null>(null);
   const { containerRef: scrollContainerRef, width: baseWidth } = useChartContainerWidth(TRAFFIC_CHART_BASE_WIDTH);
@@ -259,6 +260,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
           hoverData={hoverData}
           draggingHour={draggingHour}
           isSimulating={isSimulating}
+          isPaused={isPaused}
           isApplied={isApplied}
           isRed={isRed}
           onPointerMove={handlePointerMove}

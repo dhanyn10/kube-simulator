@@ -18,6 +18,13 @@ describe('sidebar simulation sync', () => {
       isSimulating: false,
       isPaused: false,
       simulationSpeed: 1,
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 0, currentMinuteIndex: 0 },
+        } as any,
+      ],
     });
   });
 
@@ -73,7 +80,12 @@ describe('sidebar simulation sync', () => {
 
     expect(channel.postMessage).toHaveBeenCalledWith({
       type: 'SIMULATION_STATE',
-      simulation: { isSimulating: true, isPaused: false, simulationSpeed: 1 },
+      simulation: {
+        isSimulating: true,
+        isPaused: false,
+        simulationSpeed: 1,
+        clock: { nodeId: 'net-1', currentHourIndex: 0, currentMinuteIndex: 0 },
+      },
     });
 
     channel.postMessage.mockClear();
@@ -81,7 +93,51 @@ describe('sidebar simulation sync', () => {
     subscriber(useFlowStore.getState());
     expect(channel.postMessage).toHaveBeenCalledWith({
       type: 'SIMULATION_STATE',
-      simulation: { isSimulating: true, isPaused: true, simulationSpeed: 1 },
+      simulation: {
+        isSimulating: true,
+        isPaused: true,
+        simulationSpeed: 1,
+        clock: { nodeId: 'net-1', currentHourIndex: 0, currentMinuteIndex: 0 },
+      },
     });
+  });
+
+  it('broadcasts clock changes for the detached Traffic Profile and applies them locally', () => {
+    const channel = { postMessage: vi.fn() } as any;
+    const gw = { emitEvent: vi.fn() } as any;
+    const subscriber = createSettingsSyncSubscriber(channel, gw);
+
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 1, currentMinuteIndex: 75 },
+        } as any,
+      ],
+    });
+    subscriber(useFlowStore.getState());
+
+    expect(channel.postMessage).toHaveBeenCalledWith({
+      type: 'SIMULATION_STATE',
+      simulation: {
+        isSimulating: false,
+        isPaused: false,
+        simulationSpeed: 1,
+        clock: { nodeId: 'net-1', currentHourIndex: 1, currentMinuteIndex: 75 },
+      },
+    });
+
+    handleDetachedMessage(
+      {
+        type: 'SIMULATION_STATE',
+        simulation: { clock: { nodeId: 'net-1', currentHourIndex: 2, currentMinuteIndex: 130 } },
+      },
+      useFlowStore.getState()
+    );
+
+    const node = useFlowStore.getState().nodes.find((item: any) => item.id === 'net-1');
+    expect(node?.data.currentHourIndex).toBe(2);
+    expect(node?.data.currentMinuteIndex).toBe(130);
   });
 });
