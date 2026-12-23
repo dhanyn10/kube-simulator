@@ -13,12 +13,14 @@ import {
   hasSubHourlyKeys,
   detectProfileInterval,
   resampleProfileHourly,
+  resampleProfileToInterval,
   computeChartLayout,
   convertProfileToTimeSeries,
   computeYAxisTicks,
   resolvePadding,
   getInterpolatedValueForMinute
 } from '@/features/ui';
+import { hydrateSubHourlyPoints } from '@/features/ui/profileChartHydration';
 
 describe('kubechart library', () => {
   const dummyProfile = {
@@ -72,7 +74,7 @@ describe('kubechart library', () => {
     const chartWidth = width - padLeft - padRight; // 180
 
     expect(calculateMinuteIndexFromX(5, 200, width, padLeft, padRight, chartWidth)).toBe(0);
-    expect(calculateMinuteIndexFromX(195, 200, width, padLeft, padRight, chartWidth)).toBe(1440);
+    expect(calculateMinuteIndexFromX(195, 200, width, padLeft, padRight, chartWidth)).toBe(1439);
     expect(calculateMinuteIndexFromX(100, 200, width, padLeft, padRight, chartWidth)).toBe(720);
   });
 
@@ -362,6 +364,13 @@ describe('kubechart library', () => {
     expect(res.pathD).toContain('M');
   });
 
+  it('calculateProfileChartData supports omitted padding with an explicit interval', () => {
+    const res = calculateProfileChartData(dummyProfile, 200, 100, undefined, 30);
+    expect(res.points).toHaveLength(49);
+    expect(res.chartWidth).toBe(200);
+    expect(res.chartHeight).toBe(100);
+  });
+
   it('calculateMinutePoint handles minute index before first point or after last point', () => {
     const singlePoint = [{ x: 10, y: 10, val: 100, hour: '01:00', minuteIdx: 60 }];
     const ptBefore = calculateMinutePoint(singlePoint, 30, 0, 1000, 80, 10);
@@ -524,5 +533,89 @@ describe('kubechart library', () => {
 
     // 5. Normal interpolation between anchors
     expect(getInterpolatedValueForMinute('01:30', 90, {}, anchors)).toBe(150);
+  });
+
+  it('returns snapped pointMinuteIndex separately from cursor minuteIndex', () => {
+    const { points, chartWidth } = calculateProfileChartData(
+      dummyProfile,
+      200,
+      100,
+      { padLeft: 10, padRight: 10, padTop: 10, padBottom: 10 },
+      60
+    );
+    const hover = calculateProfileHoverData(22.86, 50, 180, 80, 10, chartWidth, points);
+    expect(hover).not.toBeNull();
+    expect(hover?.hourStr).toBe('03:00');
+    expect(hover?.minuteIndex).toBe(183);
+    expect(hover?.pointMinuteIndex).toBe(180);
+  });
+
+  it('chooses the earlier point when the cursor sits exactly between two points', () => {
+    const { points, chartWidth } = calculateProfileChartData(
+      dummyProfile,
+      200,
+      100,
+      { padLeft: 10, padRight: 10, padTop: 10, padBottom: 10 },
+      60
+    );
+    // Midpoint between 00:00 and 01:00 should resolve to 00:00 (earlier point).
+    const hover = calculateProfileHoverData(3.75, 50, 180, 80, 10, chartWidth, points);
+    expect(hover?.hourStr).toBe('00:00');
+  });
+
+  it('hardens chart math against malformed keys and non-finite dimensions', () => {
+    expect(formatMinuteToHHMM(NaN)).toBe('00:00');
+    expect(hasSubHourlyKeys({ 'foo:bar': 10, '12:99': 20, '00:10': 30 })).toBe(true);
+    expect(hasSubHourlyKeys({ 'foo:bar': 10, '12:99': 20 })).toBe(false);
+    expect(detectProfileInterval({ 'foo:10': 100, '24:00': 200 })).toBe(60);
+
+    const width = 200;
+    const chartWidth = 180;
+    expect(calculateHourIndexFromX(NaN, 200, width, 10, 10, chartWidth)).toBe(0);
+    expect(calculateMinuteIndexFromX(100, 0, width, 10, 10, chartWidth)).toBeGreaterThanOrEqual(0);
+    expect(calculateMinuteIndexFromX(100, 200, width, 10, 10, 0)).toBe(0);
+    expect(calculateYValueFromPointer(50, 0, 100, 10, 80, 0, 1000)).toBe(10);
+    expect(calculateYValueFromPointer(50, 100, 100, 10, 0, 0, 1000)).toBe(10);
+    expect(calculateYValueFromPointer(NaN, 100, 100, 10, 80, 0, 1000)).toBe(10);
+    expect(calculateYValueFromPointer(50, 100, 100, 10, 80, 0, 5)).toBe(5);
+
+    const layout = computeChartLayout([], { width: 200, height: 100 });
+    expect(layout.points).toEqual([]);
+    expect(layout.pathD).toBe('');
+    expect(layout.areaD).toBe('');
+
+    const points = [{ x: 10, y: 10, val: 100, hour: 'bad-key' }];
+    expect(calculateProfileHoverData(NaN, 5, 200, 100, 10, 180, points)).toBeNull();
+    expect(calculateProfileHoverData(50, 50, 200, 100, 10, 0, points)).toBeNull();
+    const hover = calculateProfileHoverData(50, 50, 200, 100, 10, 180, points);
+    expect(hover?.pointMinuteIndex).toBe(hover?.minuteIndex);
+  });
+
+  it('sanitizes invalid resample intervals without hanging', () => {
+    const profile = { name: 'Invalid Interval', hourly: { '00:00': 100, 'foo:bar': 999 } };
+    expect(Object.keys(resampleProfileToInterval(profile, 0).hourly)).toHaveLength(24);
+    expect(Object.keys(resampleProfileToInterval(profile, Number.NaN).hourly)).toHaveLength(24);
+    expect(Object.keys(resampleProfileToInterval(profile, -10).hourly)).toHaveLength(24);
+    expect(Object.keys(hydrateSubHourlyPoints({ '00:00': 100 }, 0).updatedHourly)).toHaveLength(24);
+    expect(hydrateSubHourlyPoints({ '00:00': 100 }, 0).modified).toBe(true);
+  });
+
+  it('resamples profile to the selected interval and keeps exact anchors', () => {
+    const profile = {
+      name: 'Mixed Interval',
+      hourly: { '00:00': 100, '00:10': 100, '00:20': 200, '00:30': 300, '01:00': 0 }
+    };
+    const resampled30 = resampleProfileToInterval(profile, 30);
+    expect(Object.keys(resampled30.hourly)).toHaveLength(47);
+    expect(resampled30.hourly['00:00']).toBe(100);
+    expect(resampled30.hourly['00:30']).toBe(300);
+    expect(resampled30.hourly['01:00']).toBe(0);
+    expect(resampled30.hourly['00:10']).toBeUndefined();
+
+    const resampled60 = resampleProfileToInterval(profile, 60);
+    expect(Object.keys(resampled60.hourly)).toHaveLength(24);
+    expect(resampled60.hourly['00:00']).toBe(100);
+    expect(resampled60.hourly['01:00']).toBe(0);
+    expect(resampled60.hourly['00:30']).toBeUndefined();
   });
 });

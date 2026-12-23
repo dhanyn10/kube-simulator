@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Network, Sparkles } from 'lucide-react';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
+import { getBackendGateway } from '@/gateway';
 import { InternetProfileModal } from './InternetProfileModal';
 import { useFlowStore } from '@/store/useFlowStore';
 import { isDetachedRightWindow, useSidebarSync } from '@/hooks/useSidebarSync';
@@ -37,6 +38,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
   const edges = useFlowStore((state) => state.edges);
   const nodes = useFlowStore((state) => state.nodes);
   const activeSimulationEdges = useFlowStore((state) => state.activeSimulationEdges);
+  const isInternetProfileModalDetached = useFlowStore((state) => state.isInternetProfileModalDetached);
   const colorMode = useFlowStore((state) => state.colorMode);
   const isDark = colorMode === 'dark';
 
@@ -50,20 +52,46 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
     return calculateMaxTrafficRange(currentTraffic);
   }, [currentTraffic]);
 
-  const handleSliderChange = (newVal: number) => {
+  const handleSliderChange = useCallback((newVal: number) => {
     const val = Math.max(1, newVal);
     performUpdate({ traffic: val });
-  };
+  }, [performUpdate]);
 
-  // In detached mode, "Explore More" should open the Internet Profile modal in
-  // the main window, where the Internet node lives and other modals already do.
-  const handleExploreMore = () => {
+  const handleSeekMinute = useCallback((targetMinute: number) => {
+    const hourIdx = Math.floor(targetMinute / 60);
+    performUpdate({
+      currentMinuteIndex: targetMinute,
+      currentHourIndex: hourIdx
+    });
+  }, [performUpdate]);
+
+  // "Explore More" opens the Traffic Profile modal detached by default, and
+  // falls back to the attached dialog if the detached window cannot open.
+  const handleExploreMore = useCallback(() => {
     if (isDetached) {
       broadcastModalRequest('INTERNET_PROFILE_MODAL', selectedNode.id);
-    } else {
-      setIsModalOpen(true);
+      return;
     }
-  };
+
+    const store = useFlowStore.getState();
+    if (selectedNode?.id) {
+      store.setInternetProfileTargetId(String(selectedNode.id));
+    }
+    store.setInternetProfileModalOpen(true);
+    store.setInternetProfileModalDetached(true);
+
+    const restoreAttached = () => {
+      const current = useFlowStore.getState();
+      current.setInternetProfileModalDetached(false);
+      current.setInternetProfileModalOpen(false);
+      current.setInternetProfileTargetId(null);
+      setIsModalOpen(true);
+    };
+
+    void getBackendGateway().openTrafficProfileWindow().then((opened) => {
+      if (!opened) restoreAttached();
+    }).catch(restoreAttached);
+  }, [isDetached, selectedNode]);
 
   const rulerTicks = useMemo(() => {
     return generateTrafficRulerTicks(maxRange);
@@ -97,13 +125,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
               currentHourIndex={currentHourIndex}
               currentMinuteIndex={data.currentMinuteIndex}
               isRed={isRed}
-              onSeekMinute={(targetMinute) => {
-                const hourIdx = Math.floor(targetMinute / 60);
-                performUpdate({
-                  currentMinuteIndex: targetMinute,
-                  currentHourIndex: hourIdx
-                });
-              }}
+              onSeekMinute={handleSeekMinute}
             />
           ) : (
             <InternetTrafficControls
@@ -117,10 +139,11 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
         </div>
       </ConfigSection>
 
-      {/* Modal for Internet Connection Profiles */}
+      {/* Modal for Traffic Profiles */}
       <InternetProfileModal
-        isOpen={!isDetached && isModalOpen}
+        isOpen={!isDetached && isModalOpen && !isInternetProfileModalDetached}
         onClose={() => setIsModalOpen(false)}
+        onDetach={() => setIsModalOpen(false)}
         selectedNode={selectedNode}
         performUpdate={performUpdate}
       />

@@ -9,15 +9,18 @@ import { useFlowStore } from '@/store/useFlowStore';
 const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();
 const mockDeleteInternetProfile = vi.fn();
+const mockOpenTrafficProfileWindow = vi.fn();
 
 // Mock globalThis.go
 beforeEach(() => {
+  mockOpenTrafficProfileWindow.mockResolvedValue(true);
   (globalThis as any).go = {
     main: {
       App: {
         GetInternetProfiles: mockGetInternetProfiles,
         SaveInternetProfile: mockSaveInternetProfile,
-        DeleteInternetProfile: mockDeleteInternetProfile
+        DeleteInternetProfile: mockDeleteInternetProfile,
+        OpenTrafficProfileWindow: mockOpenTrafficProfileWindow
       }
     }
   };
@@ -41,7 +44,16 @@ describe('InternetProfileModal', () => {
     mockGetInternetProfiles.mockResolvedValue([]);
     mockSaveInternetProfile.mockResolvedValue(true);
     mockDeleteInternetProfile.mockResolvedValue(true);
-    useFlowStore.setState({ colorMode: 'dark', nodes: [], edges: [], activeSimulationEdges: [], isSimulating: false });
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [],
+      edges: [],
+      activeSimulationEdges: [],
+      isSimulating: false,
+      isInternetProfileModalOpen: false,
+      isInternetProfileModalDetached: false,
+      internetProfileTargetId: null,
+    });
   });
 
   it('renders modal when isOpen is true and handles label fallback when label is missing', async () => {
@@ -56,7 +68,7 @@ describe('InternetProfileModal', () => {
       );
     });
 
-    expect(screen.getByText('Internet')).toBeDefined();
+    expect(screen.getByText('Traffic Profile')).toBeDefined();
     expect(screen.getByText(/24-Hour Connection Simulation Profile Templates/i)).toBeDefined();
   });
 
@@ -588,18 +600,96 @@ describe('InternetProfileModal', () => {
     expect(screen.getAllByText('500').length).toBeGreaterThan(0);
   });
 
-  it('handles selectedNode without id, covering empty string fallback on line 81', async () => {
+  it('uses the fixed Traffic Profile title even when the node has no id or label', async () => {
     await act(async () => {
       render(
         <InternetProfileModal
           isOpen={true}
           onClose={mockOnClose}
-          selectedNode={{ data: { label: 'No ID Internet' } }}
+          selectedNode={{ data: {} }}
           performUpdate={mockPerformUpdate}
         />
       );
     });
 
-    expect(screen.getByText('No ID Internet')).toBeDefined();
+    expect(screen.getByText('Traffic Profile')).toBeDefined();
+  });
+
+  it('computes gallery min/max from sub-hourly keys as well', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      {
+        name: 'SubHourly Spike',
+        hourly: { '00:00': 100, '00:10': 5000 }
+      }
+    ]);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    expect(screen.getByText('5.0k')).toBeDefined();
+  });
+
+  it('detaches the attached modal into a standalone Traffic Profile window', async () => {
+    const onDetach = vi.fn();
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+          onDetach={onDetach}
+        />
+      );
+    });
+
+    const detachBtn = screen.getByTestId('traffic-profile-detach-btn');
+    expect(detachBtn).toBeDefined();
+    await act(async () => {
+      fireEvent.click(detachBtn);
+      await Promise.resolve();
+    });
+
+    expect(mockOpenTrafficProfileWindow).toHaveBeenCalled();
+    expect(onDetach).toHaveBeenCalled();
+    const state = useFlowStore.getState();
+    expect(state.isInternetProfileModalDetached).toBe(true);
+    expect(state.isInternetProfileModalOpen).toBe(true);
+    expect(state.internetProfileTargetId).toBe('node-internet-1');
+  });
+
+  it('renders detached mode with attach and close controls without a modal dialog', async () => {
+    const onAttach = vi.fn();
+    const onClose = vi.fn();
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          detached
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+          onClose={onClose}
+          onAttach={onAttach}
+        />
+      );
+    });
+
+    expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
+    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('attach-traffic-profile-btn'));
+    expect(onAttach).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('close-traffic-profile-window-btn'));
+    expect(onClose).toHaveBeenCalled();
   });
 });

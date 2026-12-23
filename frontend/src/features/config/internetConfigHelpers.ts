@@ -44,6 +44,29 @@ export function generateTrafficRulerTicks(maxRange: number) {
   ];
 }
 
+/**
+ * Resolves the min/max value across every stored key of a profile, including
+ * sub-hourly keys so card summaries stay consistent with the rendered curve.
+ */
+export function getProfileValueRange(profile: {
+  hourly?: Record<string, number>;
+  daily?: Record<string, number>;
+}): { min: number; max: number } {
+  const source = profile.hourly || profile.daily || {};
+  let min = Infinity;
+  let max = -Infinity;
+  let found = false;
+  for (const raw of Object.values(source)) {
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    if (value < min) min = value;
+    if (value > max) max = value;
+    found = true;
+  }
+  if (!found) return { min: 0, max: 0 };
+  return { min, max };
+}
+
 const buildEdgeMap = (edges: any[]): Map<string, Edge[]> => {
   const edgeMap = new Map<string, Edge[]>();
   for (const edge of edges) {

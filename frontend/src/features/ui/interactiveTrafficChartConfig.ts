@@ -1,3 +1,5 @@
+import { computeYAxisTicks } from './kubechartLayout';
+
 export const TRAFFIC_CHART_BASE_WIDTH = 680;
 export const TRAFFIC_CHART_HEIGHT = 280;
 export const TRAFFIC_CHART_PADDING = {
@@ -18,8 +20,4 @@ export const buildTrafficYAxisTicks = (
   padTop: number,
   chartHeight: number
 ): TrafficYAxisTick[] =>
-  [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-    const val = Math.round(minVal + (maxVal - minVal) * (1 - ratio));
-    const y = padTop + chartHeight * ratio;
-    return { val, y };
-  });
+  computeYAxisTicks(minVal, maxVal, padTop, chartHeight).map(({ val, y }) => ({ val, y }));

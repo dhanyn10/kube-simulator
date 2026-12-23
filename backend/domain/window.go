@@ -11,4 +11,6 @@ type WindowController interface {
 	CloseSidebarWindow(side string) bool
 	OpenTerminalWindow() bool
 	CloseTerminalWindow() bool
+	OpenTrafficProfileWindow() bool
+	CloseTrafficProfileWindow() bool
 }

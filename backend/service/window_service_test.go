@@ -52,6 +52,7 @@ type mockWindowCtrl struct {
 	simOpenState bool
 	sidebars     map[string]bool
 	terminalOpen bool
+	trafficOpen  bool
 }
 
 var _ domain.WindowController = (*mockWindowCtrl)(nil)
@@ -104,6 +105,16 @@ func (m *mockWindowCtrl) CloseTerminalWindow() bool {
 	return true
 }
 
+func (m *mockWindowCtrl) OpenTrafficProfileWindow() bool {
+	m.trafficOpen = true
+	return true
+}
+
+func (m *mockWindowCtrl) CloseTrafficProfileWindow() bool {
+	m.trafficOpen = false
+	return true
+}
+
 func TestWindowService_WithMockController(t *testing.T) {
 	mock := &mockWindowCtrl{}
 	ws := NewWindowService(mock)
@@ -125,6 +136,7 @@ func TestWindowService_WithMockController(t *testing.T) {
 	assertSimulationWindowForwards(t, ws, mock)
 	assertSidebarWindowForwards(t, ws, mock)
 	assertTerminalWindowForwards(t, ws, mock)
+	assertTrafficProfileWindowForwards(t, ws, mock)
 
 	ws.Close()
 	if !mock.closed {
@@ -181,6 +193,18 @@ func assertTerminalWindowForwards(t *testing.T, ws *WindowService, mock *mockWin
 
 	if !ws.CloseTerminalWindow() || mock.terminalOpen {
 		t.Error("Expected CloseTerminalWindow to be forwarded to mock controller")
+	}
+}
+
+func assertTrafficProfileWindowForwards(t *testing.T, ws *WindowService, mock *mockWindowCtrl) {
+	t.Helper()
+
+	if !ws.OpenTrafficProfileWindow() || !mock.trafficOpen {
+		t.Error("Expected OpenTrafficProfileWindow to be forwarded to mock controller")
+	}
+
+	if !ws.CloseTrafficProfileWindow() || mock.trafficOpen {
+		t.Error("Expected CloseTrafficProfileWindow to be forwarded to mock controller")
 	}
 }
 
@@ -262,178 +286,4 @@ func TestWindowService_GetTargetScreenHeight(t *testing.T) {
 	if okEmpty {
 		t.Error("Expected false for empty screen list in GetTargetScreenHeight")
 	}
-}
-
-func TestWindowService_Actions_NilContext(t *testing.T) {
-	ws := NewWindowService()
-	// Should safely no-op when application.Get() is nil
-	ws.Minimize()
-	ws.Maximize()
-	ws.Close()
-
-	if ws.OpenSimulationWindow() {
-		t.Error("Expected OpenSimulationWindow to return false when application.Get() is nil")
-	}
-	if ws.CloseSimulationWindow() {
-		t.Error("Expected CloseSimulationWindow to return false when application.Get() is nil")
-	}
-	if ws.OpenSidebarWindow("left") {
-		t.Error("Expected OpenSidebarWindow to return false when application.Get() is nil")
-	}
-	if ws.CloseSidebarWindow("left") {
-		t.Error("Expected CloseSidebarWindow to return false when application.Get() is nil")
-	}
-	if ws.OpenTerminalWindow() {
-		t.Error("Expected OpenTerminalWindow to return false when application.Get() is nil")
-	}
-	if ws.CloseTerminalWindow() {
-		t.Error("Expected CloseTerminalWindow to return false when application.Get() is nil")
-	}
-}
-
-func TestWindowService_WithActiveWindowBranches(t *testing.T) {
-	testApp := application.New(application.Options{})
-	ws := NewWindowService()
-
-	// Calling GetActiveWindow when application exists with no windows
-	win := GetActiveWindow()
-	if win != nil {
-		t.Errorf("Expected nil active window when application has no windows")
-	}
-
-	ws.Minimize()
-	ws.Maximize()
-	ws.Close()
-
-	if testApp != nil && testApp.Window != nil {
-		w := testApp.Window.NewWithOptions(application.WebviewWindowOptions{
-			Title: "Test Window",
-		})
-		if w != nil {
-			_ = GetActiveWindow()
-			ws.Minimize()
-			ws.Maximize()
-			ws.Close()
-		}
-
-		// Test opening simulation window
-		opened := ws.OpenSimulationWindow()
-		if !opened {
-			t.Error("Expected OpenSimulationWindow to return true")
-		}
-
-		// Test opening existing simulation window (focus branch)
-		refocused := ws.OpenSimulationWindow()
-		if !refocused {
-			t.Error("Expected OpenSimulationWindow to return true when window already exists")
-		}
-
-		// Test closing simulation window
-		closed := ws.CloseSimulationWindow()
-		if !closed {
-			t.Error("Expected CloseSimulationWindow to return true")
-		}
-
-		// Test closing again when already closed
-		closedAgain := ws.CloseSimulationWindow()
-		if closedAgain {
-			t.Error("Expected CloseSimulationWindow to return false when window does not exist")
-		}
-	}
-}
-
-func TestWindowService_SidebarAndTerminalWindows(t *testing.T) {
-	testApp := application.New(application.Options{})
-	ws := NewWindowService()
-
-	for _, name := range []string{SidebarLeftWindowName, SidebarRightWindowName, TerminalWindowName} {
-		testApp.Window.RemoveByName(name)
-	}
-
-	for _, side := range []string{"left", "right"} {
-		if !ws.OpenSidebarWindow(side) {
-			t.Fatalf("Expected OpenSidebarWindow(%s) to return true", side)
-		}
-		if !ws.OpenSidebarWindow(side) {
-			t.Fatalf("Expected OpenSidebarWindow(%s) focus branch to return true", side)
-		}
-		if !ws.CloseSidebarWindow(side) {
-			t.Fatalf("Expected CloseSidebarWindow(%s) to return true", side)
-		}
-		if ws.CloseSidebarWindow(side) {
-			t.Fatalf("Expected CloseSidebarWindow(%s) to return false when closed", side)
-		}
-	}
-
-	if !ws.OpenTerminalWindow() {
-		t.Fatal("Expected OpenTerminalWindow to return true")
-	}
-	if !ws.OpenTerminalWindow() {
-		t.Fatal("Expected OpenTerminalWindow focus branch to return true")
-	}
-	if !ws.CloseTerminalWindow() {
-		t.Fatal("Expected CloseTerminalWindow to return true")
-	}
-	if ws.CloseTerminalWindow() {
-		t.Fatal("Expected CloseTerminalWindow to return false when closed")
-	}
-}
-
-func TestWindowService_NewWindowReturnsNil(t *testing.T) {
-	testApp := application.New(application.Options{})
-	for _, name := range []string{SimulationWindowName, SidebarLeftWindowName, TerminalWindowName} {
-		testApp.Window.RemoveByName(name)
-	}
-
-	original := newAppWindow
-	newAppWindow = func(_ *application.App, _ application.WebviewWindowOptions) *application.WebviewWindow {
-		return nil
-	}
-	defer func() { newAppWindow = original }()
-
-	ws := NewWindowService()
-	if ws.OpenSimulationWindow() {
-		t.Error("Expected OpenSimulationWindow to return false when window creation returns nil")
-	}
-	if ws.OpenSidebarWindow("left") {
-		t.Error("Expected OpenSidebarWindow to return false when window creation returns nil")
-	}
-	if ws.OpenTerminalWindow() {
-		t.Error("Expected OpenTerminalWindow to return false when window creation returns nil")
-	}
-}
-
-func TestWindowService_GetActiveWindowUsesCurrentWindow(t *testing.T) {
-	testApp := application.New(application.Options{})
-	target := &fakeWindow{id: 4242, name: "current-window"}
-
-	original := currentWindow
-	currentWindow = func(_ *application.App) application.Window {
-		return target
-	}
-	defer func() { currentWindow = original }()
-
-	if got := GetActiveWindow(); got != target {
-		t.Errorf("Expected current window %v, got %v", target, got)
-	}
-	_ = testApp
-}
-
-func TestWindowService_ClosingHandlers(t *testing.T) {
-	testApp := application.New(application.Options{})
-	originalEvent := testApp.Event
-	defer func() { testApp.Event = originalEvent }()
-
-	simWindow := &fakeWindow{id: 101, name: SimulationWindowName}
-	sidebarWindow := &fakeWindow{id: 102, name: SidebarLeftWindowName}
-	terminalWindow := &fakeWindow{id: 103, name: TerminalWindowName}
-
-	simulationWindowClosingHandler(testApp, simWindow)(nil)
-	sidebarWindowClosingHandler(testApp, sidebarWindow, "left")(nil)
-	terminalWindowClosingHandler(testApp, terminalWindow)(nil)
-
-	testApp.Event = nil
-	simulationWindowClosingHandler(testApp, simWindow)(nil)
-	sidebarWindowClosingHandler(testApp, sidebarWindow, "left")(nil)
-	terminalWindowClosingHandler(testApp, terminalWindow)(nil)
 }

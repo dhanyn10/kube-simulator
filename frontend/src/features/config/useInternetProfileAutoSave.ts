@@ -11,7 +11,6 @@ interface UseInternetProfileAutoSaveParams {
   readonly viewMode: InternetProfileViewMode;
   readonly fetchProfiles: () => Promise<void>;
   readonly performUpdate: (updates: any) => void;
-  readonly selectedNode: any;
 }
 
 /**
@@ -24,7 +23,6 @@ export const useInternetProfileAutoSave = ({
   viewMode,
   fetchProfiles,
   performUpdate,
-  selectedNode,
 }: UseInternetProfileAutoSaveParams) => {
   const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>('idle');
   const [isAutoSaveEnabled, setIsAutoSaveEnabled] = useState<boolean>(true);
@@ -33,7 +31,15 @@ export const useInternetProfileAutoSave = ({
   const savedStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isFirstDetailRender = useRef<boolean>(true);
   const lastSavedDetailJsonRef = useRef<string>('');
+  const latestDetailProfileRef = useRef<InternetProfileItem>(detailProfile);
+  latestDetailProfileRef.current = detailProfile;
   const initialDetailProfileNameRef = useRef<string>('');
+  const activeProfileNameRef = useRef(activeProfileName);
+  activeProfileNameRef.current = activeProfileName;
+  const fetchProfilesRef = useRef(fetchProfiles);
+  fetchProfilesRef.current = fetchProfiles;
+  const performUpdateRef = useRef(performUpdate);
+  performUpdateRef.current = performUpdate;
 
   const cancelPendingAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) {
@@ -58,6 +64,7 @@ export const useInternetProfileAutoSave = ({
   const executeAutoSave = useCallback(async (currentDetail: InternetProfileItem) => {
     if (!currentDetail.name.trim()) return;
 
+    const currentActiveProfileName = activeProfileNameRef.current;
     setAutoSaveStatus('saving');
 
     const profileToSave = buildInternetProfile(currentDetail.name, currentDetail.hourly);
@@ -66,12 +73,12 @@ export const useInternetProfileAutoSave = ({
 
     await saveInternetProfileSafely(profileToSave);
 
-    await fetchProfiles();
+    await fetchProfilesRef.current();
 
     const isNodeActive = Boolean(
-      activeProfileName && (
-        activeProfileName === profileToSave.name ||
-        activeProfileName === initialDetailProfileNameRef.current
+      currentActiveProfileName && (
+        currentActiveProfileName === profileToSave.name ||
+        currentActiveProfileName === initialDetailProfileNameRef.current
       )
     );
 
@@ -79,7 +86,7 @@ export const useInternetProfileAutoSave = ({
       initialDetailProfileNameRef.current = profileToSave.name;
       // Editing a profile updates its definition only. It must not re-apply the
       // profile or reset traffic, otherwise the running profile clock jumps back.
-      performUpdate({
+      performUpdateRef.current({
         connectionProfile: profileToSave,
         activeProfileName: profileToSave.name
       });
@@ -90,7 +97,7 @@ export const useInternetProfileAutoSave = ({
     savedStatusTimerRef.current = setTimeout(() => {
       setAutoSaveStatus('idle');
     }, 2000);
-  }, [fetchProfiles, activeProfileName, selectedNode, performUpdate]);
+  }, []);
 
   const handleManualAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) {
@@ -109,16 +116,17 @@ export const useInternetProfileAutoSave = ({
 
       if (!isAutoSaveEnabled) return;
 
-      if (JSON.stringify(detailProfile) === lastSavedDetailJsonRef.current) {
-        return;
-      }
-
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
       }
 
       autoSaveTimerRef.current = setTimeout(() => {
-        void executeAutoSave(detailProfile);
+        autoSaveTimerRef.current = null;
+        const latestDetail = latestDetailProfileRef.current;
+        if (JSON.stringify(latestDetail) === lastSavedDetailJsonRef.current) {
+          return;
+        }
+        void executeAutoSave(latestDetail);
       }, 3000);
     } else {
       isFirstDetailRender.current = true;

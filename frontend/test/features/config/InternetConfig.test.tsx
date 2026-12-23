@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { InternetConfig } from '@/features/config/InternetConfig';
 import { useFlowStore } from '@/store';
+import { getBackendGateway } from '@/gateway';
+import { flushAnimationFrame } from '../../animationFrameHelpers';
 
 describe('InternetConfig', () => {
   const performUpdate = vi.fn();
@@ -19,7 +21,15 @@ describe('InternetConfig', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useFlowStore.setState({ colorMode: 'dark', isSimulating: false, nodes: [], edges: [] });
+    useFlowStore.setState({
+      colorMode: 'dark',
+      isSimulating: false,
+      nodes: [],
+      edges: [],
+      isInternetProfileModalOpen: false,
+      isInternetProfileModalDetached: false,
+      internetProfileTargetId: null,
+    });
   });
 
   it('renders permanently open sections without Advanced Options toggle', () => {
@@ -40,29 +50,87 @@ describe('InternetConfig', () => {
     expect(screen.queryByText('Data Duration')).toBeNull();
   });
 
-  it('opens and closes Explore More modal when buttons are clicked', async () => {
-    render(
-      <InternetConfig
-        selectedNode={selectedNode}
-        performUpdate={performUpdate}
-        toggleVisibility={toggleVisibility}
-      />
-    );
+  it('opens Explore More in detached Traffic Profile mode by default', async () => {
+    const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(true);
+    try {
+      render(
+        <InternetConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+        />
+      );
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('Explore More'));
-    });
-    expect(screen.getByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeDefined();
-
-    // Close modal via close button
-    const closeButtons = screen.getAllByRole('button');
-    // find close button (X icon or backdrop)
-    const closeBtn = closeButtons.find((btn) => btn.querySelector('svg.lucide-x'));
-    if (closeBtn) {
       await act(async () => {
-        fireEvent.click(closeBtn);
+        fireEvent.click(screen.getByText('Explore More'));
+        await Promise.resolve();
       });
+
+      expect(openSpy).toHaveBeenCalled();
+      const state = useFlowStore.getState();
+      expect(state.isInternetProfileModalDetached).toBe(true);
+      expect(state.isInternetProfileModalOpen).toBe(true);
+      expect(state.internetProfileTargetId).toBe('int1');
       expect(screen.queryByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeNull();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it('reuses and focuses the existing detached window while updating the target node', async () => {
+    useFlowStore.setState({
+      isInternetProfileModalOpen: true,
+      isInternetProfileModalDetached: true,
+      internetProfileTargetId: 'old-target',
+    });
+    const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(true);
+    try {
+      render(
+        <InternetConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+        />
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Explore More'));
+        await Promise.resolve();
+      });
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      const state = useFlowStore.getState();
+      expect(state.isInternetProfileModalDetached).toBe(true);
+      expect(state.isInternetProfileModalOpen).toBe(true);
+      expect(state.internetProfileTargetId).toBe('int1');
+      expect(screen.queryByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeNull();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it('falls back to the attached modal when the detached window fails to open', async () => {
+    const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(false);
+    try {
+      render(
+        <InternetConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+        />
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Explore More'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(openSpy).toHaveBeenCalled();
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(screen.getByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeDefined();
+    } finally {
+      openSpy.mockRestore();
     }
   });
 
@@ -214,18 +282,21 @@ describe('InternetConfig', () => {
     // Hover at x matching hour 3 (same hour) -> clientX = 37
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 37, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at different hour (e.g. hour 0) -> clientX = 8
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at different hour (e.g. hour 12) -> clientX = 124
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 124, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
@@ -336,12 +407,14 @@ describe('InternetConfig', () => {
     // Hover at safeHourIdx (0) with isRed = true (clientX: 8)
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at non-safeHourIdx with isRed = true (clientX: 200)
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 200, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
   });
@@ -480,12 +553,14 @@ describe('InternetConfig', () => {
     // Hover at hour 0 (different hour than 01:00) with isRed = false
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at hour 1 (same hour as 01:00) with isRed = false to cover line 37 in getHoverDotClass
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 18, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
   });
@@ -536,6 +611,7 @@ describe('InternetConfig', () => {
     // Hover at clientX = 8 (hour 0, matching currentHourIndex = 0) with isRed = false
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     const hoverDotGroup = screen.getByTestId('hover-traffic-dot');
     expect(hoverDotGroup).toBeDefined();
@@ -673,6 +749,60 @@ describe('InternetConfig', () => {
     );
     expect(screen.getByText('Requests / Duration')).toBeDefined();
     expect(screen.getByText('req/min')).toBeDefined();
+  });
+
+  it('maps chart clicks and keyboard seeking to the exact chart minute', async () => {
+    const profileNode = {
+      id: 'int-seek',
+      type: 'Internet',
+      data: {
+        label: 'Internet Seek',
+        currentHourIndex: 6,
+        currentMinuteIndex: 360,
+        displaySettings: { traffic: true },
+        connectionProfile: {
+          name: 'Seek Profile',
+          hourly: { '00:00': 100, '01:00': 200 }
+        }
+      }
+    };
+
+    render(
+      <InternetConfig
+        selectedNode={profileNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+      />
+    );
+
+    const overlayRect = screen.getByTestId('readonly-chart-canvas-overlay');
+    vi.spyOn(overlayRect, 'getBoundingClientRect').mockReturnValue({
+      width: 224,
+      height: 64,
+      top: 8,
+      left: 8,
+      bottom: 72,
+      right: 232,
+      x: 8,
+      y: 8,
+      toJSON: () => {}
+    });
+
+    await act(async () => {
+      fireEvent.click(overlayRect, { clientX: 64 });
+    });
+    expect(performUpdate).toHaveBeenLastCalledWith(expect.objectContaining({
+      currentMinuteIndex: 360,
+      currentHourIndex: 6,
+    }));
+
+    await act(async () => {
+      fireEvent.keyDown(overlayRect, { key: 'ArrowRight' });
+    });
+    expect(performUpdate).toHaveBeenLastCalledWith(expect.objectContaining({
+      currentMinuteIndex: 375,
+      currentHourIndex: 6,
+    }));
   });
 
   it('broadcasts modal request when in detached right sidebar window mode', async () => {

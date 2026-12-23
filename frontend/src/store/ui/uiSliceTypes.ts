@@ -63,6 +63,8 @@ export interface UiSlice extends UiSimulationSlice {
   // Internet Profile Modal state & actions
   isInternetProfileModalOpen: boolean;
   setInternetProfileModalOpen: (open: boolean) => void;
+  isInternetProfileModalDetached: boolean;
+  setInternetProfileModalDetached: (detached: boolean) => void;
   internetProfileTargetId: string | null;
   setInternetProfileTargetId: (id: string | null) => void;
 

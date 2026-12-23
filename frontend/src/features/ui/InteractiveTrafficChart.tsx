@@ -1,16 +1,12 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store/useFlowStore';
 import {
-  calculateProfileChartData,
   calculateYValueFromPointer,
   calculateMinutePoint,
-  calculateProfileHoverData,
-  hasSubHourlyKeys,
   detectProfileInterval,
-  resampleProfileHourly,
+  resampleProfileToInterval,
   type InternetProfileItem,
-  type ProfileHoverData,
 } from './kubechart';
 import { hydrateSubHourlyPoints, hydrateMissingPoints } from './profileChartHydration';
 import { ChartControlsBar, ResampleWarningOverlay } from './ProfileChartControls';
@@ -18,10 +14,16 @@ import {
   TRAFFIC_CHART_BASE_WIDTH,
   TRAFFIC_CHART_HEIGHT,
   TRAFFIC_CHART_PADDING,
-  buildTrafficYAxisTicks,
 } from './interactiveTrafficChartConfig';
 import { InteractiveTrafficChartHeader } from './InteractiveTrafficChartHeader';
 import { InteractiveTrafficChartSvg } from './InteractiveTrafficChartSvg';
+import { useChartContainerWidth } from './useChartContainerWidth';
+import { scheduleFrame, cancelFrame } from './trafficChartScheduling';
+import { useTrafficChartKeyboard } from './useTrafficChartKeyboard';
+import { applyAnchoredZoom } from './trafficChartZoomAnchor';
+import { useProfileChartModel } from './useProfileChartModel';
+import { resolveProfileMinuteIndex } from './useProfileChartInteraction';
+import { useTrafficChartHover } from './useTrafficChartHover';
 
 export interface InteractiveTrafficChartProps {
   readonly profile: InternetProfileItem;
@@ -49,43 +51,68 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   const isSimulating = useFlowStore((state) => state.isSimulating);
   const isDark = colorMode === 'dark';
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const { containerRef: scrollContainerRef, width: baseWidth } = useChartContainerWidth(TRAFFIC_CHART_BASE_WIDTH);
   const [draggingHour, setDraggingHour] = useState<string | null>(null);
-  const [intervalMinutes, setIntervalMinutes] = useState<number>(() => detectProfileInterval(profile.hourly));
+  const [intervalMinutes, setIntervalMinutes] = useState<number>(() =>
+    detectProfileInterval(profile.hourly || profile.daily || {})
+  );
   const [pendingInterval, setPendingInterval] = useState<number | null>(null);
   const [zoomScale, setZoomScale] = useState<number>(100);
-  const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
+  const onUpdatePointRef = useRef(onUpdatePoint);
+  onUpdatePointRef.current = onUpdatePoint;
+  const pendingDragRef = useRef<{ hour: string; val: number } | null>(null);
+  const dragFrameRef = useRef<number | null>(null);
+  const lastSentDragRef = useRef<string>('');
+  const draggingHourRef = useRef<string | null>(null);
+  draggingHourRef.current = draggingHour;
 
   useEffect(() => {
-    setIntervalMinutes(detectProfileInterval(profile.hourly));
-  }, [profile.name, profile.hourly]);
+    setIntervalMinutes(detectProfileInterval(profile.hourly || profile.daily || {}));
+  }, [profile.name, profile.hourly, profile.daily]);
 
-  const width = Math.round((TRAFFIC_CHART_BASE_WIDTH * zoomScale) / 100);
+  useEffect(
+    () => () => {
+      if (dragFrameRef.current !== null) {
+        cancelFrame(dragFrameRef.current);
+      }
+    },
+    []
+  );
+
+  const width = Math.round((baseWidth * zoomScale) / 100);
   const height = TRAFFIC_CHART_HEIGHT;
   const { padLeft, padRight, padTop, padBottom } = TRAFFIC_CHART_PADDING;
 
-  const { values, points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
-    () =>
-      calculateProfileChartData(
-        profile,
-        width,
-        height,
-        { padLeft, padRight, padTop, padBottom },
-        intervalMinutes
-      ),
-    [profile, width, height, padLeft, padRight, padTop, padBottom, intervalMinutes]
+  const { values, points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight, yTicks } = useProfileChartModel({
+    profile,
+    width,
+    height,
+    padding: { padLeft, padRight, padTop, padBottom },
+    intervalMinutes
+  });
+
+  const minuteIdx = resolveProfileMinuteIndex(currentMinuteIndex, currentHourIndex);
+  const activeMinutePt = useMemo(
+    () => calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop),
+    [points, minuteIdx, minVal, maxVal, chartHeight, padTop]
   );
+  const {
+    hoverData,
+    setHoverData,
+    clearHover,
+    handleGraphPointerMove,
+    handleGraphPointerLeave,
+  } = useTrafficChartHover({
+    points,
+    padLeft,
+    chartWidth,
+    draggingHourRef,
+    isDragging: draggingHour !== null,
+  });
+  const handleKeyboardKeyDown = useTrafficChartKeyboard({ points, minuteIdx, minVal, maxVal, onUpdatePoint, onHoverChange: setHoverData });
 
-  const yTicks = buildTrafficYAxisTicks(minVal, maxVal, padTop, chartHeight);
-
-  let minuteIdx = 0;
-  if (typeof currentMinuteIndex === 'number') {
-    minuteIdx = currentMinuteIndex;
-  } else if (typeof currentHourIndex === 'number') {
-    minuteIdx = currentHourIndex * 60;
-  }
-  const activeMinutePt = calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop);
-
-  const handlePointerDown = (hour: string, e: React.PointerEvent) => {
+  const handlePointerDown = useCallback((hour: string, e: React.PointerEvent) => {
+    clearHover();
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
 
     if (intervalMinutes < 60 && onUpdateProfile) {
@@ -99,17 +126,18 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     }
 
     setDraggingHour(hour);
-  };
+  }, [clearHover, intervalMinutes, onUpdateProfile, profile, points]);
 
   const handleIntervalChange = (newInterval: number) => {
-    if (newInterval !== intervalMinutes && hasSubHourlyKeys(profile.hourly)) {
+    if (newInterval === intervalMinutes) return;
+    if (newInterval > intervalMinutes) {
       setPendingInterval(newInterval);
       return;
     }
 
     setIntervalMinutes(newInterval);
 
-    if (newInterval < 60 && onUpdateProfile) {
+    if (onUpdateProfile) {
       const { updatedHourly, modified } = hydrateSubHourlyPoints(profile.hourly, newInterval);
       if (modified) {
         onUpdateProfile({
@@ -121,52 +149,54 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   };
 
   const handleConfirmResample = () => {
-    const resampled = resampleProfileHourly(profile);
+    if (pendingInterval === null) return;
+    const resampled = resampleProfileToInterval(profile, pendingInterval);
     if (onUpdateProfile) {
       onUpdateProfile(resampled);
     }
-    setIntervalMinutes(pendingInterval as number);
+    setIntervalMinutes(pendingInterval);
     setPendingInterval(null);
   };
 
-  const handleGraphPointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relativeX = e.clientX - rect.left;
-    const relativeY = e.clientY - rect.top;
-
-    const data = calculateProfileHoverData(
-      relativeX,
-      relativeY,
-      rect.width,
-      rect.height,
-      padLeft,
-      chartWidth,
-      points
-    );
-    if (!draggingHour) {
-      setHoverData(data);
-    }
-  };
-
-  const handleGraphPointerLeave = () => {
-    if (!draggingHour) {
-      setHoverData(null);
-    }
+  const flushPendingDrag = () => {
+    const pending = pendingDragRef.current;
+    if (!pending) return;
+    const key = `${pending.hour}:${pending.val}`;
+    if (key === lastSentDragRef.current) return;
+    lastSentDragRef.current = key;
+    onUpdatePointRef.current(pending.hour, pending.val);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!draggingHour || !svgRef.current) return;
+    const activeHour = draggingHourRef.current;
+    if (!activeHour || !svgRef.current) return;
 
     const rect = svgRef.current.getBoundingClientRect();
     const clientY = e.clientY - rect.top;
     const finalVal = calculateYValueFromPointer(clientY, rect.height, height, padTop, chartHeight, minVal, maxVal);
+    pendingDragRef.current = { hour: activeHour, val: finalVal };
 
-    onUpdatePoint(draggingHour, finalVal);
+    if (dragFrameRef.current === null) {
+      flushPendingDrag();
+      dragFrameRef.current = scheduleFrame(() => {
+        dragFrameRef.current = null;
+        flushPendingDrag();
+      });
+    }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
+  const finishDrag = (e?: React.PointerEvent) => {
+    if (dragFrameRef.current !== null) {
+      cancelFrame(dragFrameRef.current);
+      dragFrameRef.current = null;
+    }
+    flushPendingDrag();
+    pendingDragRef.current = null;
+    lastSentDragRef.current = '';
     if (draggingHour) {
-      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+      if (e) {
+        (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+      }
       setDraggingHour(null);
     }
   };
@@ -197,7 +227,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
         intervalMinutes={intervalMinutes}
         onIntervalChange={handleIntervalChange}
         zoomScale={zoomScale}
-        onZoomChange={setZoomScale}
+        onZoomChange={(nextZoom) => applyAnchoredZoom(scrollContainerRef.current, nextZoom, setZoomScale)}
         isDark={isDark}
         colorMode={colorMode}
       />
@@ -207,7 +237,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
       </p>
 
       {/* Scrollable Container for Horizontal Zooming */}
-      <div className="w-full overflow-x-auto overflow-y-hidden pb-2 custom-scrollbar">
+      <div ref={scrollContainerRef} className="w-full overflow-x-auto overflow-y-hidden pb-2 custom-scrollbar">
         <InteractiveTrafficChartSvg
           svgRef={svgRef}
           profileName={profile.name}
@@ -232,7 +262,9 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
           isApplied={isApplied}
           isRed={isRed}
           onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
+          onKeyboardKeyDown={handleKeyboardKeyDown}
           onGraphPointerMove={handleGraphPointerMove}
           onGraphPointerLeave={handleGraphPointerLeave}
           onPointPointerDown={handlePointerDown}

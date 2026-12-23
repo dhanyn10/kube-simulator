@@ -13,6 +13,8 @@ export interface ProfileHoverData {
   val: number;
   hourStr: string;
   minuteIndex: number;
+  /** Minute-of-day of the snapped data point (used for active-point matching). */
+  pointMinuteIndex: number;
   refKey?: string;
 }
 

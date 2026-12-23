@@ -1,13 +1,26 @@
 /**
- * Calculates hover dot fill class for mini curve previews.
+ * Calculates hover dot fill class for compact traffic profile charts.
  */
-export const getMiniHoverDotClass = (isSameHour: boolean, isRed?: boolean): string => {
+export const getHoverDotClass = (isSameHour: boolean, isRed?: boolean): string => {
   if (isSameHour) {
     return isRed
       ? 'fill-rose-500 stroke-white dark:stroke-slate-900'
       : 'fill-emerald-400 stroke-white dark:stroke-slate-900';
   }
   return 'fill-blue-300 stroke-white dark:stroke-slate-900';
+};
+
+/** Alias kept for mini preview callers and tests. */
+export const getMiniHoverDotClass = getHoverDotClass;
+
+/**
+ * Calculates hover guide line stroke color based on same-hour and error state.
+ */
+export const getHoverLineStroke = (isSameHour: boolean, isRed?: boolean): string => {
+  if (isSameHour) {
+    return isRed ? '#f43f5e' : '#10b981';
+  }
+  return '#60a5fa';
 };
 
 /**

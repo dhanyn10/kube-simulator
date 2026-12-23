@@ -1,13 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo } from 'react';
+import type { InternetProfileItem } from './kubechart';
+import { useProfileChartModel } from './useProfileChartModel';
+import { ProfileChartCurve } from './ProfileChartCurve';
+import { getHoverDotClass } from './profileChartHelpers';
 import {
-  calculateProfileChartData,
-  calculateMinutePoint,
-  calculateProfileHoverData,
-  detectProfileInterval,
-  type InternetProfileItem,
-  type ProfileHoverData,
-} from './kubechart';
-import { getMiniHoverDotClass } from './profileChartHelpers';
+  resolveProfileMinuteIndex,
+  useProfileChartInteraction,
+} from './useProfileChartInteraction';
 
 export interface MiniCurvePreviewProps {
   readonly profile: InternetProfileItem;
@@ -17,15 +16,13 @@ export interface MiniCurvePreviewProps {
   readonly isRed?: boolean;
 }
 
-export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
+const MiniCurvePreviewInner: React.FC<MiniCurvePreviewProps> = ({
   profile,
   isApplied,
   currentHourIndex,
   currentMinuteIndex,
   isRed
 }) => {
-  const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
-
   const width = 220;
   const height = 55;
   const padLeft = 10;
@@ -33,52 +30,26 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
   const padTop = 10;
   const padBottom = 10;
 
-  const intervalMinutes = useMemo(() => detectProfileInterval(profile.hourly), [profile.hourly]);
+  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useProfileChartModel({
+    profile,
+    width,
+    height,
+    padding: { padLeft, padRight, padTop, padBottom }
+  });
 
-  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
-    () =>
-      calculateProfileChartData(
-        profile,
-        width,
-        height,
-        { padLeft, padRight, padTop, padBottom },
-        intervalMinutes
-      ),
-    [profile, width, height, padLeft, padRight, padTop, padBottom, intervalMinutes]
-  );
-
-  const gradientId = `miniGrad-${profile.name.replaceAll(/\s+/g, '-')}`;
-
-  let minuteIdx = 0;
-  if (typeof currentMinuteIndex === 'number') {
-    minuteIdx = currentMinuteIndex;
-  } else if (typeof currentHourIndex === 'number') {
-    minuteIdx = currentHourIndex * 60;
-  }
-  const currentPt = calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop);
+  const minuteIdx = resolveProfileMinuteIndex(currentMinuteIndex, currentHourIndex);
+  const { hoverData, currentPt, handlePointerMove, handlePointerLeave } = useProfileChartInteraction({
+    points,
+    minuteIdx,
+    minVal,
+    maxVal,
+    chartHeight,
+    padTop,
+    padLeft,
+    chartWidth
+  });
   const currentVal = currentPt.val;
   const currentHour = currentPt.hour;
-
-  const handlePointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relativeX = e.clientX - rect.left;
-    const relativeY = e.clientY - rect.top;
-
-    const data = calculateProfileHoverData(
-      relativeX,
-      relativeY,
-      rect.width,
-      rect.height,
-      padLeft,
-      chartWidth,
-      points
-    );
-    setHoverData(data);
-  };
-
-  const handlePointerLeave = () => {
-    setHoverData(null);
-  };
 
   return (
     <div className="relative w-full h-12 my-1">
@@ -88,14 +59,7 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-full overflow-visible cursor-pointer select-none"
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-          </linearGradient>
-        </defs>
-        <path d={areaD} fill={`url(#${gradientId})`} />
-        <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" />
+        <ProfileChartCurve areaD={areaD} pathD={pathD} idPrefix="miniGrad" />
 
         {/* Traffic Position Dot for Applied Profile (shown when not hovering) */}
         {isApplied && !hoverData && (
@@ -119,7 +83,7 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
               cx={hoverData.x}
               cy={hoverData.y}
               r="4"
-              className={getMiniHoverDotClass(hoverData.minuteIndex === minuteIdx, isRed)}
+              className={getHoverDotClass(hoverData.pointMinuteIndex === minuteIdx, isRed)}
               strokeWidth="1.5"
             />
             <title>{`${hoverData.hourStr} - ${hoverData.val.toLocaleString()} req/min`}</title>
@@ -141,3 +105,5 @@ export const MiniCurvePreview: React.FC<MiniCurvePreviewProps> = ({
     </div>
   );
 };
+
+export const MiniCurvePreview = memo(MiniCurvePreviewInner);

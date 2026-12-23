@@ -19,7 +19,7 @@ interface InteractiveTrafficChartPointsProps {
   readonly onPointerDown: (hour: string, e: React.PointerEvent) => void;
 }
 
-export const InteractiveTrafficChartPoints: React.FC<InteractiveTrafficChartPointsProps> = ({
+const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPointsProps> = ({
   points,
   draggingHour,
   isSimulating,
@@ -114,3 +114,5 @@ export const InteractiveTrafficChartPoints: React.FC<InteractiveTrafficChartPoin
     </>
   );
 };
+
+export const InteractiveTrafficChartPoints = React.memo(InteractiveTrafficChartPointsInner);

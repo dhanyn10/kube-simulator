@@ -26,6 +26,7 @@ type ModalPick = Pick<UiSlice,
   'savedVpas'|'setSavedVpas'|'addOrUpdateSavedVpa'|'deleteSavedVpa'|
   'savedResourceLimits'|'setSavedResourceLimits'|'addOrUpdateSavedResourceLimit'|'deleteSavedResourceLimit'|
   'isInternetProfileModalOpen'|'setInternetProfileModalOpen'|
+  'isInternetProfileModalDetached'|'setInternetProfileModalDetached'|
   'internetProfileTargetId'|'setInternetProfileTargetId'|
   'isTerminalCommandTreeModalOpen'|'setTerminalCommandTreeModalOpen'|
   'isResourceManagerOpen'|'resourceManagerTargetImage'|'setResourceManagerOpen'|
@@ -158,6 +159,7 @@ export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (
     }),
   })),
   isInternetProfileModalOpen: false, setInternetProfileModalOpen: (open) => set({ isInternetProfileModalOpen: open }),
+  isInternetProfileModalDetached: false, setInternetProfileModalDetached: (detached) => set({ isInternetProfileModalDetached: detached }),
   internetProfileTargetId: null, setInternetProfileTargetId: (id) => set({ internetProfileTargetId: id }),
   isTerminalCommandTreeModalOpen: false, setTerminalCommandTreeModalOpen: (open) => set({ isTerminalCommandTreeModalOpen: open }),
   isResourceManagerOpen: false, resourceManagerTargetImage: null,

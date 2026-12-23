@@ -127,6 +127,8 @@ export interface IBackendGateway {
   closeSidebarWindow(side: 'left' | 'right'): Promise<boolean>;
   openTerminalWindow(): Promise<boolean>;
   closeTerminalWindow(): Promise<boolean>;
+  openTrafficProfileWindow(): Promise<boolean>;
+  closeTrafficProfileWindow(): Promise<boolean>;
   calculateAppHeight(screenHeight: number): Promise<number>;
   getTargetScreen(screens: any[]): Promise<any>;
   getTargetScreenHeight(screens: any[]): Promise<number | boolean>;
@@ -175,6 +177,8 @@ export interface IBackendGateway {
   CloseSidebarWindow(side: 'left' | 'right'): Promise<boolean>;
   OpenTerminalWindow(): Promise<boolean>;
   CloseTerminalWindow(): Promise<boolean>;
+  OpenTrafficProfileWindow(): Promise<boolean>;
+  CloseTrafficProfileWindow(): Promise<boolean>;
   CloseWindow(): Promise<void>;
   DeleteInternetProfile(name: string): Promise<boolean>;
   DeleteProject(id: number): Promise<boolean>;

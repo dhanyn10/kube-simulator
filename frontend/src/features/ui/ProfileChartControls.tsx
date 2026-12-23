@@ -16,6 +16,8 @@ export const ResampleWarningOverlay: React.FC<ResampleWarningOverlayProps> = ({
 }) => {
   if (pendingInterval === null) return null;
 
+  const intervalLabel = pendingInterval < 60 ? `${pendingInterval}-minute` : 'hourly';
+
   return (
     <div
       data-testid="interval-resample-warning-overlay"
@@ -28,7 +30,7 @@ export const ResampleWarningOverlay: React.FC<ResampleWarningOverlayProps> = ({
         Simplify Data Warning
       </h4>
       <p className="text-xs text-slate-300 max-w-md mb-5 leading-relaxed">
-        Changing the interval will simplify your data to hourly reference points. Continue?
+        Changing the interval will simplify your data to {intervalLabel} reference points. Continue?
       </p>
       <div className="flex items-center gap-3">
         <button

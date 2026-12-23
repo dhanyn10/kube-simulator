@@ -21,6 +21,10 @@ export const CloseSidebarWindow = (_side: string): Promise<boolean> => Promise.r
 export const OpenTerminalWindow = (): Promise<boolean> => Promise.resolve(false);
 /** Stub for the Wails `CloseTerminalWindow` binding; always resolves `false` in fallback. */
 export const CloseTerminalWindow = (): Promise<boolean> => Promise.resolve(false);
+/** Stub for the Wails `OpenTrafficProfileWindow` binding; always resolves `false` in fallback. */
+export const OpenTrafficProfileWindow = (): Promise<boolean> => Promise.resolve(false);
+/** Stub for the Wails `CloseTrafficProfileWindow` binding; always resolves `false` in fallback. */
+export const CloseTrafficProfileWindow = (): Promise<boolean> => Promise.resolve(false);
 /** Stub for the Wails `StartSimulation(speed?)` binding; always resolves `true`. */
 export const StartSimulation = (_speed?: number): Promise<boolean> => Promise.resolve(true);
 /** Stub for the Wails `PauseSimulation` binding; always resolves `true`. */

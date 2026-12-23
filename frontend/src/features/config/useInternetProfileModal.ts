@@ -77,7 +77,6 @@ export const useInternetProfileModal = (
     viewMode,
     fetchProfiles,
     performUpdate,
-    selectedNode,
   });
 
   useEffect(() => {
@@ -92,7 +91,7 @@ export const useInternetProfileModal = (
       clearAutoSaveTimers();
     }
     prevIsOpenRef.current = isOpen;
-  }, [isOpen, fetchProfiles, selectedNode, clearAutoSaveTimers, setAutoSaveStatus]);
+  }, [isOpen, fetchProfiles, clearAutoSaveTimers, setAutoSaveStatus]);
 
   const {
     handleStartCustomProfile,

@@ -700,6 +700,16 @@ func (a *App) CloseTerminalWindow() bool {
 	return a.window.CloseTerminalWindow()
 }
 
+// OpenTrafficProfileWindow opens or focuses the detached traffic profile window.
+func (a *App) OpenTrafficProfileWindow() bool {
+	return a.window.OpenTrafficProfileWindow()
+}
+
+// CloseTrafficProfileWindow closes the detached traffic profile window if open.
+func (a *App) CloseTrafficProfileWindow() bool {
+	return a.window.CloseTrafficProfileWindow()
+}
+
 // StartSimulation starts the cluster simulation with given speed.
 func (a *App) StartSimulation(speed int) bool {
 	return a.simulation.StartSimulation(speed)

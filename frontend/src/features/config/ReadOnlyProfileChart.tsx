@@ -1,47 +1,33 @@
-import { useState } from 'react';
+import type React from 'react';
+import { memo } from 'react';
 import { Activity } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import {
-  calculateMinutePoint,
   calculateMinuteIndexFromX,
-  calculateProfileHoverData,
-  computeChartLayout,
-  detectProfileInterval,
-  type ProfileHoverData,
+  formatMinuteToHHMM,
+  MINUTES_IN_DAY,
+  type InternetProfileItem,
 } from '@/features/ui/kubechart';
+import { useProfileChartModel } from '@/features/ui/useProfileChartModel';
+import { ProfileChartCurve } from '@/features/ui/ProfileChartCurve';
+import {
+  getHoverDotClass,
+  getHoverLineStroke,
+} from '@/features/ui/profileChartHelpers';
+import {
+  resolveProfileMinuteIndex,
+  useProfileChartInteraction,
+} from '@/features/ui/useProfileChartInteraction';
 import { useFlowStore } from '@/store/useFlowStore';
 
-/**
- * Calculates hover line stroke color based on hover state and error status.
- */
-const getHoverDotStroke = (isHoveredSameHour: boolean, isRed?: boolean): string => {
-  if (isHoveredSameHour) {
-    return isRed ? '#f43f5e' : '#10b981';
-  }
-  return '#60a5fa';
-};
-
-/**
- * Calculates hover dot fill class based on hover state and error status.
- */
-const getHoverDotClass = (isHoveredSameHour: boolean, isRed?: boolean): string => {
-  if (isHoveredSameHour) {
-    if (isRed) {
-      return 'fill-rose-500 stroke-white dark:stroke-slate-900';
-    }
-    return 'fill-emerald-400 stroke-white dark:stroke-slate-900';
-  }
-  return 'fill-blue-300 stroke-white dark:stroke-slate-900';
-};
-
-export const ReadOnlyProfileChart = ({
+const ReadOnlyProfileChartInner = ({
   profile,
   currentHourIndex,
   currentMinuteIndex,
   isRed,
   onSeekMinute
 }: {
-  readonly profile: any;
+  readonly profile: InternetProfileItem;
   readonly currentHourIndex?: number;
   readonly currentMinuteIndex?: number;
   readonly isRed?: boolean;
@@ -50,7 +36,6 @@ export const ReadOnlyProfileChart = ({
   const isSimulating = useFlowStore((state) => state.isSimulating);
   const colorMode = useFlowStore((state) => state.colorMode);
   const isDark = colorMode === 'dark';
-  const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
 
   const width = 240;
   const height = 80;
@@ -59,50 +44,51 @@ export const ReadOnlyProfileChart = ({
   const padTop = 8;
   const padBottom = 8;
 
-  const intervalMinutes = detectProfileInterval(profile.hourly);
-
-  const { points, values, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = computeChartLayout(profile, {
+  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight, minValue, maxValue } = useProfileChartModel({
+    profile,
     width,
     height,
-    padding: { padLeft, padRight, padTop, padBottom },
-    intervalMinutes
+    padding: { padLeft, padRight, padTop, padBottom }
   });
 
-  let minuteIdx = 0;
-  if (typeof currentMinuteIndex === 'number') {
-    minuteIdx = currentMinuteIndex;
-  } else if (typeof currentHourIndex === 'number') {
-    minuteIdx = currentHourIndex * 60;
-  }
-  const currentPt = calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop);
-
-  const handlePointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relativeX = e.clientX - rect.left;
-    const relativeY = e.clientY - rect.top;
-
-    const data = calculateProfileHoverData(
-      relativeX,
-      relativeY,
-      rect.width,
-      rect.height,
-      padLeft,
-      chartWidth,
-      points
-    );
-    setHoverData(data);
-  };
-
-  const handlePointerLeave = () => {
-    setHoverData(null);
-  };
+  const minuteIdx = resolveProfileMinuteIndex(currentMinuteIndex, currentHourIndex);
+  const { hoverData, currentPt, handlePointerMove, handlePointerLeave } = useProfileChartInteraction({
+    points,
+    minuteIdx,
+    minVal,
+    maxVal,
+    chartHeight,
+    padTop,
+    padLeft,
+    chartWidth
+  });
 
   const handleClick = (e: React.MouseEvent<SVGRectElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const rectWidth = rect.width || width;
     const mouseX = e.clientX - rect.left;
-    const minIdx = calculateMinuteIndexFromX(mouseX, rectWidth, width, padLeft, padRight, chartWidth);
+    // The overlay starts at padLeft, so map 0..chartWidth directly to 0..1440 minutes.
+    const minIdx = calculateMinuteIndexFromX(mouseX, rectWidth, chartWidth, 0, 0, chartWidth);
     onSeekMinute?.(minIdx);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<SVGRectElement>) => {
+    if (!onSeekMinute) return;
+    const step = e.shiftKey ? 60 : 15;
+    const maxMinute = MINUTES_IN_DAY - 1;
+    let target: number | null = null;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      target = Math.max(0, minuteIdx - step);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      target = Math.min(maxMinute, minuteIdx + step);
+    } else if (e.key === 'Home') {
+      target = 0;
+    } else if (e.key === 'End') {
+      target = maxMinute;
+    }
+    if (target === null) return;
+    e.preventDefault();
+    onSeekMinute(target);
   };
 
   let trafficStatsContent: React.ReactNode;
@@ -116,7 +102,7 @@ export const ReadOnlyProfileChart = ({
     );
   } else {
     trafficStatsContent = (
-      <>Min: <strong className={isDark ? "text-slate-200" : "text-slate-800"}>{Math.min(...values).toLocaleString()}</strong></>
+      <>Min: <strong className={isDark ? "text-slate-200" : "text-slate-800"}>{minValue.toLocaleString()}</strong></>
     );
   }
 
@@ -153,14 +139,7 @@ export const ReadOnlyProfileChart = ({
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-full overflow-visible cursor-pointer select-none"
         >
-          <defs>
-            <linearGradient id="sidebarChartGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-          <path d={areaD} fill="url(#sidebarChartGrad)" />
-          <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" />
+          <ProfileChartCurve areaD={areaD} pathD={pathD} idPrefix="sidebar-grad" />
 
           {/* Active Simulation Traffic Position Dot (shown when not hovering) */}
           {!hoverData && (
@@ -179,12 +158,12 @@ export const ReadOnlyProfileChart = ({
           {/* Hover Position Dot & Guide Line */}
           {hoverData && (
             <g key={`traffic-dot-sidebar-hover-${hoverData.minuteIndex}`} data-testid="hover-traffic-dot" className="pointer-events-none">
-              <line x1={hoverData.x} y1={padTop} x2={hoverData.x} y2={padTop + chartHeight} stroke={getHoverDotStroke(hoverData.minuteIndex === minuteIdx, isRed)} strokeDasharray="2 2" strokeWidth="1" />
+              <line x1={hoverData.x} y1={padTop} x2={hoverData.x} y2={padTop + chartHeight} stroke={getHoverLineStroke(hoverData.pointMinuteIndex === minuteIdx, isRed)} strokeDasharray="2 2" strokeWidth="1" />
               <circle
                 cx={hoverData.x}
                 cy={hoverData.y}
                 r="5"
-                className={getHoverDotClass(hoverData.minuteIndex === minuteIdx, isRed)}
+                className={getHoverDotClass(hoverData.pointMinuteIndex === minuteIdx, isRed)}
                 strokeWidth="1.5"
               />
             </g>
@@ -197,18 +176,28 @@ export const ReadOnlyProfileChart = ({
             y={padTop}
             width={chartWidth}
             height={chartHeight}
-            className="fill-transparent cursor-pointer pointer-events-auto"
+            tabIndex={0}
+            role="slider"
+            aria-label="Seek simulation time on traffic profile chart"
+            aria-valuemin={0}
+            aria-valuemax={MINUTES_IN_DAY - 1}
+            aria-valuenow={Math.max(0, Math.min(MINUTES_IN_DAY - 1, minuteIdx))}
+            aria-valuetext={formatMinuteToHHMM(minuteIdx)}
+            className="fill-transparent cursor-pointer pointer-events-auto outline-none focus-visible:stroke-blue-500 focus-visible:stroke-2"
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
             onClick={handleClick}
+            onKeyDown={handleKeyDown}
           />
         </svg>
       </div>
 
       <div className={classNames("flex justify-between items-center text-[9px] font-mono pt-0.5 border-t", isDark ? "border-slate-800 text-slate-400" : "border-blue-200/60 text-slate-600")}>
         <span>{trafficStatsContent}</span>
-        <span>Peak: <strong className="text-blue-500">{Math.max(...values).toLocaleString()}</strong></span>
+        <span>Peak: <strong className="text-blue-500">{maxValue.toLocaleString()}</strong></span>
       </div>
     </div>
   );
 };
+
+export const ReadOnlyProfileChart = memo(ReadOnlyProfileChartInner);
