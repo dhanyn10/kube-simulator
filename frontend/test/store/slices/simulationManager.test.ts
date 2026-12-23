@@ -343,6 +343,25 @@ describe('simulationManager', () => {
       );
     });
 
+    it('compacts metrics to the monitor window before broadcasting', () => {
+      const channel = getMetricsChannel();
+      const postMessageSpy = vi.spyOn(channel!, 'postMessage');
+      const points = Array.from({ length: 1500 }, (_, i) => ({
+        cpuPercent: i,
+        memoryPercent: 0,
+        cpuValue: 0,
+        memoryValue: 0,
+        cpuLimit: 0,
+        memoryLimit: 0,
+        isThrottled: false,
+        isOOM: false,
+      }));
+      broadcastMetrics({ d1: points }, [{ id: 'd1', data: { label: 'web' }, position: { x: 0, y: 0 } } as unknown as Node]);
+      const payload = postMessageSpy.mock.calls.at(-1)?.[0] as any;
+      expect(payload.metrics.d1).toHaveLength(1440);
+      expect(payload.metrics.d1[0].cpuPercent).toBe(60);
+    });
+
     it('includes readyReplicas derived from child Pods in the payload', () => {
       const channel = getMetricsChannel();
       const postMessageSpy = vi.spyOn(channel!, 'postMessage');

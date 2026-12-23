@@ -12,6 +12,7 @@ import {
 } from './systemMonitorTypes';
 import { parseHpaToken } from './systemMonitorHpaToken';
 import { computeClusterTotals, formatSimulatedTime } from './systemMonitorDashboardMetrics';
+import { buildSystemMonitorChartData } from './systemMonitorChartData';
 
 export * from './systemMonitorHpaToken';
 
@@ -206,6 +207,11 @@ export const useSystemMonitorDashboard = () => {
     [deployments, metrics]
   );
 
+  const chartData = useMemo(
+    () => buildSystemMonitorChartData(metrics, deployments, timeRange),
+    [metrics, deployments, timeRange]
+  );
+
   const effectiveHasHpa = hasHpa || storeHasHpa;
   const effectiveHpaTarget = storeHasHpa ? storeHpaTarget : hpaTarget;
 
@@ -251,6 +257,7 @@ export const useSystemMonitorDashboard = () => {
     simulatedTime,
     sendControl,
     clusterTotals,
+    chartData,
     canStart,
     hasHpa: effectiveHasHpa,
     hpaTarget: effectiveHpaTarget,

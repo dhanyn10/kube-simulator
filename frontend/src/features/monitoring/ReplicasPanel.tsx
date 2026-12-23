@@ -1,14 +1,11 @@
 import { useMemo, useCallback, memo } from 'react';
 import { classNames } from '@/lib/utils';
 import { BaseSystemMonitorPanelProps } from './types';
+import { resolveScrubberPointValue } from './chartAxisHelpers';
 import {
-  calculateDynamicYMax,
-  resolveScrubberPointValue,
-} from './chartAxisHelpers';
-import {
-  extractReplicaCounts,
-  calculateReplicaSeries,
-} from './networkMetricsHelpers';
+  buildReplicasPanelData,
+  type ReplicasPanelData,
+} from './systemMonitorChartData';
 import {
   SystemMonitorPanelCard,
   SystemMonitorInteractiveChart,
@@ -16,29 +13,22 @@ import {
 import { type CanvasSeriesItem } from './CanvasRenderer';
 import { Layers } from 'lucide-react';
 
-type SystemMonitorReplicasPanelProps = BaseSystemMonitorPanelProps;
+interface SystemMonitorReplicasPanelProps extends BaseSystemMonitorPanelProps {
+  readonly chartData?: ReplicasPanelData;
+}
 
 export const SystemMonitorReplicasPanel = memo(({
   deployments,
   metrics,
   colorMode = 'dark',
   interval = '1h',
+  chartData,
 }: SystemMonitorReplicasPanelProps) => {
   const isDark = colorMode === 'dark';
 
-  const allReplicas = useMemo(
-    () => extractReplicaCounts(deployments, metrics),
-    [deployments, metrics]
-  );
-
-  const dynamicMaxReplicas = useMemo(
-    () => calculateDynamicYMax(allReplicas, 5, 1.25),
-    [allReplicas]
-  );
-
-  const replicaSeries = useMemo(
-    () => calculateReplicaSeries(deployments, metrics, interval, dynamicMaxReplicas),
-    [deployments, metrics, interval, dynamicMaxReplicas]
+  const { series: replicaSeries, dynamicMaxReplicas } = useMemo(
+    () => chartData ?? buildReplicasPanelData(deployments, metrics, interval),
+    [chartData, deployments, metrics, interval]
   );
 
   const canvasSeries: CanvasSeriesItem[] = useMemo(

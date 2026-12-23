@@ -30,6 +30,7 @@ export const SystemMonitorDashboard = () => {
     simulatedTime,
     sendControl,
     clusterTotals,
+    chartData,
     canStart,
     hasHpa,
     hpaTarget,
@@ -130,6 +131,7 @@ export const SystemMonitorDashboard = () => {
                   isSimulating={isSimulating && !isPaused}
                   hasHpa={hasHpa}
                   hpaTarget={hpaTarget}
+                  chartData={chartData?.cpu}
                 />
 
                 <SystemMonitorTimeSeriesPanel
@@ -144,6 +146,7 @@ export const SystemMonitorDashboard = () => {
                   colorMode={colorMode}
                   interval={timeRange}
                   isSimulating={isSimulating && !isPaused}
+                  chartData={chartData?.memory}
                 />
 
                 <SystemMonitorNetworkPanel
@@ -152,6 +155,7 @@ export const SystemMonitorDashboard = () => {
                   colorMode={colorMode}
                   interval={timeRange}
                   isSimulating={isSimulating && !isPaused}
+                  chartData={chartData?.network}
                 />
 
                 <SystemMonitorReplicasPanel
@@ -160,6 +164,7 @@ export const SystemMonitorDashboard = () => {
                   colorMode={colorMode}
                   interval={timeRange}
                   isSimulating={isSimulating && !isPaused}
+                  chartData={chartData?.replicas}
                 />
               </div>
             )}

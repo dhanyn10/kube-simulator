@@ -18,7 +18,7 @@ export const CHART_PALETTE = [
   '#ec4899', // pink
 ];
 
-interface SeriesStats {
+export interface SeriesStats {
   id: string;
   label: string;
   color: string;
@@ -37,8 +37,6 @@ interface Point2D {
 
 interface AggregatedSeriesResult {
   data: number[];
-  svgPoints: string;
-  areaPath: string;
   currentVal: number;
 }
 
@@ -221,15 +219,10 @@ const buildContiguousBucketAverages = (
 export const aggregateMetricSeries = (
   points: SimulationMetricPoint[],
   metricKey: keyof SimulationMetricPoint,
-  interval: TimeRangeFilter = '1h',
-  maxVal: number = 100,
-  viewWidth: number = 500,
-  viewHeight: number = 140
+  interval: TimeRangeFilter = '1h'
 ): AggregatedSeriesResult => {
   const defaultEmpty: AggregatedSeriesResult = {
     data: [],
-    svgPoints: `0,${viewHeight} ${viewWidth},${viewHeight}`,
-    areaPath: `M0,${viewHeight} L${viewWidth},${viewHeight} Z`,
     currentVal: 0,
   };
 
@@ -244,12 +237,8 @@ export const aggregateMetricSeries = (
 
   if (!hasMinuteIndex) {
     const rawData = points.map((p) => Number(p[metricKey]) || 0);
-    const svgPoints = buildSvgPoints(rawData, maxVal, viewWidth, viewHeight, capacity);
-    const areaPath = buildAreaPath(svgPoints, viewWidth, viewHeight);
     return {
       data: rawData,
-      svgPoints,
-      areaPath,
       currentVal: rawData.at(-1) || 0,
     };
   }
@@ -262,17 +251,11 @@ export const aggregateMetricSeries = (
 
   const aggregatedData = buildContiguousBucketAverages(bucketSums, bucketCounts, allBucketIndices, capacity);
 
-  // Windows Task Manager oscilloscope: stream linear polyline from right to left
-  const svgPoints = buildSvgPoints(aggregatedData, maxVal, viewWidth, viewHeight, capacity);
-  const areaPath = buildAreaPath(svgPoints, viewWidth, viewHeight);
-
   const latestRaw = points.at(-1);
   const currentVal = latestRaw ? (Number(latestRaw[metricKey]) || 0) : 0;
 
   return {
     data: aggregatedData,
-    svgPoints,
-    areaPath,
     currentVal,
   };
 };

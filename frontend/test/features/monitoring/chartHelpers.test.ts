@@ -163,14 +163,11 @@ describe('chartHelpers', () => {
     const hourlyResult = aggregateMetricSeries(mockPoints, 'cpuPercent', '1h');
     expect(hourlyResult.data).toEqual([30, 60]);
     expect(hourlyResult.currentVal).toBe(60);
-    expect(hourlyResult.svgPoints).toContain('500,');
-    expect(hourlyResult.areaPath).toContain('M');
 
     // 5m interval produces discrete 5m buckets
     const dynamic5mResult = aggregateMetricSeries(mockPoints, 'cpuPercent', '5m');
     expect(dynamic5mResult.data.length).toBeGreaterThan(2);
     expect(dynamic5mResult.currentVal).toBe(60);
-    expect(dynamic5mResult.svgPoints).toContain('500,');
 
     // Fallback when minuteIndex is missing
     const fallbackResult = aggregateMetricSeries([{ cpuPercent: 80 } as any], 'cpuPercent', '1h');
@@ -232,8 +229,8 @@ describe('chartHelpers', () => {
 
   it('calculates percentFromTop for threshold lines aligned with chart headroom', () => {
     expect(calculatePercentFromTop(0, 100)).toBe(100);
-    expect(calculatePercentFromTop(100, 100)).toBe(7.1);
-    expect(calculatePercentFromTop(80, 100)).toBe(25.7);
+    expect(calculatePercentFromTop(100, 100)).toBe(6.3);
+    expect(calculatePercentFromTop(80, 100)).toBe(25);
     expect(calculatePercentFromTop(50, 0)).toBe(0);
   });
 
@@ -246,7 +243,7 @@ describe('chartHelpers', () => {
       label: '90% Throttle',
       badge: '90% Throttle Risk',
       color: 'rose',
-      percentFromTop: 16.4,
+      percentFromTop: 15.6,
     });
 
     // 1b. CPU with HPA present: 50% HPA and 90% Throttle lines
@@ -257,14 +254,14 @@ describe('chartHelpers', () => {
       label: '50% HPA',
       badge: '50% HPA Target',
       color: 'amber',
-      percentFromTop: 53.6,
+      percentFromTop: 53.1,
     });
     expect(cpuLines100[1]).toEqual({
       value: 90,
       label: '90% Throttle',
       badge: '90% Throttle Risk',
       color: 'rose',
-      percentFromTop: 16.4,
+      percentFromTop: 15.6,
     });
 
     // 1c. CPU with HPA in deployments: custom 70% HPA target
@@ -284,7 +281,7 @@ describe('chartHelpers', () => {
       label: '100% Limit',
       badge: '100% Quota Limit',
       color: 'red',
-      percentFromTop: 53.6,
+      percentFromTop: 53.1,
     });
 
     // 3. Low dynamicMax below 80 returns empty array
@@ -391,7 +388,7 @@ describe('chartHelpers', () => {
     const seriesUnindexed = calculateReplicaSeries(deps, metrics, '1h', 10);
     expect(seriesUnindexed).toHaveLength(1);
     expect(seriesUnindexed[0].current).toBe(3);
-    expect(seriesUnindexed[0].svgPoints).toBeDefined();
+    expect(seriesUnindexed[0].data).toEqual([3, 3]);
 
     // Bucketed series with minuteIndex
     const bucketedMetrics = {

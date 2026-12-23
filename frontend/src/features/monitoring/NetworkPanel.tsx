@@ -1,11 +1,11 @@
 import { useMemo, useCallback, memo } from 'react';
 import { classNames } from '@/lib/utils';
 import { BaseSystemMonitorPanelProps } from './types';
+import { resolveScrubberPointValue } from './chartAxisHelpers';
 import {
-  resolveScrubberPointValue,
-  calculateDynamicYMax,
-} from './chartAxisHelpers';
-import { calculateNetworkMetrics } from './networkMetricsHelpers';
+  buildNetworkPanelData,
+  type NetworkPanelData,
+} from './systemMonitorChartData';
 import {
   SystemMonitorPanelCard,
   SystemMonitorInteractiveChart,
@@ -13,24 +13,22 @@ import {
 import { type CanvasSeriesItem } from './CanvasRenderer';
 import { Activity, Globe } from 'lucide-react';
 
-type SystemMonitorNetworkPanelProps = BaseSystemMonitorPanelProps;
+interface SystemMonitorNetworkPanelProps extends BaseSystemMonitorPanelProps {
+  readonly chartData?: NetworkPanelData;
+}
 
 export const SystemMonitorNetworkPanel = memo(({
   deployments,
   metrics,
   colorMode = 'dark',
   interval = '1h',
+  chartData,
 }: SystemMonitorNetworkPanelProps) => {
   const isDark = colorMode === 'dark';
 
-  const { trafficData, currentTrafficRpm, currentLatency } = useMemo(
-    () => calculateNetworkMetrics(deployments, metrics, interval),
-    [deployments, metrics, interval]
-  );
-
-  const dynamicMaxRpm = useMemo(
-    () => calculateDynamicYMax(trafficData, 100, 1.2),
-    [trafficData]
+  const { trafficData, currentTrafficRpm, currentLatency, dynamicMaxRpm } = useMemo(
+    () => chartData ?? buildNetworkPanelData(deployments, metrics, interval),
+    [chartData, deployments, metrics, interval]
   );
 
   const canvasSeries: CanvasSeriesItem[] = useMemo(() => [

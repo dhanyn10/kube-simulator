@@ -14,14 +14,22 @@ export interface ThresholdReferenceLine {
   percentFromTop: number;
 }
 
+const CHART_HEIGHT_PX = 160;
+const CHART_TOP_HEADROOM_PX = 10;
+
 /**
  * Calculates percentage from top of chart canvas for threshold positioning,
- * aligned with dataToCoords SVG coordinate mapping (10px top headroom in 140px height).
+ * aligned with the canvas mapping (`y = height - value * (height - 10) / max`).
  */
-export const calculatePercentFromTop = (value: number, dynamicMax: number): number => {
-  if (dynamicMax <= 0) return 0;
+export const calculatePercentFromTop = (
+  value: number,
+  dynamicMax: number,
+  chartHeight: number = CHART_HEIGHT_PX
+): number => {
+  if (dynamicMax <= 0 || chartHeight <= 0) return 0;
   const ratio = Math.min(1, Math.max(0, value / dynamicMax));
-  return Math.round((1 - ratio * (130 / 140)) * 1000) / 10;
+  const y = chartHeight - ratio * (chartHeight - CHART_TOP_HEADROOM_PX);
+  return Math.round((y / chartHeight) * 1000) / 10;
 };
 
 const getCpuThresholdLines = (

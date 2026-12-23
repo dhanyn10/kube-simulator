@@ -7,7 +7,6 @@ import type { DeploymentSummary, TimeRangeFilter } from './types';
 import { parseIntervalMinutes, getIntervalCapacity } from './chartAxisHelpers';
 import {
   CHART_PALETTE,
-  buildSvgPoints,
   aggregateMetricSeries,
 } from './chartSeriesHelpers';
 
@@ -159,7 +158,6 @@ interface ReplicaSeriesItem {
   color: string;
   current: number;
   data: number[];
-  svgPoints: string;
 }
 
 /**
@@ -201,7 +199,7 @@ export const calculateReplicaSeries = (
   deployments: DeploymentSummary[],
   metrics: Record<string, SimulationMetricPoint[]>,
   interval: TimeRangeFilter | undefined,
-  dynamicMaxReplicas: number
+  _dynamicMaxReplicas?: number
 ): ReplicaSeriesItem[] => {
   return deployments.map((dep, idx) => {
     const color = CHART_PALETTE[idx % CHART_PALETTE.length];
@@ -211,19 +209,16 @@ export const calculateReplicaSeries = (
     if (!hasMinuteIndex) {
       const data = points.map(() => dep.replicas || 1);
       const current = dep.replicas || 1;
-      const capacity = getIntervalCapacity(interval);
-      const svgPoints = buildSvgPoints(data, dynamicMaxReplicas, 500, 100, capacity);
       return {
         id: dep.id,
         label: dep.label,
         color,
         current,
         data,
-        svgPoints,
       };
     }
 
-    const aggregated = aggregateMetricSeries(points, 'replicas', interval, dynamicMaxReplicas, 500, 100);
+    const aggregated = aggregateMetricSeries(points, 'replicas', interval);
     const current = Math.round(aggregated.currentVal) || dep.replicas || 1;
     return {
       id: dep.id,
@@ -231,7 +226,6 @@ export const calculateReplicaSeries = (
       color,
       current,
       data: aggregated.data,
-      svgPoints: aggregated.svgPoints,
     };
   });
 };
