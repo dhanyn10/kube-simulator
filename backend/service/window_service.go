@@ -19,6 +19,9 @@ const SidebarRightWindowName = "sidebar-right"
 // TerminalWindowName is the unique identifier for the detached terminal window.
 const TerminalWindowName = "terminal"
 
+// TrafficProfileWindowName is the unique identifier for the detached traffic profile window.
+const TrafficProfileWindowName = "traffic-profile"
+
 // Test seams for Wails runtime calls that cannot be exercised without a platform impl.
 var (
 	currentWindow = func(app *application.App) application.Window {
@@ -179,6 +182,17 @@ func terminalWindowClosingHandler(app *application.App, win application.Window) 
 	}
 }
 
+// trafficProfileWindowClosingHandler removes the detached traffic profile window
+// and notifies the main window so its modal state stays in sync.
+func trafficProfileWindowClosingHandler(app *application.App, win application.Window) func(*application.WindowEvent) {
+	return func(_ *application.WindowEvent) {
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("traffic-profile-detached-closed")
+		}
+	}
+}
+
 // OpenSidebarWindow opens or focuses a detached sidebar window ("left" or "right").
 func (c *WailsWindowController) OpenSidebarWindow(side string) bool {
 	app := application.Get()
@@ -308,6 +322,109 @@ func (c *WailsWindowController) CloseTerminalWindow() bool {
 	return false
 }
 
+// calculateTrafficProfileWindowHeight returns half of the target device screen
+// height for the detached traffic profile window's initial size.
+func calculateTrafficProfileWindowHeight(screens []application.Screen) int {
+	const fallbackScreenHeight = 1080
+	if len(screens) == 0 {
+		return fallbackScreenHeight / 2
+	}
+	screen := screens[0]
+	for _, candidate := range screens {
+		if candidate.IsPrimary {
+			screen = candidate
+			break
+		}
+	}
+	screenHeight := screen.Size.Height
+	if screenHeight == 0 {
+		screenHeight = screen.Bounds.Height
+	}
+	if screenHeight <= 0 {
+		return fallbackScreenHeight / 2
+	}
+	return screenHeight / 2
+}
+
+func resolveTrafficProfileWindowHeight(app *application.App) int {
+	if app == nil || app.Screen == nil {
+		return calculateTrafficProfileWindowHeight(nil)
+	}
+	var screens []application.Screen
+	for _, scr := range app.Screen.GetAll() {
+		if scr != nil {
+			screens = append(screens, *scr)
+		}
+	}
+	return calculateTrafficProfileWindowHeight(screens)
+}
+
+// getTrafficProfileWindowConfig returns the WebviewWindowOptions used to create
+// the detached traffic profile modal window.
+func getTrafficProfileWindowConfig() application.WebviewWindowOptions {
+	return application.WebviewWindowOptions{
+		Name:             TrafficProfileWindowName,
+		Title:            "Kube Simulator - Traffic Profile",
+		Width:            980,
+		Height:           resolveTrafficProfileWindowHeight(application.Get()),
+		MinWidth:         640,
+		MinHeight:        360,
+		Frameless:        true,
+		URL:              "/?mode=traffic-profile",
+		BackgroundColour: application.NewRGBA(15, 23, 42, 255),
+	}
+}
+
+// OpenTrafficProfileWindow opens or focuses the detached traffic profile window.
+func (c *WailsWindowController) OpenTrafficProfileWindow() bool {
+	app := application.Get()
+	if app == nil || app.Window == nil {
+		return false
+	}
+
+	if win, exists := app.Window.GetByName(TrafficProfileWindowName); exists && win != nil {
+		win.Show()
+		win.Focus()
+		if app.Event != nil {
+			app.Event.Emit("traffic-profile-detached-open")
+		}
+		return true
+	}
+
+	win := newAppWindow(app, getTrafficProfileWindowConfig())
+	if win == nil {
+		return false
+	}
+
+	win.OnWindowEvent(events.Common.WindowClosing, trafficProfileWindowClosingHandler(app, win))
+
+	win.Show()
+	win.Focus()
+
+	if app.Event != nil {
+		app.Event.Emit("traffic-profile-detached-open")
+	}
+	return true
+}
+
+// CloseTrafficProfileWindow closes the detached traffic profile window if open.
+func (c *WailsWindowController) CloseTrafficProfileWindow() bool {
+	app := application.Get()
+	if app == nil || app.Window == nil {
+		return false
+	}
+
+	if win, exists := app.Window.GetByName(TrafficProfileWindowName); exists && win != nil {
+		win.Close()
+		app.Window.Remove(win.ID())
+		if app.Event != nil {
+			app.Event.Emit("traffic-profile-detached-closed")
+		}
+		return true
+	}
+	return false
+}
+
 // WindowService handles window metrics, layout sizing, and window controls via an injected controller.
 type WindowService struct {
 	controller domain.WindowController
@@ -400,4 +517,14 @@ func (s *WindowService) OpenTerminalWindow() bool {
 // CloseTerminalWindow delegates terminal window closing to the injected controller.
 func (s *WindowService) CloseTerminalWindow() bool {
 	return s.controller.CloseTerminalWindow()
+}
+
+// OpenTrafficProfileWindow delegates traffic profile window opening to the injected controller.
+func (s *WindowService) OpenTrafficProfileWindow() bool {
+	return s.controller.OpenTrafficProfileWindow()
+}
+
+// CloseTrafficProfileWindow delegates traffic profile window closing to the injected controller.
+func (s *WindowService) CloseTrafficProfileWindow() bool {
+	return s.controller.CloseTrafficProfileWindow()
 }

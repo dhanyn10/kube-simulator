@@ -1144,6 +1144,8 @@ describe('Clean Architecture Backend Gateway', () => {
       await expect(fallbackBindings.GetSimulationSnapshot()).resolves.toBe('{}');
       await expect(fallbackBindings.Greet('Test')).resolves.toBe('');
       await expect(fallbackBindings.GetSystemResources()).resolves.toEqual({});
+      await expect(fallbackBindings.OpenTrafficProfileWindow()).resolves.toBe(false);
+      await expect(fallbackBindings.CloseTrafficProfileWindow()).resolves.toBe(false);
     });
 
     it('covers MockBackendGateway openDevTools, openSidebarWindow, and closeSidebarWindow', async () => {
@@ -1151,6 +1153,8 @@ describe('Clean Architecture Backend Gateway', () => {
       await expect(mockGw.openDevTools()).resolves.toBeUndefined();
       await expect(mockGw.openSidebarWindow('left')).resolves.toBe(true);
       await expect(mockGw.closeSidebarWindow('left')).resolves.toBe(true);
+      await expect(mockGw.openTrafficProfileWindow()).resolves.toBe(true);
+      await expect(mockGw.closeTrafficProfileWindow()).resolves.toBe(true);
     });
   });
 });

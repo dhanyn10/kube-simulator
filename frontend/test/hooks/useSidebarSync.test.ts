@@ -28,6 +28,7 @@ describe('useSidebarSync', () => {
       isSidebarDetached: false,
       isRightSidebarDetached: false,
       isInternetProfileModalOpen: false,
+      isInternetProfileModalDetached: false,
       internetProfileTargetId: null,
       isKubeIamModalOpen: false,
       isWorkerBudgetModalOpen: false,
@@ -78,6 +79,8 @@ describe('useSidebarSync', () => {
       await act(async () => {
         result.current.broadcastAddNode('Pod');
         result.current.broadcastAttachSidebar('left');
+        result.current.broadcastAttachInternetProfileModal();
+        result.current.broadcastCloseInternetProfileModal();
         result.current.broadcastModalRequest('KUBE_IAM', 'node-1');
         result.current.broadcastModalRequest('WORKER_BUDGET');
         result.current.broadcastUpdateNodeData('node-1', { label: 'updated-node' });
@@ -88,6 +91,8 @@ describe('useSidebarSync', () => {
         expect.arrayContaining([
           { type: 'ADD_NODE', nodeType: 'Pod' },
           { type: 'ATTACH_SIDEBAR', side: 'left' },
+          { type: 'ATTACH_INTERNET_PROFILE_MODAL' },
+          { type: 'CLOSE_INTERNET_PROFILE_MODAL' },
           { type: 'MODAL_REQUEST', modalId: 'KUBE_IAM', nodeId: 'node-1' },
           { type: 'MODAL_REQUEST', modalId: 'WORKER_BUDGET', nodeId: undefined },
           { type: 'UPDATE_NODE_DATA', nodeId: 'node-1', data: { label: 'updated-node' } },
@@ -141,6 +146,8 @@ describe('useSidebarSync', () => {
       expect(capturedStateUpdate.colorMode).toBe('light');
       expect(capturedStateUpdate.configuringNodeId).toBe('node-10');
       expect(capturedStateUpdate.configuringEdgeId).toBe('edge-20');
+      expect(capturedStateUpdate.internetProfileTargetId).toBeNull();
+      expect(capturedStateUpdate.isInternetProfileModalDetached).toBe(false);
       // Function properties should have been stripped by sanitizeForBroadcast
       expect(capturedStateUpdate.nodes[0].data.fnProp).toBeUndefined();
       expect(capturedStateUpdate.nodes[0].data.label).toBe('test-pod');
@@ -271,21 +278,30 @@ describe('useSidebarSync', () => {
       const { unmount } = renderHook(() => useSidebarSync());
       const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
 
-      // 1. INTERNET_PROFILE_MODAL with nodeId
+      // 1. INTERNET_PROFILE_MODAL with nodeId opens detached by default
+      const openTrafficSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow');
       await act(async () => {
         channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'INTERNET_PROFILE_MODAL', nodeId: 'net-1' });
         await new Promise((r) => setTimeout(r, 20));
       });
       expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(true);
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(true);
       expect(useFlowStore.getState().internetProfileTargetId).toBe('net-1');
+      expect(openTrafficSpy).toHaveBeenCalled();
+      openTrafficSpy.mockRestore();
 
-      // 2. INTERNET_PROFILE_MODAL without nodeId
-      useFlowStore.setState({ isInternetProfileModalOpen: false, internetProfileTargetId: 'net-1' });
+      // 2. INTERNET_PROFILE_MODAL without nodeId reuses existing target id
+      useFlowStore.setState({
+        isInternetProfileModalOpen: false,
+        isInternetProfileModalDetached: false,
+        internetProfileTargetId: 'net-1',
+      });
       await act(async () => {
         channel.postMessage({ type: 'MODAL_REQUEST', modalId: 'INTERNET_PROFILE_MODAL' });
         await new Promise((r) => setTimeout(r, 20));
       });
       expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(true);
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(true);
       expect(useFlowStore.getState().internetProfileTargetId).toBe('net-1');
 
       // 3. KUBE_IAM
@@ -506,9 +522,73 @@ describe('useSidebarSync', () => {
       channel.close();
       unmount();
     });
+
+    it('handles traffic profile attach and close messages and backend events', async () => {
+      setLocationSearch('');
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-1',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      const gw = getBackendGateway();
+      const closeWindowSpy = vi.spyOn(gw, 'closeTrafficProfileWindow');
+      const { unmount } = renderHook(() => useSidebarSync());
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+
+      await act(async () => {
+        channel.postMessage({ type: 'ATTACH_INTERNET_PROFILE_MODAL' });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(true);
+      expect(useFlowStore.getState().internetProfileTargetId).toBe('net-1');
+      expect(closeWindowSpy).toHaveBeenCalled();
+
+      await act(async () => {
+        channel.postMessage({ type: 'CLOSE_INTERNET_PROFILE_MODAL' });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(false);
+      expect(useFlowStore.getState().internetProfileTargetId).toBeNull();
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-2',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      await act(async () => {
+        gw.emitEvent('traffic-profile-attach-request');
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(true);
+
+      await act(async () => {
+        gw.emitEvent('traffic-profile-close-request');
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(false);
+      expect(useFlowStore.getState().internetProfileTargetId).toBeNull();
+
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-3',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      await act(async () => {
+        gw.emitEvent('traffic-profile-detached-closed');
+      });
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(false);
+      expect(useFlowStore.getState().internetProfileTargetId).toBeNull();
+
+      channel.close();
+      unmount();
+    });
   });
 
-  describe('Detached Window mode (mode is sidebar-left or sidebar-right)', () => {
+  describe('Detached Window mode (mode is sidebar-left, sidebar-right, or traffic-profile)', () => {
     it('requests SYNC_STATE from main window on mount for sidebar-left', async () => {
       setLocationSearch('?mode=sidebar-left');
       const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
@@ -538,6 +618,47 @@ describe('useSidebarSync', () => {
       });
 
       expect(messages).toContainEqual({ type: 'SYNC_STATE', side: 'right' });
+
+      channel.close();
+      unmount();
+    });
+
+    it('requests SYNC_STATE on mount and applies traffic profile state in traffic-profile mode', async () => {
+      setLocationSearch('?mode=traffic-profile');
+      useFlowStore.setState({
+        internetProfileTargetId: null,
+        isInternetProfileModalDetached: false,
+        nodes: [],
+        edges: [],
+      });
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+      const messages: any[] = [];
+      channel.onmessage = (e) => messages.push(e.data);
+
+      const { unmount } = renderHook(() => useSidebarSync());
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(messages).toContainEqual({ type: 'SYNC_STATE' });
+
+      await act(async () => {
+        channel.postMessage({
+          type: 'STATE_UPDATE',
+          state: {
+            colorMode: 'light',
+            internetProfileTargetId: 'net-42',
+            isInternetProfileModalDetached: true,
+            nodes: [{ id: 'net-42', type: 'Internet', data: {} } as any],
+            edges: [],
+          },
+        });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(useFlowStore.getState().colorMode).toBe('light');
+      expect(useFlowStore.getState().internetProfileTargetId).toBe('net-42');
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(true);
+      expect(useFlowStore.getState().nodes).toHaveLength(1);
 
       channel.close();
       unmount();

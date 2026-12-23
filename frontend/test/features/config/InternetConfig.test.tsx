@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { InternetConfig } from '@/features/config/InternetConfig';
 import { useFlowStore } from '@/store';
+import { getBackendGateway } from '@/gateway';
 
 describe('InternetConfig', () => {
   const performUpdate = vi.fn();
@@ -19,7 +20,15 @@ describe('InternetConfig', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useFlowStore.setState({ colorMode: 'dark', isSimulating: false, nodes: [], edges: [] });
+    useFlowStore.setState({
+      colorMode: 'dark',
+      isSimulating: false,
+      nodes: [],
+      edges: [],
+      isInternetProfileModalOpen: false,
+      isInternetProfileModalDetached: false,
+      internetProfileTargetId: null,
+    });
   });
 
   it('renders permanently open sections without Advanced Options toggle', () => {
@@ -40,29 +49,55 @@ describe('InternetConfig', () => {
     expect(screen.queryByText('Data Duration')).toBeNull();
   });
 
-  it('opens and closes Explore More modal when buttons are clicked', async () => {
-    render(
-      <InternetConfig
-        selectedNode={selectedNode}
-        performUpdate={performUpdate}
-        toggleVisibility={toggleVisibility}
-      />
-    );
+  it('opens Explore More in detached Traffic Profile mode by default', async () => {
+    const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(true);
+    try {
+      render(
+        <InternetConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+        />
+      );
 
-    await act(async () => {
-      fireEvent.click(screen.getByText('Explore More'));
-    });
-    expect(screen.getByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeDefined();
-
-    // Close modal via close button
-    const closeButtons = screen.getAllByRole('button');
-    // find close button (X icon or backdrop)
-    const closeBtn = closeButtons.find((btn) => btn.querySelector('svg.lucide-x'));
-    if (closeBtn) {
       await act(async () => {
-        fireEvent.click(closeBtn);
+        fireEvent.click(screen.getByText('Explore More'));
+        await Promise.resolve();
       });
+
+      expect(openSpy).toHaveBeenCalled();
+      const state = useFlowStore.getState();
+      expect(state.isInternetProfileModalDetached).toBe(true);
+      expect(state.isInternetProfileModalOpen).toBe(true);
+      expect(state.internetProfileTargetId).toBe('int1');
       expect(screen.queryByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeNull();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it('falls back to the attached modal when the detached window fails to open', async () => {
+    const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(false);
+    try {
+      render(
+        <InternetConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+        />
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Explore More'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(openSpy).toHaveBeenCalled();
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(screen.getByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeDefined();
+    } finally {
+      openSpy.mockRestore();
     }
   });
 

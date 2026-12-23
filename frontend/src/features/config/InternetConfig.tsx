@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Network, Sparkles } from 'lucide-react';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
+import { getBackendGateway } from '@/gateway';
 import { InternetProfileModal } from './InternetProfileModal';
 import { useFlowStore } from '@/store/useFlowStore';
 import { isDetachedRightWindow, useSidebarSync } from '@/hooks/useSidebarSync';
@@ -37,6 +38,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
   const edges = useFlowStore((state) => state.edges);
   const nodes = useFlowStore((state) => state.nodes);
   const activeSimulationEdges = useFlowStore((state) => state.activeSimulationEdges);
+  const isInternetProfileModalDetached = useFlowStore((state) => state.isInternetProfileModalDetached);
   const colorMode = useFlowStore((state) => state.colorMode);
   const isDark = colorMode === 'dark';
 
@@ -55,14 +57,36 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
     performUpdate({ traffic: val });
   };
 
-  // In detached mode, "Explore More" should open the Internet Profile modal in
-  // the main window, where the Internet node lives and other modals already do.
+  // "Explore More" opens the Traffic Profile modal detached by default, and
+  // falls back to the attached dialog if the detached window cannot open.
   const handleExploreMore = () => {
     if (isDetached) {
       broadcastModalRequest('INTERNET_PROFILE_MODAL', selectedNode.id);
-    } else {
-      setIsModalOpen(true);
+      return;
     }
+    if (isInternetProfileModalDetached) {
+      void getBackendGateway().openTrafficProfileWindow();
+      return;
+    }
+
+    const store = useFlowStore.getState();
+    if (selectedNode?.id) {
+      store.setInternetProfileTargetId(String(selectedNode.id));
+    }
+    store.setInternetProfileModalOpen(true);
+    store.setInternetProfileModalDetached(true);
+
+    const restoreAttached = () => {
+      const current = useFlowStore.getState();
+      current.setInternetProfileModalDetached(false);
+      current.setInternetProfileModalOpen(false);
+      current.setInternetProfileTargetId(null);
+      setIsModalOpen(true);
+    };
+
+    void getBackendGateway().openTrafficProfileWindow().then((opened) => {
+      if (!opened) restoreAttached();
+    }).catch(restoreAttached);
   };
 
   const rulerTicks = useMemo(() => {
@@ -117,10 +141,11 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
         </div>
       </ConfigSection>
 
-      {/* Modal for Internet Connection Profiles */}
+      {/* Modal for Traffic Profiles */}
       <InternetProfileModal
-        isOpen={!isDetached && isModalOpen}
+        isOpen={!isDetached && isModalOpen && !isInternetProfileModalDetached}
         onClose={() => setIsModalOpen(false)}
+        onDetach={() => setIsModalOpen(false)}
         selectedNode={selectedNode}
         performUpdate={performUpdate}
       />

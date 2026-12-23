@@ -120,7 +120,12 @@ func TestCoverage_LoadFileContentAndOpenDevTools(t *testing.T) {
 
 func TestCoverage_AppFacadeWindowMethods(t *testing.T) {
 	testApp := ensureTestApplication(t)
-	for _, name := range []string{service.SidebarLeftWindowName, service.SidebarRightWindowName, service.TerminalWindowName} {
+	for _, name := range []string{
+		service.SidebarLeftWindowName,
+		service.SidebarRightWindowName,
+		service.TerminalWindowName,
+		service.TrafficProfileWindowName,
+	} {
 		testApp.Window.RemoveByName(name)
 	}
 
@@ -138,6 +143,12 @@ func TestCoverage_AppFacadeWindowMethods(t *testing.T) {
 	}
 	if !app.CloseTerminalWindow() {
 		t.Fatal("Expected CloseTerminalWindow to return true")
+	}
+	if !app.OpenTrafficProfileWindow() {
+		t.Fatal("Expected OpenTrafficProfileWindow to return true")
+	}
+	if !app.CloseTrafficProfileWindow() {
+		t.Fatal("Expected CloseTrafficProfileWindow to return true")
 	}
 }
 

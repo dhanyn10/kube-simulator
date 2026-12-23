@@ -52,6 +52,7 @@ type mockWindowCtrl struct {
 	simOpenState bool
 	sidebars     map[string]bool
 	terminalOpen bool
+	trafficOpen  bool
 }
 
 var _ domain.WindowController = (*mockWindowCtrl)(nil)
@@ -104,6 +105,16 @@ func (m *mockWindowCtrl) CloseTerminalWindow() bool {
 	return true
 }
 
+func (m *mockWindowCtrl) OpenTrafficProfileWindow() bool {
+	m.trafficOpen = true
+	return true
+}
+
+func (m *mockWindowCtrl) CloseTrafficProfileWindow() bool {
+	m.trafficOpen = false
+	return true
+}
+
 func TestWindowService_WithMockController(t *testing.T) {
 	mock := &mockWindowCtrl{}
 	ws := NewWindowService(mock)
@@ -125,6 +136,7 @@ func TestWindowService_WithMockController(t *testing.T) {
 	assertSimulationWindowForwards(t, ws, mock)
 	assertSidebarWindowForwards(t, ws, mock)
 	assertTerminalWindowForwards(t, ws, mock)
+	assertTrafficProfileWindowForwards(t, ws, mock)
 
 	ws.Close()
 	if !mock.closed {
@@ -181,6 +193,18 @@ func assertTerminalWindowForwards(t *testing.T, ws *WindowService, mock *mockWin
 
 	if !ws.CloseTerminalWindow() || mock.terminalOpen {
 		t.Error("Expected CloseTerminalWindow to be forwarded to mock controller")
+	}
+}
+
+func assertTrafficProfileWindowForwards(t *testing.T, ws *WindowService, mock *mockWindowCtrl) {
+	t.Helper()
+
+	if !ws.OpenTrafficProfileWindow() || !mock.trafficOpen {
+		t.Error("Expected OpenTrafficProfileWindow to be forwarded to mock controller")
+	}
+
+	if !ws.CloseTrafficProfileWindow() || mock.trafficOpen {
+		t.Error("Expected CloseTrafficProfileWindow to be forwarded to mock controller")
 	}
 }
 
@@ -289,6 +313,12 @@ func TestWindowService_Actions_NilContext(t *testing.T) {
 	if ws.CloseTerminalWindow() {
 		t.Error("Expected CloseTerminalWindow to return false when application.Get() is nil")
 	}
+	if ws.OpenTrafficProfileWindow() {
+		t.Error("Expected OpenTrafficProfileWindow to return false when application.Get() is nil")
+	}
+	if ws.CloseTrafficProfileWindow() {
+		t.Error("Expected CloseTrafficProfileWindow to return false when application.Get() is nil")
+	}
 }
 
 func TestWindowService_WithActiveWindowBranches(t *testing.T) {
@@ -346,7 +376,7 @@ func TestWindowService_SidebarAndTerminalWindows(t *testing.T) {
 	testApp := application.New(application.Options{})
 	ws := NewWindowService()
 
-	for _, name := range []string{SidebarLeftWindowName, SidebarRightWindowName, TerminalWindowName} {
+	for _, name := range []string{SidebarLeftWindowName, SidebarRightWindowName, TerminalWindowName, TrafficProfileWindowName} {
 		testApp.Window.RemoveByName(name)
 	}
 
@@ -377,11 +407,24 @@ func TestWindowService_SidebarAndTerminalWindows(t *testing.T) {
 	if ws.CloseTerminalWindow() {
 		t.Fatal("Expected CloseTerminalWindow to return false when closed")
 	}
+
+	if !ws.OpenTrafficProfileWindow() {
+		t.Fatal("Expected OpenTrafficProfileWindow to return true")
+	}
+	if !ws.OpenTrafficProfileWindow() {
+		t.Fatal("Expected OpenTrafficProfileWindow focus branch to return true")
+	}
+	if !ws.CloseTrafficProfileWindow() {
+		t.Fatal("Expected CloseTrafficProfileWindow to return true")
+	}
+	if ws.CloseTrafficProfileWindow() {
+		t.Fatal("Expected CloseTrafficProfileWindow to return false when closed")
+	}
 }
 
 func TestWindowService_NewWindowReturnsNil(t *testing.T) {
 	testApp := application.New(application.Options{})
-	for _, name := range []string{SimulationWindowName, SidebarLeftWindowName, TerminalWindowName} {
+	for _, name := range []string{SimulationWindowName, SidebarLeftWindowName, TerminalWindowName, TrafficProfileWindowName} {
 		testApp.Window.RemoveByName(name)
 	}
 
@@ -401,6 +444,9 @@ func TestWindowService_NewWindowReturnsNil(t *testing.T) {
 	if ws.OpenTerminalWindow() {
 		t.Error("Expected OpenTerminalWindow to return false when window creation returns nil")
 	}
+	if ws.OpenTrafficProfileWindow() {
+		t.Error("Expected OpenTrafficProfileWindow to return false when window creation returns nil")
+	}
 }
 
 func TestWindowService_GetActiveWindowUsesCurrentWindow(t *testing.T) {
@@ -419,6 +465,64 @@ func TestWindowService_GetActiveWindowUsesCurrentWindow(t *testing.T) {
 	_ = testApp
 }
 
+func TestCalculateTrafficProfileWindowHeight(t *testing.T) {
+	tests := []struct {
+		name    string
+		screens []application.Screen
+		want    int
+	}{
+		{name: "empty falls back to 540", screens: nil, want: 540},
+		{
+			name: "primary screen 1080 gives 540",
+			screens: []application.Screen{
+				{Size: application.Size{Height: 768}},
+				{IsPrimary: true, Size: application.Size{Height: 1080}},
+			},
+			want: 540,
+		},
+		{
+			name: "first screen 900 gives 450",
+			screens: []application.Screen{
+				{Size: application.Size{Height: 900}},
+				{Size: application.Size{Height: 1080}},
+			},
+			want: 450,
+		},
+		{
+			name: "bounds fallback 1440 gives 720",
+			screens: []application.Screen{
+				{IsPrimary: true, Bounds: application.Rect{Height: 1440}},
+			},
+			want: 720,
+		},
+		{
+			name: "zero height falls back to 540",
+			screens: []application.Screen{
+				{IsPrimary: true},
+			},
+			want: 540,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := calculateTrafficProfileWindowHeight(tc.screens); got != tc.want {
+				t.Errorf("calculateTrafficProfileWindowHeight() = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestGetTrafficProfileWindowConfigDefaultsToHalfScreenHeight(t *testing.T) {
+	cfg := getTrafficProfileWindowConfig()
+	if cfg.Height != 540 {
+		t.Errorf("Expected default traffic profile window height 540, got %d", cfg.Height)
+	}
+	if cfg.Width != 980 {
+		t.Errorf("Expected traffic profile window width 980, got %d", cfg.Width)
+	}
+}
+
 func TestWindowService_ClosingHandlers(t *testing.T) {
 	testApp := application.New(application.Options{})
 	originalEvent := testApp.Event
@@ -427,13 +531,16 @@ func TestWindowService_ClosingHandlers(t *testing.T) {
 	simWindow := &fakeWindow{id: 101, name: SimulationWindowName}
 	sidebarWindow := &fakeWindow{id: 102, name: SidebarLeftWindowName}
 	terminalWindow := &fakeWindow{id: 103, name: TerminalWindowName}
+	trafficWindow := &fakeWindow{id: 104, name: TrafficProfileWindowName}
 
 	simulationWindowClosingHandler(testApp, simWindow)(nil)
 	sidebarWindowClosingHandler(testApp, sidebarWindow, "left")(nil)
 	terminalWindowClosingHandler(testApp, terminalWindow)(nil)
+	trafficProfileWindowClosingHandler(testApp, trafficWindow)(nil)
 
 	testApp.Event = nil
 	simulationWindowClosingHandler(testApp, simWindow)(nil)
 	sidebarWindowClosingHandler(testApp, sidebarWindow, "left")(nil)
 	terminalWindowClosingHandler(testApp, terminalWindow)(nil)
+	trafficProfileWindowClosingHandler(testApp, trafficWindow)(nil)
 }

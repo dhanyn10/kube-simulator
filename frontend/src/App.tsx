@@ -46,7 +46,9 @@ export default function App() {
   const isDetachedLeftSidebar = mode === 'sidebar-left';
   const isDetachedRightSidebar = mode === 'sidebar-right';
   const isDetachedTerminal = mode === 'terminal';
-  const isDetachedView = isDetachedMode || isDetachedLeftSidebar || isDetachedRightSidebar || isDetachedTerminal;
+  const isDetachedTrafficProfile = mode === 'traffic-profile';
+  const isDetachedView = isDetachedMode || isDetachedLeftSidebar || isDetachedRightSidebar ||
+    isDetachedTerminal || isDetachedTrafficProfile;
 
   useEffect(() => {
     logger.info('[App] Render mode:', mode || 'canvas');
@@ -106,7 +108,7 @@ export default function App() {
 
   const { defaultContextMenu, setDefaultContextMenu } = useGlobalContextMenu();
 
-  useAppInit(isDetachedMode, loadSettingsJson, setGlobalEdgeColors, setSystemResources, setIsAboutDialogOpen);
+  useAppInit(isDetachedMode || isDetachedTrafficProfile, loadSettingsJson, setGlobalEdgeColors, setSystemResources, setIsAboutDialogOpen);
 
   const { screenToFlowPosition } = useReactFlow();
   const { handleUndo, handleRedo } = useHistory();

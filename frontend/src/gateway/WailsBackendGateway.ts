@@ -108,6 +108,8 @@ export class WailsBackendGateway extends BaseBackendGateway {
   closeSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.closeSidebarWindow(this.context(), side)); }
   openTerminalWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.openTerminalWindow(this.context())); }
   closeTerminalWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.closeTerminalWindow(this.context())); }
+  openTrafficProfileWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.openTrafficProfileWindow(this.context())); }
+  closeTrafficProfileWindow(): Promise<boolean> { return Promise.resolve(wailsChildWindowOps.closeTrafficProfileWindow(this.context())); }
 
   // --- Simulation Broker Operations ---
   startSimulation(speed: number = 1): Promise<boolean> { return Promise.resolve(wailsSimulationOps.startSimulation(this.context(), speed)); }

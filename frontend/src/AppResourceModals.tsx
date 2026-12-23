@@ -55,6 +55,7 @@ export function AppResourceModals(props: Readonly<AppResourceModalsProps>) {
   const isWorkerBudgetOpen = useFlowStore((state) => state.isWorkerBudgetModalOpen);
   const isTerminalCommandTreeOpen = useFlowStore((state) => state.isTerminalCommandTreeModalOpen);
   const isLogModalOpen = useFlowStore((state) => state.isLogModalOpen);
+  const isInternetProfileDetached = useFlowStore((state) => state.isInternetProfileModalDetached);
 
   return (
     <>
@@ -70,9 +71,10 @@ export function AppResourceModals(props: Readonly<AppResourceModalsProps>) {
       )}
 
       <InternetProfileModal
-        isOpen={isInternetProfileModalOpen}
+        isOpen={isInternetProfileModalOpen && !isInternetProfileDetached}
         onClose={() => {
           useFlowStore.getState().setInternetProfileModalOpen(false);
+          useFlowStore.getState().setInternetProfileModalDetached(false);
           useFlowStore.getState().setInternetProfileTargetId(null);
         }}
         selectedNode={internetProfileNode}

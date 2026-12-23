@@ -85,6 +85,8 @@ export class MockBackendGateway extends BaseBackendGateway {
   closeSidebarWindow(side: 'left' | 'right'): Promise<boolean> { return Promise.resolve(mockWindowOps.closeSidebarWindow(this, side)); }
   openTerminalWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.openTerminalWindow(this)); }
   closeTerminalWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.closeTerminalWindow(this)); }
+  openTrafficProfileWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.openTrafficProfileWindow(this)); }
+  closeTrafficProfileWindow(): Promise<boolean> { return Promise.resolve(mockWindowOps.closeTrafficProfileWindow(this)); }
 
   // --- Simulation Operations ---
   startSimulation(speed: number = 1): Promise<boolean> { return Promise.resolve(mockSimulationOps.startSimulation(this.simulationState, this, speed)); }

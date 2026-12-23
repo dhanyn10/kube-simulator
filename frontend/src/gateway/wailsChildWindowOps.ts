@@ -154,6 +154,53 @@ async function closeTerminalWindow(ctx: WailsGatewayContext): Promise<boolean> {
   return false;
 }
 
+/**
+ * Opens the detached Traffic Profile modal window as a native Wails window,
+ * falling back to a browser popup when the binding is unavailable.
+ */
+async function openTrafficProfileWindow(ctx: WailsGatewayContext): Promise<boolean> {
+  if (typeof ctx.app?.OpenTrafficProfileWindow === 'function') {
+    try {
+      const res = await ctx.app.OpenTrafficProfileWindow();
+      if (res) return true;
+    } catch {
+      // Fallback for browser popup
+    }
+  }
+  const width = 980;
+  const screenW = globalThis.screen?.width || 1920;
+  const screenH = globalThis.screen?.height || 1080;
+  const height = Math.max(1, Math.round(screenH / 2));
+  const left = Math.max(0, Math.round((screenW - width) / 2));
+  const top = Math.max(0, Math.round((screenH - height) / 2));
+
+  try {
+    const url = `${globalThis.location.origin}${globalThis.location.pathname}?mode=traffic-profile`;
+    const win = globalThis.open?.(
+      url,
+      'traffic-profile',
+      `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+    return Boolean(win);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Closes the detached Traffic Profile window when the native binding is available.
+ */
+async function closeTrafficProfileWindow(ctx: WailsGatewayContext): Promise<boolean> {
+  if (typeof ctx.app?.CloseTrafficProfileWindow === 'function') {
+    try {
+      return await ctx.app.CloseTrafficProfileWindow();
+    } catch {
+      // No browser-side window handle to close.
+    }
+  }
+  return false;
+}
+
 export const wailsChildWindowOps = {
   openSimulationWindow,
   openDevTools,
@@ -162,4 +209,6 @@ export const wailsChildWindowOps = {
   closeSidebarWindow,
   openTerminalWindow,
   closeTerminalWindow,
+  openTrafficProfileWindow,
+  closeTrafficProfileWindow,
 };

@@ -8,4 +8,5 @@
 
 export { useNodeConfigHandler } from './useNodeConfig';
 export { InternetProfileModal } from './InternetProfileModal';
+export { DetachedTrafficProfile } from './DetachedTrafficProfile';
 export { ECOMMERCE_PROFILE } from './useInternetProfileModal';

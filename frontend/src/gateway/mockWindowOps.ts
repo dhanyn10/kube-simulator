@@ -58,6 +58,14 @@ function closeTerminalWindow(_ctx: MockGatewayContext): Promise<boolean> {
   return Promise.resolve(true);
 }
 
+function openTrafficProfileWindow(_ctx: MockGatewayContext): Promise<boolean> {
+  return Promise.resolve(true);
+}
+
+function closeTrafficProfileWindow(_ctx: MockGatewayContext): Promise<boolean> {
+  return Promise.resolve(true);
+}
+
 export const mockWindowOps = {
   minimizeWindow,
   maximizeWindow,
@@ -72,4 +80,6 @@ export const mockWindowOps = {
   closeSidebarWindow,
   openTerminalWindow,
   closeTerminalWindow,
+  openTrafficProfileWindow,
+  closeTrafficProfileWindow,
 };
