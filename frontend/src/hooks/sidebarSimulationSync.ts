@@ -171,38 +171,41 @@ export const createSimulationStateBroadcaster = (
   };
 };
 
+const applySimulationStateMessage = (msg: SidebarSyncMessage) => {
+  if (!msg.simulation) return;
+  const updates: DetachedStoreUpdates = {};
+  applySimulationStateFields(msg.simulation, updates);
+  if (Object.keys(updates).length > 0) useFlowStore.setState(updates);
+  if (msg.simulation.clock) applyProfileClockSync(msg.simulation.clock);
+};
+
+const buildStateUpdate = (
+  store: StoreState,
+  state: NonNullable<SidebarSyncMessage['state']>,
+): DetachedStoreUpdates => {
+  const updates: DetachedStoreUpdates = {};
+  if (state.colorMode && state.colorMode !== store.colorMode) updates.colorMode = state.colorMode;
+  if (state.configuringNodeId !== undefined) updates.configuringNodeId = state.configuringNodeId;
+  if (state.configuringEdgeId !== undefined) updates.configuringEdgeId = state.configuringEdgeId;
+  if (state.internetProfileTargetId !== undefined) updates.internetProfileTargetId = state.internetProfileTargetId;
+  if (state.isInternetProfileModalDetached !== undefined) {
+    updates.isInternetProfileModalDetached = state.isInternetProfileModalDetached;
+  }
+  if (state.nodes !== undefined) updates.nodes = state.nodes;
+  if (state.edges !== undefined) updates.edges = state.edges;
+  if (state.savedResourceLimits !== undefined) updates.savedResourceLimits = state.savedResourceLimits;
+  applySimulationStateFields(state, updates);
+  return updates;
+};
+
 /** Applies STATE_UPDATE and SIMULATION_STATE messages in detached windows. */
 export const handleDetachedMessage = (msg: SidebarSyncMessage, store: StoreState) => {
   if (msg.type === 'SIMULATION_STATE') {
-    const updates: DetachedStoreUpdates = {};
-    applySimulationStateFields(msg.simulation, updates);
-    if (Object.keys(updates).length > 0) useFlowStore.setState(updates);
-    if (msg.simulation?.clock) applyProfileClockSync(msg.simulation.clock);
+    applySimulationStateMessage(msg);
     return;
   }
   if (msg.type !== 'STATE_UPDATE') return;
-  const state = msg.state ?? {};
-  const {
-    colorMode,
-    configuringNodeId,
-    configuringEdgeId,
-    internetProfileTargetId,
-    isInternetProfileModalDetached,
-    nodes,
-    edges,
-  } = state;
-  const updates: DetachedStoreUpdates = {};
-  if (colorMode && colorMode !== store.colorMode) updates.colorMode = colorMode;
-  if (configuringNodeId !== undefined) updates.configuringNodeId = configuringNodeId;
-  if (configuringEdgeId !== undefined) updates.configuringEdgeId = configuringEdgeId;
-  if (internetProfileTargetId !== undefined) updates.internetProfileTargetId = internetProfileTargetId;
-  if (isInternetProfileModalDetached !== undefined) {
-    updates.isInternetProfileModalDetached = isInternetProfileModalDetached;
-  }
-  if (nodes !== undefined) updates.nodes = nodes;
-  if (edges !== undefined) updates.edges = edges;
-  if (state.savedResourceLimits !== undefined) updates.savedResourceLimits = state.savedResourceLimits;
-  applySimulationStateFields(state, updates);
+  const updates = buildStateUpdate(store, msg.state ?? {});
   if (Object.keys(updates).length > 0) {
     useFlowStore.setState(updates);
   }

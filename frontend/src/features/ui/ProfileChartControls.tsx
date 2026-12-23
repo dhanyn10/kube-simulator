@@ -116,6 +116,16 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
   </div>
 );
 
+const EDITING_HINT_TONES = {
+  locked: { dark: 'text-amber-300', light: 'text-amber-700' },
+  idle: { dark: 'text-slate-400', light: 'text-slate-600' },
+} as const;
+
+const getEditingHintToneClass = (isEditingLocked: boolean, isDark: boolean): string => {
+  const mode = isEditingLocked ? 'locked' : 'idle';
+  return EDITING_HINT_TONES[mode][isDark ? 'dark' : 'light'];
+};
+
 interface ChartEditingHintProps {
   readonly isEditingLocked: boolean;
   readonly isDark: boolean;
@@ -127,9 +137,7 @@ export const ChartEditingHint: React.FC<ChartEditingHintProps> = ({ isEditingLoc
     data-testid={isEditingLocked ? 'chart-edit-lock-notice' : 'chart-edit-hint'}
     className={classNames(
       "text-[11px] font-medium mb-2 px-1",
-      isEditingLocked
-        ? isDark ? "text-amber-300" : "text-amber-700"
-        : isDark ? "text-slate-400" : "text-slate-600"
+      getEditingHintToneClass(isEditingLocked, isDark)
     )}
   >
     {isEditingLocked

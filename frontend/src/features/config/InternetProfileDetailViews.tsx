@@ -1,9 +1,10 @@
 import type React from 'react';
 import { ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
 import { classNames } from '@/lib/utils';
-import { formatMinuteToHHMM, type InternetProfileItem } from '@/features/ui/kubechart';
+import type { InternetProfileItem } from '@/features/ui/kubechart';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { getAutoSaveButtonClass } from './internetProfileModalStyles';
+import { DetailSimulationStatus } from './InternetProfileDetailStatus';
 
 const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' | 'saved' }) => {
   if (status === 'saving') {
@@ -31,55 +32,6 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
       <Save size={14} className="text-blue-400" />
       <span>Auto Save</span>
     </>
-  );
-};
-
-interface DetailSimulationStatusProps {
-  readonly isApplied: boolean;
-  readonly isSimulating: boolean;
-  readonly isPaused: boolean;
-  readonly currentMinuteIndex?: number;
-  readonly currentTraffic?: number;
-}
-
-const DetailSimulationStatus = ({
-  isApplied,
-  isSimulating,
-  isPaused,
-  currentMinuteIndex,
-  currentTraffic,
-}: DetailSimulationStatusProps) => {
-  let label = 'Simulation idle';
-  let tone = 'border-slate-700/60 bg-slate-800/60 text-slate-400';
-  if (!isApplied) {
-    label = 'Not applied to simulation';
-    tone = 'border-slate-700/60 bg-slate-800/60 text-slate-400';
-  } else if (isPaused && !isSimulating) {
-    label = `Simulation paused · ${formatMinuteToHHMM(currentMinuteIndex ?? 0)}`;
-    tone = 'border-amber-500/40 bg-amber-500/10 text-amber-300';
-  } else if (isSimulating) {
-    label = `Simulation live · ${formatMinuteToHHMM(currentMinuteIndex ?? 0)}`;
-    tone = 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
-  }
-  const hasActual = isApplied && (isSimulating || isPaused) &&
-    typeof currentTraffic === 'number' && Number.isFinite(currentTraffic);
-
-  return (
-    <span
-      data-testid="detail-simulation-status"
-      data-status={!isApplied ? 'not-applied' : isPaused ? 'paused' : isSimulating ? 'live' : 'idle'}
-      className={classNames(
-        'inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-mono font-bold',
-        tone
-      )}
-    >
-      <span>{label}</span>
-      {hasActual && (
-        <span data-testid="detail-actual-traffic">
-          · Actual: {Math.round(currentTraffic).toLocaleString()} req/min
-        </span>
-      )}
-    </span>
   );
 };
 

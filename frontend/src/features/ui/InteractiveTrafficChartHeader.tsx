@@ -17,6 +17,22 @@ interface InteractiveTrafficChartHeaderProps {
   readonly onUpdateName: (newName: string) => void;
 }
 
+const READOUT_STATUS_CLASSES = {
+  paused: {
+    dark: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    light: 'border-amber-300 bg-amber-50 text-amber-700',
+  },
+  live: {
+    dark: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+    light: 'border-emerald-300 bg-emerald-50 text-emerald-700',
+  },
+} as const;
+
+const resolveReadoutStatusClass = (isDark: boolean, isPaused: boolean, isSimulating: boolean): string => {
+  const status = isPaused && !isSimulating ? 'paused' : 'live';
+  return READOUT_STATUS_CLASSES[status][isDark ? 'dark' : 'light'];
+};
+
 const SimulationReadout = ({
   isDark,
   isSimulating,
@@ -32,13 +48,7 @@ const SimulationReadout = ({
 }) => {
   const hasActual = typeof actualTraffic === 'number' && Number.isFinite(actualTraffic);
   const statusLabel = isPaused && !isSimulating ? 'Paused' : 'Live';
-  const statusClass = isPaused && !isSimulating
-    ? isDark
-      ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-      : 'border-amber-300 bg-amber-50 text-amber-700'
-    : isDark
-      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-      : 'border-emerald-300 bg-emerald-50 text-emerald-700';
+  const statusClass = resolveReadoutStatusClass(isDark, isPaused, isSimulating);
 
   return (
     <span
