@@ -611,6 +611,183 @@ func TestTrafficProfileWindowHeightUsesDipSizeForHighDpi(t *testing.T) {
 	}
 }
 
+func TestCalculateTrafficProfilePlacementCentersWithinWorkArea(t *testing.T) {
+	tests := []struct {
+		name   string
+		screen *application.Screen
+		width  int
+		height int
+		wantX  int
+		wantY  int
+	}{
+		{
+			name: "primary work area excluding taskbar",
+			screen: &application.Screen{
+				ID:       "primary",
+				WorkArea: application.Rect{X: 0, Y: 0, Width: 1920, Height: 1040},
+			},
+			width:  980,
+			height: 540,
+			wantX:  470,
+			wantY:  250,
+		},
+		{
+			name: "offset secondary monitor with left taskbar",
+			screen: &application.Screen{
+				ID:       "secondary",
+				X:        1920,
+				WorkArea: application.Rect{X: 1980, Y: 0, Width: 1860, Height: 1040},
+			},
+			width:  980,
+			height: 540,
+			wantX:  440,
+			wantY:  250,
+		},
+		{
+			name: "high dpi monitor uses dip work area",
+			screen: &application.Screen{
+				ID:          "hidpi",
+				ScaleFactor: 2,
+				Size:        application.Size{Width: 1280, Height: 720},
+				WorkArea:    application.Rect{X: -1280, Y: 0, Width: 1280, Height: 680},
+			},
+			width:  980,
+			height: 360,
+			wantX:  150,
+			wantY:  160,
+		},
+		{
+			name: "work area smaller than window clamps to origin",
+			screen: &application.Screen{
+				WorkArea: application.Rect{X: 100, Y: 50, Width: 800, Height: 500},
+			},
+			width:  980,
+			height: 540,
+			wantX:  0,
+			wantY:  0,
+		},
+		{
+			name:   "nil screen has zero offsets",
+			screen: nil,
+			width:  980,
+			height: 540,
+			wantX:  0,
+			wantY:  0,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y := calculateTrafficProfilePlacement(tc.screen, tc.width, tc.height)
+			if x != tc.wantX || y != tc.wantY {
+				t.Errorf("calculateTrafficProfilePlacement() = (%d, %d), want (%d, %d)", x, y, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+func TestTrafficProfileWindowSizeFitsWorkAreaWithMinimums(t *testing.T) {
+	tests := []struct {
+		name       string
+		screen     *application.Screen
+		wantWidth  int
+		wantHeight int
+	}{
+		{
+			name: "taskbar reduces available height",
+			screen: &application.Screen{
+				Size:     application.Size{Width: 1920, Height: 1080},
+				WorkArea: application.Rect{Width: 1920, Height: 480},
+			},
+			wantWidth:  980,
+			wantHeight: 480,
+		},
+		{
+			name: "narrow work area shrinks width above minimum",
+			screen: &application.Screen{
+				Size:     application.Size{Width: 800, Height: 1080},
+				WorkArea: application.Rect{Width: 800, Height: 1000},
+			},
+			wantWidth:  800,
+			wantHeight: 540,
+		},
+		{
+			name: "work area below minimums respects min size",
+			screen: &application.Screen{
+				Size:     application.Size{Width: 500, Height: 600},
+				WorkArea: application.Rect{Width: 500, Height: 500},
+			},
+			wantWidth:  640,
+			wantHeight: 360,
+		},
+		{
+			name:       "nil screen uses defaults",
+			screen:     nil,
+			wantWidth:  980,
+			wantHeight: 540,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			width, height := trafficProfileWindowSizeForScreen(tc.screen)
+			if width != tc.wantWidth || height != tc.wantHeight {
+				t.Errorf("trafficProfileWindowSizeForScreen() = (%d, %d), want (%d, %d)", width, height, tc.wantWidth, tc.wantHeight)
+			}
+		})
+	}
+}
+
+func TestBuildTrafficProfileWindowConfigPlacesWindowOnMainMonitor(t *testing.T) {
+	testApp := application.New(application.Options{})
+	mainWin := &fakeWindow{id: 921, name: "window-1"}
+
+	primary := &application.Screen{
+		ID:        "primary",
+		IsPrimary: true,
+		Size:      application.Size{Width: 1920, Height: 1080},
+		WorkArea:  application.Rect{X: 0, Y: 0, Width: 1920, Height: 1040},
+	}
+	secondary := &application.Screen{
+		ID:          "secondary",
+		X:           1920,
+		ScaleFactor: 1,
+		Size:        application.Size{Width: 2560, Height: 1440},
+		WorkArea:    application.Rect{X: 1920, Y: 0, Width: 2560, Height: 1400},
+	}
+	if err := testApp.Screen.LayoutScreens([]*application.Screen{primary, secondary}); err != nil {
+		t.Fatalf("LayoutScreens failed: %v", err)
+	}
+
+	originalGetAll := windowGetAll
+	originalGetScreen := windowGetScreen
+	defer func() {
+		windowGetAll = originalGetAll
+		windowGetScreen = originalGetScreen
+	}()
+	windowGetAll = func(*application.App) []application.Window {
+		return []application.Window{mainWin}
+	}
+	windowGetScreen = func(application.Window) (*application.Screen, error) {
+		return testApp.Screen.GetByID("secondary"), nil
+	}
+
+	cfg := buildTrafficProfileWindowConfig(testApp)
+	if cfg.InitialPosition != application.WindowXY {
+		t.Errorf("Expected explicit WindowXY placement, got %v", cfg.InitialPosition)
+	}
+	if cfg.Width != 980 || cfg.Height != 720 {
+		t.Errorf("Expected size 980x720 on secondary work area, got %dx%d", cfg.Width, cfg.Height)
+	}
+	// Offsets are relative to the secondary monitor's WorkArea origin.
+	if cfg.X != 790 || cfg.Y != 340 {
+		t.Errorf("Expected centered relative offsets (790, 340), got (%d, %d)", cfg.X, cfg.Y)
+	}
+	if cfg.Screen == nil || cfg.Screen.ID != "secondary" {
+		t.Errorf("Expected secondary screen, got %+v", cfg.Screen)
+	}
+}
+
 func TestWindowService_ClosingHandlers(t *testing.T) {
 	testApp := application.New(application.Options{})
 	originalEvent := testApp.Event
