@@ -9,7 +9,7 @@ import {
   type InternetProfileItem,
 } from './kubechart';
 import { hydrateSubHourlyPoints, hydrateMissingPoints } from './profileChartHydration';
-import { ChartControlsBar, ResampleWarningOverlay } from './ProfileChartControls';
+import { ChartControlsBar, ChartEditingHint, ResampleWarningOverlay } from './ProfileChartControls';
 import {
   TRAFFIC_CHART_BASE_WIDTH,
   TRAFFIC_CHART_HEIGHT,
@@ -24,6 +24,7 @@ import { applyAnchoredZoom } from './trafficChartZoomAnchor';
 import { useProfileChartModel } from './useProfileChartModel';
 import { resolveProfileMinuteIndex } from './useProfileChartInteraction';
 import { useTrafficChartHover } from './useTrafficChartHover';
+import { useTrafficChartEditingLock } from './useTrafficChartEditingLock';
 
 export interface InteractiveTrafficChartProps {
   readonly profile: InternetProfileItem;
@@ -31,6 +32,7 @@ export interface InteractiveTrafficChartProps {
   readonly isApplied?: boolean;
   readonly currentHourIndex?: number;
   readonly currentMinuteIndex?: number;
+  readonly currentTraffic?: number;
   readonly isRed?: boolean;
   readonly onUpdatePoint: (hour: string, newValue: number) => void;
   readonly onUpdateProfile?: (updatedProfile: InternetProfileItem) => void;
@@ -43,12 +45,14 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   isApplied,
   currentHourIndex,
   currentMinuteIndex,
+  currentTraffic,
   isRed,
   onUpdatePoint,
   onUpdateProfile,
   onUpdateName
 }) => {
   const isSimulating = useFlowStore((state) => state.isSimulating);
+  const isPaused = useFlowStore((state) => state.isPaused);
   const isDark = colorMode === 'dark';
   const svgRef = useRef<SVGSVGElement | null>(null);
   const { containerRef: scrollContainerRef, width: baseWidth } = useChartContainerWidth(TRAFFIC_CHART_BASE_WIDTH);
@@ -78,6 +82,16 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     },
     []
   );
+
+  useTrafficChartEditingLock({
+    isSimulating,
+    dragFrameRef,
+    pendingDragRef,
+    lastSentDragRef,
+    draggingHourRef,
+    setDraggingHour,
+    setPendingInterval,
+  });
 
   const width = Math.round((baseWidth * zoomScale) / 100);
   const height = TRAFFIC_CHART_HEIGHT;
@@ -109,9 +123,10 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     draggingHourRef,
     isDragging: draggingHour !== null,
   });
-  const handleKeyboardKeyDown = useTrafficChartKeyboard({ points, minuteIdx, minVal, maxVal, onUpdatePoint, onHoverChange: setHoverData });
+  const handleKeyboardKeyDown = useTrafficChartKeyboard({ points, minuteIdx, minVal, maxVal, editingLocked: isSimulating, onUpdatePoint, onHoverChange: setHoverData });
 
   const handlePointerDown = useCallback((hour: string, e: React.PointerEvent) => {
+    if (isSimulating) return;
     clearHover();
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
 
@@ -126,10 +141,10 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     }
 
     setDraggingHour(hour);
-  }, [clearHover, intervalMinutes, onUpdateProfile, profile, points]);
+  }, [clearHover, intervalMinutes, isSimulating, onUpdateProfile, profile, points]);
 
   const handleIntervalChange = (newInterval: number) => {
-    if (newInterval === intervalMinutes) return;
+    if (isSimulating || newInterval === intervalMinutes) return;
     if (newInterval > intervalMinutes) {
       setPendingInterval(newInterval);
       return;
@@ -149,7 +164,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   };
 
   const handleConfirmResample = () => {
-    if (pendingInterval === null) return;
+    if (isSimulating || pendingInterval === null) return;
     const resampled = resampleProfileToInterval(profile, pendingInterval);
     if (onUpdateProfile) {
       onUpdateProfile(resampled);
@@ -159,6 +174,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   };
 
   const flushPendingDrag = () => {
+    if (isSimulating) return;
     const pending = pendingDragRef.current;
     if (!pending) return;
     const key = `${pending.hour}:${pending.val}`;
@@ -169,7 +185,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
 
   const handlePointerMove = (e: React.PointerEvent) => {
     const activeHour = draggingHourRef.current;
-    if (!activeHour || !svgRef.current) return;
+    if (isSimulating || !activeHour || !svgRef.current) return;
 
     const rect = svgRef.current.getBoundingClientRect();
     const clientY = e.clientY - rect.top;
@@ -190,7 +206,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
       cancelFrame(dragFrameRef.current);
       dragFrameRef.current = null;
     }
-    flushPendingDrag();
+    if (!isSimulating) flushPendingDrag();
     pendingDragRef.current = null;
     lastSentDragRef.current = '';
     if (draggingHour) {
@@ -200,6 +216,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
       setDraggingHour(null);
     }
   };
+  const handleNameChange = useCallback((newName: string) => { if (!isSimulating) onUpdateName(newName); }, [isSimulating, onUpdateName]);
 
   return (
     <div className={classNames(
@@ -219,7 +236,13 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
         colorMode={colorMode}
         isDark={isDark}
         values={values}
-        onUpdateName={onUpdateName}
+        actualTraffic={currentTraffic}
+        isSimulating={isSimulating}
+        isPaused={isPaused}
+        isApplied={Boolean(isApplied)}
+        editingLocked={isSimulating}
+        currentMinuteIndex={minuteIdx}
+        onUpdateName={handleNameChange}
       />
 
       {/* Interactive Controls Bar: Interval Resolution Dropdown & Horizontal Zoom Slider */}
@@ -230,11 +253,10 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
         onZoomChange={(nextZoom) => applyAnchoredZoom(scrollContainerRef.current, nextZoom, setZoomScale)}
         isDark={isDark}
         colorMode={colorMode}
+        editingLocked={isSimulating}
       />
 
-      <p className={classNames("text-[11px] font-medium mb-2 px-1", isDark ? "text-slate-400" : "text-slate-600")}>
-        💡 Drag data points vertically up/down on the Y-axis to dynamically modify traffic values.
-      </p>
+      <ChartEditingHint isEditingLocked={isSimulating} isDark={isDark} />
 
       {/* Scrollable Container for Horizontal Zooming */}
       <div ref={scrollContainerRef} className="w-full overflow-x-auto overflow-y-hidden pb-2 custom-scrollbar">
@@ -259,8 +281,10 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
           hoverData={hoverData}
           draggingHour={draggingHour}
           isSimulating={isSimulating}
+          isPaused={isPaused}
           isApplied={isApplied}
           isRed={isRed}
+          actualTraffic={currentTraffic}
           onPointerMove={handlePointerMove}
           onPointerUp={finishDrag}
           onPointerCancel={finishDrag}

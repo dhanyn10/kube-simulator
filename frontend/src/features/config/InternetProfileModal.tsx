@@ -6,7 +6,9 @@ import { getBackendGateway } from '@/gateway';
 import { useInternetProfileModal } from './useInternetProfileModal';
 import { isInternetConnectionRed } from './internetConfigHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
+import { useProfileSimulationClock } from '@/hooks/useProfileSimulationClock';
 import { InternetProfileGallery } from './InternetProfileGallery';
+import { TrafficProfileSimulationControls } from './TrafficProfileSimulationControls';
 import {
   InternetProfileCustomView,
   InternetProfileDetailsView,
@@ -36,13 +38,16 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   onAttach,
   onDetach
 }) => {
-  const currentHourIndex = selectedNode?.data?.currentHourIndex;
-  const currentMinuteIndex = selectedNode?.data?.currentMinuteIndex;
+  const { currentHourIndex, currentMinuteIndex, currentTraffic } = useProfileSimulationClock(
+    detached,
+    selectedNode,
+  );
 
   const edges = useFlowStore((state) => state.edges);
   const nodes = useFlowStore((state) => state.nodes);
   const activeSimulationEdges = useFlowStore((state) => state.activeSimulationEdges);
   const isSimulating = useFlowStore((state) => state.isSimulating);
+  const isPaused = useFlowStore((state) => state.isPaused);
   const pauseSimulation = useFlowStore((state) => state.pauseSimulation);
   const stopSimulation = useFlowStore((state) => state.stopSimulation);
   const setInternetProfileModalOpen = useFlowStore((state) => state.setInternetProfileModalOpen);
@@ -61,6 +66,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     viewMode,
     setViewMode,
     detailProfile,
+    isDetailApplied,
     handleApplyProfile,
     handleOpenDetails,
     handleUpdateDetailPoint,
@@ -130,11 +136,14 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
       {viewMode === 'details' && (
         <InternetProfileDetailsView
           detailProfile={detailProfile}
-          activeProfileName={activeProfileName}
+          isApplied={isDetailApplied}
           autoSaveStatus={autoSaveStatus}
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
           currentMinuteIndex={currentMinuteIndex}
+          currentTraffic={currentTraffic}
+          isSimulating={isSimulating}
+          isPaused={isPaused}
           isRed={isRed}
           onBack={() => setViewMode('grid')}
           onManualAutoSave={handleManualAutoSave}
@@ -153,6 +162,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
           isRed={isRed}
+          isSimulating={isSimulating}
           onBack={() => setViewMode('grid')}
           onRandomize={handleRandomizeCustomValues}
           onSave={handleSaveCustomProfile}
@@ -180,10 +190,11 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             isDark ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-white border-slate-200 text-slate-700'
           )}
         >
-          <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500">
+          <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500 shrink-0">
             <Globe size={13} />
             Traffic Profile
           </span>
+          <TrafficProfileSimulationControls detached />
           <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-1">
             <button
               type="button"
@@ -232,17 +243,20 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
       widthClass="w-full max-w-4xl"
       maxHeightClass="max-h-[85vh] h-[75vh]"
       headerExtra={(
-        <button
-          type="button"
-          data-testid="traffic-profile-detach-btn"
-          onClick={handleDetach}
-          title="Detach Traffic Profile Window"
-          aria-label="Detach Traffic Profile Window"
-          className="px-2 py-1 rounded-md border border-blue-500/40 text-blue-500 hover:bg-blue-500/10 text-[10px] font-bold flex items-center gap-1 transition-colors"
-        >
-          <ExternalLink size={12} />
-          <span>Detach</span>
-        </button>
+        <>
+          <TrafficProfileSimulationControls detached={false} />
+          <button
+            type="button"
+            data-testid="traffic-profile-detach-btn"
+            onClick={handleDetach}
+            title="Detach Traffic Profile Window"
+            aria-label="Detach Traffic Profile Window"
+            className="px-2 py-1 rounded-md border border-blue-500/40 text-blue-500 hover:bg-blue-500/10 text-[10px] font-bold flex items-center gap-1 transition-colors"
+          >
+            <ExternalLink size={12} />
+            <span>Detach</span>
+          </button>
+        </>
       )}
     >
       {content}

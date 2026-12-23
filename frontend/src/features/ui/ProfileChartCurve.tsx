@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import { memo, useId } from 'react';
 
 interface ProfileChartCurveProps {
   readonly areaD: string;
@@ -9,11 +9,11 @@ interface ProfileChartCurveProps {
 /**
  * Shared gradient area + curve rendering for compact traffic profile charts.
  */
-export const ProfileChartCurve: React.FC<ProfileChartCurveProps> = ({
+export const ProfileChartCurve = memo(function ProfileChartCurve({
   areaD,
   pathD,
   idPrefix
-}) => {
+}: ProfileChartCurveProps) {
   const rawGradientId = useId();
   const gradientId = `${idPrefix}-${rawGradientId.replaceAll(':', '')}`;
 
@@ -29,4 +29,4 @@ export const ProfileChartCurve: React.FC<ProfileChartCurveProps> = ({
       <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" />
     </>
   );
-};
+});

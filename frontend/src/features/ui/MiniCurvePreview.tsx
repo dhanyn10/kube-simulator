@@ -1,8 +1,13 @@
 import React, { memo } from 'react';
+import { useFlowStore } from '@/store';
 import type { InternetProfileItem } from './kubechart';
 import { useProfileChartModel } from './useProfileChartModel';
 import { ProfileChartCurve } from './ProfileChartCurve';
-import { getHoverDotClass } from './profileChartHelpers';
+import {
+  getActiveTrafficDotClass,
+  getHoverDotClass,
+  resolveTrafficDotState,
+} from './profileChartHelpers';
 import {
   resolveProfileMinuteIndex,
   useProfileChartInteraction,
@@ -23,6 +28,8 @@ const MiniCurvePreviewInner: React.FC<MiniCurvePreviewProps> = ({
   currentMinuteIndex,
   isRed
 }) => {
+  const isSimulating = useFlowStore((state) => state.isSimulating);
+  const isPaused = useFlowStore((state) => state.isPaused);
   const width = 220;
   const height = 55;
   const padLeft = 10;
@@ -50,6 +57,7 @@ const MiniCurvePreviewInner: React.FC<MiniCurvePreviewProps> = ({
   });
   const currentVal = currentPt.val;
   const currentHour = currentPt.hour;
+  const dotState = resolveTrafficDotState({ isSimulating, isPaused, isApplied });
 
   return (
     <div className="relative w-full h-12 my-1">
@@ -62,17 +70,22 @@ const MiniCurvePreviewInner: React.FC<MiniCurvePreviewProps> = ({
         <ProfileChartCurve areaD={areaD} pathD={pathD} idPrefix="miniGrad" />
 
         {/* Traffic Position Dot for Applied Profile (shown when not hovering) */}
-        {isApplied && !hoverData && (
-          <g key={`mini-traffic-dot-active-${minuteIdx}`} data-testid="mini-active-traffic-dot" className="group/minidot cursor-pointer">
+        {dotState.visible && !hoverData && (
+          <g
+            key={`mini-traffic-dot-active-${minuteIdx}`}
+            data-testid="mini-active-traffic-dot"
+            data-paused={dotState.paused ? 'true' : 'false'}
+            className="group/minidot cursor-pointer"
+          >
             <circle cx={currentPt.x} cy={currentPt.y} r="8" className="fill-transparent" />
             <circle
               cx={currentPt.x}
               cy={currentPt.y}
               r="3.5"
-              className={isRed ? "fill-rose-500 stroke-white dark:stroke-slate-900 transition-transform group-hover/minidot:scale-125" : "fill-blue-400 stroke-white dark:stroke-slate-900 transition-transform group-hover/minidot:scale-125"}
+              className={`${getActiveTrafficDotClass(isRed, dotState.paused)} transition-transform group-hover/minidot:scale-125`}
               strokeWidth="1.5"
             />
-            <title>{`${currentHour} - ${currentVal.toLocaleString()} req/min`}</title>
+            <title>{`${dotState.paused ? 'Paused - ' : ''}${currentHour} - ${currentVal.toLocaleString()} req/min`}</title>
           </g>
         )}
 

@@ -67,6 +67,7 @@ interface UseSimulationControlsProps {
   readonly hasHpaValidationError: boolean;
   readonly pauseSimulation?: () => void;
   readonly startSimulation?: () => void;
+  readonly setSimulationSpeed?: (speed: number) => void;
   readonly canStart?: boolean;
 }
 
@@ -81,13 +82,15 @@ export const useSimulationControls = (props: UseSimulationControlsProps) => {
     hasHpaValidationError,
     pauseSimulation: pauseSimulationProp,
     startSimulation: startSimulationProp,
+    setSimulationSpeed: setSimulationSpeedProp,
     canStart: canStartProp,
   } = props;
 
   const nodes = useFlowStore((state) => state.nodes);
   const isPausedStore = useFlowStore((state) => state.isPaused);
   const simulationSpeed = useFlowStore((state) => state.simulationSpeed);
-  const setSimulationSpeed = useFlowStore((state) => state.setSimulationSpeed);
+  const storeSetSimulationSpeed = useFlowStore((state) => state.setSimulationSpeed);
+  const setSimulationSpeed = setSimulationSpeedProp ?? storeSetSimulationSpeed;
   const storePauseSimulation = useFlowStore((state) => state.pauseSimulation);
   const storeStartSimulation = useFlowStore((state) => state.startSimulation);
 

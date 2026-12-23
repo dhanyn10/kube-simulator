@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import React from 'react';
 import { InternetProfileModal } from '@/features/config/InternetProfileModal';
 import { ECOMMERCE_PROFILE } from '@/features/config';
@@ -50,6 +50,7 @@ describe('InternetProfileModal', () => {
       edges: [],
       activeSimulationEdges: [],
       isSimulating: false,
+      isPaused: false,
       isInternetProfileModalOpen: false,
       isInternetProfileModalDetached: false,
       internetProfileTargetId: null,
@@ -75,6 +76,7 @@ describe('InternetProfileModal', () => {
   it('evaluates isRed boolean based on outgoing edges and connected node statuses', async () => {
     // Case 1: 0 outgoing edges (isRed: true)
     useFlowStore.setState({
+      isSimulating: true,
       nodes: [{ id: 'node-internet-1', type: 'Internet', data: {} }],
       edges: []
     });
@@ -136,7 +138,7 @@ describe('InternetProfileModal', () => {
       });
     });
     const dot4 = screen.getByTestId('mini-active-traffic-dot');
-    expect(dot4.querySelector('.fill-blue-400')).not.toBeNull();
+    expect(dot4.querySelector('.fill-emerald-400')).not.toBeNull();
 
     // Case 5: Edge pointing to ready Pod (isRed: false)
     act(() => {
@@ -149,7 +151,7 @@ describe('InternetProfileModal', () => {
       });
     });
     const dot5 = screen.getByTestId('mini-active-traffic-dot');
-    expect(dot5.querySelector('.fill-blue-400')).not.toBeNull();
+    expect(dot5.querySelector('.fill-emerald-400')).not.toBeNull();
 
     // Case 6: one ready replica keeps the connection healthy even when a sibling is unready
     act(() => {
@@ -164,7 +166,7 @@ describe('InternetProfileModal', () => {
       });
     });
     const dot6 = screen.getByTestId('mini-active-traffic-dot');
-    expect(dot6.querySelector('.fill-blue-400')).not.toBeNull();
+    expect(dot6.querySelector('.fill-emerald-400')).not.toBeNull();
   });
 
   it('renders light mode styling, singular "1 Available Profile" label, and handles card background/button styling', async () => {
@@ -272,6 +274,71 @@ describe('InternetProfileModal', () => {
       fireEvent.click(deleteButton);
     });
     expect(mockDeleteInternetProfile).toHaveBeenCalledWith('Custom Heavy Load');
+  });
+
+  it('keeps the detail chart applied while editing a profile that is currently applied', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
+    });
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    expect(screen.getByTestId('interactive-active-traffic-dot')).toBeDefined();
+
+    const nameInput = screen.getByRole('textbox') as HTMLInputElement;
+    expect(nameInput.disabled).toBe(false);
+    fireEvent.change(nameInput, { target: { value: 'Renamed Active Profile' } });
+
+    expect(screen.getByRole('button', { name: /Applied/i })).toBeDefined();
+    expect(screen.getByTestId('interactive-active-traffic-dot')).toBeDefined();
+  });
+
+  it('shows detail simulation status badge with clock, actual traffic, and paused state', async () => {
+    const nodeWithClock = {
+      ...dummyNode,
+      data: {
+        ...dummyNode.data,
+        currentMinuteIndex: 75,
+        currentTraffic: 900,
+      },
+    };
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={nodeWithClock}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+    const liveBadge = screen.getByTestId('detail-simulation-status');
+    expect(liveBadge.getAttribute('data-status')).toBe('live');
+    expect(liveBadge.textContent).toContain('Simulation live · 01:15');
+    expect(screen.getByTestId('detail-actual-traffic').textContent).toContain('900 req/min');
+
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    const pausedBadge = screen.getByTestId('detail-simulation-status');
+    expect(pausedBadge.getAttribute('data-status')).toBe('paused');
+    expect(pausedBadge.textContent).toContain('Simulation paused · 01:15');
   });
 
   it('allows clicking Details to open detailed view, editing name and points, and saving/applying detailed profile', async () => {
@@ -468,12 +535,18 @@ describe('InternetProfileModal', () => {
     expect(stopSimulationMock).toHaveBeenCalled();
 
     // Click Pause and Stop on the Add Custom Profile card overlay
-    const customPauseBtn = screen.getByRole('button', { name: /^Pause$/i });
-    fireEvent.click(customPauseBtn);
+    const customPauseBtn = screen
+      .getAllByRole('button', { name: /^Pause$/i })
+      .find((button) => !button.hasAttribute('disabled'));
+    expect(customPauseBtn).toBeDefined();
+    fireEvent.click(customPauseBtn!);
     expect(pauseSimulationMock).toHaveBeenCalledTimes(2);
 
-    const customStopBtn = screen.getByRole('button', { name: /^Stop$/i });
-    fireEvent.click(customStopBtn);
+    const customStopBtn = screen
+      .getAllByRole('button', { name: /^Stop$/i })
+      .find((button) => !button.hasAttribute('disabled'));
+    expect(customStopBtn).toBeDefined();
+    fireEvent.click(customStopBtn!);
     expect(stopSimulationMock).toHaveBeenCalledTimes(2);
   });
 
@@ -691,5 +764,109 @@ describe('InternetProfileModal', () => {
 
     fireEvent.click(screen.getByTestId('close-traffic-profile-window-btn'));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('locks profile apply, delete, add, and detail/custom actions while simulation is running', async () => {
+    mockGetInternetProfiles.mockResolvedValue([{ name: 'Custom Lock Test', hourly: { '00:00': 500 } }]);
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
+    });
+
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+
+    expect((screen.getByTestId('auto-save-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Applied|Save & Apply Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Back to Profiles Gallery/i }));
+    });
+
+    for (const applyButton of screen.getAllByRole('button', { name: /^Apply$/i }) as HTMLButtonElement[]) {
+      expect(applyButton.disabled).toBe(true);
+    }
+    const deleteButton = screen.getAllByTitle('Pause or stop the simulation to delete a profile')[0] as HTMLButtonElement;
+    expect(deleteButton.disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Add Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('locks randomize and save actions in custom profile view while simulation is running', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Add Custom Profile/i }));
+    });
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+
+    expect((screen.getByRole('button', { name: /Randomize Graph/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Save & Apply Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('renders simulation controls in both attached and detached frames across simulation states', async () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'node-internet-1', type: 'Internet', data: { label: 'Internet' } } as any],
+      edges: [],
+      isSimulating: false,
+      isPaused: false,
+    });
+
+    const attached = render(
+      <InternetProfileModal
+        isOpen={true}
+        onClose={mockOnClose}
+        selectedNode={dummyNode}
+        performUpdate={mockPerformUpdate}
+      />
+    );
+    expect(screen.getByTestId('traffic-profile-simulation-controls')).toBeDefined();
+    expect(screen.getByRole('button', { name: /play/i })).toBeDefined();
+    attached.unmount();
+
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          detached
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+          onClose={mockOnClose}
+          onAttach={vi.fn()}
+        />
+      );
+    });
+    const detachedControls = screen.getByTestId('traffic-profile-simulation-controls');
+    expect(detachedControls).toBeDefined();
+    expect(within(detachedControls).getByRole('button', { name: /pause/i })).toBeDefined();
+    expect(within(detachedControls).getByRole('button', { name: /stop/i })).toBeDefined();
+
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    expect(within(detachedControls).getByRole('button', { name: /resume/i })).toBeDefined();
+    expect(within(detachedControls).getByRole('button', { name: /stop/i })).toBeDefined();
   });
 });

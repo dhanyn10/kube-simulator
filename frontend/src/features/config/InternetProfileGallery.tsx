@@ -154,8 +154,11 @@ export const InternetProfileGallery = ({
         <button
           type="button"
           onClick={onStartCustomProfile}
+          disabled={isSimulating}
+          title={isSimulating ? 'Pause or stop the simulation to add a custom profile' : undefined}
           className={classNames(
-            "p-4 rounded-xl border border-dashed transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 select-none min-h-[160px] h-full outline-none focus:ring-2 focus:ring-blue-500/50 w-full",
+            "p-4 rounded-xl border border-dashed transition-all flex flex-col items-center justify-center text-center gap-2 select-none min-h-[160px] h-full outline-none focus:ring-2 focus:ring-blue-500/50 w-full",
+            isSimulating ? "opacity-60 cursor-not-allowed" : "cursor-pointer",
             colorMode === 'dark' ? "border-slate-800 bg-slate-950/40 hover:border-slate-700 hover:bg-slate-900/40 text-slate-400 hover:text-slate-200" : "border-slate-300 bg-slate-50 hover:border-slate-400 hover:bg-slate-100 text-slate-500 hover:text-slate-700"
           )}
         >

@@ -1,3 +1,34 @@
+export interface TrafficDotState {
+  readonly visible: boolean;
+  readonly paused: boolean;
+}
+
+/**
+ * Shared visibility rule for the active simulation dot across profile charts:
+ * visible while a simulation is running or paused and the profile is applied.
+ */
+export const resolveTrafficDotState = ({
+  isSimulating,
+  isPaused,
+  isApplied,
+}: {
+  isSimulating?: boolean;
+  isPaused?: boolean;
+  isApplied?: boolean;
+}): TrafficDotState => {
+  const active = Boolean(isSimulating || isPaused);
+  return {
+    visible: active && Boolean(isApplied),
+    paused: Boolean(isPaused && !isSimulating),
+  };
+};
+
+export const getActiveTrafficDotClass = (isRed?: boolean, isPaused?: boolean): string => {
+  if (isRed) return 'fill-rose-500 stroke-white dark:stroke-slate-900';
+  if (isPaused) return 'fill-amber-400 stroke-white dark:stroke-slate-900';
+  return 'fill-emerald-400 stroke-white dark:stroke-slate-900';
+};
+
 /**
  * Calculates hover dot fill class for compact traffic profile charts.
  */

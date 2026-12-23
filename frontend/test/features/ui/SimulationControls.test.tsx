@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SimulationControls } from '@/features/layout/SimulationControls';
+import { SimulationControls } from '@/features/ui/SimulationControls';
 import { useFlowStore } from '@/store';
 import '@testing-library/jest-dom';
 

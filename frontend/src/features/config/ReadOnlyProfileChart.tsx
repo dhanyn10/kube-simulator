@@ -11,8 +11,10 @@ import {
 import { useProfileChartModel } from '@/features/ui/useProfileChartModel';
 import { ProfileChartCurve } from '@/features/ui/ProfileChartCurve';
 import {
+  getActiveTrafficDotClass,
   getHoverDotClass,
   getHoverLineStroke,
+  resolveTrafficDotState,
 } from '@/features/ui/profileChartHelpers';
 import {
   resolveProfileMinuteIndex,
@@ -34,6 +36,7 @@ const ReadOnlyProfileChartInner = ({
   readonly onSeekMinute?: (targetMinute: number) => void;
 }) => {
   const isSimulating = useFlowStore((state) => state.isSimulating);
+  const isPaused = useFlowStore((state) => state.isPaused);
   const colorMode = useFlowStore((state) => state.colorMode);
   const isDark = colorMode === 'dark';
 
@@ -52,6 +55,8 @@ const ReadOnlyProfileChartInner = ({
   });
 
   const minuteIdx = resolveProfileMinuteIndex(currentMinuteIndex, currentHourIndex);
+  const simulationActive = isSimulating || isPaused;
+  const dotState = resolveTrafficDotState({ isSimulating, isPaused, isApplied: true });
   const { hoverData, currentPt, handlePointerMove, handlePointerLeave } = useProfileChartInteraction({
     points,
     minuteIdx,
@@ -96,9 +101,9 @@ const ReadOnlyProfileChartInner = ({
     trafficStatsContent = (
       <>Traffic ({hoverData.hourStr}): <strong className="text-blue-400">{hoverData.val.toLocaleString()} req/min</strong></>
     );
-  } else if (isSimulating) {
+  } else if (simulationActive) {
     trafficStatsContent = (
-      <>Traffic ({currentPt.hour}): <strong className="text-emerald-400 font-bold">{currentPt.val.toLocaleString()} req/min</strong></>
+      <>{dotState.paused ? 'Paused' : 'Traffic'} ({currentPt.hour}): <strong className="text-emerald-400 font-bold">{currentPt.val.toLocaleString()} req/min</strong></>
     );
   } else {
     trafficStatsContent = (
@@ -142,14 +147,19 @@ const ReadOnlyProfileChartInner = ({
           <ProfileChartCurve areaD={areaD} pathD={pathD} idPrefix="sidebar-grad" />
 
           {/* Active Simulation Traffic Position Dot (shown when not hovering) */}
-          {!hoverData && (
-            <g key={`traffic-dot-sidebar-active-${minuteIdx}`} data-testid="active-traffic-dot" className="group/dot cursor-pointer">
+          {dotState.visible && !hoverData && (
+            <g
+              key={`traffic-dot-sidebar-active-${minuteIdx}`}
+              data-testid="active-traffic-dot"
+              data-paused={dotState.paused ? 'true' : 'false'}
+              className="group/dot cursor-pointer"
+            >
               <circle cx={currentPt.x} cy={currentPt.y} r="8" className="fill-transparent" />
               <circle
                 cx={currentPt.x}
                 cy={currentPt.y}
                 r="4.5"
-                className={isRed ? "fill-rose-500 stroke-white dark:stroke-slate-900 transition-transform group-hover/dot:scale-125" : "fill-blue-400 stroke-white dark:stroke-slate-900 transition-transform group-hover/dot:scale-125"}
+                className={`${getActiveTrafficDotClass(isRed, dotState.paused)} transition-transform group-hover/dot:scale-125`}
                 strokeWidth="1.5"
               />
             </g>

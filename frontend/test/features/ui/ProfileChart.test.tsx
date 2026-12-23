@@ -44,6 +44,10 @@ describe('ProfileChart', () => {
   });
 
   describe('MiniCurvePreview', () => {
+    beforeEach(() => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+
     it('renders mini curve SVG preview in normal and applied/active dot state', async () => {
       const { container } = render(
         <MiniCurvePreview
@@ -337,12 +341,20 @@ describe('ProfileChart', () => {
 
       expect(screen.getByDisplayValue('Standard E-Commerce Traffic')).toBeInTheDocument();
       expect(screen.getByTestId('interactive-active-traffic-dot')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-edit-lock-notice')).toBeInTheDocument();
 
       const nameInput = screen.getByDisplayValue('Standard E-Commerce Traffic');
+      expect(nameInput).toBeDisabled();
       fireEvent.change(nameInput, { target: { value: 'New Profile Name' } });
-      expect(onUpdateName).toHaveBeenCalledWith('New Profile Name');
+      expect(onUpdateName).not.toHaveBeenCalled();
+      expect(screen.getByRole('combobox')).toBeDisabled();
+      expect(container.querySelectorAll('circle.cursor-ns-resize')).toHaveLength(0);
 
       const overlayRect = screen.getByTestId('interactive-chart-canvas-overlay');
+      fireEvent.keyDown(overlayRect, { key: 'ArrowRight' });
+      expect(screen.getByTestId('interactive-hover-minute-indicator')).toBeInTheDocument();
+      fireEvent.keyDown(overlayRect, { key: 'ArrowUp' });
+      expect(onUpdatePoint).not.toHaveBeenCalled();
       await act(async () => {
         fireEvent.pointerMove(overlayRect, { clientX: 150, clientY: 50, bubbles: true });
         await flushAnimationFrame();
@@ -352,6 +364,86 @@ describe('ProfileChart', () => {
         fireEvent.pointerLeave(overlayRect);
       });
       expect(screen.queryByTestId('interactive-hover-minute-indicator')).not.toBeInTheDocument();
+    });
+
+    it('keeps the active traffic dot visible with paused styling while simulation is paused', () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+
+      render(
+        <InteractiveTrafficChart
+          profile={dummyProfile}
+          colorMode="dark"
+          isApplied={true}
+          currentMinuteIndex={720}
+          isRed={false}
+          onUpdatePoint={vi.fn()}
+          onUpdateName={vi.fn()}
+        />
+      );
+
+      const dot = screen.getByTestId('interactive-active-traffic-dot');
+      expect(dot).toBeInTheDocument();
+      expect(dot.getAttribute('data-paused')).toBe('true');
+      expect(dot.querySelector('.fill-amber-400')).not.toBeNull();
+    });
+
+    it('hides the mini active dot when idle and shows paused styling when paused', () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: false });
+      const { unmount } = render(
+        <MiniCurvePreview profile={dummyProfile} isApplied={true} currentMinuteIndex={720} />
+      );
+      expect(screen.queryByTestId('mini-active-traffic-dot')).not.toBeInTheDocument();
+      unmount();
+
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+      render(
+        <MiniCurvePreview profile={dummyProfile} isApplied={true} currentMinuteIndex={720} />
+      );
+      const dot = screen.getByTestId('mini-active-traffic-dot');
+      expect(dot.getAttribute('data-paused')).toBe('true');
+      expect(dot.querySelector('.fill-amber-400')).not.toBeNull();
+    });
+
+    it('keeps the simulation dot during hover and shows a user drag indicator', async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+      const onUpdatePoint = vi.fn();
+      const { container } = render(
+        <InteractiveTrafficChart
+          profile={dummyProfile}
+          colorMode="dark"
+          isApplied={true}
+          currentMinuteIndex={720}
+          currentTraffic={1234}
+          isRed={false}
+          onUpdatePoint={onUpdatePoint}
+          onUpdateName={vi.fn()}
+        />
+      );
+
+      expect(screen.getByTestId('interactive-active-traffic-dot')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-simulation-readout').textContent).toContain(
+        `${(1234).toLocaleString()} req/min`
+      );
+
+      const overlay = screen.getByTestId('interactive-chart-canvas-overlay');
+      await act(async () => {
+        fireEvent.pointerMove(overlay, { clientX: 150, clientY: 50, bubbles: true });
+        await flushAnimationFrame();
+      });
+      expect(screen.getByTestId('interactive-hover-minute-indicator')).toBeInTheDocument();
+      expect(screen.getByTestId('interactive-active-traffic-dot')).toBeInTheDocument();
+      expect(container.querySelectorAll('circle.cursor-ns-resize')).toHaveLength(0);
+
+      await act(async () => {
+        useFlowStore.setState({ isSimulating: false, isPaused: true });
+      });
+      const circles = container.querySelectorAll('circle.cursor-ns-resize');
+      expect(circles.length).toBeGreaterThan(0);
+      await act(async () => {
+        fireEvent.pointerDown(circles[0], { clientX: 100, clientY: 120, pointerId: 1 });
+      });
+      expect(screen.getByTestId('interactive-user-drag-indicator')).toBeInTheDocument();
+      expect(screen.getByTestId('interactive-active-traffic-dot')).toBeInTheDocument();
     });
 
     it('renders in light mode with pointer down, move, and up dragging', () => {
@@ -457,7 +549,7 @@ describe('ProfileChart', () => {
       expect(screen.queryByTestId('interval-resample-warning-overlay')).not.toBeInTheDocument();
     });
 
-    it('covers InteractiveTrafficChart resample confirm without onUpdateProfile, pointer down on < 60m interval without onUpdateProfile, and isRed active simulation state', () => {
+    it('covers InteractiveTrafficChart resample confirm without onUpdateProfile, pointer down on < 60m interval without onUpdateProfile, and isRed active simulation state', async () => {
       useFlowStore.setState({ isSimulating: true });
       const onUpdatePoint = vi.fn();
       const onUpdateName = vi.fn();
@@ -484,6 +576,15 @@ describe('ProfileChart', () => {
       );
 
       expect(screen.getByTestId('interactive-active-traffic-dot')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-edit-lock-notice')).toBeInTheDocument();
+      expect(screen.getByRole('combobox')).toBeDisabled();
+
+      // Pointer down is locked while running
+      expect(container.querySelectorAll('circle.cursor-ns-resize')).toHaveLength(0);
+
+      await act(async () => {
+        useFlowStore.setState({ isSimulating: false, isPaused: false });
+      });
 
       // Pointer down on first circle when intervalMinutes < 60 without onUpdateProfile prop
       const targetCircles = container.querySelectorAll('circle.cursor-ns-resize');

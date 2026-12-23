@@ -14,6 +14,8 @@ interface SimulationControlsProps {
   readonly hasHpaValidationError: boolean;
   readonly colorMode: 'dark' | 'light';
   readonly canStart?: boolean;
+  readonly setSimulationSpeed?: (speed: number) => void;
+  readonly containerId?: string;
 }
 
 interface SimulationPlaybackButtonGroupProps {
@@ -171,6 +173,8 @@ export const SimulationControls = ({
   hasHpaValidationError,
   colorMode,
   canStart: canStartProp,
+  setSimulationSpeed: setSimulationSpeedProp,
+  containerId = 'simulation-controls',
 }: SimulationControlsProps) => {
   const {
     title,
@@ -190,6 +194,7 @@ export const SimulationControls = ({
     hasHpaValidationError,
     pauseSimulation,
     startSimulation,
+    setSimulationSpeed: setSimulationSpeedProp,
     canStart: canStartProp,
   });
 
@@ -198,7 +203,7 @@ export const SimulationControls = ({
 
   return (
     <div
-      id="simulation-controls"
+      id={containerId}
       className={classNames(
         'wails-no-drag flex items-center rounded-lg border p-0.5 shadow-sm gap-1',
         isDark ? 'bg-slate-900/50 border-slate-700/50' : 'bg-white border-slate-200'

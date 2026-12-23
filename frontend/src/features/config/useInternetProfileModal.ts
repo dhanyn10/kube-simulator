@@ -36,6 +36,7 @@ export const useInternetProfileModal = (
   const activeProfileName = String(nodeData.activeProfileName || '');
   const [viewMode, setViewMode] = useState<'grid' | 'details' | 'custom'>('grid');
   const [detailProfile, setDetailProfile] = useState<InternetProfileItem>(ECOMMERCE_PROFILE);
+  const [detailSourceProfileName, setDetailSourceProfileName] = useState<string>('');
   const [isModifiedCustom, setIsModifiedCustom] = useState<boolean>(false);
   const [newProfileName, setNewProfileName] = useState<string>('');
   const [customHourlyValues, setCustomHourlyValues] = useState<Record<string, number>>(() =>
@@ -62,6 +63,7 @@ export const useInternetProfileModal = (
     }
   }, []);
 
+  const isSimulating = useFlowStore((state) => state.isSimulating);
   const {
     autoSaveStatus,
     setAutoSaveStatus,
@@ -75,6 +77,7 @@ export const useInternetProfileModal = (
     activeProfileName,
     detailProfile,
     viewMode,
+    isSimulating,
     fetchProfiles,
     performUpdate,
   });
@@ -109,10 +112,12 @@ export const useInternetProfileModal = (
     profiles,
     activeProfileName,
     nodeData,
+    isSimulating,
     fetchProfiles,
     performUpdate,
     detailProfile,
     setDetailProfile,
+    setDetailSourceProfileName,
     setViewMode,
     newProfileName,
     setNewProfileName,
@@ -125,6 +130,12 @@ export const useInternetProfileModal = (
   });
 
   const activeProfile = profiles.find((p) => p.name === activeProfileName) || null;
+  const isDetailApplied = Boolean(
+    activeProfileName && (
+      detailProfile.name === activeProfileName ||
+      detailSourceProfileName === activeProfileName
+    )
+  );
 
   return {
     colorMode,
@@ -134,6 +145,7 @@ export const useInternetProfileModal = (
     viewMode,
     setViewMode,
     detailProfile,
+    isDetailApplied,
     isModifiedCustom,
     newProfileName,
     setNewProfileName,

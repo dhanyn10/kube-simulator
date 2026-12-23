@@ -35,6 +35,49 @@ test('opens Traffic Profile detached by default and attaches back to main window
   }).toPass({ timeout: 5000 });
   await expect(page.locator('dialog').filter({ hasText: 'Traffic Profile' })).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('traffic-profile-detach-btn')).toBeVisible();
+  await expect(page.getByTestId('traffic-profile-simulation-controls')).toBeVisible();
+
+  if (!profilePage.isClosed()) await profilePage.close();
+});
+
+test('detached Traffic Profile playback controls drive the main window simulation', async ({ page, context }) => {
+  await openInternetConfigInMainWindow(page);
+  const profilePage = await openDetachedTrafficProfile(context, async () => {
+    await page.getByRole('button', { name: /Explore More/i }).click();
+  });
+
+  const controls = profilePage.getByTestId('traffic-profile-simulation-controls');
+  await expect(controls).toBeVisible({ timeout: 5000 });
+
+  const playButton = controls.getByRole('button', { name: /play/i });
+  await expect(playButton).toBeEnabled();
+  await playButton.click();
+
+  await expect(async () => {
+    expect((await mainStore(page)).isSimulating).toBe(true);
+  }).toPass({ timeout: 5000 });
+
+  const pauseButton = controls.getByRole('button', { name: /pause/i });
+  await expect(pauseButton).toBeVisible({ timeout: 5000 });
+  await pauseButton.click();
+
+  await expect(async () => {
+    const state = await mainStore(page);
+    expect(state.isSimulating).toBe(false);
+    expect(state.isPaused).toBe(true);
+  }).toPass({ timeout: 5000 });
+
+  const resumeButton = controls.getByRole('button', { name: /resume/i });
+  await expect(resumeButton).toBeVisible({ timeout: 5000 });
+
+  await controls.getByRole('button', { name: /stop/i }).click();
+  await expect(async () => {
+    const state = await mainStore(page);
+    expect(state.isSimulating).toBe(false);
+    expect(state.isPaused).toBe(false);
+  }).toPass({ timeout: 5000 });
+
+  await expect(controls.getByRole('button', { name: /play/i })).toBeVisible({ timeout: 5000 });
 
   if (!profilePage.isClosed()) await profilePage.close();
 });

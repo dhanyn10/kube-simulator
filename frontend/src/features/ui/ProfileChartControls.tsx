@@ -54,13 +54,14 @@ export const ResampleWarningOverlay: React.FC<ResampleWarningOverlayProps> = ({
   );
 };
 
-interface ChartControlsBarProps {
+export interface ChartControlsBarProps {
   readonly intervalMinutes: number;
   readonly onIntervalChange: (newInterval: number) => void;
   readonly zoomScale: number;
   readonly onZoomChange: (newZoom: number) => void;
   readonly isDark: boolean;
   readonly colorMode: string;
+  readonly editingLocked?: boolean;
 }
 
 export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
@@ -70,6 +71,7 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
   onZoomChange,
   isDark,
   colorMode,
+  editingLocked = false,
 }) => (
   <div className={classNames(
     "flex flex-wrap items-center justify-between gap-4 mb-3 px-2 py-1.5 rounded-lg border text-xs",
@@ -81,8 +83,11 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
       <select
         value={intervalMinutes}
         onChange={(e) => onIntervalChange(Number(e.target.value))}
+        disabled={editingLocked}
+        title={editingLocked ? 'Pause or stop the simulation to change the interval' : undefined}
         className={classNames(
-          "px-2 py-1 rounded border text-xs font-bold outline-none cursor-pointer transition-all",
+          "px-2 py-1 rounded border text-xs font-bold outline-none transition-all",
+          editingLocked ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
           colorMode === 'dark' ? "bg-slate-900 border-slate-700 text-blue-400" : "bg-white border-slate-300 text-blue-600"
         )}
       >
@@ -109,4 +114,34 @@ export const ChartControlsBar: React.FC<ChartControlsBarProps> = ({
       <span className={classNames("font-mono text-[10px] w-10 text-right shrink-0", isDark ? "text-slate-400" : "text-slate-500")}>{zoomScale}%</span>
     </div>
   </div>
+);
+
+const EDITING_HINT_TONES = {
+  locked: { dark: 'text-amber-300', light: 'text-amber-700' },
+  idle: { dark: 'text-slate-400', light: 'text-slate-600' },
+} as const;
+
+const getEditingHintToneClass = (isEditingLocked: boolean, isDark: boolean): string => {
+  const mode = isEditingLocked ? 'locked' : 'idle';
+  return EDITING_HINT_TONES[mode][isDark ? 'dark' : 'light'];
+};
+
+interface ChartEditingHintProps {
+  readonly isEditingLocked: boolean;
+  readonly isDark: boolean;
+}
+
+/** Helper hint under the chart controls: edit instructions or active-simulation lock notice. */
+export const ChartEditingHint: React.FC<ChartEditingHintProps> = ({ isEditingLocked, isDark }) => (
+  <p
+    data-testid={isEditingLocked ? 'chart-edit-lock-notice' : 'chart-edit-hint'}
+    className={classNames(
+      "text-[11px] font-medium mb-2 px-1",
+      getEditingHintToneClass(isEditingLocked, isDark)
+    )}
+  >
+    {isEditingLocked
+      ? 'Simulation is running. Pause or stop it to edit profile points, interval, or name.'
+      : 'Drag data points vertically up/down on the Y-axis to dynamically modify traffic values.'}
+  </p>
 );

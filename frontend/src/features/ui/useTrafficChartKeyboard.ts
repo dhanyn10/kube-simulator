@@ -7,6 +7,7 @@ interface UseTrafficChartKeyboardParams {
   readonly minuteIdx: number;
   readonly minVal: number;
   readonly maxVal: number;
+  readonly editingLocked?: boolean;
   readonly onUpdatePoint: (hour: string, newValue: number) => void;
   readonly onHoverChange: (data: ProfileHoverData | null) => void;
 }
@@ -43,6 +44,7 @@ export function useTrafficChartKeyboard({
   minuteIdx,
   minVal,
   maxVal,
+  editingLocked = false,
   onUpdatePoint,
   onHoverChange
 }: UseTrafficChartKeyboardParams) {
@@ -79,13 +81,17 @@ export function useTrafficChartKeyboard({
       }
 
       const point = points[index];
+      selectedIndexRef.current = index;
+      if (editingLocked) {
+        onHoverChangeRef.current(toHoverData(point));
+        return;
+      }
       const step = Math.max(10, Math.round((maxVal - minVal) / 20));
       const delta = key === 'ArrowUp' ? step : -step;
       const nextValue = Math.max(10, Math.min(maxVal, point.val + delta));
-      selectedIndexRef.current = index;
       onUpdatePointRef.current(point.hour, nextValue);
       onHoverChangeRef.current(toHoverData(point, nextValue));
     },
-    [points, minuteIdx, minVal, maxVal]
+    [points, minuteIdx, minVal, maxVal, editingLocked]
   );
 }
