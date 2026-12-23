@@ -1,7 +1,19 @@
 import { useFlowStore } from '@/store';
-import { getBackendGateway } from '@/gateway';
 import { logger } from '@/features/logging/logger';
 import { K8sResourceType } from '@/types';
+import {
+  applySimulationControlMessage,
+  extractSimulationSyncState,
+  type SimulationSyncState,
+} from './sidebarSimulationSync';
+import {
+  sendStateToWindow,
+  type BackendGateway,
+  type StoreState,
+} from './sidebarStateSync';
+
+export { sanitizeForBroadcast, sendStateToWindow, createSettingsSyncSubscriber } from './sidebarStateSync';
+export type { BackendGateway, StoreState } from './sidebarStateSync';
 
 export const SIDEBAR_CHANNEL_NAME = 'sidebar-sync-channel';
 
@@ -18,11 +30,14 @@ export interface SidebarSyncMessage {
     | 'CLOSE_INTERNET_PROFILE_MODAL'
     | 'TRAFFIC_PROFILE_DETACHED_CLOSED'
     | 'CLOSE_TRAFFIC_PROFILE_WINDOW'
-    | 'MODAL_REQUEST';
+    | 'MODAL_REQUEST'
+    | 'SIMULATION_CONTROL';
   side?: 'left' | 'right';
   nodeType?: K8sResourceType;
   nodeId?: string;
   modalId?: string;
+  action?: string;
+  speed?: number;
   data?: any;
   state?: {
     colorMode?: 'dark' | 'light';
@@ -32,45 +47,8 @@ export interface SidebarSyncMessage {
     isInternetProfileModalDetached?: boolean;
     nodes?: any[];
     edges?: any[];
-  };
+  } & SimulationSyncState;
 }
-
-export type StoreState = ReturnType<typeof useFlowStore.getState>;
-export type BackendGateway = ReturnType<typeof getBackendGateway>;
-
-/**
- * Removes function-valued properties so nodes/edges can cross the BroadcastChannel.
- */
-export const sanitizeForBroadcast = (value: any): any => {
-  if (Array.isArray(value)) {
-    return value.map(sanitizeForBroadcast);
-  }
-  if (value && typeof value === 'object') {
-    const out: Record<string, any> = {};
-    for (const [key, val] of Object.entries(value)) {
-      if (typeof val !== 'function') {
-        out[key] = sanitizeForBroadcast(val);
-      }
-    }
-    return out;
-  }
-  return value;
-};
-
-export const sendStateToWindow = (channel: BroadcastChannel, store: StoreState) => {
-  channel.postMessage({
-    type: 'STATE_UPDATE',
-    state: {
-      colorMode: store.colorMode,
-      configuringNodeId: store.configuringNodeId,
-      configuringEdgeId: store.configuringEdgeId,
-      internetProfileTargetId: store.internetProfileTargetId,
-      isInternetProfileModalDetached: store.isInternetProfileModalDetached,
-      nodes: sanitizeForBroadcast(store.nodes),
-      edges: sanitizeForBroadcast(store.edges),
-    },
-  });
-};
 
 /** Narrows an untrusted value to a supported sidebar side. */
 export const isSidebarSide = (value: unknown): value is 'left' | 'right' =>
@@ -209,6 +187,8 @@ export const handleMainWindowMessage = (
     resetInternetProfileModalAfterDetachedClose(store);
   } else if (msg.type === 'MODAL_REQUEST' && msg.modalId) {
     openModalRequest(msg.modalId, msg.nodeId ?? null, gw);
+  } else if (msg.type === 'SIMULATION_CONTROL') {
+    applySimulationControlMessage(msg, () => store);
   }
 };
 
@@ -223,16 +203,12 @@ export const handleDetachedMessage = (msg: SidebarSyncMessage, store: StoreState
     isInternetProfileModalDetached,
     nodes,
     edges,
+    isSimulating,
+    isPaused,
+    simulationSpeed,
+    savedResourceLimits,
   } = state;
-  const updates: {
-    colorMode?: 'dark' | 'light';
-    configuringNodeId?: string | null;
-    configuringEdgeId?: string | null;
-    internetProfileTargetId?: string | null;
-    isInternetProfileModalDetached?: boolean;
-    nodes?: any[];
-    edges?: any[];
-  } = {};
+  const updates: Partial<StoreState> = {};
   if (colorMode && colorMode !== store.colorMode) updates.colorMode = colorMode;
   if (configuringNodeId !== undefined) updates.configuringNodeId = configuringNodeId;
   if (configuringEdgeId !== undefined) updates.configuringEdgeId = configuringEdgeId;
@@ -242,43 +218,13 @@ export const handleDetachedMessage = (msg: SidebarSyncMessage, store: StoreState
   }
   if (nodes !== undefined) updates.nodes = nodes;
   if (edges !== undefined) updates.edges = edges;
+  Object.assign(
+    updates,
+    extractSimulationSyncState({ isSimulating, isPaused, simulationSpeed, savedResourceLimits })
+  );
   if (Object.keys(updates).length > 0) {
     useFlowStore.setState(updates);
   }
-};
-
-/** Tracks the last broadcasted selecting state so we only broadcast real changes. */
-export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: BackendGateway) => {
-  const prev = {
-    configuringNodeId: useFlowStore.getState().configuringNodeId,
-    configuringEdgeId: useFlowStore.getState().configuringEdgeId,
-    internetProfileTargetId: useFlowStore.getState().internetProfileTargetId,
-    isInternetProfileModalDetached: useFlowStore.getState().isInternetProfileModalDetached,
-  };
-
-  return (state: StoreState) => {
-    const settingsChanged = state.configuringNodeId !== prev.configuringNodeId || state.configuringEdgeId !== prev.configuringEdgeId;
-    if (settingsChanged) {
-      prev.configuringNodeId = state.configuringNodeId;
-      prev.configuringEdgeId = state.configuringEdgeId;
-      if (state.isRightSidebarDetached) {
-        // Broadcast so the detached right window switches to the Settings tab.
-        sendStateToWindow(channel, state);
-        gw.emitEvent('sidebar-settings-selected', state.configuringNodeId, state.configuringEdgeId);
-      }
-    }
-
-    const trafficProfileChanged =
-      state.internetProfileTargetId !== prev.internetProfileTargetId ||
-      state.isInternetProfileModalDetached !== prev.isInternetProfileModalDetached;
-    if (!trafficProfileChanged) return;
-    const wasDetached = prev.isInternetProfileModalDetached;
-    prev.internetProfileTargetId = state.internetProfileTargetId;
-    prev.isInternetProfileModalDetached = state.isInternetProfileModalDetached;
-    if (state.isInternetProfileModalDetached || wasDetached) {
-      sendStateToWindow(channel, state);
-    }
-  };
 };
 
 /** Applies a selecting change reported by the main window to the detached window's store. */

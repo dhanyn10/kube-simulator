@@ -127,6 +127,7 @@ export const InternetProfileGallery = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                data-testid="custom-profile-pause-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   onPauseSimulation();
@@ -138,6 +139,7 @@ export const InternetProfileGallery = ({
               </button>
               <button
                 type="button"
+                data-testid="custom-profile-stop-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   onStopSimulation();

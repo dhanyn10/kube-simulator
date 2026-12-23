@@ -14,6 +14,8 @@ interface SimulationControlsProps {
   readonly hasHpaValidationError: boolean;
   readonly colorMode: 'dark' | 'light';
   readonly canStart?: boolean;
+  readonly simulationSpeed?: 1 | 5 | 10;
+  readonly setSimulationSpeed?: (speed: 1 | 5 | 10) => void;
 }
 
 interface SimulationPlaybackButtonGroupProps {
@@ -171,6 +173,8 @@ export const SimulationControls = ({
   hasHpaValidationError,
   colorMode,
   canStart: canStartProp,
+  simulationSpeed: simulationSpeedProp,
+  setSimulationSpeed: setSimulationSpeedProp,
 }: SimulationControlsProps) => {
   const {
     title,
@@ -191,6 +195,8 @@ export const SimulationControls = ({
     pauseSimulation,
     startSimulation,
     canStart: canStartProp,
+    simulationSpeed: simulationSpeedProp,
+    setSimulationSpeed: setSimulationSpeedProp,
   });
 
   const isGroupActive = isSimulating || isPaused;

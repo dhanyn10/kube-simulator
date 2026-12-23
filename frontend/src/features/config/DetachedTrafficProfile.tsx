@@ -18,6 +18,7 @@ export const DetachedTrafficProfile: React.FC = () => {
     broadcastCloseInternetProfileModal,
     broadcastTrafficProfileDetachedClosed,
     broadcastUpdateNodeData,
+    broadcastSimulationControl,
   } = useSidebarSync();
   const broadcastClosedRef = useRef(broadcastTrafficProfileDetachedClosed);
   broadcastClosedRef.current = broadcastTrafficProfileDetachedClosed;
@@ -66,6 +67,13 @@ export const DetachedTrafficProfile: React.FC = () => {
     closeWindow();
   };
 
+  const simulationActions = {
+    startSimulation: () => broadcastSimulationControl('start'),
+    pauseSimulation: () => broadcastSimulationControl('pause'),
+    stopSimulation: () => broadcastSimulationControl('stop'),
+    setSimulationSpeed: (speed: 1 | 5 | 10) => broadcastSimulationControl('speed', speed),
+  };
+
   return (
     <InternetProfileModal
       isOpen
@@ -74,6 +82,7 @@ export const DetachedTrafficProfile: React.FC = () => {
       performUpdate={handlePerformUpdate}
       onClose={handleClose}
       onAttach={handleAttach}
+      simulationActions={simulationActions}
     />
   );
 };

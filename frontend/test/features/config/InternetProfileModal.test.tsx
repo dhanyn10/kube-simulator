@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import React from 'react';
 import { InternetProfileModal } from '@/features/config/InternetProfileModal';
 import { ECOMMERCE_PROFILE } from '@/features/config';
@@ -54,6 +54,43 @@ describe('InternetProfileModal', () => {
       isInternetProfileModalDetached: false,
       internetProfileTargetId: null,
     });
+  });
+
+  it('renders simulation playback controls in the attached modal header across simulation states', async () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'net-1', type: 'Internet', data: { label: 'Internet' } }],
+      edges: [],
+      savedResourceLimits: [],
+      isSimulating: false,
+      isPaused: false,
+      simulationSpeed: 1,
+    });
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    const controls = screen.getByTestId('traffic-profile-simulation-controls');
+    expect(within(controls).getByRole('button', { name: /play/i })).toBeDefined();
+
+    act(() => {
+      useFlowStore.setState({ isSimulating: true });
+    });
+    expect(within(controls).getByRole('button', { name: /pause/i })).toBeDefined();
+    expect(within(controls).getByRole('button', { name: /stop/i })).toBeDefined();
+
+    act(() => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    expect(within(controls).getByRole('button', { name: /resume/i })).toBeDefined();
+    expect(within(controls).getByRole('button', { name: /stop/i })).toBeDefined();
   });
 
   it('renders modal when isOpen is true and handles label fallback when label is missing', async () => {
@@ -468,11 +505,11 @@ describe('InternetProfileModal', () => {
     expect(stopSimulationMock).toHaveBeenCalled();
 
     // Click Pause and Stop on the Add Custom Profile card overlay
-    const customPauseBtn = screen.getByRole('button', { name: /^Pause$/i });
+    const customPauseBtn = screen.getByTestId('custom-profile-pause-btn');
     fireEvent.click(customPauseBtn);
     expect(pauseSimulationMock).toHaveBeenCalledTimes(2);
 
-    const customStopBtn = screen.getByRole('button', { name: /^Stop$/i });
+    const customStopBtn = screen.getByTestId('custom-profile-stop-btn');
     fireEvent.click(customStopBtn);
     expect(stopSimulationMock).toHaveBeenCalledTimes(2);
   });
