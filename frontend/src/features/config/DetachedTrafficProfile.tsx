@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { useSidebarSync } from '@/hooks/useSidebarSync';
@@ -11,11 +11,30 @@ import { InternetProfileModal } from './InternetProfileModal';
 export const DetachedTrafficProfile: React.FC = () => {
   const nodes = useFlowStore((state) => state.nodes);
   const targetId = useFlowStore((state) => state.internetProfileTargetId);
+  const intentionalCloseRef = useRef(false);
+  const closeNotifiedRef = useRef(false);
   const {
     broadcastAttachInternetProfileModal,
     broadcastCloseInternetProfileModal,
+    broadcastTrafficProfileDetachedClosed,
     broadcastUpdateNodeData,
   } = useSidebarSync();
+  const broadcastClosedRef = useRef(broadcastTrafficProfileDetachedClosed);
+  broadcastClosedRef.current = broadcastTrafficProfileDetachedClosed;
+
+  useEffect(() => {
+    const handlePageHide = () => {
+      if (intentionalCloseRef.current || closeNotifiedRef.current) return;
+      closeNotifiedRef.current = true;
+      broadcastClosedRef.current();
+    };
+    globalThis.addEventListener('pagehide', handlePageHide);
+    globalThis.addEventListener('beforeunload', handlePageHide);
+    return () => {
+      globalThis.removeEventListener('pagehide', handlePageHide);
+      globalThis.removeEventListener('beforeunload', handlePageHide);
+    };
+  }, []);
 
   const selectedNode =
     (targetId ? nodes.find((node) => String(node.id) === String(targetId)) : undefined) ||
@@ -34,12 +53,14 @@ export const DetachedTrafficProfile: React.FC = () => {
   };
 
   const handleAttach = () => {
+    intentionalCloseRef.current = true;
     broadcastAttachInternetProfileModal();
     getBackendGateway().emitEvent('traffic-profile-attach-request');
     closeWindow();
   };
 
   const handleClose = () => {
+    intentionalCloseRef.current = true;
     broadcastCloseInternetProfileModal();
     getBackendGateway().emitEvent('traffic-profile-close-request');
     closeWindow();

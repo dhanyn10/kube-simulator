@@ -9,12 +9,14 @@ import { setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/ga
 
 const mockBroadcastAttachInternetProfileModal = vi.fn();
 const mockBroadcastCloseInternetProfileModal = vi.fn();
+const mockBroadcastTrafficProfileDetachedClosed = vi.fn();
 const mockBroadcastUpdateNodeData = vi.fn();
 
 vi.mock('@/hooks/useSidebarSync', () => ({
   useSidebarSync: () => ({
     broadcastAttachInternetProfileModal: mockBroadcastAttachInternetProfileModal,
     broadcastCloseInternetProfileModal: mockBroadcastCloseInternetProfileModal,
+    broadcastTrafficProfileDetachedClosed: mockBroadcastTrafficProfileDetachedClosed,
     broadcastUpdateNodeData: mockBroadcastUpdateNodeData,
   }),
 }));
@@ -76,6 +78,38 @@ describe('DetachedTrafficProfile', () => {
     fireEvent.click(screen.getByTestId('close-traffic-profile-window-btn'));
     expect(mockBroadcastCloseInternetProfileModal).toHaveBeenCalled();
 
+    await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled());
+    (globalThis as any).close = originalClose;
+  });
+
+  it('notifies the main window when the detached popup closes manually', async () => {
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    await act(async () => {
+      globalThis.dispatchEvent(new Event('pagehide'));
+      globalThis.dispatchEvent(new Event('beforeunload'));
+    });
+
+    expect(mockBroadcastTrafficProfileDetachedClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not notify the main window on intentional attach or close', async () => {
+    const closeSpy = vi.fn();
+    const originalClose = (globalThis as any).close;
+    (globalThis as any).close = closeSpy;
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('attach-traffic-profile-btn'));
+      globalThis.dispatchEvent(new Event('pagehide'));
+    });
+
+    expect(mockBroadcastTrafficProfileDetachedClosed).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled());
     (globalThis as any).close = originalClose;
   });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import { logger } from '@/features/logging/logger';
 import { K8sResourceType } from '@/types';
 import {
   SIDEBAR_CHANNEL_NAME,
@@ -8,6 +9,8 @@ import {
   attachInternetProfileModalToMainWindow,
   attachSidebarToMainWindow,
   closeInternetProfileModal,
+  closeTrafficProfileWindowProgrammatically,
+  consumeProgrammaticTrafficProfileClose,
   createSettingsSyncSubscriber,
   handleDetachedMessage,
   handleMainWindowMessage,
@@ -47,6 +50,11 @@ export const useSidebarSync = () => {
     const handleMessage = (event: MessageEvent<SidebarSyncMessage>) => {
       const msg = event.data;
       if (!msg?.type) return;
+
+      if (isDetachedTrafficProfile && msg.type === 'CLOSE_TRAFFIC_PROFILE_WINDOW') {
+        (globalThis as any).close?.();
+        return;
+      }
 
       const store = useFlowStore.getState();
       if (isDetachedWindow) {
@@ -114,12 +122,34 @@ export const useSidebarSync = () => {
     });
 
     const unsubTrafficClosed = gw.onEvent('traffic-profile-detached-closed', () => {
-      if (!isDetachedWindow) {
-        resetInternetProfileModalAfterDetachedClose(useFlowStore.getState());
-      }
+      if (isDetachedWindow) return;
+      if (consumeProgrammaticTrafficProfileClose()) return;
+      resetInternetProfileModalAfterDetachedClose(useFlowStore.getState());
     });
 
+    // When the main window reloads or closes while the detached Traffic
+    // Profile is open, close the popup and clear the modal state so no
+    // orphaned window/state remains.
+    const handleMainWindowUnload = () => {
+      if (isDetachedWindow) return;
+      const store = useFlowStore.getState();
+      if (!store.isInternetProfileModalDetached) return;
+      channel.postMessage({ type: 'CLOSE_TRAFFIC_PROFILE_WINDOW' });
+      void closeTrafficProfileWindowProgrammatically(gw).catch((err) => {
+        logger.warn('[sidebarSync] Failed to close Traffic Profile window on unload:', err);
+      });
+      resetInternetProfileModalAfterDetachedClose(store);
+    };
+    if (!isDetachedWindow) {
+      globalThis.addEventListener('pagehide', handleMainWindowUnload);
+      globalThis.addEventListener('beforeunload', handleMainWindowUnload);
+    }
+
     return () => {
+      if (!isDetachedWindow) {
+        globalThis.removeEventListener('pagehide', handleMainWindowUnload);
+        globalThis.removeEventListener('beforeunload', handleMainWindowUnload);
+      }
       channel.close();
       unsubClose();
       unsubOpen();
@@ -153,6 +183,10 @@ export const useSidebarSync = () => {
     channelRef.current?.postMessage({ type: 'CLOSE_INTERNET_PROFILE_MODAL' });
   };
 
+  const broadcastTrafficProfileDetachedClosed = () => {
+    channelRef.current?.postMessage({ type: 'TRAFFIC_PROFILE_DETACHED_CLOSED' });
+  };
+
   const broadcastUpdateNodeData = (nodeId: string, data: any) => {
     channelRef.current?.postMessage({ type: 'UPDATE_NODE_DATA', nodeId, data });
   };
@@ -162,6 +196,7 @@ export const useSidebarSync = () => {
     broadcastAttachSidebar,
     broadcastAttachInternetProfileModal,
     broadcastCloseInternetProfileModal,
+    broadcastTrafficProfileDetachedClosed,
     broadcastModalRequest,
     broadcastUpdateNodeData,
   };

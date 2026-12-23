@@ -27,7 +27,8 @@ describe('Traffic Profile detached window gateway operations', () => {
 
   it('falls back to a browser popup with mode=traffic-profile when bindings are unavailable', async () => {
     (globalThis as any).go = { main: { App: {} } };
-    const openSpy = vi.fn().mockReturnValue({ focus: vi.fn() });
+    const focusSpy = vi.fn();
+    const openSpy = vi.fn().mockReturnValue({ focus: focusSpy });
     globalThis.open = openSpy as any;
 
     const gateway = new WailsBackendGateway();
@@ -36,7 +37,18 @@ describe('Traffic Profile detached window gateway operations', () => {
     expect(openSpy.mock.calls[0][0]).toContain('mode=traffic-profile');
     const expectedHeight = Math.max(1, Math.round((globalThis.screen?.height || 1080) / 2));
     expect(openSpy.mock.calls[0][2]).toContain(`height=${expectedHeight}`);
+    expect(focusSpy).toHaveBeenCalled();
     await expect(gateway.closeTrafficProfileWindow()).resolves.toBe(false);
+  });
+
+  it('keeps the popup open result when focus throws', async () => {
+    (globalThis as any).go = { main: { App: {} } };
+    globalThis.open = vi.fn().mockReturnValue({
+      focus: () => { throw new Error('focus unavailable'); },
+    }) as any;
+
+    const gateway = new WailsBackendGateway();
+    await expect(gateway.openTrafficProfileWindow()).resolves.toBe(true);
   });
 
   it('returns false when popup opening fails or throws', async () => {

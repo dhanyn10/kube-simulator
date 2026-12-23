@@ -586,6 +586,59 @@ describe('useSidebarSync', () => {
       channel.close();
       unmount();
     });
+
+    it('resets modal state when detached popup reports manual close over BroadcastChannel', async () => {
+      setLocationSearch('');
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-manual',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      const { unmount } = renderHook(() => useSidebarSync());
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+
+      await act(async () => {
+        channel.postMessage({ type: 'TRAFFIC_PROFILE_DETACHED_CLOSED' });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(false);
+      expect(useFlowStore.getState().internetProfileTargetId).toBeNull();
+
+      channel.close();
+      unmount();
+    });
+
+    it('closes detached Traffic Profile and resets state when main window unloads', async () => {
+      setLocationSearch('');
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-unload',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      const gw = getBackendGateway();
+      const closeSpy = vi.spyOn(gw, 'closeTrafficProfileWindow');
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+      const messages: any[] = [];
+      channel.onmessage = (e) => messages.push(e.data);
+
+      const { unmount } = renderHook(() => useSidebarSync());
+
+      await act(async () => {
+        globalThis.dispatchEvent(new Event('pagehide'));
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(closeSpy).toHaveBeenCalled();
+      expect(messages).toContainEqual({ type: 'CLOSE_TRAFFIC_PROFILE_WINDOW' });
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(false);
+      expect(useFlowStore.getState().internetProfileTargetId).toBeNull();
+
+      channel.close();
+      unmount();
+    });
   });
 
   describe('Detached Window mode (mode is sidebar-left, sidebar-right, or traffic-profile)', () => {
@@ -760,6 +813,28 @@ describe('useSidebarSync', () => {
       expect(useFlowStore.getState().isKubeIamModalOpen).toBe(false);
 
       unmount();
+    });
+
+    it('closes the detached traffic profile popup when main window requests it', async () => {
+      setLocationSearch('?mode=traffic-profile');
+      const closeSpy = vi.fn();
+      const originalClose = (globalThis as any).close;
+      (globalThis as any).close = closeSpy;
+      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+
+      try {
+        const { unmount } = renderHook(() => useSidebarSync());
+        await act(async () => {
+          channel.postMessage({ type: 'CLOSE_TRAFFIC_PROFILE_WINDOW' });
+          await new Promise((r) => setTimeout(r, 20));
+        });
+
+        expect(closeSpy).toHaveBeenCalled();
+        unmount();
+      } finally {
+        (globalThis as any).close = originalClose;
+        channel.close();
+      }
     });
   });
 });

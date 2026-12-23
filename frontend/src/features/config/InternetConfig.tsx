@@ -64,10 +64,6 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
       broadcastModalRequest('INTERNET_PROFILE_MODAL', selectedNode.id);
       return;
     }
-    if (isInternetProfileModalDetached) {
-      void getBackendGateway().openTrafficProfileWindow();
-      return;
-    }
 
     const store = useFlowStore.getState();
     if (selectedNode?.id) {

@@ -62,7 +62,8 @@ function openTrafficProfileWindow(_ctx: MockGatewayContext): Promise<boolean> {
   return Promise.resolve(true);
 }
 
-function closeTrafficProfileWindow(_ctx: MockGatewayContext): Promise<boolean> {
+function closeTrafficProfileWindow(ctx: MockGatewayContext): Promise<boolean> {
+  ctx.emitEvent('traffic-profile-detached-closed');
   return Promise.resolve(true);
 }
 

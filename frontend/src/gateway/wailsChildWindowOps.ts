@@ -7,8 +7,8 @@ async function openSimulationWindow(ctx: WailsGatewayContext): Promise<boolean> 
     try {
       const res = await ctx.app.OpenSimulationWindow();
       if (res) return true;
-    } catch {
-      // Fallback for browser popup
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] OpenSimulationWindow failed, falling back to popup:', err);
     }
   }
   const width = 900;
@@ -25,7 +25,8 @@ async function openSimulationWindow(ctx: WailsGatewayContext): Promise<boolean> 
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
     );
     return Boolean(win);
-  } catch {
+  } catch (err) {
+    logger.warn('[WailsBackendGateway] Failed to open simulation popup:', err);
     return false;
   }
 }
@@ -55,8 +56,8 @@ async function closeSimulationWindow(ctx: WailsGatewayContext): Promise<boolean>
   if (typeof ctx.app?.CloseSimulationWindow === 'function') {
     try {
       return await ctx.app.CloseSimulationWindow();
-    } catch {
-      // Fallback
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] CloseSimulationWindow failed:', err);
     }
   }
   return false;
@@ -70,8 +71,8 @@ async function openSidebarWindow(
     try {
       const res = await ctx.app.OpenSidebarWindow(side);
       if (res) return true;
-    } catch {
-      // Fallback for browser popup
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] OpenSidebarWindow failed, falling back to popup:', err);
     }
   }
   const width = side === 'left' ? 360 : 420;
@@ -88,7 +89,8 @@ async function openSidebarWindow(
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
     );
     return Boolean(win);
-  } catch {
+  } catch (err) {
+    logger.warn('[WailsBackendGateway] Failed to open sidebar popup:', err);
     return false;
   }
 }
@@ -100,8 +102,8 @@ async function closeSidebarWindow(
   if (typeof ctx.app?.CloseSidebarWindow === 'function') {
     try {
       return await ctx.app.CloseSidebarWindow(side);
-    } catch {
-      // Fallback
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] CloseSidebarWindow failed:', err);
     }
   }
   return false;
@@ -115,8 +117,8 @@ async function openTerminalWindow(ctx: WailsGatewayContext): Promise<boolean> {
     try {
       const opened = await ctx.app.OpenTerminalWindow();
       if (opened) return true;
-    } catch {
-      // Fall back to the browser popup below.
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] OpenTerminalWindow failed, falling back to popup:', err);
     }
   }
 
@@ -135,7 +137,8 @@ async function openTerminalWindow(ctx: WailsGatewayContext): Promise<boolean> {
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no`
     );
     return Boolean(win);
-  } catch {
+  } catch (err) {
+    logger.warn('[WailsBackendGateway] Failed to open terminal popup:', err);
     return false;
   }
 }
@@ -147,8 +150,8 @@ async function closeTerminalWindow(ctx: WailsGatewayContext): Promise<boolean> {
   if (typeof ctx.app?.CloseTerminalWindow === 'function') {
     try {
       return await ctx.app.CloseTerminalWindow();
-    } catch {
-      // No browser-side window handle to close.
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] CloseTerminalWindow failed:', err);
     }
   }
   return false;
@@ -200,8 +203,8 @@ async function openTrafficProfileWindow(ctx: WailsGatewayContext): Promise<boole
     try {
       const res = await ctx.app.OpenTrafficProfileWindow();
       if (res) return true;
-    } catch {
-      // Fallback for browser popup
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] OpenTrafficProfileWindow failed, falling back to popup:', err);
     }
   }
   const { width, height, left, top } = calculateTrafficProfilePopupBounds(
@@ -215,8 +218,15 @@ async function openTrafficProfileWindow(ctx: WailsGatewayContext): Promise<boole
       'traffic-profile',
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
     );
-    return Boolean(win);
-  } catch {
+    if (!win) return false;
+    try {
+      win.focus?.();
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] Failed to focus Traffic Profile popup:', err);
+    }
+    return true;
+  } catch (err) {
+    logger.warn('[WailsBackendGateway] Failed to open Traffic Profile popup:', err);
     return false;
   }
 }
@@ -228,8 +238,8 @@ async function closeTrafficProfileWindow(ctx: WailsGatewayContext): Promise<bool
   if (typeof ctx.app?.CloseTrafficProfileWindow === 'function') {
     try {
       return await ctx.app.CloseTrafficProfileWindow();
-    } catch {
-      // No browser-side window handle to close.
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] CloseTrafficProfileWindow failed:', err);
     }
   }
   return false;

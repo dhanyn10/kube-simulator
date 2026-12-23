@@ -76,6 +76,38 @@ describe('InternetConfig', () => {
     }
   });
 
+  it('reuses and focuses the existing detached window while updating the target node', async () => {
+    useFlowStore.setState({
+      isInternetProfileModalOpen: true,
+      isInternetProfileModalDetached: true,
+      internetProfileTargetId: 'old-target',
+    });
+    const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(true);
+    try {
+      render(
+        <InternetConfig
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          toggleVisibility={toggleVisibility}
+        />
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Explore More'));
+        await Promise.resolve();
+      });
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      const state = useFlowStore.getState();
+      expect(state.isInternetProfileModalDetached).toBe(true);
+      expect(state.isInternetProfileModalOpen).toBe(true);
+      expect(state.internetProfileTargetId).toBe('int1');
+      expect(screen.queryByText('24-Hour Connection Simulation Profile Templates (00:00 - 23:00)')).toBeNull();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
   it('falls back to the attached modal when the detached window fails to open', async () => {
     const openSpy = vi.spyOn(getBackendGateway(), 'openTrafficProfileWindow').mockResolvedValue(false);
     try {

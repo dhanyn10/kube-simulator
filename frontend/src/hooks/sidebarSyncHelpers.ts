@@ -1,5 +1,6 @@
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import { logger } from '@/features/logging/logger';
 import { K8sResourceType } from '@/types';
 
 export const SIDEBAR_CHANNEL_NAME = 'sidebar-sync-channel';
@@ -15,6 +16,8 @@ export interface SidebarSyncMessage {
     | 'SELECT_NODE'
     | 'ATTACH_INTERNET_PROFILE_MODAL'
     | 'CLOSE_INTERNET_PROFILE_MODAL'
+    | 'TRAFFIC_PROFILE_DETACHED_CLOSED'
+    | 'CLOSE_TRAFFIC_PROFILE_WINDOW'
     | 'MODAL_REQUEST';
   side?: 'left' | 'right';
   nodeType?: K8sResourceType;
@@ -81,7 +84,39 @@ export const attachSidebarToMainWindow = (side: 'left' | 'right', store: StoreSt
     store.setRightSidebarDetached(false);
     store.setRightSidebarVisible(true);
   }
-  void gw.closeSidebarWindow(side).catch(() => {});
+  void gw.closeSidebarWindow(side).catch((err) => {
+    logger.warn('[sidebarSync] Failed to close sidebar window:', err);
+  });
+};
+
+// Tracks closes requested by this window (attach/close/unload) so the
+// resulting backend `traffic-profile-detached-closed` event does not reset
+// state that was just set intentionally (e.g. attach back to the modal).
+let pendingProgrammaticTrafficProfileCloses = 0;
+
+export const consumeProgrammaticTrafficProfileClose = (): boolean => {
+  if (pendingProgrammaticTrafficProfileCloses <= 0) return false;
+  pendingProgrammaticTrafficProfileCloses -= 1;
+  return true;
+};
+
+const releaseProgrammaticTrafficProfileClose = () => {
+  if (pendingProgrammaticTrafficProfileCloses > 0) {
+    pendingProgrammaticTrafficProfileCloses -= 1;
+  }
+};
+
+export const closeTrafficProfileWindowProgrammatically = (gw: BackendGateway): Promise<boolean> => {
+  pendingProgrammaticTrafficProfileCloses += 1;
+  return Promise.resolve(gw.closeTrafficProfileWindow())
+    .then((closed) => {
+      if (!closed) releaseProgrammaticTrafficProfileClose();
+      return closed;
+    })
+    .catch((error) => {
+      releaseProgrammaticTrafficProfileClose();
+      throw error;
+    });
 };
 
 export const attachInternetProfileModalToMainWindow = (store: StoreState, gw: BackendGateway) => {
@@ -89,14 +124,18 @@ export const attachInternetProfileModalToMainWindow = (store: StoreState, gw: Ba
   if (store.internetProfileTargetId) {
     store.setInternetProfileModalOpen(true);
   }
-  void gw.closeTrafficProfileWindow().catch(() => {});
+  void closeTrafficProfileWindowProgrammatically(gw).catch((err) => {
+    logger.warn('[sidebarSync] Failed to close Traffic Profile window after attach:', err);
+  });
 };
 
 export const closeInternetProfileModal = (store: StoreState, gw: BackendGateway) => {
   store.setInternetProfileModalDetached(false);
   store.setInternetProfileModalOpen(false);
   store.setInternetProfileTargetId(null);
-  void gw.closeTrafficProfileWindow().catch(() => {});
+  void closeTrafficProfileWindowProgrammatically(gw).catch((err) => {
+    logger.warn('[sidebarSync] Failed to close Traffic Profile window:', err);
+  });
 };
 
 export const resetInternetProfileModalAfterDetachedClose = (store: StoreState) => {
@@ -166,6 +205,8 @@ export const handleMainWindowMessage = (
     attachInternetProfileModalToMainWindow(store, gw);
   } else if (msg.type === 'CLOSE_INTERNET_PROFILE_MODAL') {
     closeInternetProfileModal(store, gw);
+  } else if (msg.type === 'TRAFFIC_PROFILE_DETACHED_CLOSED') {
+    resetInternetProfileModalAfterDetachedClose(store);
   } else if (msg.type === 'MODAL_REQUEST' && msg.modalId) {
     openModalRequest(msg.modalId, msg.nodeId ?? null, gw);
   }
