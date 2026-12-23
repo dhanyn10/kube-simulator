@@ -119,7 +119,7 @@ test('gear on Internet card switches detached right window to Settings tab', asy
   await expect(detached.locator('text=HARDWARE BUDGET').first()).toHaveCount(0);
 });
 
-test('Explore More from detached Internet opens InternetProfileModal in main window', async ({ page, context }) => {
+test('Explore More from detached Internet opens Traffic Profile in detached mode by default', async ({ page, context }) => {
   await page.goto(base + '/');
   await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
   await page.locator('.sidebar-section-toggle-btn', { hasText: 'Others' }).click();
@@ -136,14 +136,22 @@ test('Explore More from detached Internet opens InternetProfileModal in main win
   }).toPass({ timeout: 5000 });
 
   await expect(detached.getByRole('button', { name: /Explore More/i })).toBeVisible();
+  const profilePagePromise = context.waitForEvent('page', { timeout: 5000 });
   await detached.getByRole('button', { name: /Explore More/i }).click();
 
-  // Poll the main-window store + dialog until the modal actually opens.
+  const profilePage = await profilePagePromise;
+  await profilePage.waitForLoadState('load');
+  expect(profilePage.url()).toContain('mode=traffic-profile');
+  await expect(profilePage.getByTestId('traffic-profile-modal-detached')).toBeVisible({ timeout: 5000 });
+  await expect(profilePage.getByText('Traffic Profile').first()).toBeVisible();
+
   await expect(async () => {
-    expect((await mainStore(page)).isInternetProfileModalOpen).toBe(true);
+    const state = await mainStore(page);
+    expect(state.isInternetProfileModalOpen).toBe(true);
+    expect(state.isInternetProfileModalDetached).toBe(true);
   }).toPass({ timeout: 5000 });
-  await expect(page.locator('dialog').filter({ hasText: /Connection Simulation Profile Templates/ })).toBeVisible({ timeout: 3000 });
   expect((await detachedStore(detached)).isInternetProfileModalOpen).toBe(false);
+  await profilePage.close();
 });
 
 test('attach right sidebar while InternetProfileModal is open', async ({ page, context }) => {
