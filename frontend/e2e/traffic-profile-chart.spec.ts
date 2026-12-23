@@ -90,16 +90,30 @@ test('detached chart supports hover, keyboard editing, drag editing, and apply s
   if (!profilePage.isClosed()) await profilePage.close();
 });
 
-test('detached interactive chart visual regression snapshot', async ({ page, context }) => {
-  const profilePage = await openProfileDetails(context, page);
+async function serializeChartSvg(profilePage: any): Promise<string> {
   const chart = profilePage.locator('svg[aria-label$="interactive traffic profile chart"]');
   await expect(chart).toBeVisible();
-  await profilePage.mouse.move(2, 2);
-  await profilePage.evaluate(() => document.fonts.ready);
-
-  await expect(chart).toHaveScreenshot('traffic-profile-interactive-chart.png', {
-    animations: 'disabled',
+  return chart.evaluate((el: SVGSVGElement) => {
+    const clone = el.cloneNode(true) as SVGSVGElement;
+    const gradientIdPattern = /^detail-gradient-.*/;
+    clone.querySelectorAll('[id]').forEach((node) => {
+      const id = node.getAttribute('id') ?? '';
+      if (gradientIdPattern.test(id)) node.setAttribute('id', 'detail-gradient-ID');
+    });
+    clone.querySelectorAll('[fill]').forEach((node) => {
+      const fill = node.getAttribute('fill') ?? '';
+      if (fill.startsWith('url(#detail-gradient-')) node.setAttribute('fill', 'url(#detail-gradient-ID)');
+    });
+    return clone.outerHTML;
   });
+}
+
+test('detached interactive chart SVG visual regression snapshot', async ({ page, context }) => {
+  const profilePage = await openProfileDetails(context, page);
+  await profilePage.mouse.move(2, 2);
+
+  const svgSnapshot = await serializeChartSvg(profilePage);
+  expect(svgSnapshot).toMatchSnapshot('traffic-profile-interactive-chart.svg');
 
   if (!profilePage.isClosed()) await profilePage.close();
 });
