@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react'
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store/useFlowStore';
 import {
-  calculateProfileChartData,
   calculateYValueFromPointer,
   calculateMinutePoint,
   calculateProfileHoverData,
@@ -17,7 +16,6 @@ import {
   TRAFFIC_CHART_BASE_WIDTH,
   TRAFFIC_CHART_HEIGHT,
   TRAFFIC_CHART_PADDING,
-  buildTrafficYAxisTicks,
 } from './interactiveTrafficChartConfig';
 import { InteractiveTrafficChartHeader } from './InteractiveTrafficChartHeader';
 import { InteractiveTrafficChartSvg } from './InteractiveTrafficChartSvg';
@@ -25,6 +23,7 @@ import { useChartContainerWidth } from './useChartContainerWidth';
 import { scheduleFrame, cancelFrame } from './trafficChartScheduling';
 import { useTrafficChartKeyboard } from './useTrafficChartKeyboard';
 import { applyAnchoredZoom } from './trafficChartZoomAnchor';
+import { useProfileChartModel } from './useProfileChartModel';
 
 export interface InteractiveTrafficChartProps {
   readonly profile: InternetProfileItem;
@@ -54,7 +53,9 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   const svgRef = useRef<SVGSVGElement | null>(null);
   const { containerRef: scrollContainerRef, width: baseWidth } = useChartContainerWidth(TRAFFIC_CHART_BASE_WIDTH);
   const [draggingHour, setDraggingHour] = useState<string | null>(null);
-  const [intervalMinutes, setIntervalMinutes] = useState<number>(() => detectProfileInterval(profile.hourly));
+  const [intervalMinutes, setIntervalMinutes] = useState<number>(() =>
+    detectProfileInterval(profile.hourly || profile.daily || {})
+  );
   const [pendingInterval, setPendingInterval] = useState<number | null>(null);
   const [zoomScale, setZoomScale] = useState<number>(100);
   const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
@@ -67,8 +68,8 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   draggingHourRef.current = draggingHour;
 
   useEffect(() => {
-    setIntervalMinutes(detectProfileInterval(profile.hourly));
-  }, [profile.name, profile.hourly]);
+    setIntervalMinutes(detectProfileInterval(profile.hourly || profile.daily || {}));
+  }, [profile.name, profile.hourly, profile.daily]);
 
   useEffect(
     () => () => {
@@ -83,22 +84,13 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   const height = TRAFFIC_CHART_HEIGHT;
   const { padLeft, padRight, padTop, padBottom } = TRAFFIC_CHART_PADDING;
 
-  const { values, points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
-    () =>
-      calculateProfileChartData(
-        profile,
-        width,
-        height,
-        { padLeft, padRight, padTop, padBottom },
-        intervalMinutes
-      ),
-    [profile.hourly, profile.daily, width, height, padLeft, padRight, padTop, padBottom, intervalMinutes]
-  );
-
-  const yTicks = useMemo(
-    () => buildTrafficYAxisTicks(minVal, maxVal, padTop, chartHeight),
-    [minVal, maxVal, padTop, chartHeight]
-  );
+  const { values, points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight, yTicks } = useProfileChartModel({
+    profile,
+    width,
+    height,
+    padding: { padLeft, padRight, padTop, padBottom },
+    intervalMinutes
+  });
 
   let minuteIdx = 0;
   if (typeof currentMinuteIndex === 'number') {

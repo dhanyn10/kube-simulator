@@ -71,13 +71,30 @@ export function calculateMinutePoint(
   let pt1 = points[0];
   let pt2 = lastPt;
 
-  for (let i = 0; i < points.length - 1; i++) {
-    const m1 = points[i].minuteIdx ?? Math.round(i * (PROFILE_SPAN_MINUTES / Math.max(1, points.length - 1)));
-    const m2 = points[i + 1].minuteIdx ?? Math.round((i + 1) * (PROFILE_SPAN_MINUTES / Math.max(1, points.length - 1)));
-    if (m1 <= safeMin && m2 >= safeMin) {
-      pt1 = points[i];
-      pt2 = points[i + 1];
-      break;
+  if (typeof points[0].minuteIdx === 'number' && typeof lastPt.minuteIdx === 'number') {
+    let low = 0;
+    let high = points.length - 1;
+    while (low + 1 < high) {
+      const mid = (low + high) >> 1;
+      const midMinute = points[mid].minuteIdx
+        ?? Math.round(mid * (PROFILE_SPAN_MINUTES / Math.max(1, points.length - 1)));
+      if (midMinute <= safeMin) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    pt1 = points[low];
+    pt2 = points[high];
+  } else {
+    for (let i = 0; i < points.length - 1; i++) {
+      const m1 = points[i].minuteIdx ?? Math.round(i * (PROFILE_SPAN_MINUTES / Math.max(1, points.length - 1)));
+      const m2 = points[i + 1].minuteIdx ?? Math.round((i + 1) * (PROFILE_SPAN_MINUTES / Math.max(1, points.length - 1)));
+      if (m1 <= safeMin && m2 >= safeMin) {
+        pt1 = points[i];
+        pt2 = points[i + 1];
+        break;
+      }
     }
   }
 

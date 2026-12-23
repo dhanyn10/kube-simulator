@@ -363,6 +363,13 @@ describe('kubechart library', () => {
     expect(res.pathD).toContain('M');
   });
 
+  it('calculateProfileChartData supports omitted padding with an explicit interval', () => {
+    const res = calculateProfileChartData(dummyProfile, 200, 100, undefined, 30);
+    expect(res.points).toHaveLength(49);
+    expect(res.chartWidth).toBe(200);
+    expect(res.chartHeight).toBe(100);
+  });
+
   it('calculateMinutePoint handles minute index before first point or after last point', () => {
     const singlePoint = [{ x: 10, y: 10, val: 100, hour: '01:00', minuteIdx: 60 }];
     const ptBefore = calculateMinutePoint(singlePoint, 30, 0, 1000, 80, 10);
@@ -540,6 +547,19 @@ describe('kubechart library', () => {
     expect(hover?.hourStr).toBe('03:00');
     expect(hover?.minuteIndex).toBe(183);
     expect(hover?.pointMinuteIndex).toBe(180);
+  });
+
+  it('chooses the earlier point when the cursor sits exactly between two points', () => {
+    const { points, chartWidth } = calculateProfileChartData(
+      dummyProfile,
+      200,
+      100,
+      { padLeft: 10, padRight: 10, padTop: 10, padBottom: 10 },
+      60
+    );
+    // Midpoint between 00:00 and 01:00 should resolve to 00:00 (earlier point).
+    const hover = calculateProfileHoverData(3.75, 50, 180, 80, 10, chartWidth, points);
+    expect(hover?.hourStr).toBe('00:00');
   });
 
   it('resamples profile to the selected interval and keeps exact anchors', () => {

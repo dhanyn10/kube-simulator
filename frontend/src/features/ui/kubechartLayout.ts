@@ -63,7 +63,13 @@ export function computeChartLayout(
 
   let maxVal = options.maxVal;
   if (maxVal === undefined) {
-    const currentMax = Math.max(...values, ...hourlyVals, 1000);
+    let currentMax = 1000;
+    for (const value of values) {
+      if (value > currentMax) currentMax = value;
+    }
+    for (const value of hourlyVals) {
+      if (value > currentMax) currentMax = value;
+    }
     maxVal = Math.ceil((currentMax * 1.15) / 500) * 500;
   }
 
@@ -132,30 +138,20 @@ export function computeChartLayout(
   };
 }
 
-/**
- * Generates evenly spaced profile chart points across the configured interval span.
- *
- * @param intervalMinutes - Interval step size in minutes.
- * @returns Array of generated profile points.
- */
-export function generateProfileIntervalPoints(
-  profile: InternetProfileItem,
-  intervalMinutes: number,
-  width: number,
-  height: number,
-  padding?: ChartPadding
-): {
-  intervalPoints: Array<{ x: number; y: number; val: number; hour: string; minuteIdx: number }>;
+export interface ProfileChartSeriesData {
+  values: number[];
+  points: ChartPoint[];
+  pathD: string;
+  areaD: string;
   minVal: number;
   maxVal: number;
   chartWidth: number;
   chartHeight: number;
-};
+}
+
 /**
  * Generates evenly spaced profile chart points across the configured interval span.
- *
- * @param intervalMinutes - Interval step size in minutes.
- * @returns Array of generated profile points.
+ * Accepts either a `ChartPadding` object or numeric padLeft/padRight/padTop/padBottom arguments.
  */
 export function generateProfileIntervalPoints(
   profile: InternetProfileItem,
@@ -164,7 +160,13 @@ export function generateProfileIntervalPoints(
   height: number,
   padLeftOrPadding?: ChartPadding | number,
   ...restPads: number[]
-) {
+): {
+  intervalPoints: ChartPoint[];
+  minVal: number;
+  maxVal: number;
+  chartWidth: number;
+  chartHeight: number;
+} {
   const pads = resolvePadding(padLeftOrPadding, restPads);
   const layout = computeChartLayout(profile, {
     width,
@@ -182,60 +184,35 @@ export function generateProfileIntervalPoints(
   };
 }
 
+function resolveProfileChartArgs(
+  paddingOrPadLeft: ChartPadding | number | undefined,
+  restArgs: number[]
+): { pads: ReturnType<typeof resolvePadding>; intervalMinutes: number } {
+  if (typeof paddingOrPadLeft === 'number') {
+    return {
+      pads: resolvePadding(paddingOrPadLeft, restArgs.slice(0, 3)),
+      intervalMinutes: restArgs[3] ?? 60
+    };
+  }
+  return {
+    pads: resolvePadding(paddingOrPadLeft ?? {}, []),
+    intervalMinutes: restArgs[0] ?? 60
+  };
+}
+
 /**
  * Computes chart series data from a traffic/resource profile and selected time interval.
+ * Accepts a `ChartPadding` object (optionally followed by intervalMinutes) or
+ * positional padding numbers (optionally followed by intervalMinutes).
  */
 export function calculateProfileChartData(
   profile: InternetProfileItem,
   width: number,
   height: number,
-  padding?: ChartPadding,
-  intervalMinutes?: number
-): {
-  values: number[];
-  points: Array<{ x: number; y: number; val: number; hour: string; minuteIdx: number }>;
-  pathD: string;
-  areaD: string;
-  minVal: number;
-  maxVal: number;
-  chartWidth: number;
-  chartHeight: number;
-};
-/**
- * Computes chart series data from a traffic/resource profile and selected time interval.
- */
-export function calculateProfileChartData(
-  profile: InternetProfileItem,
-  width: number,
-  height: number,
-  padLeft: number,
-  padRight: number,
-  padTop: number,
-  padBottom: number
-): {
-  values: number[];
-  points: Array<{ x: number; y: number; val: number; hour: string; minuteIdx: number }>;
-  pathD: string;
-  areaD: string;
-  minVal: number;
-  maxVal: number;
-  chartWidth: number;
-  chartHeight: number;
-};
-/**
- * Computes chart series data from a traffic/resource profile and selected time interval.
- */
-export function calculateProfileChartData(
-  profile: InternetProfileItem,
-  width: number,
-  height: number,
-  padLeftOrPadding?: ChartPadding | number,
+  paddingOrPadLeft?: ChartPadding | number,
   ...restArgs: number[]
-) {
-  const pads = resolvePadding(padLeftOrPadding, restArgs);
-  const intervalMinutes = typeof padLeftOrPadding === 'object' && padLeftOrPadding !== null
-    ? (restArgs[0] ?? 60)
-    : (restArgs[3] ?? 60);
+): ProfileChartSeriesData {
+  const { pads, intervalMinutes } = resolveProfileChartArgs(paddingOrPadLeft, restArgs);
 
   const layout = computeChartLayout(profile, {
     width,

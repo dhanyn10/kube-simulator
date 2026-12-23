@@ -1,12 +1,11 @@
 import React, { memo, useId, useMemo, useState } from 'react';
 import {
-  calculateProfileChartData,
   calculateMinutePoint,
   calculateProfileHoverData,
-  detectProfileInterval,
   type InternetProfileItem,
   type ProfileHoverData,
 } from './kubechart';
+import { useProfileChartModel } from './useProfileChartModel';
 import { getMiniHoverDotClass } from './profileChartHelpers';
 
 export interface MiniCurvePreviewProps {
@@ -35,22 +34,12 @@ const MiniCurvePreviewInner: React.FC<MiniCurvePreviewProps> = ({
   const padTop = 10;
   const padBottom = 10;
 
-  const intervalMinutes = useMemo(
-    () => detectProfileInterval(profile.hourly || profile.daily || {}),
-    [profile.hourly, profile.daily]
-  );
-
-  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
-    () =>
-      calculateProfileChartData(
-        profile,
-        width,
-        height,
-        { padLeft, padRight, padTop, padBottom },
-        intervalMinutes
-      ),
-    [profile.hourly, profile.daily, intervalMinutes]
-  );
+  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useProfileChartModel({
+    profile,
+    width,
+    height,
+    padding: { padLeft, padRight, padTop, padBottom }
+  });
 
   let minuteIdx = 0;
   if (typeof currentMinuteIndex === 'number') {

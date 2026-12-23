@@ -15,6 +15,21 @@ export function calculateDynamicLabelStep(
   return Math.max(1, Math.ceil(minSpacingPx / pixelsPerPoint));
 }
 
+function calculateChartRatioFromX(
+  mouseX: number,
+  rectWidth: number,
+  width: number,
+  padLeft: number,
+  padRight: number,
+  chartWidth: number
+): number {
+  const safeRectWidth = rectWidth > 0 ? rectWidth : 1;
+  const relativeX = (mouseX / safeRectWidth) * width;
+  const clampedX = Math.max(padLeft, Math.min(width - padRight, relativeX));
+  if (chartWidth <= 0) return 0;
+  return Math.min(1, Math.max(0, (clampedX - padLeft) / chartWidth));
+}
+
 /**
  * Calculates hour index from a mouse/pointer event X coordinate over the chart width.
  */
@@ -26,10 +41,8 @@ export function calculateHourIndexFromX(
   padRight: number,
   chartWidth: number
 ): number {
-  const relativeX = (mouseX / rectWidth) * width;
-  const clampedX = Math.max(padLeft, Math.min(width - padRight, relativeX));
-  const ratio = (clampedX - padLeft) / chartWidth;
-  return Math.min(23, Math.max(0, Math.round(ratio * (HOURS_OF_DAY.length - 1))));
+  const ratio = calculateChartRatioFromX(mouseX, rectWidth, width, padLeft, padRight, chartWidth);
+  return Math.min(HOURS_OF_DAY.length - 1, Math.max(0, Math.round(ratio * (HOURS_OF_DAY.length - 1))));
 }
 
 /**
@@ -43,9 +56,7 @@ export function calculateMinuteIndexFromX(
   padRight: number,
   chartWidth: number
 ): number {
-  const relativeX = (mouseX / rectWidth) * width;
-  const clampedX = Math.max(padLeft, Math.min(width - padRight, relativeX));
-  const ratio = (clampedX - padLeft) / chartWidth;
+  const ratio = calculateChartRatioFromX(mouseX, rectWidth, width, padLeft, padRight, chartWidth);
   return Math.min(PROFILE_SPAN_MINUTES, Math.max(0, Math.round(ratio * PROFILE_SPAN_MINUTES)));
 }
 
@@ -112,14 +123,24 @@ export function calculateProfileHoverData(
   const ratio = Math.max(0, Math.min(1, relativeX / rectWidth));
   const cursorSvgX = padLeft + ratio * chartWidth;
 
-  let closestIndex = 0;
-  let minDiff = Infinity;
+  let low = 0;
+  let high = points.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (points[mid].x < cursorSvgX) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
 
-  for (let i = 0; i < points.length; i++) {
-    const diff = Math.abs(points[i].x - cursorSvgX);
-    if (diff < minDiff) {
-      minDiff = diff;
-      closestIndex = i;
+  let closestIndex = low < points.length ? low : points.length - 1;
+  if (low > 0) {
+    const previousIndex = low - 1;
+    const previousDiff = Math.abs(points[previousIndex].x - cursorSvgX);
+    const currentDiff = Math.abs(points[closestIndex].x - cursorSvgX);
+    if (previousDiff <= currentDiff) {
+      closestIndex = previousIndex;
     }
   }
 

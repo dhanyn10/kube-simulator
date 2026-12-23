@@ -5,13 +5,12 @@ import {
   calculateMinutePoint,
   calculateMinuteIndexFromX,
   calculateProfileHoverData,
-  computeChartLayout,
-  detectProfileInterval,
   formatMinuteToHHMM,
   MINUTES_IN_DAY,
   type InternetProfileItem,
   type ProfileHoverData,
 } from '@/features/ui/kubechart';
+import { useProfileChartModel } from '@/features/ui/useProfileChartModel';
 import { useFlowStore } from '@/store/useFlowStore';
 
 /**
@@ -64,34 +63,12 @@ export const ReadOnlyProfileChart = ({
   const padTop = 8;
   const padBottom = 8;
 
-  const intervalMinutes = useMemo(
-    () => detectProfileInterval(profile.hourly || profile.daily || {}),
-    [profile.hourly, profile.daily]
-  );
-
-  const { points, values, pathD, areaD, minVal, maxVal, chartWidth, chartHeight } = useMemo(
-    () =>
-      computeChartLayout(profile, {
-        width,
-        height,
-        padding: { padLeft, padRight, padTop, padBottom },
-        intervalMinutes
-      }),
-    [profile.hourly, profile.daily, intervalMinutes]
-  );
-
-  const { minValue, maxValue } = useMemo(() => {
-    if (values.length === 0) {
-      return { minValue: 0, maxValue: 0 };
-    }
-    let min = values[0];
-    let max = values[0];
-    for (const value of values) {
-      if (value < min) min = value;
-      if (value > max) max = value;
-    }
-    return { minValue: min, maxValue: max };
-  }, [values]);
+  const { points, pathD, areaD, minVal, maxVal, chartWidth, chartHeight, minValue, maxValue } = useProfileChartModel({
+    profile,
+    width,
+    height,
+    padding: { padLeft, padRight, padTop, padBottom }
+  });
 
   let minuteIdx = 0;
   if (typeof currentMinuteIndex === 'number') {
