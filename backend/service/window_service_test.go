@@ -403,7 +403,7 @@ func assertSidebarWindowLifecycle(t *testing.T, ws *WindowService, side string) 
 	}
 }
 
-func assertDetachedWindowLifecycle(t *testing.T, name string, open func() bool, close func() bool) {
+func assertDetachedWindowLifecycle(t *testing.T, name string, open, closeWindow func() bool) {
 	t.Helper()
 	if !open() {
 		t.Fatalf("Expected %s to return true", name)
@@ -411,10 +411,10 @@ func assertDetachedWindowLifecycle(t *testing.T, name string, open func() bool, 
 	if !open() {
 		t.Fatalf("Expected %s focus branch to return true", name)
 	}
-	if !close() {
+	if !closeWindow() {
 		t.Fatalf("Expected %s close to return true", name)
 	}
-	if close() {
+	if closeWindow() {
 		t.Fatalf("Expected %s close to return false when closed", name)
 	}
 }
