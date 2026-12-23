@@ -381,44 +381,41 @@ func TestWindowService_SidebarAndTerminalWindows(t *testing.T) {
 	}
 
 	for _, side := range []string{"left", "right"} {
-		if !ws.OpenSidebarWindow(side) {
-			t.Fatalf("Expected OpenSidebarWindow(%s) to return true", side)
-		}
-		if !ws.OpenSidebarWindow(side) {
-			t.Fatalf("Expected OpenSidebarWindow(%s) focus branch to return true", side)
-		}
-		if !ws.CloseSidebarWindow(side) {
-			t.Fatalf("Expected CloseSidebarWindow(%s) to return true", side)
-		}
-		if ws.CloseSidebarWindow(side) {
-			t.Fatalf("Expected CloseSidebarWindow(%s) to return false when closed", side)
-		}
+		assertSidebarWindowLifecycle(t, ws, side)
 	}
+	assertDetachedWindowLifecycle(t, "OpenTerminalWindow", ws.OpenTerminalWindow, ws.CloseTerminalWindow)
+	assertDetachedWindowLifecycle(t, "OpenTrafficProfileWindow", ws.OpenTrafficProfileWindow, ws.CloseTrafficProfileWindow)
+}
 
-	if !ws.OpenTerminalWindow() {
-		t.Fatal("Expected OpenTerminalWindow to return true")
+func assertSidebarWindowLifecycle(t *testing.T, ws *WindowService, side string) {
+	t.Helper()
+	if !ws.OpenSidebarWindow(side) {
+		t.Fatalf("Expected OpenSidebarWindow(%s) to return true", side)
 	}
-	if !ws.OpenTerminalWindow() {
-		t.Fatal("Expected OpenTerminalWindow focus branch to return true")
+	if !ws.OpenSidebarWindow(side) {
+		t.Fatalf("Expected OpenSidebarWindow(%s) focus branch to return true", side)
 	}
-	if !ws.CloseTerminalWindow() {
-		t.Fatal("Expected CloseTerminalWindow to return true")
+	if !ws.CloseSidebarWindow(side) {
+		t.Fatalf("Expected CloseSidebarWindow(%s) to return true", side)
 	}
-	if ws.CloseTerminalWindow() {
-		t.Fatal("Expected CloseTerminalWindow to return false when closed")
+	if ws.CloseSidebarWindow(side) {
+		t.Fatalf("Expected CloseSidebarWindow(%s) to return false when closed", side)
 	}
+}
 
-	if !ws.OpenTrafficProfileWindow() {
-		t.Fatal("Expected OpenTrafficProfileWindow to return true")
+func assertDetachedWindowLifecycle(t *testing.T, name string, open func() bool, close func() bool) {
+	t.Helper()
+	if !open() {
+		t.Fatalf("Expected %s to return true", name)
 	}
-	if !ws.OpenTrafficProfileWindow() {
-		t.Fatal("Expected OpenTrafficProfileWindow focus branch to return true")
+	if !open() {
+		t.Fatalf("Expected %s focus branch to return true", name)
 	}
-	if !ws.CloseTrafficProfileWindow() {
-		t.Fatal("Expected CloseTrafficProfileWindow to return true")
+	if !close() {
+		t.Fatalf("Expected %s close to return true", name)
 	}
-	if ws.CloseTrafficProfileWindow() {
-		t.Fatal("Expected CloseTrafficProfileWindow to return false when closed")
+	if close() {
+		t.Fatalf("Expected %s close to return false when closed", name)
 	}
 }
 
