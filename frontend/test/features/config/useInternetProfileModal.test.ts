@@ -8,6 +8,7 @@ import {
   InternetProfileItem
 } from '@/features/config/useInternetProfileModal';
 import { HOURS_OF_DAY } from '@/features/ui';
+import { useFlowStore } from '@/store';
 
 const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();
@@ -979,6 +980,45 @@ describe('useInternetProfileModal', () => {
       act(() => {
         result.current.setIsAutoSaveEnabled(true);
       });
+    });
+
+    it('defers pending auto-save while simulation runs and resumes after pause/stop', async () => {
+      useFlowStore.setState({ isSimulating: false, isPaused: false });
+      const { result } = renderHook(() =>
+        useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+      );
+
+      act(() => {
+        result.current.handleOpenDetails(ECOMMERCE_PROFILE.name);
+      });
+      act(() => {
+        result.current.handleUpdateDetailPoint('00:00', 3600);
+      });
+
+      // Simulation starts before the debounce fires: pending auto-save must wait.
+      act(() => {
+        useFlowStore.setState({ isSimulating: true, isPaused: false });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(mockSaveInternetProfile).not.toHaveBeenCalled();
+
+      // Manual save during running is also deferred.
+      await act(async () => {
+        result.current.handleManualAutoSave();
+      });
+      expect(mockSaveInternetProfile).not.toHaveBeenCalled();
+
+      // Pausing resumes the pending auto-save.
+      await act(async () => {
+        useFlowStore.setState({ isSimulating: false, isPaused: true });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+      expect(mockSaveInternetProfile).toHaveBeenCalled();
+      useFlowStore.setState({ isSimulating: false, isPaused: false });
     });
   });
 });

@@ -40,6 +40,7 @@ export interface SidebarSyncMessage {
     isSimulating?: boolean;
     isPaused?: boolean;
     simulationSpeed?: number;
+    activeSimulationEdges?: string[];
     clock?: {
       nodeId: string;
       currentHourIndex?: number;
@@ -59,6 +60,7 @@ export interface SidebarSyncMessage {
     isSimulating?: boolean;
     isPaused?: boolean;
     simulationSpeed?: number;
+    activeSimulationEdges?: string[];
     savedResourceLimits?: any[];
   };
 }
@@ -99,6 +101,7 @@ export const sendStateToWindow = (channel: BroadcastChannel, store: StoreState) 
       isSimulating: store.isSimulating,
       isPaused: store.isPaused,
       simulationSpeed: store.simulationSpeed,
+      activeSimulationEdges: sanitizeForBroadcast(store.activeSimulationEdges),
       savedResourceLimits: sanitizeForBroadcast(store.savedResourceLimits),
     },
   });
@@ -243,27 +246,31 @@ export const createSettingsSyncSubscriber = (channel: BroadcastChannel, gw: Back
       }
     }
 
-    const clock = resolveProfileClock(state);
-    const clockChanged =
-      clock?.nodeId !== prev.clockNodeId ||
-      clock?.currentHourIndex !== prev.clockHour ||
-      clock?.currentMinuteIndex !== prev.clockMinute ||
-      clock?.currentTraffic !== prev.clockTraffic;
     const simulationChanged =
       state.isSimulating !== prev.isSimulating ||
       state.isPaused !== prev.isPaused ||
       state.simulationSpeed !== prev.simulationSpeed;
-    if (clockChanged || simulationChanged) {
-      prev.clockNodeId = clock?.nodeId;
-      prev.clockHour = clock?.currentHourIndex;
-      prev.clockMinute = clock?.currentMinuteIndex;
-      prev.clockTraffic = clock?.currentTraffic;
+    if (state.isInternetProfileModalDetached) {
+      const clock = resolveProfileClock(state);
+      const clockChanged =
+        clock?.nodeId !== prev.clockNodeId ||
+        clock?.currentHourIndex !== prev.clockHour ||
+        clock?.currentMinuteIndex !== prev.clockMinute ||
+        clock?.currentTraffic !== prev.clockTraffic;
+      if (clockChanged || simulationChanged) {
+        prev.clockNodeId = clock?.nodeId;
+        prev.clockHour = clock?.currentHourIndex;
+        prev.clockMinute = clock?.currentMinuteIndex;
+        prev.clockTraffic = clock?.currentTraffic;
+        prev.isSimulating = state.isSimulating;
+        prev.isPaused = state.isPaused;
+        prev.simulationSpeed = state.simulationSpeed;
+        broadcastSimulationState(state, clock, simulationChanged);
+      }
+    } else if (simulationChanged) {
       prev.isSimulating = state.isSimulating;
       prev.isPaused = state.isPaused;
       prev.simulationSpeed = state.simulationSpeed;
-      if (state.isInternetProfileModalDetached) {
-        broadcastSimulationState(state, clock, simulationChanged);
-      }
     }
 
     const trafficProfileChanged =

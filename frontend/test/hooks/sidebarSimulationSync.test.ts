@@ -75,6 +75,37 @@ describe('sidebar simulation sync', () => {
     expect(useFlowStore.getState().simulationSpeed).toBe(10);
   });
 
+  it('skips clock computation and simulation broadcasts while the Traffic Profile window is attached', () => {
+    useFlowStore.setState({
+      internetProfileTargetId: 'net-1',
+      isInternetProfileModalDetached: false,
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 0, currentMinuteIndex: 0 },
+        } as any,
+      ],
+    });
+    const channel = { postMessage: vi.fn() } as any;
+    const gw = { emitEvent: vi.fn() } as any;
+    const subscriber = createSettingsSyncSubscriber(channel, gw);
+
+    useFlowStore.setState({
+      isSimulating: true,
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 1, currentMinuteIndex: 60 },
+        } as any,
+      ],
+    });
+    subscriber(useFlowStore.getState());
+
+    expect(channel.postMessage).not.toHaveBeenCalled();
+  });
+
   it('broadcasts simulation state changes when the Traffic Profile window is detached', () => {
     const channel = { postMessage: vi.fn() } as any;
     const gw = { emitEvent: vi.fn() } as any;
@@ -89,6 +120,7 @@ describe('sidebar simulation sync', () => {
         isSimulating: true,
         isPaused: false,
         simulationSpeed: 1,
+        activeSimulationEdges: [],
         clock: { nodeId: 'net-1', currentHourIndex: 0, currentMinuteIndex: 0 },
       },
     });
@@ -102,6 +134,7 @@ describe('sidebar simulation sync', () => {
         isSimulating: true,
         isPaused: true,
         simulationSpeed: 1,
+        activeSimulationEdges: [],
         clock: { nodeId: 'net-1', currentHourIndex: 0, currentMinuteIndex: 0 },
       },
     });
@@ -129,6 +162,7 @@ describe('sidebar simulation sync', () => {
         isSimulating: false,
         isPaused: false,
         simulationSpeed: 1,
+        activeSimulationEdges: [],
         clock: {
           nodeId: 'net-1',
           currentHourIndex: 1,
@@ -157,6 +191,7 @@ describe('sidebar simulation sync', () => {
         isSimulating: false,
         isPaused: false,
         simulationSpeed: 1,
+        activeSimulationEdges: [],
         clock: {
           nodeId: 'net-1',
           currentHourIndex: 1,
@@ -170,6 +205,7 @@ describe('sidebar simulation sync', () => {
       {
         type: 'SIMULATION_STATE',
         simulation: {
+          activeSimulationEdges: ['edge-9'],
           clock: {
             nodeId: 'net-1',
             currentHourIndex: 2,
@@ -181,6 +217,7 @@ describe('sidebar simulation sync', () => {
       useFlowStore.getState()
     );
 
+    expect(useFlowStore.getState().activeSimulationEdges).toEqual(['edge-9']);
     const clock = getProfileSimulationClock();
     expect(clock.nodeId).toBe('net-1');
     expect(clock.currentHourIndex).toBe(2);

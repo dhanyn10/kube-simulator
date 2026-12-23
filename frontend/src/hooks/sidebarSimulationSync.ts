@@ -15,6 +15,7 @@ export interface DetachedStoreUpdates {
   isSimulating?: boolean;
   isPaused?: boolean;
   simulationSpeed?: 1 | 5 | 10;
+  activeSimulationEdges?: string[];
   savedResourceLimits?: any[];
 }
 
@@ -45,6 +46,9 @@ export const applySimulationStateFields = (
   if (source.simulationSpeed === 1 || source.simulationSpeed === 5 || source.simulationSpeed === 10) {
     updates.simulationSpeed = source.simulationSpeed;
   }
+  if (Array.isArray(source.activeSimulationEdges)) {
+    updates.activeSimulationEdges = source.activeSimulationEdges;
+  }
 };
 
 /** Resolves the target Internet node's simulation clock for detached profile windows. */
@@ -54,11 +58,12 @@ export const resolveProfileClock = (state: StoreState) => {
     state.nodes.find((node) => node.type === 'Internet')?.id;
   if (!targetId) return null;
   const target = state.nodes.find((node) => String(node.id) === String(targetId));
+  const data = target?.data ?? {};
   return {
     nodeId: String(targetId),
-    currentHourIndex: target?.data?.currentHourIndex,
-    currentMinuteIndex: target?.data?.currentMinuteIndex,
-    currentTraffic: target?.data?.currentTraffic,
+    ...(data.currentHourIndex !== undefined ? { currentHourIndex: data.currentHourIndex } : {}),
+    ...(data.currentMinuteIndex !== undefined ? { currentMinuteIndex: data.currentMinuteIndex } : {}),
+    ...(data.currentTraffic !== undefined ? { currentTraffic: data.currentTraffic } : {}),
   };
 };
 
@@ -97,6 +102,7 @@ export const createSimulationStateBroadcaster = (
           isSimulating: state.isSimulating,
           isPaused: state.isPaused,
           simulationSpeed: state.simulationSpeed,
+          activeSimulationEdges: state.activeSimulationEdges,
           ...(clock ? { clock } : {}),
         },
       });

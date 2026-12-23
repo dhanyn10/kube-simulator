@@ -9,6 +9,7 @@ interface UseInternetProfileAutoSaveParams {
   readonly activeProfileName: string;
   readonly detailProfile: InternetProfileItem;
   readonly viewMode: InternetProfileViewMode;
+  readonly isSimulating?: boolean;
   readonly fetchProfiles: () => Promise<void>;
   readonly performUpdate: (updates: any) => void;
 }
@@ -21,6 +22,7 @@ export const useInternetProfileAutoSave = ({
   activeProfileName,
   detailProfile,
   viewMode,
+  isSimulating = false,
   fetchProfiles,
   performUpdate,
 }: UseInternetProfileAutoSaveParams) => {
@@ -40,6 +42,8 @@ export const useInternetProfileAutoSave = ({
   fetchProfilesRef.current = fetchProfiles;
   const performUpdateRef = useRef(performUpdate);
   performUpdateRef.current = performUpdate;
+  const isSimulatingRef = useRef(isSimulating);
+  isSimulatingRef.current = isSimulating;
 
   const cancelPendingAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) {
@@ -63,6 +67,9 @@ export const useInternetProfileAutoSave = ({
 
   const executeAutoSave = useCallback(async (currentDetail: InternetProfileItem) => {
     if (!currentDetail.name.trim()) return;
+    // Never mutate the active profile while the simulation engine is ticking.
+    // Pending edits are retried once the simulation is paused or stopped.
+    if (isSimulatingRef.current) return;
 
     const currentActiveProfileName = activeProfileNameRef.current;
     setAutoSaveStatus('saving');
@@ -114,7 +121,7 @@ export const useInternetProfileAutoSave = ({
         return;
       }
 
-      if (!isAutoSaveEnabled) return;
+      if (!isAutoSaveEnabled || isSimulating) return;
 
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
@@ -141,7 +148,7 @@ export const useInternetProfileAutoSave = ({
         clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [detailProfile, viewMode, isAutoSaveEnabled, executeAutoSave]);
+  }, [detailProfile, viewMode, isAutoSaveEnabled, isSimulating, executeAutoSave]);
 
   return {
     autoSaveStatus,

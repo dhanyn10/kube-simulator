@@ -63,6 +63,7 @@ export const useInternetProfileModal = (
     }
   }, []);
 
+  const isSimulating = useFlowStore((state) => state.isSimulating);
   const {
     autoSaveStatus,
     setAutoSaveStatus,
@@ -76,6 +77,7 @@ export const useInternetProfileModal = (
     activeProfileName,
     detailProfile,
     viewMode,
+    isSimulating,
     fetchProfiles,
     performUpdate,
   });
