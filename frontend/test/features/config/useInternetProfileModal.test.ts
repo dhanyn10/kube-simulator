@@ -982,6 +982,40 @@ describe('useInternetProfileModal', () => {
       });
     });
 
+    it('guards profile mutations while the simulation is running', async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+      const { result } = renderHook(() =>
+        useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+      );
+
+      act(() => {
+        result.current.handleOpenDetails(ECOMMERCE_PROFILE.name);
+      });
+      expect(result.current.viewMode).toBe('grid');
+
+      act(() => {
+        result.current.handleStartCustomProfile();
+      });
+      expect(result.current.viewMode).toBe('grid');
+
+      act(() => {
+        result.current.handleApplyProfile('Some Profile');
+        result.current.handleUpdateDetailPoint('00:00', 9999);
+        result.current.handleUpdateDetailName('Renamed');
+      });
+      expect(mockPerformUpdate).not.toHaveBeenCalled();
+      expect(result.current.detailProfile).toEqual(ECOMMERCE_PROFILE);
+
+      await act(async () => {
+        await result.current.handleSaveAndApplyDetailProfile();
+        await result.current.handleSaveCustomProfile();
+        await result.current.handleDeleteProfile('Custom Profile');
+      });
+      expect(mockSaveInternetProfile).not.toHaveBeenCalled();
+      expect(mockDeleteInternetProfile).not.toHaveBeenCalled();
+      useFlowStore.setState({ isSimulating: false, isPaused: false });
+    });
+
     it('defers pending auto-save while simulation runs and resumes after pause/stop', async () => {
       useFlowStore.setState({ isSimulating: false, isPaused: false });
       const { result } = renderHook(() =>

@@ -143,11 +143,15 @@ export const InternetProfileDetailsView = ({
           type="button"
           data-testid="auto-save-btn"
           onClick={onManualAutoSave}
+          disabled={isSimulating}
           className={classNames(
-            "px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 border shadow-sm transition-all cursor-pointer",
-            getAutoSaveButtonClass(autoSaveStatus, colorMode)
+            "px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 border shadow-sm transition-all",
+            getAutoSaveButtonClass(autoSaveStatus, colorMode),
+            isSimulating ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
           )}
-          title="Click to manually save immediately (Auto saves 3s after edits)"
+          title={isSimulating
+            ? 'Pause or stop the simulation to save changes'
+            : 'Click to manually save immediately (Auto saves 3s after edits)'}
         >
           <AutoSaveButtonContent status={autoSaveStatus} />
         </button>
@@ -155,11 +159,14 @@ export const InternetProfileDetailsView = ({
         <button
           type="button"
           onClick={() => void onSaveAndApply()}
+          disabled={isSimulating}
+          title={isSimulating ? 'Pause or stop the simulation to apply this profile' : undefined}
           className={classNames(
             "px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border shadow-sm transition-all",
             isApplied
               ? "border-blue-500 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"
-              : "bg-blue-600 hover:bg-blue-500 text-white border-transparent"
+              : "bg-blue-600 hover:bg-blue-500 text-white border-transparent",
+            isSimulating ? "opacity-50 cursor-not-allowed" : ""
           )}
         >
           <Check size={14} />
@@ -189,6 +196,7 @@ interface InternetProfileCustomViewProps {
   readonly colorMode: string;
   readonly currentHourIndex?: number;
   readonly isRed: boolean;
+  readonly isSimulating: boolean;
   readonly onBack: () => void;
   readonly onRandomize: () => void;
   readonly onSave: () => void | Promise<void>;
@@ -203,6 +211,7 @@ export const InternetProfileCustomView = ({
   colorMode,
   currentHourIndex,
   isRed,
+  isSimulating,
   onBack,
   onRandomize,
   onSave,
@@ -225,8 +234,12 @@ export const InternetProfileCustomView = ({
         <button
           type="button"
           onClick={onRandomize}
-          className="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-slate-700 bg-slate-800 hover:bg-slate-700 text-blue-400 transition-all shadow-sm"
-          title="Randomize daily traffic values"
+          disabled={isSimulating}
+          className={classNames(
+            "px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border border-slate-700 bg-slate-800 hover:bg-slate-700 text-blue-400 transition-all shadow-sm",
+            isSimulating ? "opacity-50 cursor-not-allowed" : ""
+          )}
+          title={isSimulating ? 'Pause or stop the simulation to randomize values' : 'Randomize daily traffic values'}
         >
           <Shuffle size={14} />
           <span>Randomize Graph</span>
@@ -235,8 +248,9 @@ export const InternetProfileCustomView = ({
         <button
           type="button"
           onClick={() => void onSave()}
-          disabled={!newProfileName.trim()}
-          className="px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white shadow-sm disabled:opacity-50 transition-all"
+          disabled={isSimulating || !newProfileName.trim()}
+          title={isSimulating ? 'Pause or stop the simulation to apply this custom profile' : undefined}
+          className="px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           <Sparkles size={14} />
           <span>Save & Apply Custom Profile</span>

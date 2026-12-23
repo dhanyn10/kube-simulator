@@ -16,6 +16,7 @@ interface UseInternetProfileActionsParams {
   readonly profiles: InternetProfileItem[];
   readonly activeProfileName: string;
   readonly nodeData: any;
+  readonly isSimulating: boolean;
   readonly fetchProfiles: () => Promise<void>;
   readonly performUpdate: (updates: any) => void;
   readonly detailProfile: InternetProfileItem;
@@ -40,6 +41,7 @@ export const useInternetProfileActions = ({
   profiles,
   activeProfileName,
   nodeData,
+  isSimulating,
   fetchProfiles,
   performUpdate,
   detailProfile,
@@ -56,16 +58,19 @@ export const useInternetProfileActions = ({
   cancelPendingAutoSave,
 }: UseInternetProfileActionsParams) => {
   const handleStartCustomProfile = () => {
+    if (isSimulating) return;
     setNewProfileName(generateCustomProfileKey());
     setCustomHourlyValues(generateRandomHourlyValues());
     setViewMode('custom');
   };
 
   const handleRandomizeCustomValues = () => {
+    if (isSimulating) return;
     setCustomHourlyValues(generateRandomHourlyValues());
   };
 
   const handleUpdateCustomPoint = (hour: string, newValue: number) => {
+    if (isSimulating) return;
     setCustomHourlyValues((prev) => ({
       ...prev,
       [hour]: newValue
@@ -73,6 +78,7 @@ export const useInternetProfileActions = ({
   };
 
   const handleApplyProfile = (profileName: string, profileObj?: InternetProfileItem) => {
+    if (isSimulating) return;
     const hadProfile = Boolean(nodeData.connectionProfile || activeProfileName);
     const savedTraffic = hadProfile && typeof nodeData.preProfileTraffic === 'number'
       ? nodeData.preProfileTraffic
@@ -101,6 +107,7 @@ export const useInternetProfileActions = ({
   };
 
   const handleOpenDetails = (profileName: string) => {
+    if (isSimulating) return;
     const target = profiles.find((p) => p.name === profileName) || ECOMMERCE_PROFILE;
     const detailObj = { ...target, hourly: { ...target.hourly } };
     setDetailProfile(detailObj);
@@ -111,6 +118,7 @@ export const useInternetProfileActions = ({
   };
 
   const handleUpdateDetailPoint = (hour: string, newValue: number) => {
+    if (isSimulating) return;
     setDetailProfile((prev) => {
       let updatedName = prev.name;
       if (!isModifiedCustom && !prev.name.startsWith('custom-')) {
@@ -129,10 +137,12 @@ export const useInternetProfileActions = ({
   };
 
   const handleSetDetailProfileObj = (newProfileObj: InternetProfileItem) => {
+    if (isSimulating) return;
     setDetailProfile(newProfileObj);
   };
 
   const handleUpdateDetailName = (newName: string) => {
+    if (isSimulating) return;
     setDetailProfile((prev) => ({
       ...prev,
       name: newName
@@ -140,7 +150,7 @@ export const useInternetProfileActions = ({
   };
 
   const handleSaveAndApplyDetailProfile = async () => {
-    if (!detailProfile.name.trim()) return;
+    if (isSimulating || !detailProfile.name.trim()) return;
 
     cancelPendingAutoSave();
 
@@ -153,7 +163,7 @@ export const useInternetProfileActions = ({
   };
 
   const handleSaveCustomProfile = async () => {
-    if (!newProfileName.trim()) return;
+    if (isSimulating || !newProfileName.trim()) return;
 
     const newProfile = buildInternetProfile(newProfileName, customHourlyValues);
 
@@ -166,7 +176,7 @@ export const useInternetProfileActions = ({
   };
 
   const handleDeleteProfile = async (name: string) => {
-    if (name === ECOMMERCE_PROFILE.name) return;
+    if (isSimulating || name === ECOMMERCE_PROFILE.name) return;
 
     await deleteInternetProfileSafely(name);
 

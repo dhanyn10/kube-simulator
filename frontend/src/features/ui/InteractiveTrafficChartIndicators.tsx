@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import type { ProfileHoverData } from './kubechartTypes';
 import { getActiveTrafficDotClass } from './profileChartHelpers';
 import { InteractiveTrafficChartTooltip } from './InteractiveTrafficChartTooltip';
@@ -19,14 +19,14 @@ interface ActiveTrafficIndicatorProps {
   readonly chartHeight: number;
 }
 
-export const ActiveTrafficIndicator: React.FC<ActiveTrafficIndicatorProps> = ({
+export const ActiveTrafficIndicator = memo(function ActiveTrafficIndicator({
   point,
   isRed,
   isPaused,
   actualTraffic,
   padTop,
   chartHeight,
-}) => {
+}: ActiveTrafficIndicatorProps) {
   let lineStroke = '#10b981';
   if (isRed) {
     lineStroke = '#f43f5e';
@@ -52,7 +52,7 @@ export const ActiveTrafficIndicator: React.FC<ActiveTrafficIndicatorProps> = ({
       <title>{`${isPaused ? 'Paused - ' : ''}${point.hour} - ${point.val.toLocaleString()} req/min${actualLabel}`}</title>
     </g>
   );
-};
+});
 
 interface UserDragIndicatorProps {
   readonly point: ChartIndicatorPoint;
@@ -61,25 +61,27 @@ interface UserDragIndicatorProps {
 }
 
 /** Blue marker showing where the user is currently editing the curve. */
-export const UserDragIndicator: React.FC<UserDragIndicatorProps> = ({
+export const UserDragIndicator = memo(function UserDragIndicator({
   point,
   padTop,
   chartHeight,
-}) => (
-  <g data-testid="interactive-user-drag-indicator" className="pointer-events-none">
-    <line
-      x1={point.x}
-      y1={padTop}
-      x2={point.x}
-      y2={padTop + chartHeight}
-      stroke="#60a5fa"
-      strokeDasharray="2 2"
-      strokeWidth="1.5"
-    />
-    <circle cx={point.x} cy={point.y} r="7" className="fill-blue-500/20 stroke-blue-400" strokeWidth="1.5" />
-    <circle cx={point.x} cy={point.y} r="3" className="fill-blue-400 stroke-white dark:stroke-slate-900" strokeWidth="1" />
-  </g>
-);
+}: UserDragIndicatorProps) {
+  return (
+    <g data-testid="interactive-user-drag-indicator" className="pointer-events-none">
+      <line
+        x1={point.x}
+        y1={padTop}
+        x2={point.x}
+        y2={padTop + chartHeight}
+        stroke="#60a5fa"
+        strokeDasharray="2 2"
+        strokeWidth="1.5"
+      />
+      <circle cx={point.x} cy={point.y} r="7" className="fill-blue-500/20 stroke-blue-400" strokeWidth="1.5" />
+      <circle cx={point.x} cy={point.y} r="3" className="fill-blue-400 stroke-white dark:stroke-slate-900" strokeWidth="1" />
+    </g>
+  );
+});
 
 interface HoverMinuteIndicatorProps {
   readonly hoverData: ProfileHoverData;

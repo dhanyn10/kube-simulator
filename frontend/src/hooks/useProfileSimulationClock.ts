@@ -11,12 +11,12 @@ export interface ProfileSimulationClockValues {
 }
 
 /**
- * Resolves the simulation clock/traffic for the Traffic Profile modal.
- * Attached mode reads node data; detached mode reads the lightweight clock store
- * fed by the main window, falling back to the snapshot node data.
+ * Resolves the simulation clock/traffic for the Traffic Profile modal from the
+ * lightweight clock store (fed by the main window for attached views and by
+ * BroadcastChannel updates for detached windows), falling back to node data.
  */
 export const useProfileSimulationClock = (
-  detached: boolean,
+  _detached: boolean,
   selectedNode: any,
 ): ProfileSimulationClockValues => {
   const clock = useSyncExternalStore(
@@ -26,7 +26,7 @@ export const useProfileSimulationClock = (
   );
   const nodeData = selectedNode?.data ?? {};
   const hasMatchingClock =
-    detached && Boolean(selectedNode?.id) && clock.nodeId === String(selectedNode.id);
+    Boolean(selectedNode?.id) && clock.nodeId === String(selectedNode.id);
 
   if (!hasMatchingClock) {
     return {

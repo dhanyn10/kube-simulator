@@ -162,6 +162,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
           isRed={isRed}
+          isSimulating={isSimulating}
           onBack={() => setViewMode('grid')}
           onRandomize={handleRandomizeCustomValues}
           onSave={handleSaveCustomProfile}

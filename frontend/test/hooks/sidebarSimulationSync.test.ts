@@ -75,6 +75,47 @@ describe('sidebar simulation sync', () => {
     expect(useFlowStore.getState().simulationSpeed).toBe(10);
   });
 
+  it('publishes attached profile clock to the local clock store and resets on close', () => {
+    useFlowStore.setState({
+      internetProfileTargetId: 'net-1',
+      isInternetProfileModalOpen: true,
+      isInternetProfileModalDetached: false,
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 0, currentMinuteIndex: 0, currentTraffic: 100 },
+        } as any,
+      ],
+    });
+    const channel = { postMessage: vi.fn() } as any;
+    const gw = { emitEvent: vi.fn() } as any;
+    const subscriber = createSettingsSyncSubscriber(channel, gw);
+
+    useFlowStore.setState({
+      nodes: [
+        {
+          id: 'net-1',
+          type: 'Internet',
+          data: { currentHourIndex: 2, currentMinuteIndex: 120, currentTraffic: 700 },
+        } as any,
+      ],
+    });
+    subscriber(useFlowStore.getState());
+
+    expect(getProfileSimulationClock()).toMatchObject({
+      nodeId: 'net-1',
+      currentHourIndex: 2,
+      currentMinuteIndex: 120,
+      currentTraffic: 700,
+    });
+    expect(channel.postMessage).not.toHaveBeenCalled();
+
+    useFlowStore.setState({ isInternetProfileModalOpen: false });
+    subscriber(useFlowStore.getState());
+    expect(getProfileSimulationClock().nodeId).toBeNull();
+  });
+
   it('skips clock computation and simulation broadcasts while the Traffic Profile window is attached', () => {
     useFlowStore.setState({
       internetProfileTargetId: 'net-1',

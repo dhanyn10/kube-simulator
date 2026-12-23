@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { cancelFrame } from './trafficChartScheduling';
 
 interface UseTrafficChartEditingLockParams {
   readonly isSimulating: boolean;
@@ -26,7 +27,7 @@ export function useTrafficChartEditingLock({
   useEffect(() => {
     if (!isSimulating) return;
     if (dragFrameRef.current !== null) {
-      cancelAnimationFrame(dragFrameRef.current);
+      cancelFrame(dragFrameRef.current);
       dragFrameRef.current = null;
     }
     pendingDragRef.current = null;

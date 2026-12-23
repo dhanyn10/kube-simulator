@@ -51,9 +51,12 @@ const GalleryCardActions = ({
     <button
       type="button"
       onClick={() => onApplyProfile(profileName)}
+      disabled={isSimulating}
+      title={isSimulating ? 'Pause or stop the simulation to apply a profile' : undefined}
       className={classNames(
         'flex-1 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all border shadow-sm',
-        getApplyButtonClass(isApplied, colorMode)
+        getApplyButtonClass(isApplied, colorMode),
+        isSimulating ? 'opacity-50 cursor-not-allowed' : ''
       )}
     >
       <Check size={13} />
@@ -164,8 +167,12 @@ const InternetProfileGalleryCardInner = ({
                 e.stopPropagation();
                 void onDeleteProfile(p.name);
               }}
-              className="p-1 rounded text-rose-400 hover:bg-rose-500/20 transition-colors"
-              title="Delete Template"
+              disabled={isSimulating}
+              title={isSimulating ? 'Pause or stop the simulation to delete a profile' : 'Delete Template'}
+              className={classNames(
+                'p-1 rounded text-rose-400 hover:bg-rose-500/20 transition-colors',
+                isSimulating ? 'opacity-50 cursor-not-allowed' : ''
+              )}
             >
               <Trash2 size={13} />
             </button>

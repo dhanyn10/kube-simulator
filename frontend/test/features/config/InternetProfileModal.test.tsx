@@ -766,6 +766,65 @@ describe('InternetProfileModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('locks profile apply, delete, add, and detail/custom actions while simulation is running', async () => {
+    mockGetInternetProfiles.mockResolvedValue([{ name: 'Custom Lock Test', hourly: { '00:00': 500 } }]);
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[0]);
+    });
+
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+
+    expect((screen.getByTestId('auto-save-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Applied|Save & Apply Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Back to Profiles Gallery/i }));
+    });
+
+    for (const applyButton of screen.getAllByRole('button', { name: /^Apply$/i }) as HTMLButtonElement[]) {
+      expect(applyButton.disabled).toBe(true);
+    }
+    const deleteButton = screen.getAllByTitle('Pause or stop the simulation to delete a profile')[0] as HTMLButtonElement;
+    expect(deleteButton.disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Add Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('locks randomize and save actions in custom profile view while simulation is running', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Add Custom Profile/i }));
+    });
+    await act(async () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+    });
+
+    expect((screen.getByRole('button', { name: /Randomize Graph/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Save & Apply Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('renders simulation controls in both attached and detached frames across simulation states', async () => {
     useFlowStore.setState({
       nodes: [{ id: 'node-internet-1', type: 'Internet', data: { label: 'Internet' } } as any],

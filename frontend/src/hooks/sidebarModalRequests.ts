@@ -1,5 +1,5 @@
 import { useFlowStore } from '@/store';
-import type { BackendGateway } from './sidebarSyncHelpers';
+import type { BackendGateway } from './sidebarStateSync';
 
 /** Opens the modal requested by a detached sidebar window. */
 export const openModalRequest = (

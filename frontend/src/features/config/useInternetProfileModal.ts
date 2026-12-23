@@ -112,6 +112,7 @@ export const useInternetProfileModal = (
     profiles,
     activeProfileName,
     nodeData,
+    isSimulating,
     fetchProfiles,
     performUpdate,
     detailProfile,

@@ -1,5 +1,6 @@
 import { useFlowStore } from '@/store';
 import { setProfileSimulationClock } from '@/store/simulationClock';
+import { applyProfileClockWhenVisible } from './profileClockVisibility';
 import type { SidebarSyncMessage } from './sidebarSyncHelpers';
 
 type StoreState = ReturnType<typeof useFlowStore.getState>;
@@ -36,7 +37,7 @@ export const applySimulationControl = (
   }
 };
 
-export const applySimulationStateFields = (
+const applySimulationStateFields = (
   source: SidebarSyncMessage['simulation'] | SidebarSyncMessage['state'],
   updates: DetachedStoreUpdates,
 ) => {
@@ -58,7 +59,11 @@ export const resolveProfileClock = (state: StoreState) => {
     state.nodes.find((node) => node.type === 'Internet')?.id;
   if (!targetId) return null;
   const target = state.nodes.find((node) => String(node.id) === String(targetId));
-  const data = target?.data ?? {};
+  const data = (target?.data ?? {}) as {
+    currentHourIndex?: number;
+    currentMinuteIndex?: number;
+    currentTraffic?: number;
+  };
   return {
     nodeId: String(targetId),
     ...(data.currentHourIndex !== undefined ? { currentHourIndex: data.currentHourIndex } : {}),
@@ -67,14 +72,45 @@ export const resolveProfileClock = (state: StoreState) => {
   };
 };
 
+export type ProfileClock = NonNullable<ReturnType<typeof resolveProfileClock>>;
+
 /** Mirrors the main window's profile clock into the detached window's lightweight store. */
-export const applyProfileClockSync = (
+const applyProfileClockSync = (
   clock: NonNullable<NonNullable<SidebarSyncMessage['simulation']>['clock']>,
 ) => {
-  setProfileSimulationClock(clock);
+  applyProfileClockWhenVisible(clock);
 };
 
 const CLOCK_BROADCAST_THROTTLE_MS = 50;
+
+/** Creates a throttled publisher into the local lightweight profile clock store. */
+export const createProfileClockPublisher = () => {
+  let lastPublishAt = 0;
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingClock: ProfileClock | null = null;
+
+  const flush = () => {
+    pendingTimer = null;
+    if (!pendingClock) return;
+    const nextClock = pendingClock;
+    pendingClock = null;
+    setProfileSimulationClock(nextClock);
+    lastPublishAt = Date.now();
+  };
+
+  return (clock: ProfileClock | null, immediate = false) => {
+    if (!clock) return;
+    pendingClock = clock;
+    const elapsed = Date.now() - lastPublishAt;
+    if (immediate || elapsed >= CLOCK_BROADCAST_THROTTLE_MS) {
+      if (pendingTimer) clearTimeout(pendingTimer);
+      flush();
+      return;
+    }
+    if (pendingTimer) return;
+    pendingTimer = setTimeout(flush, Math.max(0, CLOCK_BROADCAST_THROTTLE_MS - elapsed));
+  };
+};
 
 /**
  * Creates a throttled broadcaster for detached Traffic Profile simulation state.
