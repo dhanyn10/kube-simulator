@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Network, Sparkles } from 'lucide-react';
 import { ConfigSection } from '@/features/ui/ConfigSectionControls';
 import { getBackendGateway } from '@/gateway';
@@ -52,14 +52,22 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
     return calculateMaxTrafficRange(currentTraffic);
   }, [currentTraffic]);
 
-  const handleSliderChange = (newVal: number) => {
+  const handleSliderChange = useCallback((newVal: number) => {
     const val = Math.max(1, newVal);
     performUpdate({ traffic: val });
-  };
+  }, [performUpdate]);
+
+  const handleSeekMinute = useCallback((targetMinute: number) => {
+    const hourIdx = Math.floor(targetMinute / 60);
+    performUpdate({
+      currentMinuteIndex: targetMinute,
+      currentHourIndex: hourIdx
+    });
+  }, [performUpdate]);
 
   // "Explore More" opens the Traffic Profile modal detached by default, and
   // falls back to the attached dialog if the detached window cannot open.
-  const handleExploreMore = () => {
+  const handleExploreMore = useCallback(() => {
     if (isDetached) {
       broadcastModalRequest('INTERNET_PROFILE_MODAL', selectedNode.id);
       return;
@@ -83,7 +91,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
     void getBackendGateway().openTrafficProfileWindow().then((opened) => {
       if (!opened) restoreAttached();
     }).catch(restoreAttached);
-  };
+  }, [isDetached, selectedNode]);
 
   const rulerTicks = useMemo(() => {
     return generateTrafficRulerTicks(maxRange);
@@ -117,13 +125,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
               currentHourIndex={currentHourIndex}
               currentMinuteIndex={data.currentMinuteIndex}
               isRed={isRed}
-              onSeekMinute={(targetMinute) => {
-                const hourIdx = Math.floor(targetMinute / 60);
-                performUpdate({
-                  currentMinuteIndex: targetMinute,
-                  currentHourIndex: hourIdx
-                });
-              }}
+              onSeekMinute={handleSeekMinute}
             />
           ) : (
             <InternetTrafficControls

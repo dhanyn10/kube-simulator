@@ -4,11 +4,9 @@ import { useFlowStore } from '@/store/useFlowStore';
 import {
   calculateYValueFromPointer,
   calculateMinutePoint,
-  calculateProfileHoverData,
   detectProfileInterval,
   resampleProfileToInterval,
   type InternetProfileItem,
-  type ProfileHoverData,
 } from './kubechart';
 import { hydrateSubHourlyPoints, hydrateMissingPoints } from './profileChartHydration';
 import { ChartControlsBar, ResampleWarningOverlay } from './ProfileChartControls';
@@ -24,6 +22,8 @@ import { scheduleFrame, cancelFrame } from './trafficChartScheduling';
 import { useTrafficChartKeyboard } from './useTrafficChartKeyboard';
 import { applyAnchoredZoom } from './trafficChartZoomAnchor';
 import { useProfileChartModel } from './useProfileChartModel';
+import { resolveProfileMinuteIndex } from './useProfileChartInteraction';
+import { useTrafficChartHover } from './useTrafficChartHover';
 
 export interface InteractiveTrafficChartProps {
   readonly profile: InternetProfileItem;
@@ -58,7 +58,6 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   );
   const [pendingInterval, setPendingInterval] = useState<number | null>(null);
   const [zoomScale, setZoomScale] = useState<number>(100);
-  const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
   const onUpdatePointRef = useRef(onUpdatePoint);
   onUpdatePointRef.current = onUpdatePoint;
   const pendingDragRef = useRef<{ hour: string; val: number } | null>(null);
@@ -92,19 +91,28 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     intervalMinutes
   });
 
-  let minuteIdx = 0;
-  if (typeof currentMinuteIndex === 'number') {
-    minuteIdx = currentMinuteIndex;
-  } else if (typeof currentHourIndex === 'number') {
-    minuteIdx = currentHourIndex * 60;
-  }
+  const minuteIdx = resolveProfileMinuteIndex(currentMinuteIndex, currentHourIndex);
   const activeMinutePt = useMemo(
     () => calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop),
     [points, minuteIdx, minVal, maxVal, chartHeight, padTop]
   );
+  const {
+    hoverData,
+    setHoverData,
+    clearHover,
+    handleGraphPointerMove,
+    handleGraphPointerLeave,
+  } = useTrafficChartHover({
+    points,
+    padLeft,
+    chartWidth,
+    draggingHourRef,
+    isDragging: draggingHour !== null,
+  });
   const handleKeyboardKeyDown = useTrafficChartKeyboard({ points, minuteIdx, minVal, maxVal, onUpdatePoint, onHoverChange: setHoverData });
 
   const handlePointerDown = useCallback((hour: string, e: React.PointerEvent) => {
+    clearHover();
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
 
     if (intervalMinutes < 60 && onUpdateProfile) {
@@ -118,7 +126,7 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     }
 
     setDraggingHour(hour);
-  }, [intervalMinutes, onUpdateProfile, profile, points]);
+  }, [clearHover, intervalMinutes, onUpdateProfile, profile, points]);
 
   const handleIntervalChange = (newInterval: number) => {
     if (newInterval === intervalMinutes) return;
@@ -148,31 +156,6 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
     }
     setIntervalMinutes(pendingInterval);
     setPendingInterval(null);
-  };
-
-  const handleGraphPointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relativeX = e.clientX - rect.left;
-    const relativeY = e.clientY - rect.top;
-
-    const data = calculateProfileHoverData(
-      relativeX,
-      relativeY,
-      rect.width,
-      rect.height,
-      padLeft,
-      chartWidth,
-      points
-    );
-    if (!draggingHour) {
-      setHoverData(data);
-    }
-  };
-
-  const handleGraphPointerLeave = () => {
-    if (!draggingHour) {
-      setHoverData(null);
-    }
   };
 
   const flushPendingDrag = () => {

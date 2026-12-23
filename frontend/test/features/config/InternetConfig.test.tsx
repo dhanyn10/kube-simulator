@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { InternetConfig } from '@/features/config/InternetConfig';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import { flushAnimationFrame } from '../../animationFrameHelpers';
 
 describe('InternetConfig', () => {
   const performUpdate = vi.fn();
@@ -281,18 +282,21 @@ describe('InternetConfig', () => {
     // Hover at x matching hour 3 (same hour) -> clientX = 37
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 37, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at different hour (e.g. hour 0) -> clientX = 8
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at different hour (e.g. hour 12) -> clientX = 124
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 124, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
@@ -403,12 +407,14 @@ describe('InternetConfig', () => {
     // Hover at safeHourIdx (0) with isRed = true (clientX: 8)
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at non-safeHourIdx with isRed = true (clientX: 200)
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 200, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
   });
@@ -547,12 +553,14 @@ describe('InternetConfig', () => {
     // Hover at hour 0 (different hour than 01:00) with isRed = false
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
 
     // Hover at hour 1 (same hour as 01:00) with isRed = false to cover line 37 in getHoverDotClass
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 18, clientY: 10 });
+      await flushAnimationFrame();
     });
     expect(screen.getByTestId('hover-traffic-dot')).toBeDefined();
   });
@@ -603,6 +611,7 @@ describe('InternetConfig', () => {
     // Hover at clientX = 8 (hour 0, matching currentHourIndex = 0) with isRed = false
     await act(async () => {
       fireEvent.pointerMove(overlayRect, { clientX: 8, clientY: 10 });
+      await flushAnimationFrame();
     });
     const hoverDotGroup = screen.getByTestId('hover-traffic-dot');
     expect(hoverDotGroup).toBeDefined();

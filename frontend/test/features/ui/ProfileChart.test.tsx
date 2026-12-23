@@ -6,6 +6,7 @@ import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { ResampleWarningOverlay } from '@/features/ui/ProfileChartControls';
 import { InternetProfileItem } from '@/features/ui';
 import { useFlowStore } from '@/store';
+import { flushAnimationFrame } from '../../animationFrameHelpers';
 import '@testing-library/jest-dom';
 
 describe('ProfileChart', () => {
@@ -43,7 +44,7 @@ describe('ProfileChart', () => {
   });
 
   describe('MiniCurvePreview', () => {
-    it('renders mini curve SVG preview in normal and applied/active dot state', () => {
+    it('renders mini curve SVG preview in normal and applied/active dot state', async () => {
       const { container } = render(
         <MiniCurvePreview
           profile={dummyProfile}
@@ -60,16 +61,40 @@ describe('ProfileChart', () => {
       // Trigger pointer move on overlay rect to test hover dot
       const overlayRect = screen.getByTestId('mini-chart-canvas-overlay');
       if (overlayRect) {
-        act(() => {
+        await act(async () => {
           fireEvent.pointerMove(overlayRect, { clientX: 50, clientY: 20 });
+          await flushAnimationFrame();
         });
         expect(screen.getByTestId('mini-hover-traffic-dot')).toBeInTheDocument();
 
-        act(() => {
+        await act(async () => {
           fireEvent.pointerLeave(overlayRect);
         });
         expect(screen.queryByTestId('mini-hover-traffic-dot')).not.toBeInTheDocument();
       }
+    });
+
+    it('coalesces rapid pointer moves into a single animation frame update', async () => {
+      const rafSpy = vi.spyOn(globalThis, 'requestAnimationFrame');
+      render(
+        <MiniCurvePreview
+          profile={dummyProfile}
+          isApplied={true}
+          currentMinuteIndex={720}
+          isRed={false}
+        />
+      );
+
+      const overlayRect = screen.getByTestId('mini-chart-canvas-overlay');
+      fireEvent.pointerMove(overlayRect, { clientX: 20, clientY: 20 });
+      fireEvent.pointerMove(overlayRect, { clientX: 80, clientY: 20 });
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await flushAnimationFrame();
+      });
+      expect(screen.getByTestId('mini-hover-traffic-dot')).toBeInTheDocument();
+      rafSpy.mockRestore();
     });
 
     it('handles currentHourIndex fallback when currentMinuteIndex is undefined', () => {
@@ -293,7 +318,7 @@ describe('ProfileChart', () => {
       }
     });
 
-    it('renders interactive chart with active simulation dot, title input, and pointer interaction', () => {
+    it('renders interactive chart with active simulation dot, title input, and pointer interaction', async () => {
       useFlowStore.setState({ isSimulating: true });
       const onUpdatePoint = vi.fn();
       const onUpdateName = vi.fn();
@@ -318,11 +343,12 @@ describe('ProfileChart', () => {
       expect(onUpdateName).toHaveBeenCalledWith('New Profile Name');
 
       const overlayRect = screen.getByTestId('interactive-chart-canvas-overlay');
-      act(() => {
+      await act(async () => {
         fireEvent.pointerMove(overlayRect, { clientX: 150, clientY: 50, bubbles: true });
+        await flushAnimationFrame();
       });
       expect(screen.getByTestId('interactive-hover-minute-indicator')).toBeInTheDocument();
-      act(() => {
+      await act(async () => {
         fireEvent.pointerLeave(overlayRect);
       });
       expect(screen.queryByTestId('interactive-hover-minute-indicator')).not.toBeInTheDocument();
@@ -517,7 +543,7 @@ describe('ProfileChart', () => {
       expect(hydratedHourly['00:30']).toBeDefined();
     });
 
-    it('covers pointer move and leave while draggingHour is active, and hover tooltip in light mode', () => {
+    it('covers pointer move and leave while draggingHour is active, and hover tooltip in light mode', async () => {
       const onUpdatePoint = vi.fn();
       const onUpdateName = vi.fn();
 
@@ -534,8 +560,9 @@ describe('ProfileChart', () => {
       const overlayRect = screen.getByTestId('interactive-chart-canvas-overlay');
 
       // 1. Hover in light mode to cover lines 585 & 595 (colorMode === 'dark' false branch in tooltip)
-      act(() => {
+      await act(async () => {
         fireEvent.pointerMove(overlayRect, { clientX: 150, clientY: 50, bubbles: true });
+        await flushAnimationFrame();
       });
       expect(screen.getByTestId('interactive-hover-minute-indicator')).toBeInTheDocument();
 

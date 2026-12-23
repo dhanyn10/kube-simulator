@@ -1,4 +1,5 @@
 import type React from 'react';
+import { memo } from 'react';
 import { Activity } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import {
@@ -19,7 +20,7 @@ import {
 } from '@/features/ui/useProfileChartInteraction';
 import { useFlowStore } from '@/store/useFlowStore';
 
-export const ReadOnlyProfileChart = ({
+const ReadOnlyProfileChartInner = ({
   profile,
   currentHourIndex,
   currentMinuteIndex,
@@ -198,3 +199,5 @@ export const ReadOnlyProfileChart = ({
     </div>
   );
 };
+
+export const ReadOnlyProfileChart = memo(ReadOnlyProfileChartInner);

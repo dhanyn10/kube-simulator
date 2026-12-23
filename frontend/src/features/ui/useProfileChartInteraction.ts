@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { calculateMinutePoint } from './kubechartProfile';
 import { calculateProfileHoverData } from './kubechartInteraction';
 import type { ChartPoint, ProfileHoverData } from './kubechartTypes';
+import { cancelFrame, scheduleFrame } from './trafficChartScheduling';
 
 /**
  * Resolves the active minute-of-day from optional minute/hour props.
@@ -33,6 +34,7 @@ export interface ProfileChartInteractionOptions {
 
 /**
  * Shared hover/active-point state for read-only and mini traffic profile charts.
+ * Pointer moves are coalesced to at most one state update per animation frame.
  */
 export function useProfileChartInteraction({
   points,
@@ -45,14 +47,27 @@ export function useProfileChartInteraction({
   chartWidth
 }: ProfileChartInteractionOptions) {
   const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
+  const pendingHoverRef = useRef<ProfileHoverData | null>(null);
+  const hoverFrameRef = useRef<number | null>(null);
+
   const currentPt = useMemo(
     () => calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop),
     [points, minuteIdx, minVal, maxVal, chartHeight, padTop]
   );
 
-  const handlePointerMove = (e: React.PointerEvent<SVGRectElement>) => {
+  const cancelPendingHover = useCallback(() => {
+    if (hoverFrameRef.current !== null) {
+      cancelFrame(hoverFrameRef.current);
+      hoverFrameRef.current = null;
+    }
+    pendingHoverRef.current = null;
+  }, []);
+
+  useEffect(() => cancelPendingHover, [cancelPendingHover]);
+
+  const handlePointerMove = useCallback((e: React.PointerEvent<SVGRectElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const data = calculateProfileHoverData(
+    pendingHoverRef.current = calculateProfileHoverData(
       e.clientX - rect.left,
       e.clientY - rect.top,
       rect.width,
@@ -61,12 +76,17 @@ export function useProfileChartInteraction({
       chartWidth,
       points
     );
-    setHoverData(data);
-  };
+    if (hoverFrameRef.current !== null) return;
+    hoverFrameRef.current = scheduleFrame(() => {
+      hoverFrameRef.current = null;
+      setHoverData(pendingHoverRef.current);
+    });
+  }, [padLeft, chartWidth, points]);
 
-  const handlePointerLeave = () => {
+  const handlePointerLeave = useCallback(() => {
+    cancelPendingHover();
     setHoverData(null);
-  };
+  }, [cancelPendingHover]);
 
   return { hoverData, currentPt, handlePointerMove, handlePointerLeave };
 }
