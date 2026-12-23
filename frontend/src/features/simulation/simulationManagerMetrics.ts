@@ -4,6 +4,10 @@ import { K8sNodeData } from '@/types';
 import { HPA_DEFAULT_TARGET_CPU, resolveWorkloadHpaConfigs } from '@/domain/k8s/hpaConfig';
 import { getBackendGateway } from '@/gateway';
 import { compactMonitorMetrics } from '@/lib/monitorMetricsWindow';
+import {
+  captureMetricHistory,
+  flushSimulationMetricHistory,
+} from './metricHistoryRecorder';
 
 // Centralize side-effect handlers. The channel is created lazily so importing
 // this module never throws in environments without `BroadcastChannel`.
@@ -82,6 +86,13 @@ export const broadcastMetrics = (
   allNodes?: Node[]
 ) => {
   const isLive = Boolean(extraState?.isSimulating && !extraState?.isPaused);
+  const shouldCaptureHistory = Boolean(extraState?.isSimulating || extraState?.isPaused);
+  if (shouldCaptureHistory) {
+    captureMetricHistory(metrics);
+    if (extraState?.isPaused) {
+      void flushSimulationMetricHistory();
+    }
+  }
   const now = Date.now();
   const speed = extraState?.speed ?? 1;
   const throttleMs = getBroadcastThrottleMs(speed);

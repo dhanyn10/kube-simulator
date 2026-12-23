@@ -24,3 +24,12 @@ type HistoryRepository interface {
 	GetCurrentIndex() int
 	GetHistoryLogs() []HistoryLog
 }
+
+// MetricHistoryRepository defines batched persistence for simulation metric history.
+type MetricHistoryRepository interface {
+	Init() error
+	Close()
+	WriteBatch(points []MetricHistoryPoint) error
+	GetRunHistory(runID string, limit int) ([]MetricHistoryPoint, error)
+	PruneOldRuns(keep int) error
+}

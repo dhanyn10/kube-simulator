@@ -106,6 +106,7 @@ type App struct {
 	internetProfile *service.InternetProfileService
 	window          *service.WindowService
 	simulation      *service.SimulationService
+	metricsHistory  *service.MetricHistoryService
 	dockerHub       *dockerhub.Client
 	initialFilePath string
 }
@@ -119,6 +120,7 @@ func NewApp() *App {
 		internetProfile: service.NewInternetProfileService(),
 		window:          service.NewWindowService(),
 		simulation:      service.NewSimulationService(),
+		metricsHistory:  service.NewMetricHistoryService(nil),
 		dockerHub:       dockerhub.NewClient(),
 	}
 }
@@ -139,6 +141,10 @@ func (a *App) startup(ctx context.Context) {
 
 	if err := a.projects.Init(); err != nil {
 		logger.Fatal("Failed to initialize project manager: %v", err)
+	}
+
+	if err := a.metricsHistory.Init(); err != nil {
+		logger.Warn("Metric history persistence unavailable: %v", err)
 	}
 
 	a.configureStartupWindow(ctx)
@@ -282,6 +288,7 @@ func (a *App) CalculateAppHeight(screenHeight int) int {
 // shutdown closes the history and project services, releasing their database
 // resources during application exit.
 func (a *App) shutdown(ctx context.Context) {
+	a.metricsHistory.Close()
 	a.history.Close()
 	a.projects.Close()
 }
@@ -743,6 +750,31 @@ func (a *App) BroadcastSimulationSnapshot(snapshotJson string) bool {
 // GetSimulationSnapshot returns the last cached snapshot and state.
 func (a *App) GetSimulationSnapshot() string {
 	return a.simulation.GetSimulationSnapshot()
+}
+
+// RecordSimulationMetricBatch enqueues a compact metrics batch from the frontend.
+func (a *App) RecordSimulationMetricBatch(batchJson string) bool {
+	return a.metricsHistory.Enqueue(batchJson)
+}
+
+// FlushSimulationMetricHistory waits for queued metric batches to be committed.
+func (a *App) FlushSimulationMetricHistory() bool {
+	return a.metricsHistory.Flush() == nil
+}
+
+// GetSimulationMetricHistory returns persisted metric points for a run as JSON.
+func (a *App) GetSimulationMetricHistory(runId string, limit int) string {
+	points, err := a.metricsHistory.GetRunHistory(runId, limit)
+	if err != nil {
+		logger.Error("Error reading simulation metric history: %v", err)
+		return "[]"
+	}
+	data, err := json.Marshal(points)
+	if err != nil {
+		logger.Error("Error encoding simulation metric history: %v", err)
+		return "[]"
+	}
+	return string(data)
 }
 
 // Greet returns a greeting for the given name

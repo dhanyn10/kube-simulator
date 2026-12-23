@@ -1,6 +1,8 @@
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 
+export const LINE_CHART_MAX_POINTS = 30;
+
 const getTransitionClass = (speed: number): string => {
   if (speed === 10) {
     return 'transition-none';
@@ -49,9 +51,11 @@ export const LineChart = ({
 }) => {
   const simulationSpeed = useFlowStore((state) => state.simulationSpeed) || 1;
 
-  // Stream waveform from right to left like Windows Task Manager oscilloscope
-  const count = data.length;
-  const points = data.map((val, i) => {
+  // Stream waveform from right to left like Windows Task Manager oscilloscope.
+  // The SVG viewport is fixed at 30 slots, so older points are off-canvas.
+  const visibleData = data.length > LINE_CHART_MAX_POINTS ? data.slice(-LINE_CHART_MAX_POINTS) : data;
+  const count = visibleData.length;
+  const points = visibleData.map((val, i) => {
     const x = count <= 1 ? 200 : Math.round(200 - (count - 1 - i) * (200 / 29));
     const rawPercent = isPercent ? val : (val / (limitValue || 100)) * 100;
     const clamped = Math.min(100, Math.max(0, rawPercent));

@@ -24,6 +24,10 @@ import {
 import { getSimulationIntervalDuration } from './simulationTiming';
 import { runSimulationTick } from './simulationTick';
 import { resetSyntheticLogThrottle } from '@/features/logging/logThrottle';
+import {
+  beginSimulationMetricRun,
+  flushSimulationMetricHistory,
+} from './metricHistoryRecorder';
 import type {
   FlowStateGetter,
   FlowStateSetter,
@@ -102,6 +106,10 @@ export const startSimulationRuntime = (
     return;
   }
 
+  if (!isPaused) {
+    beginSimulationMetricRun();
+  }
+
   broadcastMetrics(simulationMetrics, workloads, {
     isSimulating: true,
     isPaused: false,
@@ -163,6 +171,7 @@ export const startSimulationRuntime = (
 export const pauseSimulationRuntime = (set: FlowStateSetter): void => {
   clearPendingValidationStop();
   pauseSimulation(set, simulationInterval);
+  void flushSimulationMetricHistory();
 };
 
 /** Stops the simulation, resets runtime node fields and appends delete logs. */
@@ -175,6 +184,7 @@ export const stopSimulationRuntime = (
   stopSimulation(set, get, simulationInterval);
   resetSyntheticLogThrottle();
   appendActivityLines(set, buildStopActivity(nodes), get().activeIdentity);
+  void flushSimulationMetricHistory();
 };
 
 /** Changes speed and, when live, restarts the timer at the new interval. */

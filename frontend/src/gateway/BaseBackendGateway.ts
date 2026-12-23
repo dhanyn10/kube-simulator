@@ -73,6 +73,9 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   abstract setSimulationSpeed(speed: number): Promise<boolean>;
   abstract broadcastSimulationSnapshot(snapshotJson: string): Promise<boolean>;
   abstract getSimulationSnapshot(): Promise<string>;
+  abstract recordSimulationMetricBatch(batchJson: string): Promise<boolean>;
+  abstract flushSimulationMetricHistory(): Promise<boolean>;
+  abstract getSimulationMetricHistory(runId: string, limit?: number): Promise<string>;
 
   // Logging & diagnostics
   abstract writeLog(category: string, level: string, message: string): Promise<boolean>;
@@ -194,6 +197,9 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   StopSimulation() { return this.stopSimulation(); }
   BroadcastSimulationSnapshot(s: string) { return this.broadcastSimulationSnapshot(s); }
   GetSimulationSnapshot() { return this.getSimulationSnapshot(); }
+  RecordSimulationMetricBatch(b: string) { return this.recordSimulationMetricBatch(b); }
+  FlushSimulationMetricHistory() { return this.flushSimulationMetricHistory(); }
+  GetSimulationMetricHistory(r: string, l?: number) { return this.getSimulationMetricHistory(r, l); }
   Undo() { return this.undo(); }
   UpdateProject(id: number, c: string) { return this.updateProject(id, c); }
   WriteLog(c: string, l: string, m: string) { return this.writeLog(c, l, m); }

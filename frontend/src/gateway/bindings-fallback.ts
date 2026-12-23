@@ -39,6 +39,12 @@ export const SetSimulationSpeed = (_speed: number): Promise<boolean> => Promise.
 export const BroadcastSimulationSnapshot = (_snapshot: string): Promise<boolean> => Promise.resolve(true);
 /** Stub for the Wails `GetSimulationSnapshot` binding; always resolves the empty snapshot `'{}'`. */
 export const GetSimulationSnapshot = (): Promise<string> => Promise.resolve('{}');
+/** Stub for the Wails `RecordSimulationMetricBatch(batchJson)` binding; always resolves `true`. */
+export const RecordSimulationMetricBatch = (_batchJson: string): Promise<boolean> => Promise.resolve(true);
+/** Stub for the Wails `FlushSimulationMetricHistory` binding; always resolves `true`. */
+export const FlushSimulationMetricHistory = (): Promise<boolean> => Promise.resolve(true);
+/** Stub for the Wails `GetSimulationMetricHistory` binding; always resolves `'[]'`. */
+export const GetSimulationMetricHistory = (_runId: string, _limit?: number): Promise<string> => Promise.resolve('[]');
 /** Stub for the Wails `Greet(name)` binding; always resolves to the empty string. */
 export const Greet = (_name: string): Promise<string> => Promise.resolve('');
 /** Stub for the Wails `GetSystemResources` binding; always resolves `{}`. */

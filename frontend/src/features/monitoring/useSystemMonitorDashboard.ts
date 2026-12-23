@@ -12,7 +12,7 @@ import {
 } from './systemMonitorTypes';
 import { parseHpaToken } from './systemMonitorHpaToken';
 import { computeClusterTotals, formatSimulatedTime } from './systemMonitorDashboardMetrics';
-import { buildSystemMonitorChartData } from './systemMonitorChartData';
+import { createIncrementalChartAggregator } from './incrementalChartAggregator';
 
 export * from './systemMonitorHpaToken';
 
@@ -207,8 +207,13 @@ export const useSystemMonitorDashboard = () => {
     [deployments, metrics]
   );
 
+  const chartAggregatorRef = useRef<ReturnType<typeof createIncrementalChartAggregator> | null>(null);
+  if (!chartAggregatorRef.current) {
+    chartAggregatorRef.current = createIncrementalChartAggregator();
+  }
+
   const chartData = useMemo(
-    () => buildSystemMonitorChartData(metrics, deployments, timeRange),
+    () => chartAggregatorRef.current!.getChartData(metrics, deployments, timeRange),
     [metrics, deployments, timeRange]
   );
 

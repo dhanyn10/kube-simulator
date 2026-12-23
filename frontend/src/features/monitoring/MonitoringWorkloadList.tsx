@@ -3,7 +3,7 @@ import type { Node } from '@xyflow/react';
 import { Activity, AlertTriangle, ZapOff } from 'lucide-react';
 import { formatCPU, formatMemory } from '@/lib/utils';
 import type { SimulationMetricPoint } from '@/store/types';
-import { LineChart } from './LineChart';
+import { LineChart, LINE_CHART_MAX_POINTS } from './LineChart';
 
 interface MonitoringWorkloadListProps {
   readonly workloads: readonly Node[];
@@ -29,9 +29,12 @@ export const MonitoringWorkloadList = ({ workloads, simulationMetrics }: Monitor
       {workloads.map(dep => {
         const points = simulationMetrics[dep.id] || [];
         const lastPoint = points.at(-1);
+        const recentPoints = points.length > LINE_CHART_MAX_POINTS
+          ? points.slice(-LINE_CHART_MAX_POINTS)
+          : points;
 
-        const cpuData = points.map(p => p.cpuPercent);
-        const memData = points.map(p => p.memoryPercent);
+        const cpuData = recentPoints.map(p => p.cpuPercent);
+        const memData = recentPoints.map(p => p.memoryPercent);
 
         return (
           <div key={dep.id} className="space-y-3">

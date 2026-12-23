@@ -91,6 +91,49 @@ async function getSimulationSnapshot(ctx: WailsGatewayContext): Promise<string> 
   return '{}';
 }
 
+async function recordSimulationMetricBatch(
+  ctx: WailsGatewayContext,
+  batchJson: string
+): Promise<boolean> {
+  if (typeof ctx.app?.RecordSimulationMetricBatch === 'function') {
+    try {
+      return await ctx.app.RecordSimulationMetricBatch(batchJson);
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] RecordSimulationMetricBatch failed:', err);
+      return false;
+    }
+  }
+  return true;
+}
+
+async function flushSimulationMetricHistory(ctx: WailsGatewayContext): Promise<boolean> {
+  if (typeof ctx.app?.FlushSimulationMetricHistory === 'function') {
+    try {
+      return await ctx.app.FlushSimulationMetricHistory();
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] FlushSimulationMetricHistory failed:', err);
+      return false;
+    }
+  }
+  return true;
+}
+
+async function getSimulationMetricHistory(
+  ctx: WailsGatewayContext,
+  runId: string,
+  limit?: number
+): Promise<string> {
+  if (typeof ctx.app?.GetSimulationMetricHistory === 'function') {
+    try {
+      const history = await ctx.app.GetSimulationMetricHistory(runId, limit ?? 0);
+      return history || '[]';
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] GetSimulationMetricHistory failed:', err);
+    }
+  }
+  return '[]';
+}
+
 export const wailsSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -99,4 +142,7 @@ export const wailsSimulationOps = {
   setSimulationSpeed,
   broadcastSimulationSnapshot,
   getSimulationSnapshot,
+  recordSimulationMetricBatch,
+  flushSimulationMetricHistory,
+  getSimulationMetricHistory,
 };
