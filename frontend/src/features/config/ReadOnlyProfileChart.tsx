@@ -1,40 +1,23 @@
-import { useId, useMemo, useState } from 'react';
+import type React from 'react';
 import { Activity } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import {
-  calculateMinutePoint,
   calculateMinuteIndexFromX,
-  calculateProfileHoverData,
   formatMinuteToHHMM,
   MINUTES_IN_DAY,
   type InternetProfileItem,
-  type ProfileHoverData,
 } from '@/features/ui/kubechart';
 import { useProfileChartModel } from '@/features/ui/useProfileChartModel';
+import { ProfileChartCurve } from '@/features/ui/ProfileChartCurve';
+import {
+  getHoverDotClass,
+  getHoverLineStroke,
+} from '@/features/ui/profileChartHelpers';
+import {
+  resolveProfileMinuteIndex,
+  useProfileChartInteraction,
+} from '@/features/ui/useProfileChartInteraction';
 import { useFlowStore } from '@/store/useFlowStore';
-
-/**
- * Calculates hover line stroke color based on hover state and error status.
- */
-const getHoverDotStroke = (isHoveredSameHour: boolean, isRed?: boolean): string => {
-  if (isHoveredSameHour) {
-    return isRed ? '#f43f5e' : '#10b981';
-  }
-  return '#60a5fa';
-};
-
-/**
- * Calculates hover dot fill class based on hover state and error status.
- */
-const getHoverDotClass = (isHoveredSameHour: boolean, isRed?: boolean): string => {
-  if (isHoveredSameHour) {
-    if (isRed) {
-      return 'fill-rose-500 stroke-white dark:stroke-slate-900';
-    }
-    return 'fill-emerald-400 stroke-white dark:stroke-slate-900';
-  }
-  return 'fill-blue-300 stroke-white dark:stroke-slate-900';
-};
 
 export const ReadOnlyProfileChart = ({
   profile,
@@ -52,9 +35,6 @@ export const ReadOnlyProfileChart = ({
   const isSimulating = useFlowStore((state) => state.isSimulating);
   const colorMode = useFlowStore((state) => state.colorMode);
   const isDark = colorMode === 'dark';
-  const [hoverData, setHoverData] = useState<ProfileHoverData | null>(null);
-  const rawGradientId = useId();
-  const gradientId = `sidebar-grad-${rawGradientId.replaceAll(':', '')}`;
 
   const width = 240;
   const height = 80;
@@ -70,37 +50,17 @@ export const ReadOnlyProfileChart = ({
     padding: { padLeft, padRight, padTop, padBottom }
   });
 
-  let minuteIdx = 0;
-  if (typeof currentMinuteIndex === 'number') {
-    minuteIdx = currentMinuteIndex;
-  } else if (typeof currentHourIndex === 'number') {
-    minuteIdx = currentHourIndex * 60;
-  }
-  const currentPt = useMemo(
-    () => calculateMinutePoint(points, minuteIdx, minVal, maxVal, chartHeight, padTop),
-    [points, minuteIdx, minVal, maxVal, chartHeight, padTop]
-  );
-
-  const handlePointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relativeX = e.clientX - rect.left;
-    const relativeY = e.clientY - rect.top;
-
-    const data = calculateProfileHoverData(
-      relativeX,
-      relativeY,
-      rect.width,
-      rect.height,
-      padLeft,
-      chartWidth,
-      points
-    );
-    setHoverData(data);
-  };
-
-  const handlePointerLeave = () => {
-    setHoverData(null);
-  };
+  const minuteIdx = resolveProfileMinuteIndex(currentMinuteIndex, currentHourIndex);
+  const { hoverData, currentPt, handlePointerMove, handlePointerLeave } = useProfileChartInteraction({
+    points,
+    minuteIdx,
+    minVal,
+    maxVal,
+    chartHeight,
+    padTop,
+    padLeft,
+    chartWidth
+  });
 
   const handleClick = (e: React.MouseEvent<SVGRectElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -178,14 +138,7 @@ export const ReadOnlyProfileChart = ({
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-full overflow-visible cursor-pointer select-none"
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-          <path d={areaD} fill={`url(#${gradientId})`} />
-          <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" />
+          <ProfileChartCurve areaD={areaD} pathD={pathD} idPrefix="sidebar-grad" />
 
           {/* Active Simulation Traffic Position Dot (shown when not hovering) */}
           {!hoverData && (
@@ -204,7 +157,7 @@ export const ReadOnlyProfileChart = ({
           {/* Hover Position Dot & Guide Line */}
           {hoverData && (
             <g key={`traffic-dot-sidebar-hover-${hoverData.minuteIndex}`} data-testid="hover-traffic-dot" className="pointer-events-none">
-              <line x1={hoverData.x} y1={padTop} x2={hoverData.x} y2={padTop + chartHeight} stroke={getHoverDotStroke(hoverData.pointMinuteIndex === minuteIdx, isRed)} strokeDasharray="2 2" strokeWidth="1" />
+              <line x1={hoverData.x} y1={padTop} x2={hoverData.x} y2={padTop + chartHeight} stroke={getHoverLineStroke(hoverData.pointMinuteIndex === minuteIdx, isRed)} strokeDasharray="2 2" strokeWidth="1" />
               <circle
                 cx={hoverData.x}
                 cy={hoverData.y}
