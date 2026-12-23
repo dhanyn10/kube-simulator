@@ -37,6 +37,105 @@ export function computeYAxisTicks(
   });
 }
 
+interface ResolvedChartSeries {
+  timeSeries: TimeSeriesPoint[];
+  hourlyVals: number[];
+  is24HourProfile: boolean;
+}
+
+function resolveChartSeries(
+  input: TimeSeriesPoint[] | InternetProfileItem,
+  intervalMinutes: number
+): ResolvedChartSeries {
+  if (!Array.isArray(input)) {
+    return {
+      timeSeries: convertProfileToTimeSeries(input, intervalMinutes),
+      hourlyVals: HOURS_OF_DAY.map((h) => input.hourly?.[h] ?? input.daily?.[h] ?? 0),
+      is24HourProfile: true
+    };
+  }
+  const is24HourProfile = input.length > 0 &&
+    input.every((pt) => typeof pt.time === 'string' && /^\d{2}:\d{2}$/.test(pt.time));
+  return { timeSeries: input, hourlyVals: [], is24HourProfile };
+}
+
+function resolveChartMaxVal(
+  maxValOption: number | undefined,
+  values: number[],
+  hourlyVals: number[]
+): number {
+  if (Number.isFinite(maxValOption)) return maxValOption as number;
+  let currentMax = 1000;
+  for (const value of [...values, ...hourlyVals]) {
+    if (value > currentMax) currentMax = value;
+  }
+  return Math.ceil((currentMax * 1.15) / 500) * 500;
+}
+
+function resolvePointTimeInfo(
+  pt: TimeSeriesPoint,
+  idx: number
+): { minuteIdx: number; hourStr: string } {
+  if (typeof pt.time === 'string' && pt.time.includes(':')) {
+    const [h, m] = pt.time.split(':').map(Number);
+    return { minuteIdx: (h || 0) * 60 + (m || 0), hourStr: pt.time };
+  }
+  if (typeof pt.time === 'number') {
+    return { minuteIdx: pt.time, hourStr: formatMinuteToHHMM(pt.time) };
+  }
+  if (pt.label) {
+    return { minuteIdx: idx, hourStr: pt.label };
+  }
+  return { minuteIdx: idx, hourStr: String(idx) };
+}
+
+interface BuildChartPointsParams {
+  timeSeries: TimeSeriesPoint[];
+  is24HourProfile: boolean;
+  totalPoints: number;
+  padLeft: number;
+  padTop: number;
+  chartWidth: number;
+  chartHeight: number;
+  minVal: number;
+  maxVal: number;
+}
+
+function buildChartPoints({
+  timeSeries,
+  is24HourProfile,
+  totalPoints,
+  padLeft,
+  padTop,
+  chartWidth,
+  chartHeight,
+  minVal,
+  maxVal
+}: BuildChartPointsParams): ChartPoint[] {
+  const range = Math.max(1, maxVal - minVal);
+  return timeSeries.map((pt, idx) => {
+    const { minuteIdx, hourStr } = resolvePointTimeInfo(pt, idx);
+    const ratio = is24HourProfile ? minuteIdx / PROFILE_SPAN_MINUTES : idx / totalPoints;
+    const value = Number.isFinite(pt.value) ? pt.value : 0;
+    const x = padLeft + ratio * chartWidth;
+    const y = padTop + chartHeight - ((value - minVal) / range) * chartHeight;
+    return {
+      x,
+      y,
+      val: value,
+      hour: hourStr,
+      minuteIdx,
+      rawTime: pt.time
+    };
+  });
+}
+
+function buildAreaPath(pathD: string, points: ChartPoint[], baselineY: number): string {
+  const lastPoint = points.at(-1) || points[0];
+  if (!lastPoint) return '';
+  return `${pathD} L ${lastPoint.x} ${baselineY} L ${points[0].x} ${baselineY} Z`;
+}
+
 /**
  * Universal Core Engine: Computes complete chart layout, SVG paths, and points from generic input or profile item.
  */
@@ -51,85 +150,28 @@ export function computeChartLayout(
   const chartHeight = Math.max(0, safeHeight - padTop - padBottom);
   const intervalMinutes = options.intervalMinutes ?? 60;
 
-  let timeSeries: TimeSeriesPoint[];
-  let hourlyVals: number[] = [];
-  let is24HourProfile = false;
-
-  if (Array.isArray(input)) {
-    timeSeries = input;
-    is24HourProfile = timeSeries.length > 0 && timeSeries.every((pt) => typeof pt.time === 'string' && /^\d{2}:\d{2}$/.test(pt.time));
-  } else {
-    timeSeries = convertProfileToTimeSeries(input, intervalMinutes);
-    hourlyVals = HOURS_OF_DAY.map((h) => input.hourly?.[h] ?? input.daily?.[h] ?? 0);
-    is24HourProfile = true;
-  }
-
-  const maxValInput = options.maxVal;
+  const { timeSeries, hourlyVals, is24HourProfile } = resolveChartSeries(input, intervalMinutes);
   const values = timeSeries.map((p) => (Number.isFinite(p.value) ? p.value : 0));
   const minVal = Number.isFinite(options.minVal) ? (options.minVal as number) : 0;
-
-  let maxVal = Number.isFinite(maxValInput) ? maxValInput : undefined;
-  if (maxVal === undefined) {
-    let currentMax = 1000;
-    for (const value of values) {
-      if (value > currentMax) currentMax = value;
-    }
-    for (const value of hourlyVals) {
-      if (value > currentMax) currentMax = value;
-    }
-    maxVal = Math.ceil((currentMax * 1.15) / 500) * 500;
-  }
-
+  const maxVal = resolveChartMaxVal(options.maxVal, values, hourlyVals);
   const totalPoints = Math.max(1, timeSeries.length - 1);
 
-  const points: ChartPoint[] = timeSeries.map((pt, idx) => {
-    let minuteIdx = 0;
-    let hourStr: string;
-
-    if (typeof pt.time === 'string' && pt.time.includes(':')) {
-      const [h, m] = pt.time.split(':').map(Number);
-      minuteIdx = (h || 0) * 60 + (m || 0);
-      hourStr = pt.time;
-    } else if (typeof pt.time === 'number') {
-      minuteIdx = pt.time;
-      hourStr = formatMinuteToHHMM(minuteIdx);
-    } else if (pt.label) {
-      hourStr = pt.label;
-      minuteIdx = idx;
-    } else {
-      minuteIdx = idx;
-      hourStr = String(idx);
-    }
-
-    const ratio = is24HourProfile
-      ? minuteIdx / PROFILE_SPAN_MINUTES
-      : idx / totalPoints;
-
-    const value = Number.isFinite(pt.value) ? pt.value : 0;
-    const x = padLeft + ratio * chartWidth;
-    const range = Math.max(1, maxVal - minVal);
-    const y = padTop + chartHeight - ((value - minVal) / range) * chartHeight;
-
-    return {
-      x,
-      y,
-      val: value,
-      hour: hourStr,
-      minuteIdx,
-      rawTime: pt.time
-    };
+  const points = buildChartPoints({
+    timeSeries,
+    is24HourProfile,
+    totalPoints,
+    padLeft,
+    padTop,
+    chartWidth,
+    chartHeight,
+    minVal,
+    maxVal
   });
 
   const pathD = points.reduce((acc, pt, i) => {
     return i === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
   }, '');
-
-  const lastPoint = points.at(-1) || points[0];
-  const baselineY = padTop + chartHeight;
-  const areaD = lastPoint
-    ? `${pathD} L ${lastPoint.x} ${baselineY} L ${points[0].x} ${baselineY} Z`
-    : '';
-
+  const areaD = buildAreaPath(pathD, points, padTop + chartHeight);
   const yTicks = computeYAxisTicks(minVal, maxVal, padTop, chartHeight);
 
   return {
