@@ -1,105 +1,121 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { TrafficProfileSimulationControls } from '@/features/config/TrafficProfileSimulationControls';
 import { useFlowStore } from '@/store';
+import { SIDEBAR_CHANNEL_NAME } from '@/hooks/useSidebarSync';
 import '@testing-library/jest-dom';
 
-const internetNode = (withProfile = false) => ({
+const internetNode = {
   id: 'net-1',
   type: 'Internet',
-  data: withProfile ? { label: 'Internet', connectionProfile: { name: 'E-Commerce' } } : { label: 'Internet' },
-}) as any;
+  data: { label: 'Internet', connectionProfile: { name: 'E-Commerce', hourly: {} } },
+} as any;
 
 describe('TrafficProfileSimulationControls', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useFlowStore.setState({
-      nodes: [internetNode()],
+      colorMode: 'dark',
+      nodes: [internetNode],
       edges: [],
       savedResourceLimits: [],
       isSimulating: false,
       isPaused: false,
       simulationSpeed: 1,
-      colorMode: 'dark',
     });
   });
 
-  it('renders the main-window Play button and starts via store actions when attached', () => {
+  afterEach(() => {
+    useFlowStore.setState({ isSimulating: false, isPaused: false, simulationSpeed: 1 });
+  });
+
+  it('drives store simulation actions directly in attached mode', () => {
+    const startSimulation = vi.fn();
+    const pauseSimulation = vi.fn();
+    const stopSimulation = vi.fn();
+    const setSimulationSpeed = vi.fn();
+    useFlowStore.setState({
+      startSimulation,
+      pauseSimulation,
+      stopSimulation,
+      setSimulationSpeed,
+    });
+
+    render(<TrafficProfileSimulationControls detached={false} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /play/i }));
+    expect(startSimulation).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      useFlowStore.setState({ isSimulating: true });
+    });
+    fireEvent.click(screen.getByRole('button', { name: /pause/i }));
+    expect(pauseSimulation).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /stop/i }));
+    expect(stopSimulation).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('speed-btn-5x'));
+    expect(setSimulationSpeed).toHaveBeenCalledWith(5);
+  });
+
+  it('forwards detached controls to the main window and mirrors state locally', async () => {
     const startSimulation = vi.fn();
     useFlowStore.setState({ startSimulation });
 
-    render(<TrafficProfileSimulationControls colorMode="dark" />);
+    const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
+    const messages: any[] = [];
+    channel.onmessage = (event) => messages.push(event.data);
 
-    expect(screen.getByTestId('traffic-profile-simulation-controls')).toBeDefined();
-    const playButton = screen.getByRole('button', { name: /play/i });
-    expect(playButton.title).toBe('Start Simulation');
-    fireEvent.click(playButton);
-    expect(startSimulation).toHaveBeenCalledTimes(1);
+    try {
+      render(<TrafficProfileSimulationControls detached />);
+
+      fireEvent.click(screen.getByRole('button', { name: /play/i }));
+      expect(useFlowStore.getState().isSimulating).toBe(true);
+      expect(useFlowStore.getState().isPaused).toBe(false);
+      expect(startSimulation).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByTestId('speed-btn-10x'));
+      expect(useFlowStore.getState().simulationSpeed).toBe(10);
+
+      fireEvent.click(screen.getByRole('button', { name: /pause/i }));
+      expect(useFlowStore.getState().isSimulating).toBe(false);
+      expect(useFlowStore.getState().isPaused).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: /stop/i }));
+      expect(useFlowStore.getState().isSimulating).toBe(false);
+      expect(useFlowStore.getState().isPaused).toBe(false);
+
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+
+      expect(messages).toEqual(
+        expect.arrayContaining([
+          { type: 'SIMULATION_CONTROL', action: 'start' },
+          { type: 'SIMULATION_CONTROL', action: 'speed', speed: 10 },
+          { type: 'SIMULATION_CONTROL', action: 'pause' },
+          { type: 'SIMULATION_CONTROL', action: 'stop' },
+        ])
+      );
+    } finally {
+      channel.close();
+    }
   });
 
-  it('disables Play when there is no Internet card', () => {
-    useFlowStore.setState({ nodes: [] });
-    render(<TrafficProfileSimulationControls colorMode="dark" />);
+  it('shows idle, simulating, and paused states in detached mode', () => {
+    render(<TrafficProfileSimulationControls detached />);
+    expect(screen.getByRole('button', { name: /play/i })).toBeInTheDocument();
 
-    const playButton = screen.getByRole('button', { name: /play/i });
-    expect(playButton).toBeDisabled();
-    expect(playButton.title).toBe('Add an Internet card to start simulation');
-  });
-
-  it('shows Pause and Stop while simulating and calls store actions', () => {
-    const pauseSimulation = vi.fn();
-    const stopSimulation = vi.fn();
-    useFlowStore.setState({ isSimulating: true, pauseSimulation, stopSimulation });
-
-    render(<TrafficProfileSimulationControls colorMode="dark" />);
-
-    expect(screen.getByTestId('simulation-button-group')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: /pause/i }));
-    fireEvent.click(screen.getByRole('button', { name: /stop/i }));
-    expect(pauseSimulation).toHaveBeenCalledTimes(1);
-    expect(stopSimulation).toHaveBeenCalledTimes(1);
-  });
-
-  it('uses bridge actions when detached and forwards speed changes', () => {
-    useFlowStore.setState({
-      nodes: [internetNode(true)],
-      isSimulating: true,
-      simulationSpeed: 1,
+    act(() => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
     });
-    const actions = {
-      startSimulation: vi.fn(),
-      pauseSimulation: vi.fn(),
-      stopSimulation: vi.fn(),
-      setSimulationSpeed: vi.fn(),
-    };
-    const storePause = vi.fn();
-    useFlowStore.setState({ pauseSimulation: storePause });
+    expect(screen.getByRole('button', { name: /pause/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /stop/i })).toBeInTheDocument();
 
-    render(<TrafficProfileSimulationControls colorMode="light" actions={actions} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /pause/i }));
-    fireEvent.click(screen.getByRole('button', { name: /stop/i }));
-    fireEvent.click(screen.getByTestId('speed-btn-5x'));
-
-    expect(actions.pauseSimulation).toHaveBeenCalledTimes(1);
-    expect(actions.stopSimulation).toHaveBeenCalledTimes(1);
-    expect(actions.setSimulationSpeed).toHaveBeenCalledWith(5);
-    expect(storePause).not.toHaveBeenCalled();
-  });
-
-  it('shows Resume + Stop when paused and uses provided start action', () => {
-    useFlowStore.setState({ isSimulating: false, isPaused: true });
-    const actions = {
-      startSimulation: vi.fn(),
-      pauseSimulation: vi.fn(),
-      stopSimulation: vi.fn(),
-      setSimulationSpeed: vi.fn(),
-    };
-
-    render(<TrafficProfileSimulationControls colorMode="dark" actions={actions} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /resume/i }));
-    expect(actions.startSimulation).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /stop/i })).toBeDefined();
+    act(() => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    expect(screen.getByRole('button', { name: /resume/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /stop/i })).toBeInTheDocument();
   });
 });

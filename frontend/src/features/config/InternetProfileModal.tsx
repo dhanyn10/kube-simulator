@@ -7,10 +7,7 @@ import { useInternetProfileModal } from './useInternetProfileModal';
 import { isInternetConnectionRed } from './internetConfigHelpers';
 import { useFlowStore } from '@/store/useFlowStore';
 import { InternetProfileGallery } from './InternetProfileGallery';
-import {
-  TrafficProfileSimulationControls,
-  type TrafficProfileSimulationActions,
-} from './TrafficProfileSimulationControls';
+import { TrafficProfileSimulationControls } from './TrafficProfileSimulationControls';
 import {
   InternetProfileCustomView,
   InternetProfileDetailsView,
@@ -24,7 +21,6 @@ interface InternetProfileModalProps {
   readonly detached?: boolean;
   readonly onAttach?: () => void;
   readonly onDetach?: () => void;
-  readonly simulationActions?: TrafficProfileSimulationActions;
 }
 
 /**
@@ -39,8 +35,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   performUpdate,
   detached = false,
   onAttach,
-  onDetach,
-  simulationActions,
+  onDetach
 }) => {
   const currentHourIndex = selectedNode?.data?.currentHourIndex;
   const currentMinuteIndex = selectedNode?.data?.currentMinuteIndex;
@@ -87,8 +82,6 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   } = useInternetProfileModal(isOpen || detached, selectedNode, performUpdate, onClose);
 
   const isDark = colorMode === 'dark';
-  const handlePauseSimulation = simulationActions?.pauseSimulation ?? pauseSimulation;
-  const handleStopSimulation = simulationActions?.stopSimulation ?? stopSimulation;
 
   const handleDetach = () => {
     if (selectedNode?.id) {
@@ -129,8 +122,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
           onOpenDetails={handleOpenDetails}
           onDeleteProfile={handleDeleteProfile}
           onStartCustomProfile={handleStartCustomProfile}
-          onPauseSimulation={handlePauseSimulation}
-          onStopSimulation={handleStopSimulation}
+          onPauseSimulation={pauseSimulation}
+          onStopSimulation={stopSimulation}
         />
       )}
 
@@ -188,41 +181,39 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             isDark ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-white border-slate-200 text-slate-700'
           )}
         >
-          <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500">
+          <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500 shrink-0">
             <Globe size={13} />
             Traffic Profile
           </span>
-          <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-2">
-            <TrafficProfileSimulationControls colorMode={colorMode} actions={simulationActions} />
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={onAttach}
-                data-testid="attach-traffic-profile-btn"
-                title="Attach to Main Window"
-                aria-label="Attach to Main Window"
-                className={classNames(
-                  'px-2 py-1 rounded flex items-center gap-1 text-[11px] font-medium transition-colors',
-                  isDark ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
-                )}
-              >
-                <ArrowDownLeft size={13} />
-                <span>Attach</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                data-testid="close-traffic-profile-window-btn"
-                title="Close Traffic Profile"
-                aria-label="Close Traffic Profile"
-                className={classNames(
-                  'p-1 rounded transition-colors text-slate-400 hover:text-rose-500',
-                  isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-                )}
-              >
-                <X size={14} />
-              </button>
-            </div>
+          <TrafficProfileSimulationControls detached />
+          <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onAttach}
+              data-testid="attach-traffic-profile-btn"
+              title="Attach to Main Window"
+              aria-label="Attach to Main Window"
+              className={classNames(
+                'px-2 py-1 rounded flex items-center gap-1 text-[11px] font-medium transition-colors',
+                isDark ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
+              )}
+            >
+              <ArrowDownLeft size={13} />
+              <span>Attach</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              data-testid="close-traffic-profile-window-btn"
+              title="Close Traffic Profile"
+              aria-label="Close Traffic Profile"
+              className={classNames(
+                'p-1 rounded transition-colors text-slate-400 hover:text-rose-500',
+                isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
+              )}
+            >
+              <X size={14} />
+            </button>
           </div>
         </header>
         <main className="flex-1 overflow-y-auto p-5 custom-scrollbar">
@@ -243,8 +234,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
       widthClass="w-full max-w-4xl"
       maxHeightClass="max-h-[85vh] h-[75vh]"
       headerExtra={(
-        <div className="flex items-center gap-2">
-          <TrafficProfileSimulationControls colorMode={colorMode} actions={simulationActions} />
+        <>
+          <TrafficProfileSimulationControls detached={false} />
           <button
             type="button"
             data-testid="traffic-profile-detach-btn"
@@ -256,7 +247,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             <ExternalLink size={12} />
             <span>Detach</span>
           </button>
-        </div>
+        </>
       )}
     >
       {content}

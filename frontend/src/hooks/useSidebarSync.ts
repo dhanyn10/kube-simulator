@@ -191,13 +191,6 @@ export const useSidebarSync = () => {
     channelRef.current?.postMessage({ type: 'UPDATE_NODE_DATA', nodeId, data });
   };
 
-  const broadcastSimulationControl = (
-    action: 'start' | 'resume' | 'pause' | 'stop' | 'speed',
-    speed?: number
-  ) => {
-    channelRef.current?.postMessage({ type: 'SIMULATION_CONTROL', action, speed });
-  };
-
   return {
     broadcastAddNode,
     broadcastAttachSidebar,
@@ -206,6 +199,5 @@ export const useSidebarSync = () => {
     broadcastTrafficProfileDetachedClosed,
     broadcastModalRequest,
     broadcastUpdateNodeData,
-    broadcastSimulationControl,
   };
 };

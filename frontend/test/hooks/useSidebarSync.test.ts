@@ -31,10 +31,6 @@ describe('useSidebarSync', () => {
       isInternetProfileModalDetached: false,
       internetProfileTargetId: null,
       isKubeIamModalOpen: false,
-      isSimulating: false,
-      isPaused: false,
-      simulationSpeed: 1,
-      savedResourceLimits: [],
       isWorkerBudgetModalOpen: false,
       configMapModalTargetNode: null,
       secretModalTargetNode: null,
@@ -88,8 +84,6 @@ describe('useSidebarSync', () => {
         result.current.broadcastModalRequest('KUBE_IAM', 'node-1');
         result.current.broadcastModalRequest('WORKER_BUDGET');
         result.current.broadcastUpdateNodeData('node-1', { label: 'updated-node' });
-        result.current.broadcastSimulationControl('pause');
-        result.current.broadcastSimulationControl('speed', 5);
         await new Promise((r) => setTimeout(r, 20));
       });
 
@@ -102,8 +96,6 @@ describe('useSidebarSync', () => {
           { type: 'MODAL_REQUEST', modalId: 'KUBE_IAM', nodeId: 'node-1' },
           { type: 'MODAL_REQUEST', modalId: 'WORKER_BUDGET', nodeId: undefined },
           { type: 'UPDATE_NODE_DATA', nodeId: 'node-1', data: { label: 'updated-node' } },
-          { type: 'SIMULATION_CONTROL', action: 'pause', speed: undefined },
-          { type: 'SIMULATION_CONTROL', action: 'speed', speed: 5 },
         ])
       );
 
@@ -156,78 +148,11 @@ describe('useSidebarSync', () => {
       expect(capturedStateUpdate.configuringEdgeId).toBe('edge-20');
       expect(capturedStateUpdate.internetProfileTargetId).toBeNull();
       expect(capturedStateUpdate.isInternetProfileModalDetached).toBe(false);
-      expect(capturedStateUpdate.isSimulating).toBe(false);
-      expect(capturedStateUpdate.isPaused).toBe(false);
-      expect(capturedStateUpdate.simulationSpeed).toBe(1);
       // Function properties should have been stripped by sanitizeForBroadcast
       expect(capturedStateUpdate.nodes[0].data.fnProp).toBeUndefined();
       expect(capturedStateUpdate.nodes[0].data.label).toBe('test-pod');
       expect(capturedStateUpdate.edges[0].onClick).toBeUndefined();
 
-      channel.close();
-      unmount();
-    });
-
-    it('broadcasts simulation state changes while Traffic Profile is detached', async () => {
-      setLocationSearch('');
-      useFlowStore.setState({
-        isInternetProfileModalDetached: true,
-        isSimulating: false,
-        isPaused: false,
-        simulationSpeed: 1,
-      });
-
-      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
-      const updates: any[] = [];
-      channel.onmessage = (e) => {
-        if (e.data.type === 'STATE_UPDATE') updates.push(e.data.state);
-      };
-
-      const { unmount } = renderHook(() => useSidebarSync());
-
-      await act(async () => {
-        useFlowStore.setState({ isSimulating: true, isPaused: true, simulationSpeed: 5 });
-        await new Promise((r) => setTimeout(r, 30));
-      });
-
-      const last = updates[updates.length - 1];
-      expect(last).toBeDefined();
-      expect(last.isSimulating).toBe(true);
-      expect(last.isPaused).toBe(true);
-      expect(last.simulationSpeed).toBe(5);
-
-      channel.close();
-      unmount();
-    });
-
-    it('handles SIMULATION_CONTROL messages from detached traffic profile windows', async () => {
-      setLocationSearch('');
-      const startSpy = vi.spyOn(useFlowStore.getState(), 'startSimulation').mockImplementation(() => {});
-      const pauseSpy = vi.spyOn(useFlowStore.getState(), 'pauseSimulation').mockImplementation(() => {});
-      const stopSpy = vi.spyOn(useFlowStore.getState(), 'stopSimulation').mockImplementation(() => {});
-      const speedSpy = vi.spyOn(useFlowStore.getState(), 'setSimulationSpeed').mockImplementation(() => {});
-
-      const { unmount } = renderHook(() => useSidebarSync());
-      const channel = new BroadcastChannel(SIDEBAR_CHANNEL_NAME);
-
-      await act(async () => {
-        channel.postMessage({ type: 'SIMULATION_CONTROL', action: 'start' });
-        channel.postMessage({ type: 'SIMULATION_CONTROL', action: 'resume' });
-        channel.postMessage({ type: 'SIMULATION_CONTROL', action: 'pause' });
-        channel.postMessage({ type: 'SIMULATION_CONTROL', action: 'stop' });
-        channel.postMessage({ type: 'SIMULATION_CONTROL', action: 'speed', speed: 10 });
-        await new Promise((r) => setTimeout(r, 30));
-      });
-
-      expect(startSpy).toHaveBeenCalledTimes(2);
-      expect(pauseSpy).toHaveBeenCalledTimes(1);
-      expect(stopSpy).toHaveBeenCalledTimes(1);
-      expect(speedSpy).toHaveBeenCalledWith(10);
-
-      startSpy.mockRestore();
-      pauseSpy.mockRestore();
-      stopSpy.mockRestore();
-      speedSpy.mockRestore();
       channel.close();
       unmount();
     });
@@ -776,10 +701,6 @@ describe('useSidebarSync', () => {
             colorMode: 'light',
             internetProfileTargetId: 'net-42',
             isInternetProfileModalDetached: true,
-            isSimulating: true,
-            isPaused: false,
-            simulationSpeed: 10,
-            savedResourceLimits: [{ id: 'limit-1', name: 'small', cpu: '100m', memory: '128Mi' } as any],
             nodes: [{ id: 'net-42', type: 'Internet', data: {} } as any],
             edges: [],
           },
@@ -791,10 +712,6 @@ describe('useSidebarSync', () => {
       expect(useFlowStore.getState().internetProfileTargetId).toBe('net-42');
       expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(true);
       expect(useFlowStore.getState().nodes).toHaveLength(1);
-      expect(useFlowStore.getState().isSimulating).toBe(true);
-      expect(useFlowStore.getState().isPaused).toBe(false);
-      expect(useFlowStore.getState().simulationSpeed).toBe(10);
-      expect(useFlowStore.getState().savedResourceLimits).toHaveLength(1);
 
       channel.close();
       unmount();

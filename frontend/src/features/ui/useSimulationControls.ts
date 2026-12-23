@@ -67,9 +67,8 @@ interface UseSimulationControlsProps {
   readonly hasHpaValidationError: boolean;
   readonly pauseSimulation?: () => void;
   readonly startSimulation?: () => void;
+  readonly setSimulationSpeed?: (speed: number) => void;
   readonly canStart?: boolean;
-  readonly simulationSpeed?: 1 | 5 | 10;
-  readonly setSimulationSpeed?: (speed: 1 | 5 | 10) => void;
 }
 
 /**
@@ -83,22 +82,20 @@ export const useSimulationControls = (props: UseSimulationControlsProps) => {
     hasHpaValidationError,
     pauseSimulation: pauseSimulationProp,
     startSimulation: startSimulationProp,
-    canStart: canStartProp,
-    simulationSpeed: simulationSpeedProp,
     setSimulationSpeed: setSimulationSpeedProp,
+    canStart: canStartProp,
   } = props;
 
   const nodes = useFlowStore((state) => state.nodes);
   const isPausedStore = useFlowStore((state) => state.isPaused);
-  const storeSimulationSpeed = useFlowStore((state) => state.simulationSpeed);
+  const simulationSpeed = useFlowStore((state) => state.simulationSpeed);
   const storeSetSimulationSpeed = useFlowStore((state) => state.setSimulationSpeed);
+  const setSimulationSpeed = setSimulationSpeedProp ?? storeSetSimulationSpeed;
   const storePauseSimulation = useFlowStore((state) => state.pauseSimulation);
   const storeStartSimulation = useFlowStore((state) => state.startSimulation);
 
   const isPaused = isPausedProp ?? isPausedStore;
   const canStart = canStartProp ?? (hasInternet ?? false);
-  const simulationSpeed = simulationSpeedProp ?? storeSimulationSpeed;
-  const setSimulationSpeed = setSimulationSpeedProp ?? storeSetSimulationSpeed;
 
   const title = getSimulationButtonTitle(hasInternet, hasHpaValidationError, isSimulating, isPaused, canStart);
   const buttonClass = getSimulationButtonClass(hasInternet, isSimulating, hasHpaValidationError, isPaused, canStart);

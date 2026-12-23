@@ -1,37 +1,83 @@
-import type { FlowState } from '@/store/types';
-import { handleSimulationControl } from '@/features/monitoring/simulationControlHelpers';
+import { useFlowStore } from '@/store';
+import type { SidebarSyncMessage } from './sidebarSyncHelpers';
 
-export interface SimulationSyncState {
+type StoreState = ReturnType<typeof useFlowStore.getState>;
+
+export interface DetachedStoreUpdates {
+  colorMode?: 'dark' | 'light';
+  configuringNodeId?: string | null;
+  configuringEdgeId?: string | null;
+  internetProfileTargetId?: string | null;
+  isInternetProfileModalDetached?: boolean;
+  nodes?: any[];
+  edges?: any[];
   isSimulating?: boolean;
   isPaused?: boolean;
   simulationSpeed?: 1 | 5 | 10;
-  savedResourceLimits?: FlowState['savedResourceLimits'];
+  savedResourceLimits?: any[];
 }
 
-/** Picks simulation fields that detached Traffic Profile windows need for playback controls. */
-export const pickSimulationSyncState = (store: FlowState): SimulationSyncState => ({
-  isSimulating: store.isSimulating,
-  isPaused: store.isPaused,
-  simulationSpeed: store.simulationSpeed,
-  savedResourceLimits: store.savedResourceLimits,
-});
-
-/** Builds a store update from the simulation fields present in a STATE_UPDATE message. */
-export const extractSimulationSyncState = (state: SimulationSyncState): SimulationSyncState => {
-  const updates: SimulationSyncState = {};
-  if (state.isSimulating !== undefined) updates.isSimulating = state.isSimulating;
-  if (state.isPaused !== undefined) updates.isPaused = state.isPaused;
-  if (state.simulationSpeed !== undefined) updates.simulationSpeed = state.simulationSpeed;
-  if (state.savedResourceLimits !== undefined) updates.savedResourceLimits = state.savedResourceLimits;
-  return updates;
+/** Applies a simulation control command sent from the detached Traffic Profile window. */
+export const applySimulationControl = (
+  store: StoreState,
+  action: SidebarSyncMessage['action'],
+  speed?: number,
+) => {
+  if (action === 'start' || action === 'resume') {
+    store.startSimulation();
+  } else if (action === 'pause') {
+    store.pauseSimulation();
+  } else if (action === 'stop') {
+    store.stopSimulation();
+  } else if (action === 'speed' && (speed === 1 || speed === 5 || speed === 10)) {
+    store.setSimulationSpeed(speed);
+  }
 };
 
-/** Applies a SIMULATION_CONTROL command sent by a detached Traffic Profile window. */
-export const applySimulationControlMessage = (
-  msg: { action?: string; speed?: number },
-  getState: () => FlowState
-): boolean => {
-  if (!msg.action) return false;
-  handleSimulationControl({ action: msg.action, speed: msg.speed }, getState);
-  return true;
+export const applySimulationStateFields = (
+  source: SidebarSyncMessage['simulation'] | SidebarSyncMessage['state'],
+  updates: DetachedStoreUpdates,
+) => {
+  if (!source) return;
+  if (typeof source.isSimulating === 'boolean') updates.isSimulating = source.isSimulating;
+  if (typeof source.isPaused === 'boolean') updates.isPaused = source.isPaused;
+  if (source.simulationSpeed === 1 || source.simulationSpeed === 5 || source.simulationSpeed === 10) {
+    updates.simulationSpeed = source.simulationSpeed;
+  }
+};
+
+/** Applies STATE_UPDATE and SIMULATION_STATE messages in detached windows. */
+export const handleDetachedMessage = (msg: SidebarSyncMessage, store: StoreState) => {
+  if (msg.type === 'SIMULATION_STATE') {
+    const updates: DetachedStoreUpdates = {};
+    applySimulationStateFields(msg.simulation, updates);
+    if (Object.keys(updates).length > 0) useFlowStore.setState(updates);
+    return;
+  }
+  if (msg.type !== 'STATE_UPDATE') return;
+  const state = msg.state ?? {};
+  const {
+    colorMode,
+    configuringNodeId,
+    configuringEdgeId,
+    internetProfileTargetId,
+    isInternetProfileModalDetached,
+    nodes,
+    edges,
+  } = state;
+  const updates: DetachedStoreUpdates = {};
+  if (colorMode && colorMode !== store.colorMode) updates.colorMode = colorMode;
+  if (configuringNodeId !== undefined) updates.configuringNodeId = configuringNodeId;
+  if (configuringEdgeId !== undefined) updates.configuringEdgeId = configuringEdgeId;
+  if (internetProfileTargetId !== undefined) updates.internetProfileTargetId = internetProfileTargetId;
+  if (isInternetProfileModalDetached !== undefined) {
+    updates.isInternetProfileModalDetached = isInternetProfileModalDetached;
+  }
+  if (nodes !== undefined) updates.nodes = nodes;
+  if (edges !== undefined) updates.edges = edges;
+  if (state.savedResourceLimits !== undefined) updates.savedResourceLimits = state.savedResourceLimits;
+  applySimulationStateFields(state, updates);
+  if (Object.keys(updates).length > 0) {
+    useFlowStore.setState(updates);
+  }
 };
