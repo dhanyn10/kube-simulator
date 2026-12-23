@@ -99,7 +99,11 @@ describe('chartHelpers', () => {
       stepLabel: '1h / div',
       windowLabel: '24 Hours',
     });
-    expect(resolveScrubberPointValue([10, 20, 30], 99, 50, 12)).toBe(30);
+    // Right-aligned data: with capacity 12 and 3 points, the series occupies slots 9..11.
+    expect(resolveScrubberPointValue([10, 20, 30], 99, 50, 12)).toBe(99);
+    expect(resolveScrubberPointValue([10, 20, 30], 99, 82, 12)).toBe(10);
+    expect(resolveScrubberPointValue([10, 20, 30], 99, 91, 12)).toBe(20);
+    expect(resolveScrubberPointValue([10, 20, 30], 99, 100, 12)).toBe(30);
     expect(resolveScrubberPointValue([], 99, 50, 12)).toBe(99);
   });
 
@@ -175,19 +179,20 @@ describe('chartHelpers', () => {
   });
 
   it('preserves historical buckets across 24h traffic cycle loop without revising older buckets', () => {
-    // Day 1: Hour 5 has CPU = 25
-    // Day 2: Hour 5 has CPU = 90
+    // Day 1: Hour 6 has CPU = 25
+    // Day 2: Hour 5 has CPU = 90 (24 buckets span fits capacity 24)
     const loopingPoints: SimulationMetricPoint[] = [
-      { cpuPercent: 25, memoryPercent: 30, cpuValue: 250, memoryValue: 300, cpuLimit: 1000, memoryLimit: 1024, isThrottled: false, isOOM: false, minuteIndex: 300 }, // Day 1 05:00
+      { cpuPercent: 25, memoryPercent: 30, cpuValue: 250, memoryValue: 300, cpuLimit: 1000, memoryLimit: 1024, isThrottled: false, isOOM: false, minuteIndex: 360 }, // Day 1 06:00
       { cpuPercent: 70, memoryPercent: 40, cpuValue: 700, memoryValue: 400, cpuLimit: 1000, memoryLimit: 1024, isThrottled: false, isOOM: false, minuteIndex: 960 }, // Day 1 16:00
       { cpuPercent: 90, memoryPercent: 80, cpuValue: 900, memoryValue: 800, cpuLimit: 1000, memoryLimit: 1024, isThrottled: true, isOOM: false, minuteIndex: 300 }, // Day 2 05:00 (wrap)
     ];
 
     const result = aggregateMetricSeries(loopingPoints, 'cpuPercent', '1h');
-    // Day 1 hour 5 (25) must NOT be averaged with Day 2 hour 5 (90)
-    // The data points must represent distinct sequential buckets
+    // Day 1 hour 6 (25) must NOT be averaged with Day 2 hour 5 (90).
+    // Missing buckets are NaN gaps, not forward-filled plateaus.
     expect(result.data[0]).toBe(25);
     expect(result.data.at(-1)).toBe(90);
+    expect(result.data.some((v) => Number.isNaN(v))).toBe(true);
   });
 
   it('calculates series stats correctly for empty and non-empty data', () => {
@@ -204,6 +209,13 @@ describe('chartHelpers', () => {
     expect(stats.avg).toBe(40);
     expect(stats.isThrottled).toBe(true);
     expect(stats.isOOM).toBe(false);
+
+    // Gap sentinels are ignored by stats and last finite value is used.
+    const gapStats = calculateSeriesStats('d2', 'Dep 2', '#3b82f6', [20, NaN, 60, NaN]);
+    expect(gapStats.current).toBe(60);
+    expect(gapStats.min).toBe(20);
+    expect(gapStats.max).toBe(60);
+    expect(gapStats.avg).toBe(40);
   });
 
   it('builds SVG points accurately', () => {

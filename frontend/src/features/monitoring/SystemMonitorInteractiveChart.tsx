@@ -1,9 +1,11 @@
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { TimeRangeFilter } from './types';
-import { SystemMonitorScrubber, type ScrubberSeriesValue } from './Scrubber';
+import type { ScrubberSeriesValue } from './Scrubber';
 import { SystemMonitorCanvasRenderer, type CanvasSeriesItem } from './CanvasRenderer';
-import { useInteractiveChartModel } from './chartScalesHooks';
+import { useChartScales } from './chartScalesHooks';
+import { getIntervalCapacity } from './chartAxisHelpers';
 import { SystemMonitorChartCanvas } from './SystemMonitorChartCanvas';
+import { SystemMonitorChartInteraction } from './SystemMonitorChartInteraction';
 
 interface SystemMonitorInteractiveChartProps {
   heightClass?: string;
@@ -30,20 +32,8 @@ export const SystemMonitorInteractiveChart = memo(({
   emptyText,
   extraOverlay,
 }: SystemMonitorInteractiveChartProps) => {
-  const {
-    yScale,
-    xTicks,
-    xAxisUnit,
-    capacity,
-    hoverState,
-    handleMouseMove,
-    handleMouseLeave,
-  } = useInteractiveChartModel(maxVal, yUnit, interval);
-
-  const scrubberValues = useMemo(() => {
-    if (!hoverState) return [];
-    return buildScrubberValues(hoverState.percent, capacity);
-  }, [hoverState, buildScrubberValues, capacity]);
+  const { yScale, xTicks, xAxisUnit } = useChartScales(maxVal, yUnit, interval);
+  const capacity = getIntervalCapacity(interval);
 
   return (
     <SystemMonitorChartCanvas
@@ -52,21 +42,15 @@ export const SystemMonitorInteractiveChart = memo(({
       xTicks={xTicks}
       xAxisUnit={xAxisUnit}
       yScaleTicks={yScale.ticks}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      overlay={
-        <>
-          {extraOverlay}
-          {hoverState && (
-            <SystemMonitorScrubber
-              hoverPercent={hoverState.percent}
-              timeLabel={hoverState.timeLabel}
-              values={scrubberValues}
-              isDark={isDark}
-            />
-          )}
-        </>
-      }
+      overlay={extraOverlay}
+      interactionLayer={(
+        <SystemMonitorChartInteraction
+          interval={interval}
+          capacity={capacity}
+          isDark={isDark}
+          buildScrubberValues={buildScrubberValues}
+        />
+      )}
       isEmpty={isEmpty}
       emptyText={emptyText}
     >

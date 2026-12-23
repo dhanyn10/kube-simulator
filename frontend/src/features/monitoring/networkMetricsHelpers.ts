@@ -99,27 +99,26 @@ const aggregateBucketTrafficMetrics = (
 
   const fullTraffic: number[] = [];
   const fullLat: number[] = [];
-  let lastTraffic = 0;
-  let lastLat = 0;
 
   for (let b = firstB; b <= maxB; b++) {
     const sum = bucketTrafficSum.get(b);
     const sampleCount = bucketSamples.get(b)?.size ?? 0;
-    if (sampleCount > 0 && sum !== undefined) {
-      lastTraffic = Math.round(sum / sampleCount);
-    }
     const lat = bucketLat.get(b);
-    if (lat !== undefined) {
-      lastLat = lat;
-    }
-    fullTraffic.push(lastTraffic);
-    fullLat.push(lastLat);
+    fullTraffic.push(sampleCount > 0 && sum !== undefined ? Math.round(sum / sampleCount) : NaN);
+    fullLat.push(lat !== undefined ? lat : NaN);
   }
 
   return {
     trafficArr: fullTraffic.slice(-capacity),
     latArr: fullLat.slice(-capacity),
   };
+};
+
+const lastFiniteValue = (values: number[]): number => {
+  for (let i = values.length - 1; i >= 0; i--) {
+    if (Number.isFinite(values[i])) return values[i];
+  }
+  return 0;
 };
 
 /**
@@ -147,8 +146,8 @@ export const calculateNetworkMetrics = (
 
   return {
     trafficData: trafficArr,
-    currentTrafficRpm: trafficArr.at(-1) || 0,
-    currentLatency: latArr.at(-1) || 0,
+    currentTrafficRpm: lastFiniteValue(trafficArr),
+    currentLatency: lastFiniteValue(latArr),
   };
 };
 
