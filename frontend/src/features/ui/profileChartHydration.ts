@@ -6,21 +6,25 @@ import {
   getInterpolatedValueForMinute,
   parseProfileMinuteAnchors,
 } from './kubechartProfile';
+import {
+  PROFILE_LAST_ANCHOR_MINUTE,
+  formatMinuteToHHMM,
+  normalizeIntervalMinutes,
+} from './kubechartCore';
 
 export const hydrateSubHourlyPoints = (
   hourly: Record<string, number>,
   newInterval: number
 ): { updatedHourly: Record<string, number>; modified: boolean } => {
-  const totalSteps = Math.floor(1380 / newInterval);
+  const safeInterval = normalizeIntervalMinutes(newInterval);
+  const totalSteps = Math.floor(PROFILE_LAST_ANCHOR_MINUTE / safeInterval);
   const updatedHourly = { ...hourly };
   const anchors = parseProfileMinuteAnchors(hourly, true);
   let modified = false;
 
   for (let i = 0; i <= totalSteps; i++) {
-    const minuteIdx = Math.min(1380, i * newInterval);
-    const hh = String(Math.floor(minuteIdx / 60)).padStart(2, '0');
-    const mm = String(minuteIdx % 60).padStart(2, '0');
-    const key = `${hh}:${mm}`;
+    const minuteIdx = Math.min(PROFILE_LAST_ANCHOR_MINUTE, i * safeInterval);
+    const key = formatMinuteToHHMM(minuteIdx);
 
     if (updatedHourly[key] === undefined) {
       updatedHourly[key] = getInterpolatedValueForMinute(key, minuteIdx, hourly, anchors);

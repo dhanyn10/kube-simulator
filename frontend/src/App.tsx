@@ -143,7 +143,7 @@ export default function App() {
     isTerminalDetached,
   });
 
-  useCanvasNavigation({ disabled: isNavBlocked });
+  useCanvasNavigation({ disabled: isNavBlocked || isDetachedView });
   useDeleteKeyHandler();
 
   const { handleSave, handleNewArchitecture } = useArchitectureActions(setIsSaveModalOpen);

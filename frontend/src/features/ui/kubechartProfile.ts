@@ -1,8 +1,11 @@
 import type { InternetProfileItem, TimeSeriesPoint } from './kubechartTypes';
 import {
   MINUTES_IN_DAY,
+  PROFILE_LAST_ANCHOR_MINUTE,
   PROFILE_SPAN_MINUTES,
   formatMinuteToHHMM,
+  normalizeIntervalMinutes,
+  parseMinuteKey,
 } from './kubechartCore';
 
 /** Sorted minute anchor parsed from a profile hourly/daily map. */
@@ -20,16 +23,15 @@ export function parseProfileMinuteAnchors(
   includeLoop = false
 ): ProfileMinuteAnchor[] {
   const anchors = Object.keys(hourly)
-    .map((key) => {
-      const [h, m] = key.split(':').map(Number);
-      return { minute: (h || 0) * 60 + (m || 0), val: Number(hourly[key]) };
-    })
-    .filter((anchor) => Number.isFinite(anchor.minute) && Number.isFinite(anchor.val))
+    .map((key) => ({ minute: parseMinuteKey(key), val: Number(hourly[key]) }))
+    .filter((anchor): anchor is ProfileMinuteAnchor =>
+      anchor.minute !== null && Number.isFinite(anchor.minute) && Number.isFinite(anchor.val)
+    )
     .sort((a, b) => a.minute - b.minute);
 
-  if (includeLoop && anchors.length > 0 && !anchors.some((anchor) => anchor.minute === 1440)) {
+  if (includeLoop && anchors.length > 0 && !anchors.some((anchor) => anchor.minute === PROFILE_SPAN_MINUTES)) {
     const first = anchors.find((anchor) => anchor.minute === 0) || anchors[0];
-    anchors.push({ minute: 1440, val: first.val });
+    anchors.push({ minute: PROFILE_SPAN_MINUTES, val: first.val });
   }
 
   return anchors;
@@ -53,8 +55,12 @@ const calculateProfilePointY = (
   chartHeight: number,
   padTop: number
 ): number => {
-  const range = Math.max(1, maxVal - minVal);
-  return padTop + chartHeight - ((value - minVal) / range) * chartHeight;
+  const safeMin = Number.isFinite(minVal) ? minVal : 0;
+  const safeMax = Number.isFinite(maxVal) ? maxVal : safeMin;
+  const safeHeight = Number.isFinite(chartHeight) ? chartHeight : 0;
+  const safePadTop = Number.isFinite(padTop) ? padTop : 0;
+  const range = Math.max(1, safeMax - safeMin);
+  return safePadTop + safeHeight - ((value - safeMin) / range) * safeHeight;
 };
 
 const buildMinutePoint = (
@@ -150,7 +156,8 @@ export function calculateMinutePoint(
     return { x: 0, y: 0, val: 0, hour: '00:00' };
   }
 
-  const safeMin = ((Math.floor(minuteIndex) % MINUTES_IN_DAY) + MINUTES_IN_DAY) % MINUTES_IN_DAY;
+  const finiteMinute = Number.isFinite(minuteIndex) ? minuteIndex : 0;
+  const safeMin = ((Math.floor(finiteMinute) % MINUTES_IN_DAY) + MINUTES_IN_DAY) % MINUTES_IN_DAY;
   const first = points[0];
   const firstMinIdx = first.minuteIdx ?? 0;
   if (safeMin <= firstMinIdx) {
@@ -215,6 +222,9 @@ export function getInterpolatedValueForMinute(
 
   const prev = existingMinuteKeys[low - 1];
   const next = existingMinuteKeys[low];
+  if (!prev || !next) {
+    return 0;
+  }
   if (prev.minute === next.minute) {
     return prev.val;
   }
@@ -228,14 +238,14 @@ function resampleProfileForInterval(
   intervalMinutes: number,
   includeLoop: boolean
 ): InternetProfileItem {
-  const safeInterval = Math.max(1, Math.min(60, intervalMinutes));
+  const safeInterval = normalizeIntervalMinutes(intervalMinutes);
   const source = profile.hourly || profile.daily || {};
   const existingMinuteKeys = parseProfileMinuteAnchors(source, includeLoop);
-  const totalSteps = Math.floor(1380 / safeInterval);
+  const totalSteps = Math.floor(PROFILE_LAST_ANCHOR_MINUTE / safeInterval);
   const newHourly: Record<string, number> = {};
 
   for (let i = 0; i <= totalSteps; i++) {
-    const minuteIdx = Math.min(1380, i * safeInterval);
+    const minuteIdx = Math.min(PROFILE_LAST_ANCHOR_MINUTE, i * safeInterval);
     const timeStr = formatMinuteToHHMM(minuteIdx);
     newHourly[timeStr] = getInterpolatedValueForMinute(timeStr, minuteIdx, source, existingMinuteKeys);
   }
@@ -271,7 +281,7 @@ export function convertProfileToTimeSeries(
   profile: InternetProfileItem,
   intervalMinutes: number = 60
 ): TimeSeriesPoint[] {
-  const safeInterval = Math.max(1, Math.min(60, intervalMinutes));
+  const safeInterval = normalizeIntervalMinutes(intervalMinutes);
   const totalSteps = Math.floor(PROFILE_SPAN_MINUTES / safeInterval);
   const hourly = profile.hourly || profile.daily || {};
   const minuteKeysWithLoop = parseProfileMinuteAnchors(hourly, true);

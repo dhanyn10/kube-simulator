@@ -25,9 +25,13 @@ export function computeYAxisTicks(
   chartHeight: number,
   tickRatios: number[] = [0, 0.25, 0.5, 0.75, 1]
 ): YAxisTick[] {
+  const safeMin = Number.isFinite(minVal) ? minVal : 0;
+  const safeMax = Number.isFinite(maxVal) ? maxVal : safeMin;
+  const safePadTop = Number.isFinite(padTop) ? padTop : 0;
+  const safeHeight = Number.isFinite(chartHeight) ? chartHeight : 0;
   return tickRatios.map((ratio) => {
-    const val = Math.round(minVal + (maxVal - minVal) * (1 - ratio));
-    const y = padTop + chartHeight * ratio;
+    const val = Math.round(safeMin + (safeMax - safeMin) * (1 - ratio));
+    const y = safePadTop + safeHeight * ratio;
     const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(val);
     return { val, y, label };
   });
@@ -41,8 +45,10 @@ export function computeChartLayout(
   options: ChartOptions
 ): ChartLayoutResult {
   const { padLeft, padRight, padTop, padBottom } = resolvePadding(options.padding);
-  const chartWidth = options.width - padLeft - padRight;
-  const chartHeight = options.height - padTop - padBottom;
+  const safeWidth = Number.isFinite(options.width) ? options.width : 0;
+  const safeHeight = Number.isFinite(options.height) ? options.height : 0;
+  const chartWidth = Math.max(0, safeWidth - padLeft - padRight);
+  const chartHeight = Math.max(0, safeHeight - padTop - padBottom);
   const intervalMinutes = options.intervalMinutes ?? 60;
 
   let timeSeries: TimeSeriesPoint[];
@@ -58,10 +64,11 @@ export function computeChartLayout(
     is24HourProfile = true;
   }
 
-  const values = timeSeries.map((p) => p.value);
-  const minVal = options.minVal ?? 0;
+  const maxValInput = options.maxVal;
+  const values = timeSeries.map((p) => (Number.isFinite(p.value) ? p.value : 0));
+  const minVal = Number.isFinite(options.minVal) ? (options.minVal as number) : 0;
 
-  let maxVal = options.maxVal;
+  let maxVal = Number.isFinite(maxValInput) ? maxValInput : undefined;
   if (maxVal === undefined) {
     let currentMax = 1000;
     for (const value of values) {
@@ -98,14 +105,15 @@ export function computeChartLayout(
       ? minuteIdx / PROFILE_SPAN_MINUTES
       : idx / totalPoints;
 
+    const value = Number.isFinite(pt.value) ? pt.value : 0;
     const x = padLeft + ratio * chartWidth;
     const range = Math.max(1, maxVal - minVal);
-    const y = padTop + chartHeight - ((pt.value - minVal) / range) * chartHeight;
+    const y = padTop + chartHeight - ((value - minVal) / range) * chartHeight;
 
     return {
       x,
       y,
-      val: pt.value,
+      val: value,
       hour: hourStr,
       minuteIdx,
       rawTime: pt.time
@@ -117,7 +125,10 @@ export function computeChartLayout(
   }, '');
 
   const lastPoint = points.at(-1) || points[0];
-  const areaD = `${pathD} L ${lastPoint.x} ${padTop + chartHeight} L ${points[0].x} ${padTop + chartHeight} Z`;
+  const baselineY = padTop + chartHeight;
+  const areaD = lastPoint
+    ? `${pathD} L ${lastPoint.x} ${baselineY} L ${points[0].x} ${baselineY} Z`
+    : '';
 
   const yTicks = computeYAxisTicks(minVal, maxVal, padTop, chartHeight);
 
