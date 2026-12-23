@@ -29,14 +29,20 @@ export const DetachedTrafficProfile: React.FC = () => {
     broadcastUpdateNodeData(String(nodeId), updates);
   };
 
+  const closeWindow = () => {
+    globalThis.setTimeout(() => (globalThis as any).close?.(), 50);
+  };
+
   const handleAttach = () => {
     broadcastAttachInternetProfileModal();
     getBackendGateway().emitEvent('traffic-profile-attach-request');
+    closeWindow();
   };
 
   const handleClose = () => {
     broadcastCloseInternetProfileModal();
     getBackendGateway().emitEvent('traffic-profile-close-request');
+    closeWindow();
   };
 
   return (

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openDetachedTrafficProfile } from './trafficProfileHelpers';
 
 const base = 'http://127.0.0.1:3000';
 
@@ -136,11 +137,9 @@ test('Explore More from detached Internet opens Traffic Profile in detached mode
   }).toPass({ timeout: 5000 });
 
   await expect(detached.getByRole('button', { name: /Explore More/i })).toBeVisible();
-  const profilePagePromise = context.waitForEvent('page', { timeout: 5000 });
-  await detached.getByRole('button', { name: /Explore More/i }).click();
-
-  const profilePage = await profilePagePromise;
-  await profilePage.waitForLoadState('load');
+  const profilePage = await openDetachedTrafficProfile(context, async () => {
+    await detached.getByRole('button', { name: /Explore More/i }).click();
+  });
   expect(profilePage.url()).toContain('mode=traffic-profile');
   await expect(profilePage.getByTestId('traffic-profile-modal-detached')).toBeVisible({ timeout: 5000 });
   await expect(profilePage.getByText('Traffic Profile').first()).toBeVisible();
@@ -154,7 +153,7 @@ test('Explore More from detached Internet opens Traffic Profile in detached mode
   await profilePage.close();
 });
 
-test('attach right sidebar while InternetProfileModal is open', async ({ page, context }) => {
+test('attach right sidebar while Traffic Profile is detached', async ({ page, context }) => {
   await page.goto(base + '/');
   await page.waitForSelector('#sidebar-components', { state: 'visible', timeout: 15000 });
   await page.locator('.sidebar-section-toggle-btn', { hasText: 'Others' }).click();
@@ -171,11 +170,15 @@ test('attach right sidebar while InternetProfileModal is open', async ({ page, c
     expect((await detachedStore(detached)).configuringNodeId).toBeTruthy();
   }).toPass({ timeout: 5000 });
 
-  // Explore More -> InternetProfileModal in main window
+  // Explore More -> detached Traffic Profile window
   await expect(detached.getByRole('button', { name: /Explore More/i })).toBeVisible();
-  await detached.getByRole('button', { name: /Explore More/i }).click();
+  const profilePage = await openDetachedTrafficProfile(context, async () => {
+    await detached.getByRole('button', { name: /Explore More/i }).click();
+  });
   await expect(async () => {
-    expect((await mainStore(page)).isInternetProfileModalOpen).toBe(true);
+    const state = await mainStore(page);
+    expect(state.isInternetProfileModalOpen).toBe(true);
+    expect(state.isInternetProfileModalDetached).toBe(true);
   }).toPass({ timeout: 5000 });
 
   await detached.getByTestId('attach-right-sidebar-btn').click();
@@ -186,4 +189,5 @@ test('attach right sidebar while InternetProfileModal is open', async ({ page, c
   const state = await mainStore(page);
   expect(state.isRightSidebarDetached).toBe(false);
   await expect(page.locator('#right-sidebar')).toBeVisible();
+  if (!profilePage.isClosed()) await profilePage.close();
 });

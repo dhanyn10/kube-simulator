@@ -523,6 +523,94 @@ func TestGetTrafficProfileWindowConfigDefaultsToHalfScreenHeight(t *testing.T) {
 	}
 }
 
+func TestFindMainWindowSkipsDetachedWindows(t *testing.T) {
+	testApp := application.New(application.Options{})
+	detached := &fakeWindow{id: 901, name: TrafficProfileWindowName}
+	mainWin := &fakeWindow{id: 902, name: "window-1"}
+
+	originalGetAll := windowGetAll
+	defer func() { windowGetAll = originalGetAll }()
+	windowGetAll = func(*application.App) []application.Window {
+		return []application.Window{detached, mainWin}
+	}
+
+	if got := findMainWindow(testApp); got != mainWin {
+		t.Errorf("Expected main window %v, got %v", mainWin, got)
+	}
+	if got := findMainWindow(nil); got != nil {
+		t.Errorf("Expected nil main window for nil app, got %v", got)
+	}
+}
+
+func TestResolveTrafficProfileScreenPrefersMainWindowMonitor(t *testing.T) {
+	testApp := application.New(application.Options{})
+	mainWin := &fakeWindow{id: 911, name: "window-1"}
+	detached := &fakeWindow{id: 912, name: TrafficProfileWindowName}
+
+	screens := []*application.Screen{
+		{ID: "primary", IsPrimary: true, ScaleFactor: 1, Size: application.Size{Width: 1920, Height: 1080}},
+		{ID: "secondary", ScaleFactor: 1, Size: application.Size{Width: 2560, Height: 1440}},
+	}
+	if err := testApp.Screen.LayoutScreens(screens); err != nil {
+		t.Fatalf("LayoutScreens failed: %v", err)
+	}
+
+	originalGetAll := windowGetAll
+	originalGetScreen := windowGetScreen
+	defer func() {
+		windowGetAll = originalGetAll
+		windowGetScreen = originalGetScreen
+	}()
+	windowGetAll = func(*application.App) []application.Window {
+		return []application.Window{detached, mainWin}
+	}
+	windowGetScreen = func(win application.Window) (*application.Screen, error) {
+		if win != mainWin {
+			t.Errorf("Expected GetScreen on main window, got %v", win)
+		}
+		return testApp.Screen.GetByID("secondary"), nil
+	}
+
+	cfg := buildTrafficProfileWindowConfig(testApp)
+	if cfg.Height != 720 {
+		t.Errorf("Expected height 720 for secondary 1440px monitor, got %d", cfg.Height)
+	}
+	if cfg.Screen == nil || cfg.Screen.ID != "secondary" {
+		t.Errorf("Expected traffic profile window on secondary screen, got %+v", cfg.Screen)
+	}
+
+	// Unknown/unavailable preferred screen falls back to the primary screen.
+	windowGetScreen = func(application.Window) (*application.Screen, error) {
+		return &application.Screen{ID: "missing"}, nil
+	}
+	fallbackCfg := buildTrafficProfileWindowConfig(testApp)
+	if fallbackCfg.Height != 540 {
+		t.Errorf("Expected primary fallback height 540, got %d", fallbackCfg.Height)
+	}
+	if fallbackCfg.Screen == nil || fallbackCfg.Screen.ID != "primary" {
+		t.Errorf("Expected primary fallback screen, got %+v", fallbackCfg.Screen)
+	}
+}
+
+func TestTrafficProfileWindowHeightUsesDipSizeForHighDpi(t *testing.T) {
+	highDpi := &application.Screen{
+		ID:             "hidpi",
+		IsPrimary:      true,
+		ScaleFactor:    2,
+		Size:           application.Size{Width: 1280, Height: 720},
+		PhysicalBounds: application.Rect{Width: 2560, Height: 1440},
+	}
+	if got := trafficProfileWindowHeightForScreen(highDpi); got != 360 {
+		t.Errorf("Expected DIP half height 360, got %d", got)
+	}
+	if got := selectTrafficProfileScreen([]*application.Screen{highDpi}, "hidpi"); got != highDpi {
+		t.Errorf("Expected preferred screen pointer, got %+v", got)
+	}
+	if got := selectTrafficProfileScreen(nil, "hidpi"); got != nil {
+		t.Errorf("Expected nil for empty screen list, got %+v", got)
+	}
+}
+
 func TestWindowService_ClosingHandlers(t *testing.T) {
 	testApp := application.New(application.Options{})
 	originalEvent := testApp.Event

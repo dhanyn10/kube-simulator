@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { WailsBackendGateway } from '@/gateway/WailsBackendGateway';
+import { calculateTrafficProfilePopupBounds } from '@/gateway/wailsChildWindowOps';
 
 describe('Traffic Profile detached window gateway operations', () => {
   const originalOpen = globalThis.open;
@@ -49,5 +50,26 @@ describe('Traffic Profile detached window gateway operations', () => {
       throw new Error('popup blocked');
     }) as any;
     await expect(gateway.openTrafficProfileWindow()).resolves.toBe(false);
+  });
+
+  it('computes half-height bounds on the active monitor using DIP dimensions', () => {
+    // Secondary monitor at a DPI-scaled 1440x900 DIP with a 40px taskbar and an
+    // offset origin (e.g. monitor placed to the right of the primary screen).
+    const bounds = calculateTrafficProfilePopupBounds({
+      width: 1440,
+      height: 900,
+      availWidth: 1440,
+      availHeight: 860,
+      availLeft: 1920,
+      availTop: 0,
+    });
+    expect(bounds).toEqual({ width: 980, height: 450, left: 1920 + 230, top: 205 });
+  });
+
+  it('clamps popup width to narrow monitors and falls back when screen is missing', () => {
+    expect(calculateTrafficProfilePopupBounds({ width: 800, height: 600, availWidth: 800, availHeight: 560 }))
+      .toEqual({ width: 800, height: 300, left: 0, top: 130 });
+    expect(calculateTrafficProfilePopupBounds(undefined))
+      .toEqual({ width: 980, height: 540, left: 470, top: 270 });
   });
 });

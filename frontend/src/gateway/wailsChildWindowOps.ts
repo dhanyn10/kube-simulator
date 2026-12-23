@@ -155,6 +155,43 @@ async function closeTerminalWindow(ctx: WailsGatewayContext): Promise<boolean> {
 }
 
 /**
+ * Computes the detached Traffic Profile browser-popup bounds from the current
+ * window's screen. `globalThis.screen` reflects the monitor hosting the main
+ * window and reports DIP (CSS pixel) dimensions, so multi-monitor and DPI
+ * scaling are respected. `availLeft`/`availTop` offset the popup onto the
+ * active monitor's work area.
+ */
+export interface TrafficProfilePopupBounds {
+  readonly width: number;
+  readonly height: number;
+  readonly left: number;
+  readonly top: number;
+}
+
+interface ScreenLike {
+  readonly width?: number;
+  readonly height?: number;
+  readonly availWidth?: number;
+  readonly availHeight?: number;
+  readonly availLeft?: number;
+  readonly availTop?: number;
+}
+
+export function calculateTrafficProfilePopupBounds(screenLike?: ScreenLike | null): TrafficProfilePopupBounds {
+  const screenW = screenLike?.width || 1920;
+  const screenH = screenLike?.height || 1080;
+  const availW = screenLike?.availWidth || screenW;
+  const availH = screenLike?.availHeight || screenH;
+  const originX = screenLike?.availLeft ?? 0;
+  const originY = screenLike?.availTop ?? 0;
+  const width = Math.min(980, Math.max(320, availW));
+  const height = Math.max(1, Math.min(availH, Math.round(screenH / 2)));
+  const left = originX + Math.max(0, Math.round((availW - width) / 2));
+  const top = originY + Math.max(0, Math.round((availH - height) / 2));
+  return { width, height, left, top };
+}
+
+/**
  * Opens the detached Traffic Profile modal window as a native Wails window,
  * falling back to a browser popup when the binding is unavailable.
  */
@@ -167,12 +204,9 @@ async function openTrafficProfileWindow(ctx: WailsGatewayContext): Promise<boole
       // Fallback for browser popup
     }
   }
-  const width = 980;
-  const screenW = globalThis.screen?.width || 1920;
-  const screenH = globalThis.screen?.height || 1080;
-  const height = Math.max(1, Math.round(screenH / 2));
-  const left = Math.max(0, Math.round((screenW - width) / 2));
-  const top = Math.max(0, Math.round((screenH - height) / 2));
+  const { width, height, left, top } = calculateTrafficProfilePopupBounds(
+    globalThis.screen as unknown as ScreenLike | undefined
+  );
 
   try {
     const url = `${globalThis.location.origin}${globalThis.location.pathname}?mode=traffic-profile`;

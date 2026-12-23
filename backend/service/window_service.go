@@ -30,7 +30,42 @@ var (
 	newAppWindow = func(app *application.App, options application.WebviewWindowOptions) *application.WebviewWindow {
 		return app.Window.NewWithOptions(options)
 	}
+	windowGetScreen = func(win application.Window) (*application.Screen, error) {
+		return win.GetScreen()
+	}
+	windowGetAll = func(app *application.App) []application.Window {
+		return app.Window.GetAll()
+	}
 )
+
+// isDetachedWindowName reports whether name belongs to one of the auxiliary
+// windows so main-window resolution can skip them.
+func isDetachedWindowName(name string) bool {
+	switch name {
+	case SimulationWindowName, SidebarLeftWindowName, SidebarRightWindowName,
+		TerminalWindowName, TrafficProfileWindowName:
+		return true
+	default:
+		return false
+	}
+}
+
+// findMainWindow returns the first non-detached window (the application main
+// window), or nil when no windows are registered.
+func findMainWindow(app *application.App) application.Window {
+	if app == nil || app.Window == nil {
+		return nil
+	}
+	for _, win := range windowGetAll(app) {
+		if win == nil {
+			continue
+		}
+		if !isDetachedWindowName(win.Name()) {
+			return win
+		}
+	}
+	return nil
+}
 
 // GetActiveWindow returns the current active window or the first available window.
 func GetActiveWindow() application.Window {
@@ -322,57 +357,108 @@ func (c *WailsWindowController) CloseTerminalWindow() bool {
 	return false
 }
 
-// calculateTrafficProfileWindowHeight returns half of the target device screen
-// height for the detached traffic profile window's initial size.
-func calculateTrafficProfileWindowHeight(screens []application.Screen) int {
-	const fallbackScreenHeight = 1080
-	if len(screens) == 0 {
-		return fallbackScreenHeight / 2
+const trafficProfileFallbackHeight = 540
+
+// collectScreens returns the live screen pointers reported by Wails.
+func collectScreens(app *application.App) []*application.Screen {
+	if app == nil || app.Screen == nil {
+		return nil
 	}
-	screen := screens[0]
-	for _, candidate := range screens {
-		if candidate.IsPrimary {
-			screen = candidate
-			break
+	var screens []*application.Screen
+	for _, scr := range app.Screen.GetAll() {
+		if scr != nil {
+			screens = append(screens, scr)
 		}
+	}
+	return screens
+}
+
+// selectTrafficProfileScreen prefers the screen with preferredID (the monitor
+// hosting the main window), then the primary screen, then the first screen.
+func selectTrafficProfileScreen(screens []*application.Screen, preferredID string) *application.Screen {
+	if len(screens) == 0 {
+		return nil
+	}
+	if preferredID != "" {
+		for _, candidate := range screens {
+			if candidate != nil && candidate.ID == preferredID {
+				return candidate
+			}
+		}
+	}
+	for _, candidate := range screens {
+		if candidate != nil && candidate.IsPrimary {
+			return candidate
+		}
+	}
+	return screens[0]
+}
+
+// trafficProfileWindowHeightForScreen returns half the screen height in DIP.
+// Wails exposes Screen.Size already DPI-scaled, which matches the DIP units
+// expected by WebviewWindowOptions.Height.
+func trafficProfileWindowHeightForScreen(screen *application.Screen) int {
+	if screen == nil {
+		return trafficProfileFallbackHeight
 	}
 	screenHeight := screen.Size.Height
 	if screenHeight == 0 {
 		screenHeight = screen.Bounds.Height
 	}
 	if screenHeight <= 0 {
-		return fallbackScreenHeight / 2
+		return trafficProfileFallbackHeight
 	}
 	return screenHeight / 2
 }
 
-func resolveTrafficProfileWindowHeight(app *application.App) int {
-	if app == nil || app.Screen == nil {
-		return calculateTrafficProfileWindowHeight(nil)
+// calculateTrafficProfileWindowHeight returns half of the target device screen
+// height for the detached traffic profile window's initial size.
+func calculateTrafficProfileWindowHeight(screens []application.Screen) int {
+	if len(screens) == 0 {
+		return trafficProfileFallbackHeight
 	}
-	var screens []application.Screen
-	for _, scr := range app.Screen.GetAll() {
-		if scr != nil {
-			screens = append(screens, *scr)
+	pointers := make([]*application.Screen, 0, len(screens))
+	for i := range screens {
+		pointers = append(pointers, &screens[i])
+	}
+	return trafficProfileWindowHeightForScreen(selectTrafficProfileScreen(pointers, ""))
+}
+
+// resolveTrafficProfileScreen selects the screen hosting the main window so
+// the detached window opens on the same monitor with a DPI-aware size.
+func resolveTrafficProfileScreen(app *application.App) *application.Screen {
+	screens := collectScreens(app)
+	preferredID := ""
+	if mainWin := findMainWindow(app); mainWin != nil {
+		if screen, err := windowGetScreen(mainWin); err == nil && screen != nil {
+			preferredID = screen.ID
 		}
 	}
-	return calculateTrafficProfileWindowHeight(screens)
+	return selectTrafficProfileScreen(screens, preferredID)
+}
+
+// buildTrafficProfileWindowConfig returns the WebviewWindowOptions used to
+// create the detached traffic profile modal window for the given app.
+func buildTrafficProfileWindowConfig(app *application.App) application.WebviewWindowOptions {
+	screen := resolveTrafficProfileScreen(app)
+	return application.WebviewWindowOptions{
+		Name:             TrafficProfileWindowName,
+		Title:            "Kube Simulator - Traffic Profile",
+		Width:            980,
+		Height:           trafficProfileWindowHeightForScreen(screen),
+		MinWidth:         640,
+		MinHeight:        360,
+		Frameless:        true,
+		URL:              "/?mode=traffic-profile",
+		Screen:           screen,
+		BackgroundColour: application.NewRGBA(15, 23, 42, 255),
+	}
 }
 
 // getTrafficProfileWindowConfig returns the WebviewWindowOptions used to create
 // the detached traffic profile modal window.
 func getTrafficProfileWindowConfig() application.WebviewWindowOptions {
-	return application.WebviewWindowOptions{
-		Name:             TrafficProfileWindowName,
-		Title:            "Kube Simulator - Traffic Profile",
-		Width:            980,
-		Height:           resolveTrafficProfileWindowHeight(application.Get()),
-		MinWidth:         640,
-		MinHeight:        360,
-		Frameless:        true,
-		URL:              "/?mode=traffic-profile",
-		BackgroundColour: application.NewRGBA(15, 23, 42, 255),
-	}
+	return buildTrafficProfileWindowConfig(application.Get())
 }
 
 // OpenTrafficProfileWindow opens or focuses the detached traffic profile window.
@@ -391,7 +477,7 @@ func (c *WailsWindowController) OpenTrafficProfileWindow() bool {
 		return true
 	}
 
-	win := newAppWindow(app, getTrafficProfileWindowConfig())
+	win := newAppWindow(app, buildTrafficProfileWindowConfig(app))
 	if win == nil {
 		return false
 	}

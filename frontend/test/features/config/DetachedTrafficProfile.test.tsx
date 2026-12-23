@@ -59,6 +59,10 @@ describe('DetachedTrafficProfile', () => {
   });
 
   it('renders the detached Traffic Profile shell and forwards attach/close requests', async () => {
+    const closeSpy = vi.fn();
+    const originalClose = (globalThis as any).close;
+    (globalThis as any).close = closeSpy;
+
     await act(async () => {
       render(<DetachedTrafficProfile />);
     });
@@ -71,6 +75,9 @@ describe('DetachedTrafficProfile', () => {
 
     fireEvent.click(screen.getByTestId('close-traffic-profile-window-btn'));
     expect(mockBroadcastCloseInternetProfileModal).toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled());
+    (globalThis as any).close = originalClose;
   });
 
   it('applies profile updates locally and broadcasts them to the main window', async () => {
