@@ -92,7 +92,7 @@ const fillSeriesArea = (
     for (const pt of segmentPoints) {
       ctx.lineTo(pt.x, pt.y);
     }
-    const lastPoint = segmentPoints[segmentPoints.length - 1];
+    const lastPoint = segmentPoints.at(-1)!;
     ctx.lineTo(lastPoint.x, height);
     ctx.closePath();
     ctx.fill();

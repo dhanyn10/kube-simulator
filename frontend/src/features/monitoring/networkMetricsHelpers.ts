@@ -104,8 +104,8 @@ const aggregateBucketTrafficMetrics = (
     const sum = bucketTrafficSum.get(b);
     const sampleCount = bucketSamples.get(b)?.size ?? 0;
     const lat = bucketLat.get(b);
-    fullTraffic.push(sampleCount > 0 && sum !== undefined ? Math.round(sum / sampleCount) : NaN);
-    fullLat.push(lat !== undefined ? lat : NaN);
+    fullTraffic.push(sampleCount > 0 && sum !== undefined ? Math.round(sum / sampleCount) : Number.NaN);
+    fullLat.push(lat ?? Number.NaN);
   }
 
   return {

@@ -59,7 +59,7 @@ export class IncrementalChartAggregator {
   private intervalMinutes = 60;
   private dayBuckets = 24;
   private capacity = 24;
-  private workloads = new Map<string, WorkloadState>();
+  private readonly workloads = new Map<string, WorkloadState>();
   private network: NetworkBucketAccumulator = createNetworkAccumulator();
   private networkMaxBucket = -1;
   private networkDirty = true;
@@ -133,7 +133,7 @@ export class IncrementalChartAggregator {
       const points = metrics[dep.id];
       if (!points || points.length === 0) continue;
       const first = points[0];
-      const last = points[points.length - 1];
+      const last = points.at(-1);
       if (typeof first?.minuteIndex !== 'number' || typeof last?.minuteIndex !== 'number') {
         return false;
       }
@@ -171,7 +171,7 @@ export class IncrementalChartAggregator {
       const hadState = this.workloads.delete(workloadId);
       return { reset: hadState, contributions: [] };
     }
-    const last = points[points.length - 1];
+    const last = points.at(-1)!;
     const firstTick = points[0].tickIndex as number;
     const lastTick = last.tickIndex as number;
     let state = this.workloads.get(workloadId);

@@ -87,7 +87,7 @@ export const buildBucketAverageSeries = (
   if (acc.sums.size === 0) return [];
   const allBucketIndices = Array.from(acc.sums.keys()).sort((a, b) => a - b);
   const firstB = allBucketIndices[0];
-  const maxB = allBucketIndices[allBucketIndices.length - 1];
+  const maxB = allBucketIndices.at(-1)!;
   // Once old buckets are pruned, mirror the legacy contiguous window of exactly
   // `capacity` slots (including leading NaN gaps inside that window).
   const startB = acc.pruned ? Math.max(0, maxB - capacity + 1) : firstB;
@@ -95,7 +95,7 @@ export const buildBucketAverageSeries = (
   for (let b = startB; b <= maxB; b++) {
     const sum = acc.sums.get(b);
     const count = acc.counts.get(b);
-    fullData.push(count && count > 0 && sum !== undefined ? sum / count : NaN);
+    fullData.push(count && count > 0 && sum !== undefined ? sum / count : Number.NaN);
   }
   return fullData.slice(-capacity).map((value) =>
     Number.isFinite(value) ? Math.round(value * 10) / 10 : value
@@ -154,7 +154,7 @@ export const buildNetworkBucketArrays = (
   if (acc.trafficSum.size === 0) return { trafficArr: [], latArr: [] };
   const allIndices = Array.from(acc.trafficSum.keys()).sort((a, b) => a - b);
   const firstB = allIndices[0];
-  const maxB = allIndices[allIndices.length - 1];
+  const maxB = allIndices.at(-1)!;
   const startB = acc.pruned ? Math.max(0, maxB - capacity + 1) : firstB;
   const fullTraffic: number[] = [];
   const fullLat: number[] = [];
@@ -162,8 +162,8 @@ export const buildNetworkBucketArrays = (
     const sum = acc.trafficSum.get(b);
     const sampleCount = acc.samples.get(b)?.size ?? 0;
     const lat = acc.latencyMax.get(b);
-    fullTraffic.push(sampleCount > 0 && sum !== undefined ? Math.round(sum / sampleCount) : NaN);
-    fullLat.push(lat !== undefined ? lat : NaN);
+    fullTraffic.push(sampleCount > 0 && sum !== undefined ? Math.round(sum / sampleCount) : Number.NaN);
+    fullLat.push(lat ?? Number.NaN);
   }
   return {
     trafficArr: fullTraffic.slice(-capacity),

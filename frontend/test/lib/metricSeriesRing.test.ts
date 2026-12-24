@@ -53,7 +53,7 @@ describe('MetricSeriesRing', () => {
     const point = makePoint(5, 10);
     ring.appendOrReplace(point);
     ring.appendOrReplace({ ...point, cpuPercent: 55, isThrottled: true });
-    expect(ring.length).toBe(1);
+    expect(ring).toHaveLength(1);
     expect(ring.getPoint(0)).toMatchObject({ cpuPercent: 55, isThrottled: true, tickIndex: 5 });
 
     const proxy = createMetricSeriesRing(4);
@@ -76,7 +76,7 @@ describe('MetricSeriesRing', () => {
   it('seeds from a plain array using only the newest capacity items', () => {
     const ring = new MetricSeriesRing(3);
     ring.seed([makePoint(1, 1), makePoint(2, 2), makePoint(3, 3), makePoint(4, 4)]);
-    expect(ring.length).toBe(3);
+    expect(ring).toHaveLength(3);
     expect(ring.toArray().map((p) => p.tickIndex)).toEqual([2, 3, 4]);
   });
 
@@ -92,7 +92,7 @@ describe('MetricSeriesRing', () => {
 
     const compact = compactMonitorMetrics({ dep: series });
     expect(compact.dep).toHaveLength(MONITOR_METRIC_WINDOW);
-    expect(compact.dep[0]).not.toBe(undefined);
+    expect(compact.dep[0]).toBeDefined();
     expect(compact.dep[0].tickIndex).toBe(1561);
     expect(compact.dep.at(-1)?.tickIndex).toBe(3000);
     expect(series).toHaveLength(2880);

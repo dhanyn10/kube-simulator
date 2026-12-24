@@ -57,7 +57,7 @@ const normalizeQuery = (raw: any): MockMetricQuery => {
     fromTick: tick(raw?.fromTick),
     toTick: tick(raw?.toTick),
     limit: rawLimit > 0 && rawLimit <= METRIC_QUERY_HARD_CAP ? rawLimit : METRIC_QUERY_HARD_CAP,
-    offset: rawOffset > 0 ? rawOffset : 0,
+    offset: Math.max(0, rawOffset),
     bucketSize: rawBucket,
   };
 };

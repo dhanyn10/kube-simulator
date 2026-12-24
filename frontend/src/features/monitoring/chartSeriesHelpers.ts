@@ -206,7 +206,7 @@ const buildContiguousBucketAverages = (
     const count = bucketCounts.get(b);
     // Missing buckets stay as NaN sentinels so renderers can break the line
     // instead of drawing a misleading flat plateau.
-    fullData.push(count && count > 0 && sum !== undefined ? sum / count : NaN);
+    fullData.push(count && count > 0 && sum !== undefined ? sum / count : Number.NaN);
   }
 
   return fullData.slice(-capacity).map((value) =>

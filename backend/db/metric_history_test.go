@@ -2,6 +2,7 @@ package db
 
 import (
 	"os"
+	"reflect"
 	"testing"
 
 	"build-wails/backend/domain"
@@ -67,23 +68,28 @@ func TestMetricHistoryManager_BatchQueryAndPrune(t *testing.T) {
 	}
 }
 
-func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
+func newQueryTestManager(t *testing.T) *MetricHistoryManager {
+	t.Helper()
 	tmpDir := t.TempDir()
 	oldHome := os.Getenv("HOME")
 	oldUserProfile := os.Getenv("USERPROFILE")
 	os.Setenv("HOME", tmpDir)
 	os.Setenv("USERPROFILE", tmpDir)
-	defer func() {
+	t.Cleanup(func() {
 		os.Setenv("HOME", oldHome)
 		os.Setenv("USERPROFILE", oldUserProfile)
-	}()
+	})
 
 	manager := NewMetricHistoryManager()
 	if err := manager.Init(); err != nil {
 		t.Fatalf("Init failed: %v", err)
 	}
-	defer manager.Close()
+	t.Cleanup(manager.Close)
+	return manager
+}
 
+func seedQueryHistoryPoints(t *testing.T, manager *MetricHistoryManager) {
+	t.Helper()
 	points := []domain.MetricHistoryPoint{
 		{RunID: "run-q", WorkloadID: "dep-1", TickIndex: 1, Timestamp: 100, CPUPercent: 10, MemoryPercent: 20, CPUValue: 100, MemoryValue: 200, TrafficRPM: 100, LatencyMs: 10, Replicas: 2},
 		{RunID: "run-q", WorkloadID: "dep-1", TickIndex: 2, Timestamp: 200, CPUPercent: 30, MemoryPercent: 40, CPUValue: 300, MemoryValue: 400, TrafficRPM: 300, LatencyMs: 30, Replicas: 2, IsThrottled: true},
@@ -95,7 +101,10 @@ func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
 	if err := manager.WriteBatch(points); err != nil {
 		t.Fatalf("WriteBatch failed: %v", err)
 	}
+}
 
+func assertRawHistoryPages(t *testing.T, manager *MetricHistoryManager) {
+	t.Helper()
 	from, to := 2, 3
 	raw, err := manager.QueryHistory(domain.MetricHistoryQuery{
 		RunID: "run-q", WorkloadID: "dep-1", FromTick: &from, ToTick: &to, Limit: 1,
@@ -119,7 +128,53 @@ func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
 	if len(rawNext.Points) != 1 || rawNext.Points[0].TickIndex != 3 || rawNext.HasMore {
 		t.Fatalf("unexpected raw offset page: %+v", rawNext)
 	}
+}
 
+func expectedMetricBuckets() []domain.MetricHistoryAggregate {
+	return []domain.MetricHistoryAggregate{
+		{
+			RunID: "run-q", WorkloadID: "dep-1",
+			BucketIndex: 0, BucketStartTick: 0, BucketEndTick: 1,
+			FirstTick: 1, LastTick: 1, SampleCount: 1,
+			CPUPercentAvg: 10, CPUPercentMin: 10, CPUPercentMax: 10,
+			MemoryPercentAvg: 20, MemoryPercentMin: 20, MemoryPercentMax: 20,
+			CPUValueAvg: 100, CPUValueMin: 100, CPUValueMax: 100,
+			MemoryValueAvg: 200, MemoryValueMin: 200, MemoryValueMax: 200,
+			TrafficRPMAvg: 100, TrafficRPMMin: 100, TrafficRPMMax: 100,
+			LatencyMsAvg: 10, LatencyMsMin: 10, LatencyMsMax: 10,
+			ReplicasAvg: 2, ReplicasMin: 2, ReplicasMax: 2,
+		},
+		{
+			RunID: "run-q", WorkloadID: "dep-1",
+			BucketIndex: 1, BucketStartTick: 2, BucketEndTick: 3,
+			FirstTick: 2, LastTick: 3, SampleCount: 2,
+			CPUPercentAvg: 25, CPUPercentMin: 20, CPUPercentMax: 30,
+			MemoryPercentAvg: 35, MemoryPercentMin: 30, MemoryPercentMax: 40,
+			CPUValueAvg: 250, CPUValueMin: 200, CPUValueMax: 300,
+			MemoryValueAvg: 350, MemoryValueMin: 300, MemoryValueMax: 400,
+			TrafficRPMAvg: 250, TrafficRPMMin: 200, TrafficRPMMax: 300,
+			LatencyMsAvg: 25, LatencyMsMin: 20, LatencyMsMax: 30,
+			ReplicasAvg: 3, ReplicasMin: 2, ReplicasMax: 4,
+			IsThrottled: true,
+		},
+		{
+			RunID: "run-q", WorkloadID: "dep-1",
+			BucketIndex: 2, BucketStartTick: 4, BucketEndTick: 5,
+			FirstTick: 4, LastTick: 4, SampleCount: 1,
+			CPUPercentAvg: 40, CPUPercentMin: 40, CPUPercentMax: 40,
+			MemoryPercentAvg: 50, MemoryPercentMin: 50, MemoryPercentMax: 50,
+			CPUValueAvg: 400, CPUValueMin: 400, CPUValueMax: 400,
+			MemoryValueAvg: 500, MemoryValueMin: 500, MemoryValueMax: 500,
+			TrafficRPMAvg: 400, TrafficRPMMin: 400, TrafficRPMMax: 400,
+			LatencyMsAvg: 40, LatencyMsMin: 40, LatencyMsMax: 40,
+			ReplicasAvg: 6, ReplicasMin: 6, ReplicasMax: 6,
+			IsOOM: true,
+		},
+	}
+}
+
+func assertAggregatedHistoryBuckets(t *testing.T, manager *MetricHistoryManager) {
+	t.Helper()
 	from1, to4 := 1, 4
 	agg, err := manager.QueryHistory(domain.MetricHistoryQuery{
 		RunID: "run-q", WorkloadID: "dep-1", FromTick: &from1, ToTick: &to4, BucketSize: 2,
@@ -130,33 +185,16 @@ func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
 	if agg.Mode != "aggregated" || agg.Total != 3 || len(agg.Buckets) != 3 {
 		t.Fatalf("unexpected aggregate result: %+v", agg)
 	}
-	first := agg.Buckets[0]
-	if first.BucketIndex != 0 || first.BucketStartTick != 0 || first.BucketEndTick != 1 ||
-		first.FirstTick != 1 || first.LastTick != 1 || first.SampleCount != 1 ||
-		first.CPUPercentAvg != 10 || first.CPUPercentMin != 10 || first.CPUPercentMax != 10 ||
-		first.MemoryPercentAvg != 20 || first.CPUValueAvg != 100 || first.MemoryValueAvg != 200 ||
-		first.TrafficRPMAvg != 100 || first.LatencyMsAvg != 10 || first.ReplicasAvg != 2 ||
-		first.IsThrottled || first.IsOOM {
-		t.Fatalf("unexpected first bucket: %+v", first)
+	expected := expectedMetricBuckets()
+	for i := range expected {
+		if !reflect.DeepEqual(agg.Buckets[i], expected[i]) {
+			t.Fatalf("bucket %d mismatch:\n got: %+v\nwant: %+v", i, agg.Buckets[i], expected[i])
+		}
 	}
-	second := agg.Buckets[1]
-	if second.BucketIndex != 1 || second.BucketStartTick != 2 || second.BucketEndTick != 3 ||
-		second.FirstTick != 2 || second.LastTick != 3 || second.SampleCount != 2 ||
-		second.CPUPercentAvg != 25 || second.CPUPercentMin != 20 || second.CPUPercentMax != 30 ||
-		second.MemoryPercentAvg != 35 || second.CPUValueAvg != 250 || second.MemoryValueAvg != 350 ||
-		second.TrafficRPMAvg != 250 || second.TrafficRPMMin != 200 || second.TrafficRPMMax != 300 ||
-		second.LatencyMsAvg != 25 || second.ReplicasAvg != 3 ||
-		second.ReplicasMin != 2 || second.ReplicasMax != 4 ||
-		!second.IsThrottled || second.IsOOM {
-		t.Fatalf("unexpected second bucket: %+v", second)
-	}
-	third := agg.Buckets[2]
-	if third.BucketIndex != 2 || third.FirstTick != 4 || third.LastTick != 4 ||
-		third.SampleCount != 1 || third.CPUPercentAvg != 40 || third.ReplicasAvg != 6 ||
-		third.IsThrottled || !third.IsOOM {
-		t.Fatalf("unexpected third bucket: %+v", third)
-	}
+}
 
+func assertAggregatedPaginationAndEdges(t *testing.T, manager *MetricHistoryManager) {
+	t.Helper()
 	allWorkloads, err := manager.QueryHistory(domain.MetricHistoryQuery{
 		RunID: "run-q", BucketSize: 2, Limit: 1, Offset: 1,
 	})
@@ -192,6 +230,14 @@ func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
 	if err != nil || emptyRun.Total != 0 || len(emptyRun.Points) != 0 {
 		t.Fatalf("expected empty result for missing run id: %+v err=%v", emptyRun, err)
 	}
+}
+
+func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
+	manager := newQueryTestManager(t)
+	seedQueryHistoryPoints(t, manager)
+	assertRawHistoryPages(t, manager)
+	assertAggregatedHistoryBuckets(t, manager)
+	assertAggregatedPaginationAndEdges(t, manager)
 }
 
 func TestMetricHistoryManager_Uninitialized(t *testing.T) {
