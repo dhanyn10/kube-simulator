@@ -17,6 +17,7 @@ interface SystemMonitorChartCanvasProps {
   isEmpty?: boolean;
   emptyText?: string;
   overlay?: ReactNode;
+  interactionLayer?: ReactNode;
   children?: ReactNode;
   onMouseMove?: (e: MouseEvent<HTMLDivElement>) => void;
   onMouseLeave?: (e: MouseEvent<HTMLDivElement>) => void;
@@ -35,6 +36,7 @@ export const SystemMonitorChartCanvas = memo(({
   isEmpty = false,
   emptyText = 'No data available',
   overlay,
+  interactionLayer,
   children,
   onMouseMove,
   onMouseLeave,
@@ -45,7 +47,7 @@ export const SystemMonitorChartCanvas = memo(({
       onMouseLeave={onMouseLeave}
       className={classNames(
         heightClass,
-        "w-full rounded border relative overflow-hidden flex items-center justify-center transition-colors cursor-crosshair",
+        "w-full rounded border relative overflow-hidden flex items-center justify-center transition-colors",
         isDark ? "bg-[#111217] border-[#22252b]" : "bg-slate-50 border-slate-200"
       )}
     >
@@ -58,6 +60,7 @@ export const SystemMonitorChartCanvas = memo(({
       ) : (
         children
       )}
+      {interactionLayer}
     </div>
     <SystemMonitorAxisBottom xTicks={xTicks} isDark={isDark} unit={xAxisUnit} />
   </>

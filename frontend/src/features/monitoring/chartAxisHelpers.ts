@@ -121,8 +121,9 @@ export const generateXAxisTicks = (interval?: TimeRangeFilter): XAxisTick[] => {
 export const getScrubberTimeLabel = (percent: number, interval?: TimeRangeFilter): string => {
   const capacity = getIntervalCapacity(interval);
   const step = interval === '1h' ? 1 : parseIntervalMinutes(interval);
-  const total = capacity * step;
-  const currentVal = Math.round((Math.max(0, Math.min(100, percent)) / 100) * total);
+  const clampedPercent = Math.max(0, Math.min(100, percent));
+  const slotIndex = Math.round((clampedPercent / 100) * Math.max(0, capacity - 1));
+  const currentVal = slotIndex * step;
   if (interval === '1h') {
     return `${currentVal}h`;
   }
@@ -131,6 +132,8 @@ export const getScrubberTimeLabel = (percent: number, interval?: TimeRangeFilter
 
 /**
  * Resolves the series data value corresponding to the hovered scrubber percentage.
+ * Chart data streams right-aligned across `capacity - 1` visual slots, so the hovered
+ * slot is mapped onto the visible tail of the series rather than raw index 0.
  */
 export const resolveScrubberPointValue = <T>(
   data: T[],
@@ -141,8 +144,18 @@ export const resolveScrubberPointValue = <T>(
   const len = data.length;
   if (len === 0) return fallback;
   const effectiveCap = Math.max(1, capacity);
-  const slotIdx = Math.max(0, Math.min(len - 1, Math.floor((hoverPercent / 100) * effectiveCap)));
-  return data[slotIdx] ?? fallback;
+  const visibleData = len > effectiveCap ? data.slice(-effectiveCap) : data;
+  const visibleLen = visibleData.length;
+  const clampedPercent = Math.max(0, Math.min(100, hoverPercent));
+  const slotPos = (clampedPercent / 100) * Math.max(0, effectiveCap - 1);
+  const startSlot = effectiveCap - visibleLen;
+  const slotIdx = Math.round(slotPos - startSlot);
+  if (slotIdx < 0 || slotIdx >= visibleLen) return fallback;
+  const value = visibleData[slotIdx];
+  if (value === undefined || (typeof value === 'number' && !Number.isFinite(value))) {
+    return fallback;
+  }
+  return value;
 };
 
 /**

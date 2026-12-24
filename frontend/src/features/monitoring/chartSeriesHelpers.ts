@@ -18,7 +18,7 @@ export const CHART_PALETTE = [
   '#ec4899', // pink
 ];
 
-interface SeriesStats {
+export interface SeriesStats {
   id: string;
   label: string;
   color: string;
@@ -37,8 +37,6 @@ interface Point2D {
 
 interface AggregatedSeriesResult {
   data: number[];
-  svgPoints: string;
-  areaPath: string;
   currentVal: number;
 }
 
@@ -53,28 +51,31 @@ export const calculateSeriesStats = (
   lastPoint?: { isThrottled?: boolean; isOOM?: boolean }
 ): SeriesStats => {
   const len = data.length;
-  if (len === 0) {
-    return { id, label, color, current: 0, min: 0, max: 0, avg: 0 };
-  }
-  let min = data[0];
-  let max = data[0];
+  let min = Infinity;
+  let max = -Infinity;
   let sum = 0;
+  let count = 0;
+  let lastFinite = 0;
   for (const v of data) {
+    if (!Number.isFinite(v)) continue;
     if (v < min) min = v;
     if (v > max) max = v;
     sum += v;
+    count++;
+    lastFinite = v;
   }
-  const current = Math.round(data[len - 1] || 0);
-  const avg = Math.round(sum / len);
+  if (len === 0 || count === 0) {
+    return { id, label, color, current: 0, min: 0, max: 0, avg: 0 };
+  }
 
   return {
     id,
     label,
     color,
-    current,
+    current: Math.round(lastFinite),
     min: Math.round(min),
     max: Math.round(max),
-    avg,
+    avg: Math.round(sum / count),
     isThrottled: lastPoint?.isThrottled,
     isOOM: lastPoint?.isOOM,
   };
@@ -200,17 +201,17 @@ const buildContiguousBucketAverages = (
   const maxB = allBucketIndices.at(-1)!;
   const fullData: number[] = [];
 
-  let lastAvg = 0;
   for (let b = firstB; b <= maxB; b++) {
     const sum = bucketSums.get(b);
     const count = bucketCounts.get(b);
-    if (count && count > 0 && sum !== undefined) {
-      lastAvg = sum / count;
-    }
-    fullData.push(Math.round(lastAvg * 10) / 10);
+    // Missing buckets stay as NaN sentinels so renderers can break the line
+    // instead of drawing a misleading flat plateau.
+    fullData.push(count && count > 0 && sum !== undefined ? sum / count : Number.NaN);
   }
 
-  return fullData.slice(-capacity);
+  return fullData.slice(-capacity).map((value) =>
+    Number.isFinite(value) ? Math.round(value * 10) / 10 : value
+  );
 };
 
 /**
@@ -221,15 +222,10 @@ const buildContiguousBucketAverages = (
 export const aggregateMetricSeries = (
   points: SimulationMetricPoint[],
   metricKey: keyof SimulationMetricPoint,
-  interval: TimeRangeFilter = '1h',
-  maxVal: number = 100,
-  viewWidth: number = 500,
-  viewHeight: number = 140
+  interval: TimeRangeFilter = '1h'
 ): AggregatedSeriesResult => {
   const defaultEmpty: AggregatedSeriesResult = {
     data: [],
-    svgPoints: `0,${viewHeight} ${viewWidth},${viewHeight}`,
-    areaPath: `M0,${viewHeight} L${viewWidth},${viewHeight} Z`,
     currentVal: 0,
   };
 
@@ -243,13 +239,9 @@ export const aggregateMetricSeries = (
   const hasMinuteIndex = points.some((p) => typeof p.minuteIndex === 'number');
 
   if (!hasMinuteIndex) {
-    const rawData = points.map((p) => Number(p[metricKey]) || 0);
-    const svgPoints = buildSvgPoints(rawData, maxVal, viewWidth, viewHeight, capacity);
-    const areaPath = buildAreaPath(svgPoints, viewWidth, viewHeight);
+    const rawData = points.map((p) => Number(p[metricKey]) || 0).slice(-capacity);
     return {
       data: rawData,
-      svgPoints,
-      areaPath,
       currentVal: rawData.at(-1) || 0,
     };
   }
@@ -262,17 +254,11 @@ export const aggregateMetricSeries = (
 
   const aggregatedData = buildContiguousBucketAverages(bucketSums, bucketCounts, allBucketIndices, capacity);
 
-  // Windows Task Manager oscilloscope: stream linear polyline from right to left
-  const svgPoints = buildSvgPoints(aggregatedData, maxVal, viewWidth, viewHeight, capacity);
-  const areaPath = buildAreaPath(svgPoints, viewWidth, viewHeight);
-
   const latestRaw = points.at(-1);
   const currentVal = latestRaw ? (Number(latestRaw[metricKey]) || 0) : 0;
 
   return {
     data: aggregatedData,
-    svgPoints,
-    areaPath,
     currentVal,
   };
 };

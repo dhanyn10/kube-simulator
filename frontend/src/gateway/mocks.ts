@@ -203,7 +203,11 @@ export const initWailsMocks = () => {
                 CalculateAppHeight: (screenHeight: number) => Promise.resolve(Math.round(screenHeight * 0.85)),
                 GetTargetScreenHeight: () => Promise.resolve(1080),
                 GetTargetScreen: () => Promise.resolve(false),
-                SetInitialFile: () => Promise.resolve()
+                SetInitialFile: () => Promise.resolve(),
+                RecordSimulationMetricBatch: () => Promise.resolve(true),
+                FlushSimulationMetricHistory: () => Promise.resolve(true),
+                GetSimulationMetricHistory: () => Promise.resolve('[]'),
+                QuerySimulationMetricHistory: () => Promise.resolve('{"runId":"","mode":"raw","points":[],"buckets":[],"total":0,"limit":0,"offset":0,"hasMore":false}')
             }
         }
     };

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -264,5 +264,7 @@ func TestCoverage_MainRunApplication(t *testing.T) {
 	}
 	defer func() { runWailsApp = originalRun }()
 
-	main()
+	if err := RunApplication(); err == nil {
+		t.Fatal("expected RunApplication to return the runtime error")
+	}
 }

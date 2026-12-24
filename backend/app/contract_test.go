@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -106,66 +106,93 @@ func TestContract_FrontendPayloadDeserialization(t *testing.T) {
 	]`
 
 	t.Run("Unmarshal into FrontendNode and FrontendEdge", func(t *testing.T) {
-		var nodes []k8s.FrontendNode
-		if err := json.Unmarshal([]byte(sampleNodesJSON), &nodes); err != nil {
-			t.Fatalf("Failed to unmarshal sample nodes JSON: %v", err)
-		}
-
-		if len(nodes) != 6 {
-			t.Fatalf("Expected 6 nodes, got %d", len(nodes))
-		}
-
-		var edges []k8s.FrontendEdge
-		if err := json.Unmarshal([]byte(sampleEdgesJSON), &edges); err != nil {
-			t.Fatalf("Failed to unmarshal sample edges JSON: %v", err)
-		}
-
-		if len(edges) != 3 {
-			t.Fatalf("Expected 3 edges, got %d", len(edges))
-		}
-
-		// Verify specific field mapping parity
-		dep := nodes[1]
-		if dep.ParentID != "node-ns-1" {
-			t.Errorf("Expected parentId 'node-ns-1', got '%s'", dep.ParentID)
-		}
-		if dep.Data.Image != "nginx:1.25-alpine" {
-			t.Errorf("Expected image 'nginx:1.25-alpine', got '%s'", dep.Data.Image)
-		}
-		if dep.Data.Replicas == nil || *dep.Data.Replicas != 3 {
-			t.Errorf("Expected replicas 3, got %v", dep.Data.Replicas)
-		}
-		if len(dep.Data.ConfigData) != 2 {
-			t.Errorf("Expected 2 configData items, got %d", len(dep.Data.ConfigData))
-		}
-
-		svc := nodes[2]
-		if svc.Data.ServiceType != "NodePort" {
-			t.Errorf("Expected serviceType 'NodePort', got '%s'", svc.Data.ServiceType)
-		}
-		if svc.Data.Port != 80 || svc.Data.TargetPort != 8080 || svc.Data.NodePort != 30080 {
-			t.Errorf("Port mismatch: port=%d targetPort=%d nodePort=%d", svc.Data.Port, svc.Data.TargetPort, svc.Data.NodePort)
-		}
-
-		pvc := nodes[3]
-		if pvc.Data.StorageCapacity != "20Gi" || pvc.Data.StorageClass != "fast-ssd" {
-			t.Errorf("PVC mapping mismatch: capacity=%s class=%s", pvc.Data.StorageCapacity, pvc.Data.StorageClass)
-		}
-
-		hpa := nodes[4]
-		if hpa.Data.MinReplicas == nil || *hpa.Data.MinReplicas != 2 || hpa.Data.TargetCPU == nil || *hpa.Data.TargetCPU != 80 {
-			t.Errorf("HPA mapping mismatch: min=%v cpu=%v", hpa.Data.MinReplicas, hpa.Data.TargetCPU)
-		}
-
-		if len(dep.Data.Vpas) != 1 || dep.Data.Vpas[0].UpdateMode != "Off" {
-			t.Errorf("Attached VPA mapping mismatch: %+v", dep.Data.Vpas)
-		}
-
-		vpa := nodes[5]
-		if vpa.Type != "VPA" || vpa.Data.Type != k8s.TypeVPA || vpa.Data.UpdateMode != "Auto" {
-			t.Errorf("VPA node mapping mismatch: type=%s dataType=%s updateMode=%s", vpa.Type, vpa.Data.Type, vpa.Data.UpdateMode)
-		}
+		nodes := unmarshalFrontendNodes(t, sampleNodesJSON)
+		_ = unmarshalFrontendEdges(t, sampleEdgesJSON)
+		assertFrontendNodes(t, nodes)
 	})
+}
+
+func unmarshalFrontendNodes(t *testing.T, payload string) []k8s.FrontendNode {
+	t.Helper()
+	var nodes []k8s.FrontendNode
+	if err := json.Unmarshal([]byte(payload), &nodes); err != nil {
+		t.Fatalf("Failed to unmarshal sample nodes JSON: %v", err)
+	}
+	if len(nodes) != 6 {
+		t.Fatalf("Expected 6 nodes, got %d", len(nodes))
+	}
+	return nodes
+}
+
+func unmarshalFrontendEdges(t *testing.T, payload string) []k8s.FrontendEdge {
+	t.Helper()
+	var edges []k8s.FrontendEdge
+	if err := json.Unmarshal([]byte(payload), &edges); err != nil {
+		t.Fatalf("Failed to unmarshal sample edges JSON: %v", err)
+	}
+	if len(edges) != 3 {
+		t.Fatalf("Expected 3 edges, got %d", len(edges))
+	}
+	return edges
+}
+
+func assertFrontendNodes(t *testing.T, nodes []k8s.FrontendNode) {
+	t.Helper()
+	assertDeploymentNodeMapping(t, nodes[1])
+	assertServiceNodeMapping(t, nodes[2])
+	assertPVCNodeMapping(t, nodes[3])
+	assertHPANodeMapping(t, nodes[4])
+	assertVPANodeMapping(t, nodes[5])
+}
+
+func assertDeploymentNodeMapping(t *testing.T, dep k8s.FrontendNode) {
+	t.Helper()
+	if dep.ParentID != "node-ns-1" {
+		t.Errorf("Expected parentId 'node-ns-1', got '%s'", dep.ParentID)
+	}
+	if dep.Data.Image != "nginx:1.25-alpine" {
+		t.Errorf("Expected image 'nginx:1.25-alpine', got '%s'", dep.Data.Image)
+	}
+	if dep.Data.Replicas == nil || *dep.Data.Replicas != 3 {
+		t.Errorf("Expected replicas 3, got %v", dep.Data.Replicas)
+	}
+	if len(dep.Data.ConfigData) != 2 {
+		t.Errorf("Expected 2 configData items, got %d", len(dep.Data.ConfigData))
+	}
+	if len(dep.Data.Vpas) != 1 || dep.Data.Vpas[0].UpdateMode != "Off" {
+		t.Errorf("Attached VPA mapping mismatch: %+v", dep.Data.Vpas)
+	}
+}
+
+func assertServiceNodeMapping(t *testing.T, svc k8s.FrontendNode) {
+	t.Helper()
+	if svc.Data.ServiceType != "NodePort" {
+		t.Errorf("Expected serviceType 'NodePort', got '%s'", svc.Data.ServiceType)
+	}
+	if svc.Data.Port != 80 || svc.Data.TargetPort != 8080 || svc.Data.NodePort != 30080 {
+		t.Errorf("Port mismatch: port=%d targetPort=%d nodePort=%d", svc.Data.Port, svc.Data.TargetPort, svc.Data.NodePort)
+	}
+}
+
+func assertPVCNodeMapping(t *testing.T, pvc k8s.FrontendNode) {
+	t.Helper()
+	if pvc.Data.StorageCapacity != "20Gi" || pvc.Data.StorageClass != "fast-ssd" {
+		t.Errorf("PVC mapping mismatch: capacity=%s class=%s", pvc.Data.StorageCapacity, pvc.Data.StorageClass)
+	}
+}
+
+func assertHPANodeMapping(t *testing.T, hpa k8s.FrontendNode) {
+	t.Helper()
+	if hpa.Data.MinReplicas == nil || *hpa.Data.MinReplicas != 2 || hpa.Data.TargetCPU == nil || *hpa.Data.TargetCPU != 80 {
+		t.Errorf("HPA mapping mismatch: min=%v cpu=%v", hpa.Data.MinReplicas, hpa.Data.TargetCPU)
+	}
+}
+
+func assertVPANodeMapping(t *testing.T, vpa k8s.FrontendNode) {
+	t.Helper()
+	if vpa.Type != "VPA" || vpa.Data.Type != k8s.TypeVPA || vpa.Data.UpdateMode != "Auto" {
+		t.Errorf("VPA node mapping mismatch: type=%s dataType=%s updateMode=%s", vpa.Type, vpa.Data.Type, vpa.Data.UpdateMode)
+	}
 }
 
 // TestContract_ProjectFileRoundTrip verifies the .infra file persistence contract.

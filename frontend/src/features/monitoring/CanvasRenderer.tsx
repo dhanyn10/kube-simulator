@@ -36,6 +36,7 @@ interface CanvasPoint {
   x: number;
   y: number;
   prevY: number;
+  gap: boolean;
 }
 
 const computeVisibleSeriesPoints = (
@@ -53,17 +54,25 @@ const computeVisibleSeriesPoints = (
   const visibleCount = visibleData.length;
   const stepX = width / Math.max(1, effectiveCapacity - 1);
   const points: CanvasPoint[] = [];
+  let lastFiniteValue: number | null = null;
 
   for (let i = 0; i < visibleCount; i++) {
     const x = Math.max(0, Math.round(width - (visibleCount - 1 - i) * stepX));
-    const safeVal = Math.min(safeMax, Math.max(0, visibleData[i]));
-    const prevRaw = i === 0 ? visibleData[0] : visibleData[i - 1];
+    const rawValue = visibleData[i];
+    if (!Number.isFinite(rawValue)) {
+      points.push({ x, y: 0, prevY: 0, gap: true });
+      continue;
+    }
+    const safeVal = Math.min(safeMax, Math.max(0, rawValue));
+    const prevRaw = lastFiniteValue ?? rawValue;
     const safePrev = Math.min(safeMax, Math.max(0, prevRaw));
     points.push({
       x,
       y: Math.round(height - safeVal * heightScale),
       prevY: Math.round(height - safePrev * heightScale),
+      gap: false,
     });
+    lastFiniteValue = rawValue;
   }
 
   return points;
@@ -73,24 +82,36 @@ const fillSeriesArea = (
   ctx: CanvasRenderingContext2D,
   color: string,
   points: CanvasPoint[],
-  width: number,
   height: number
 ) => {
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, height);
-
-  for (const pt of points) {
-    ctx.lineTo(pt.x, pt.y);
-  }
-
-  ctx.lineTo(width, height);
-  ctx.closePath();
+  let segment: CanvasPoint[] = [];
+  const drawSegment = (segmentPoints: CanvasPoint[]) => {
+    if (segmentPoints.length === 0) return;
+    ctx.beginPath();
+    ctx.moveTo(segmentPoints[0].x, height);
+    for (const pt of segmentPoints) {
+      ctx.lineTo(pt.x, pt.y);
+    }
+    const lastPoint = segmentPoints.at(-1)!;
+    ctx.lineTo(lastPoint.x, height);
+    ctx.closePath();
+    ctx.fill();
+  };
 
   const grad = ctx.createLinearGradient(0, 0, 0, height);
   grad.addColorStop(0, hexToRgba(color, 0.22));
   grad.addColorStop(1, hexToRgba(color, 0.02));
   ctx.fillStyle = grad;
-  ctx.fill();
+
+  for (const pt of points) {
+    if (pt.gap) {
+      drawSegment(segment);
+      segment = [];
+      continue;
+    }
+    segment.push(pt);
+  }
+  drawSegment(segment);
 };
 
 const strokeSeriesLine = (
@@ -99,14 +120,26 @@ const strokeSeriesLine = (
   points: CanvasPoint[]
 ) => {
   ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
+  let started = false;
+  let previousY: number | null = null;
 
-  for (let i = 1; i < points.length; i++) {
-    const pt = points[i];
-    if (s.isStepped) {
-      ctx.lineTo(pt.x, pt.prevY);
+  for (const pt of points) {
+    if (pt.gap) {
+      started = false;
+      previousY = null;
+      continue;
+    }
+    if (!started) {
+      ctx.moveTo(pt.x, pt.y);
+      started = true;
+      previousY = pt.y;
+      continue;
+    }
+    if (s.isStepped && previousY !== null) {
+      ctx.lineTo(pt.x, previousY);
     }
     ctx.lineTo(pt.x, pt.y);
+    previousY = pt.y;
   }
 
   ctx.strokeStyle = s.color;
@@ -146,7 +179,7 @@ export const renderCanvasSeries = (
     if (points.length === 0) continue;
 
     if (s.isArea) {
-      fillSeriesArea(ctx, s.color, points, width, height);
+      fillSeriesArea(ctx, s.color, points, height);
     }
     strokeSeriesLine(ctx, s, points);
   }

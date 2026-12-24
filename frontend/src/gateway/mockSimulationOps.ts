@@ -1,14 +1,16 @@
 import type { MockGatewayContext } from './mockGatewayContext';
+import { queryMockMetricHistory } from './mockMetricHistoryQuery';
 
 export interface MockSimulationState {
   snapshot: string;
   speed: number;
   isSimulating: boolean;
   isPaused: boolean;
+  metricHistory: Array<Record<string, any>>;
 }
 
 export function createMockSimulationState(): MockSimulationState {
-  return { snapshot: '{}', speed: 1, isSimulating: false, isPaused: false };
+  return { snapshot: '{}', speed: 1, isSimulating: false, isPaused: false, metricHistory: [] };
 }
 
 function startSimulation(
@@ -76,6 +78,58 @@ function getSimulationSnapshot(state: MockSimulationState): Promise<string> {
   return Promise.resolve(state.snapshot);
 }
 
+const metricPointKey = (runId: string, point: Record<string, any>): string =>
+  `${runId}|${String(point.workloadId ?? '')}|${String(point.tickIndex ?? '')}`;
+
+function recordSimulationMetricBatch(
+  state: MockSimulationState,
+  batchJson: string
+): Promise<boolean> {
+  try {
+    const batch = JSON.parse(batchJson);
+    const runId = typeof batch?.runId === 'string' ? batch.runId : '';
+    if (!runId || !Array.isArray(batch.points)) return Promise.resolve(false);
+    const existing = new Set(
+      state.metricHistory
+        .filter((p) => p.runId === runId)
+        .map((p) => metricPointKey(runId, p))
+    );
+    for (const rawPoint of batch.points) {
+      if (!rawPoint || typeof rawPoint.workloadId !== 'string') continue;
+      if (typeof rawPoint.tickIndex !== 'number' || rawPoint.tickIndex < 0) continue;
+      const point = { ...rawPoint, runId };
+      const key = metricPointKey(runId, point);
+      if (existing.has(key)) continue;
+      existing.add(key);
+      state.metricHistory.push(point);
+    }
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+function flushSimulationMetricHistory(): Promise<boolean> {
+  return Promise.resolve(true);
+}
+
+function getSimulationMetricHistory(
+  state: MockSimulationState,
+  runId: string,
+  limit?: number
+): Promise<string> {
+  const filtered = state.metricHistory.filter((point) => point.runId === runId);
+  const bounded = typeof limit === 'number' && limit > 0 ? filtered.slice(0, limit) : filtered;
+  return Promise.resolve(JSON.stringify(bounded));
+}
+
+function querySimulationMetricHistory(
+  state: MockSimulationState,
+  queryJson: string
+): Promise<string> {
+  return Promise.resolve(queryMockMetricHistory(state, queryJson));
+}
+
 export const mockSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -84,4 +138,8 @@ export const mockSimulationOps = {
   setSimulationSpeed,
   broadcastSimulationSnapshot,
   getSimulationSnapshot,
+  recordSimulationMetricBatch,
+  flushSimulationMetricHistory,
+  getSimulationMetricHistory,
+  querySimulationMetricHistory,
 };

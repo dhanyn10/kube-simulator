@@ -3,7 +3,14 @@ import { K8sNodeData } from '@/types';
 import { safeRandom } from '@/lib/utils';
 import { getNodeResourceLimitItem, parseCpuQuantity, parseMemoryQuantity } from '@/domain/k8s/resourceLimitItems';
 import { evaluateImageResourceConsumption } from '@/constants/imageCharacteristics';
+import {
+  createMetricSeriesRing,
+  getMetricSeriesRing,
+  METRIC_SERIES_CAPACITY,
+} from '@/lib/metricSeriesRing';
 import { SimulationContext } from './simulationTypes';
+
+export const MAX_IN_MEMORY_METRIC_POINTS = METRIC_SERIES_CAPACITY;
 
 const LATENCY_BASE_MS = 5;
 const LATENCY_QUEUE_MS = 20;
@@ -89,7 +96,17 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
   // run different profiles at different times.
   const minuteIndex = (ctx.ticks || 0) % 1440;
 
-  const existing = ctx.newMetrics[dep.id] || [];
+  const existing = ctx.newMetrics[dep.id];
+  let ring = getMetricSeriesRing(existing);
+  if (!ring) {
+    const series = createMetricSeriesRing(MAX_IN_MEMORY_METRIC_POINTS);
+    ring = getMetricSeriesRing(series)!;
+    if (existing && existing.length > 0) {
+      ring.seed(existing);
+    }
+    ctx.newMetrics[dep.id] = series;
+  }
+
   const nextPoint = {
     cpuPercent,
     memoryPercent,
@@ -109,16 +126,8 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
     timestamp: Date.now(),
   };
 
-  const lastExisting = existing.at(-1);
-  if (
-    lastExisting &&
-    typeof lastExisting.minuteIndex === 'number' &&
-    lastExisting.minuteIndex === minuteIndex
-  ) {
-    ctx.newMetrics[dep.id] = [...existing.slice(0, -1), nextPoint];
-  } else {
-    ctx.newMetrics[dep.id] = [...existing, nextPoint].slice(-2880);
-  }
+  // O(1) ring append: no per-tick array copy and no object allocation churn.
+  ring.appendOrReplace(nextPoint);
 
   return { cpuPercent, memoryPercent, isOOM, cpuValue, memValue };
 };

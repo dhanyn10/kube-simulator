@@ -161,6 +161,40 @@ describe('SystemMonitor Task Manager Architecture', () => {
       expect(ctx.beginPath).not.toHaveBeenCalled();
     });
 
+    it('breaks the stroke and area fill at NaN gap sentinels', () => {
+      const moveTo = vi.fn();
+      const lineTo = vi.fn();
+      const ctx = {
+        clearRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo,
+        lineTo,
+        closePath: vi.fn(),
+        stroke: vi.fn(),
+        fill: vi.fn(),
+        createLinearGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
+        strokeStyle: '',
+        fillStyle: '',
+        lineWidth: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+      } as unknown as CanvasRenderingContext2D;
+
+      renderCanvasSeries(
+        ctx,
+        500,
+        100,
+        [{ id: 'gap', color: '#3b82f6', data: [10, NaN, 30], isArea: true }],
+        100,
+        10
+      );
+
+      // Stroke starts new subpaths after the gap (moveTo called per segment)
+      expect(moveTo).toHaveBeenCalledTimes(4); // 2 area segments + 2 line segments
+      expect(lineTo).toHaveBeenCalled();
+      expect(ctx.fill).toHaveBeenCalledTimes(2);
+    });
+
     it('renders SystemMonitorCanvasRenderer component and draws onto canvas 2d context', () => {
       const mockCtx = {
         clearRect: vi.fn(),

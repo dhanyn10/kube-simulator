@@ -2,20 +2,13 @@ import { useMemo, useCallback, memo } from 'react';
 import { classNames } from '@/lib/utils';
 import { HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { BaseSystemMonitorPanelProps } from './types';
-import {
-  CHART_PALETTE,
-  calculateSeriesStats,
-  aggregateMetricSeries,
-} from './chartSeriesHelpers';
-import {
-  calculateDynamicYMax,
-  resolveScrubberPointValue,
-} from './chartAxisHelpers';
-import {
-  getThresholdReferenceLines,
-  resolveMemoryLimit,
-} from './chartThresholdHelpers';
+import { resolveScrubberPointValue } from './chartAxisHelpers';
+import { getThresholdReferenceLines } from './chartThresholdHelpers';
 import type { ThresholdReferenceLine } from './chartThresholdHelpers';
+import {
+  buildTimeSeriesPanelData,
+  type TimeSeriesPanelData,
+} from './systemMonitorChartData';
 import {
   SystemMonitorPanelCard,
   SystemMonitorInteractiveChart,
@@ -32,6 +25,7 @@ interface SystemMonitorTimeSeriesPanelProps extends BaseSystemMonitorPanelProps 
   showThresholds?: boolean;
   hasHpa?: boolean;
   hpaTarget?: number;
+  readonly chartData?: TimeSeriesPanelData;
 }
 
 const getThresholdBorderColor = (color: ThresholdReferenceLine['color'], isDark: boolean = true): string => {
@@ -99,20 +93,6 @@ export const DynamicThresholdLines = ({ lines, isDark = true }: DynamicThreshold
   );
 };
 
-const findDeploymentPeakValue = (
-  points: readonly Record<string, any>[] | undefined,
-  metricKey: string,
-  currentPeak: number
-): number => {
-  if (!points) return currentPeak;
-  let peak = currentPeak;
-  for (const pt of points) {
-    const val = Number(pt[metricKey]);
-    if (val > peak) peak = val;
-  }
-  return peak;
-};
-
 export const SystemMonitorTimeSeriesPanel = memo(({
   title,
   description,
@@ -126,43 +106,22 @@ export const SystemMonitorTimeSeriesPanel = memo(({
   interval = '1h',
   hasHpa = false,
   hpaTarget = HPA_DEFAULT_TARGET_CPU,
+  chartData,
 }: SystemMonitorTimeSeriesPanelProps) => {
   const isDark = colorMode === 'dark';
 
-  const dynamicMax = useMemo(() => {
-    let peak = 0;
-    for (const dep of deployments) {
-      peak = findDeploymentPeakValue(metrics[dep.id], metricKey, peak);
-    }
-    const floor =
-      metricKey === 'memoryValue'
-        ? resolveMemoryLimit(deployments, metrics, maxVal)
-        : maxVal;
-    return calculateDynamicYMax(peak > 0 ? [peak] : [], floor);
-  }, [deployments, metrics, metricKey, maxVal]);
+  const panelData = useMemo(
+    () =>
+      chartData ??
+      buildTimeSeriesPanelData(deployments, metrics, metricKey, interval, maxVal),
+    [chartData, deployments, metrics, metricKey, interval, maxVal]
+  );
+  const { dynamicMax, series: seriesData } = panelData;
 
   const thresholdLines = useMemo(() => {
     if (!showThresholds) return [];
     return getThresholdReferenceLines(metricKey, dynamicMax, deployments, metrics, maxVal, hasHpa, hpaTarget);
   }, [showThresholds, metricKey, dynamicMax, deployments, metrics, maxVal, hasHpa, hpaTarget]);
-
-  const seriesData = useMemo(() => {
-    return deployments.map((dep, idx) => {
-      const points = metrics[dep.id] || [];
-      const lastPoint = points.at(-1);
-      const isOverloaded = Boolean(lastPoint?.isThrottled || lastPoint?.isOOM);
-      const color = isOverloaded ? '#ef4444' : CHART_PALETTE[idx % CHART_PALETTE.length];
-      const aggregated = aggregateMetricSeries(points, metricKey, interval, dynamicMax, 500, 140);
-      const stats = calculateSeriesStats(dep.id, dep.label, color, aggregated.data, lastPoint);
-      return {
-        ...stats,
-        data: aggregated.data,
-        svgPoints: aggregated.svgPoints,
-        areaPath: aggregated.areaPath,
-        current: Math.round(aggregated.currentVal),
-      };
-    });
-  }, [deployments, metrics, metricKey, dynamicMax, interval]);
 
   const buildTimeSeriesScrubber = useCallback(
     (hoverPercent: number, capacity: number) =>

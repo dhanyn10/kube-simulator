@@ -91,6 +91,64 @@ async function getSimulationSnapshot(ctx: WailsGatewayContext): Promise<string> 
   return '{}';
 }
 
+async function recordSimulationMetricBatch(
+  ctx: WailsGatewayContext,
+  batchJson: string
+): Promise<boolean> {
+  if (typeof ctx.app?.RecordSimulationMetricBatch === 'function') {
+    try {
+      return await ctx.app.RecordSimulationMetricBatch(batchJson);
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] RecordSimulationMetricBatch failed:', err);
+      return false;
+    }
+  }
+  return true;
+}
+
+async function flushSimulationMetricHistory(ctx: WailsGatewayContext): Promise<boolean> {
+  if (typeof ctx.app?.FlushSimulationMetricHistory === 'function') {
+    try {
+      return await ctx.app.FlushSimulationMetricHistory();
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] FlushSimulationMetricHistory failed:', err);
+      return false;
+    }
+  }
+  return true;
+}
+
+async function getSimulationMetricHistory(
+  ctx: WailsGatewayContext,
+  runId: string,
+  limit?: number
+): Promise<string> {
+  if (typeof ctx.app?.GetSimulationMetricHistory === 'function') {
+    try {
+      const history = await ctx.app.GetSimulationMetricHistory(runId, limit ?? 0);
+      return history || '[]';
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] GetSimulationMetricHistory failed:', err);
+    }
+  }
+  return '[]';
+}
+
+async function querySimulationMetricHistory(
+  ctx: WailsGatewayContext,
+  queryJson: string
+): Promise<string> {
+  if (typeof ctx.app?.QuerySimulationMetricHistory === 'function') {
+    try {
+      const result = await ctx.app.QuerySimulationMetricHistory(queryJson);
+      return result || '{}';
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] QuerySimulationMetricHistory failed:', err);
+    }
+  }
+  return '{"runId":"","mode":"raw","points":[],"buckets":[],"total":0,"limit":0,"offset":0,"hasMore":false}';
+}
+
 export const wailsSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -99,4 +157,8 @@ export const wailsSimulationOps = {
   setSimulationSpeed,
   broadcastSimulationSnapshot,
   getSimulationSnapshot,
+  recordSimulationMetricBatch,
+  flushSimulationMetricHistory,
+  getSimulationMetricHistory,
+  querySimulationMetricHistory,
 };

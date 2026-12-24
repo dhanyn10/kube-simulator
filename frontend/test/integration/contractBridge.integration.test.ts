@@ -34,7 +34,11 @@ const WAILS_APP_IPC_METHODS = [
   'OpenLogFile',
   'PurgeAllLogs',
   'PushHistory',
+  'RecordSimulationMetricBatch',
+  'QuerySimulationMetricHistory',
   'Redo',
+  'FlushSimulationMetricHistory',
+  'GetSimulationMetricHistory',
   'SaveInternetProfile',
   'SaveProject',
   'SaveSetting',
@@ -65,7 +69,7 @@ describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
       expect(mockApp).toBeDefined();
 
       // Verify that every single Wails backend IPC method exists in mocks.ts
-      expect(WAILS_APP_IPC_METHODS).toHaveLength(42);
+      expect(WAILS_APP_IPC_METHODS).toHaveLength(46);
 
       WAILS_APP_IPC_METHODS.forEach((methodName) => {
         expect(

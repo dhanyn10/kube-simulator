@@ -5,7 +5,7 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
-  const bindingsApp = path.resolve(__dirname, './bindings/build-wails/app.ts');
+  const bindingsApp = path.resolve(__dirname, './bindings/build-wails/backend/app/app.ts');
   const bindingsFallback = path.resolve(__dirname, './src/gateway/bindings-fallback.ts');
   const appBindingsTarget = fs.existsSync(bindingsApp) ? bindingsApp : bindingsFallback;
 
@@ -15,7 +15,7 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, './src'),
         '@wailsjs': path.resolve(__dirname, './src/wailsjs'),
-        '@bindings/build-wails/app': appBindingsTarget,
+        '@bindings/build-wails/backend/app/app': appBindingsTarget,
       },
     },
     optimizeDeps: {
