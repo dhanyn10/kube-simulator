@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import {
   CircularRingBuffer,
   hexToRgba,
@@ -235,6 +235,62 @@ describe('SystemMonitor Task Manager Architecture', () => {
       expect(mockCtx.restore).toHaveBeenCalled();
 
       unmount();
+      getContextSpy.mockRestore();
+    });
+
+    it('redraws the canvas when the container is resized', () => {
+      const mockCtx = {
+        clearRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        stroke: vi.fn(),
+        fill: vi.fn(),
+        createLinearGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
+        save: vi.fn(),
+        scale: vi.fn(),
+        restore: vi.fn(),
+      };
+      const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx as any);
+
+      let resizeCallback: (() => void) | null = null;
+      class MockResizeObserver {
+        constructor(callback: () => void) {
+          resizeCallback = callback;
+        }
+        observe() {}
+        disconnect() {}
+      }
+      vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+      const series: CanvasSeriesItem[] = [{ id: 's-1', color: '#3b82f6', data: [10, 20, 30] }];
+      const { container } = render(
+        React.createElement(SystemMonitorCanvasRenderer, { series, maxVal: 100, capacity: 10 })
+      );
+      const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+      expect(canvas).not.toBeNull();
+
+      canvas.getBoundingClientRect = (() => ({
+        width: 600,
+        height: 180,
+        top: 0,
+        left: 0,
+        right: 600,
+        bottom: 180,
+        x: 0,
+        y: 0,
+      })) as DOMRect;
+
+      act(() => {
+        resizeCallback?.();
+      });
+
+      expect(canvas.width).toBe(600);
+      expect(canvas.height).toBe(180);
+      expect(mockCtx.scale).toHaveBeenLastCalledWith(1, 1);
+
+      vi.unstubAllGlobals();
       getContextSpy.mockRestore();
     });
 

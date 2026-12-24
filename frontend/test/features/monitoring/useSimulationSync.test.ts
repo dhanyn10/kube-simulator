@@ -454,6 +454,26 @@ describe('useSimulationSync simulation state sync', () => {
     expect(stopSpy).toHaveBeenCalled();
   });
 
+  it('applies duplicate pause control from broadcast and broker only once', () => {
+    const gw = getBackendGateway();
+    const pauseSpy = vi.spyOn(gw, 'pauseSimulation');
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      broadcastListener?.({ type: 'SIMULATION_CONTROL', action: 'pause' });
+    });
+    expect(useFlowStore.getState().isPaused).toBe(true);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.(
+        JSON.stringify({ isSimulating: true, isPaused: true, speed: 1 })
+      );
+    });
+    expect(useFlowStore.getState().isPaused).toBe(true);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('does not echo broker updates back into the broker', () => {
     const gw = getBackendGateway();
     const pauseSpy = vi.spyOn(gw, 'pauseSimulation');

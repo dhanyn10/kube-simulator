@@ -6,6 +6,7 @@ import {
   usePersistedMetricHistory,
 } from '@/features/monitoring/usePersistedMetricHistory';
 import {
+  beginSimulationMetricRun,
   resetMetricHistoryRecorder,
   suppressPersistedMetricHistory,
 } from '@/features/simulation/metricHistoryRecorder';
@@ -129,5 +130,20 @@ describe('usePersistedMetricHistory', () => {
     expect(querySpy).not.toHaveBeenCalled();
     expect(result.current.savedHistory).toBeNull();
     expect(result.current.isSavedHistoryLoading).toBe(false);
+  });
+
+  it('loads saved history from gateway after a new run begins (dashboard reopen)', async () => {
+    const gw = getBackendGateway();
+    const querySpy = vi
+      .spyOn(gw, 'querySimulationMetricHistory')
+      .mockResolvedValue(makeResponse());
+    suppressPersistedMetricHistory();
+    beginSimulationMetricRun();
+
+    const { result } = renderHook(() => usePersistedMetricHistory());
+    await waitFor(() => expect(result.current.savedHistory?.runId).toBe('run-saved'));
+
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(result.current.savedHistory?.runId).toBe('run-saved');
   });
 });

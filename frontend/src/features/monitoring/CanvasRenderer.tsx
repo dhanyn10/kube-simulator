@@ -203,22 +203,38 @@ export const SystemMonitorCanvasRenderer = memo(({
     if (!ctx) return;
 
     const dpr = globalThis.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const displayWidth = Math.round(rect.width) || 500;
-    const displayHeight = Math.round(rect.height) || 140;
 
-    const targetWidth = Math.round(displayWidth * dpr);
-    const targetHeight = Math.round(displayHeight * dpr);
+    const render = () => {
+      const rect = canvas.getBoundingClientRect();
+      const displayWidth = Math.round(rect.width) || 500;
+      const displayHeight = Math.round(rect.height) || 140;
 
-    if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
-      canvas.width = targetWidth;
-      canvas.height = targetHeight;
+      const targetWidth = Math.round(displayWidth * dpr);
+      const targetHeight = Math.round(displayHeight * dpr);
+      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      renderCanvasSeries(ctx, displayWidth, displayHeight, series, maxVal, capacity);
+      ctx.restore();
+    };
+
+    render();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        render();
+      });
+      observer.observe(canvas);
     }
 
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    renderCanvasSeries(ctx, displayWidth, displayHeight, series, maxVal, capacity);
-    ctx.restore();
+    return () => {
+      if (observer) observer.disconnect();
+    };
   }, [series, maxVal, capacity]);
 
   return (
