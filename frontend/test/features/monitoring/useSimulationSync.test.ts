@@ -11,9 +11,10 @@ vi.mock('@/features/simulation/simulationManager', async (importOriginal) => {
 });
 
 let broadcastListener: ((event: any) => void) | null = null;
+let postedMessages: any[] = [];
 class MockBroadcastChannel {
   onmessage: ((event: any) => void) | null = null;
-  postMessage = vi.fn();
+  postMessage = vi.fn((data: any) => { postedMessages.push(data); });
   close = vi.fn();
   constructor() {
     broadcastListener = (data: any) => {
@@ -136,6 +137,45 @@ describe('useSimulationSync', () => {
       wailsEvents['detached-open']?.();
     });
     expect(onDetachOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('resets ephemeral monitor data when the detached window closes', async () => {
+    const { resetMetricHistoryRecorder } = await import('@/features/simulation/metricHistoryRecorder');
+    const gw = getBackendGateway();
+    const snapshotSpy = vi.spyOn(gw, 'broadcastSimulationSnapshot').mockResolvedValue(true);
+    const clearSpy = vi.spyOn(gw, 'clearSimulationMetricHistory').mockResolvedValue(true);
+    useFlowStore.setState({
+      isMonitoringDetached: true,
+      simulationMetrics: {
+        'dep-1': [{ cpuPercent: 50, memoryPercent: 40, cpuValue: 1, memoryValue: 2 }],
+      },
+    });
+
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      broadcastListener?.({ type: 'DETACHED_CLOSED' });
+    });
+    expect(useFlowStore.getState().isMonitoringDetached).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
+    expect(snapshotSpy).toHaveBeenLastCalledWith('{}');
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+
+    useFlowStore.setState({
+      isMonitoringDetached: true,
+      simulationMetrics: {
+        'dep-1': [{ cpuPercent: 60, memoryPercent: 50, cpuValue: 1, memoryValue: 2 }],
+      },
+    });
+    act(() => {
+      wailsEvents['detached-closed']?.();
+    });
+    expect(useFlowStore.getState().isMonitoringDetached).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
+    expect(snapshotSpy).toHaveBeenLastCalledWith('{}');
+    expect(clearSpy).toHaveBeenCalledTimes(2);
+
+    resetMetricHistoryRecorder();
   });
 });
 
@@ -284,5 +324,174 @@ describe('useSimulationSync theme sync branch coverage', () => {
       broadcastListener?.({});
     });
     expect(useFlowStore.getState().colorMode).toBe('light');
+  });
+});
+
+describe('useSimulationSync simulation state sync', () => {
+  let wailsEvents: Record<string, (arg?: any) => void> = {};
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    broadcastListener = null;
+    postedMessages = [];
+    wailsEvents = {};
+
+    const gw = getBackendGateway();
+    vi.spyOn(gw, 'onEvent').mockImplementation((event: string, cb: any) => {
+      wailsEvents[event] = cb;
+      return () => {
+        delete wailsEvents[event];
+      };
+    });
+
+    useFlowStore.setState({
+      isSimulating: true,
+      isPaused: false,
+      simulationSpeed: 1,
+      nodes: [],
+    });
+  });
+
+  it('registers the broker state event listener', () => {
+    renderHook(() => useSimulationSync());
+    expect(wailsEvents['simulation-state-change']).toBeDefined();
+  });
+
+  it('applies broker pause, resume, stop, and speed events to the store', async () => {
+    useFlowStore.setState({
+      isSimulating: true,
+      isPaused: false,
+      simulationSpeed: 1,
+      nodes: [
+        { id: 'inet-1', type: 'Internet', data: {}, position: { x: 0, y: 0 } } as any,
+        { id: 'dep-1', type: 'Deployment', data: { label: 'web', replicas: 1 }, position: { x: 0, y: 0 } } as any,
+      ],
+    });
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.(
+        JSON.stringify({ isSimulating: true, isPaused: true, speed: 1 })
+      );
+    });
+    expect(useFlowStore.getState().isSimulating).toBe(false);
+    expect(useFlowStore.getState().isPaused).toBe(true);
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.(
+        JSON.stringify({ isSimulating: true, isPaused: false, speed: 5 })
+      );
+    });
+    expect(useFlowStore.getState().isSimulating).toBe(true);
+    expect(useFlowStore.getState().isPaused).toBe(false);
+    expect(useFlowStore.getState().simulationSpeed).toBe(5);
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.('10');
+    });
+    // Speed-only events are not valid state JSON
+    expect(useFlowStore.getState().simulationSpeed).toBe(5);
+
+    act(() => {
+      wailsEvents['simulation-speed-change']?.(10);
+    });
+    expect(useFlowStore.getState().simulationSpeed).toBe(10);
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.(
+        JSON.stringify({ isSimulating: false, isPaused: false, speed: 10 })
+      );
+    });
+    expect(useFlowStore.getState().isSimulating).toBe(false);
+    expect(useFlowStore.getState().isPaused).toBe(false);
+
+    act(() => {
+      useFlowStore.getState().stopSimulation();
+    });
+  });
+
+  it('broadcasts SIMULATION_STATE and mirrors transitions into the broker', () => {
+    const gw = getBackendGateway();
+    const startSpy = vi.spyOn(gw, 'startSimulation');
+    const pauseSpy = vi.spyOn(gw, 'pauseSimulation');
+    const stopSpy = vi.spyOn(gw, 'stopSimulation');
+    const speedSpy = vi.spyOn(gw, 'setSimulationSpeed');
+
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      useFlowStore.setState({ simulationSpeed: 10 });
+    });
+    expect(speedSpy).toHaveBeenCalledWith(10);
+    expect(postedMessages).toContainEqual({
+      type: 'SIMULATION_STATE',
+      isSimulating: true,
+      isPaused: false,
+      speed: 10,
+      canStart: false,
+    });
+
+    act(() => {
+      useFlowStore.setState({ isSimulating: false, isPaused: true });
+    });
+    expect(pauseSpy).toHaveBeenCalled();
+    expect(postedMessages).toContainEqual({
+      type: 'SIMULATION_STATE',
+      isSimulating: false,
+      isPaused: true,
+      speed: 10,
+      canStart: false,
+    });
+
+    act(() => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false, simulationSpeed: 5 });
+    });
+    expect(startSpy).toHaveBeenCalledWith(5);
+
+    act(() => {
+      useFlowStore.setState({ isSimulating: false, isPaused: false });
+    });
+    expect(stopSpy).toHaveBeenCalled();
+  });
+
+  it('applies duplicate pause control from broadcast and broker only once', () => {
+    const gw = getBackendGateway();
+    const pauseSpy = vi.spyOn(gw, 'pauseSimulation');
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      broadcastListener?.({ type: 'SIMULATION_CONTROL', action: 'pause' });
+    });
+    expect(useFlowStore.getState().isPaused).toBe(true);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.(
+        JSON.stringify({ isSimulating: true, isPaused: true, speed: 1 })
+      );
+    });
+    expect(useFlowStore.getState().isPaused).toBe(true);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not echo broker updates back into the broker', () => {
+    const gw = getBackendGateway();
+    const pauseSpy = vi.spyOn(gw, 'pauseSimulation');
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      wailsEvents['simulation-state-change']?.(
+        JSON.stringify({ isSimulating: true, isPaused: true, speed: 1 })
+      );
+    });
+    expect(useFlowStore.getState().isPaused).toBe(true);
+    expect(pauseSpy).not.toHaveBeenCalled();
+    expect(postedMessages).toContainEqual({
+      type: 'SIMULATION_STATE',
+      isSimulating: false,
+      isPaused: true,
+      speed: 1,
+      canStart: false,
+    });
   });
 });

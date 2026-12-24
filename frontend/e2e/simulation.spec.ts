@@ -61,6 +61,46 @@ test.describe('Traffic Simulation', () => {
     await expect(monitorPage.getByText('deployment', { exact: false }).last()).toBeVisible({ timeout: 10000 });
   });
 
+  test('synchronizes playback state between main window and detached System Monitor', async ({ page }) => {
+    await page.getByRole('button', { name: 'Others' }).click();
+    await page.getByRole('button', { name: 'Internet External Component' }).click();
+    await page.getByRole('button', { name: 'Workloads' }).click();
+    await page.getByRole('button', { name: 'Deployment Pod controller' }).click();
+    await page.evaluate(() => {
+      const state = (globalThis as any).useFlowStore.getState();
+      const internet = state.nodes.find((n: any) => n.type === 'Internet');
+      const deployment = state.nodes.find((n: any) => n.type === 'Deployment');
+      if (internet && deployment) {
+        state.onConnect({ source: internet.id, target: deployment.id, sourceHandle: 'right-s', targetHandle: 'left-t' });
+        state.updateNodeData(deployment.id, { webserver: 'nginx' });
+      }
+    });
+
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+
+    const popupPromise = page.waitForEvent('popup');
+    await page.getByText('View', { exact: true }).click();
+    await page.getByText('System Monitor', { exact: true }).click();
+    const monitorPage = await popupPromise;
+    const monitorControls = monitorPage.getByTestId('system-monitor-simulation-controls');
+    await expect(monitorControls.getByRole('button', { name: /Pause/i })).toBeVisible({ timeout: 10000 });
+
+    await page.evaluate(() => (globalThis as any).useFlowStore.getState().pauseSimulation());
+    await expect(monitorControls.getByRole('button', { name: /Resume/i })).toBeVisible({ timeout: 5000 });
+
+    await monitorControls.getByRole('button', { name: /Resume/i }).click();
+    await expect(async () => {
+      const state = await page.evaluate(() => {
+        const s = (globalThis as any).useFlowStore.getState();
+        return { isSimulating: s.isSimulating, isPaused: s.isPaused };
+      });
+      expect(state).toEqual({ isSimulating: true, isPaused: false });
+    }).toPass({ timeout: 5000 });
+
+    await page.evaluate(() => (globalThis as any).useFlowStore.getState().stopSimulation());
+    await expect(monitorControls.getByRole('button', { name: /Start/i })).toBeVisible({ timeout: 5000 });
+  });
+
   test('HPA scaling logic', async ({ page }) => {
     await page.getByRole('button', { name: 'Others' }).click();
     await page.getByRole('button', { name: 'Internet External Component' }).click();

@@ -225,9 +225,17 @@ describe('useSystemMonitorDashboard hook', () => {
   it('handles window controls: close and maximize via gateway and store', async () => {
     const gw = getBackendGateway();
     const closeSpy = vi.spyOn(gw, 'closeSimulationWindow').mockResolvedValue(true);
+    const snapshotSpy = vi.spyOn(gw, 'broadcastSimulationSnapshot').mockResolvedValue(true);
+    const clearHistorySpy = vi.spyOn(gw, 'clearSimulationMetricHistory').mockResolvedValue(true);
     const maxSpy = vi.spyOn(gw, 'maximizeWindow').mockResolvedValue();
     const { useFlowStore } = await import('@/store');
-    useFlowStore.setState({ isMonitoringOpen: true, isMonitoringDetached: true });
+    useFlowStore.setState({
+      isMonitoringOpen: true,
+      isMonitoringDetached: true,
+      simulationMetrics: {
+        'dep-1': [{ cpuPercent: 40, memoryPercent: 30, cpuValue: 1, memoryValue: 2 }],
+      },
+    });
 
     const { result } = renderHook(() => useSystemMonitorDashboard());
 
@@ -235,8 +243,11 @@ describe('useSystemMonitorDashboard hook', () => {
       result.current.handleCloseWindow();
     });
     expect(closeSpy).toHaveBeenCalled();
+    expect(snapshotSpy).toHaveBeenCalledWith('{}');
+    expect(clearHistorySpy).toHaveBeenCalled();
     expect(useFlowStore.getState().isMonitoringOpen).toBe(false);
     expect(useFlowStore.getState().isMonitoringDetached).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
 
     act(() => {
       result.current.handleMaximizeWindow();
@@ -776,5 +787,113 @@ describe('useSystemMonitorDashboard branch coverage', () => {
     });
 
     expect(result.current.colorMode).toBe('light');
+  });
+});
+
+describe('useSystemMonitorDashboard simulation state sync', () => {
+  let onMessage: ((event: any) => void) | null = null;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    onMessage = null;
+    class MockBroadcastChannel {
+      set onmessage(cb: ((event: any) => void) | null) { onMessage = cb; }
+      get onmessage() { return onMessage; }
+      postMessage = vi.fn();
+      close = vi.fn();
+    }
+    vi.stubGlobal('BroadcastChannel', MockBroadcastChannel);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('applies the requested start speed to local state after sendControl', async () => {
+    const gw = getBackendGateway();
+    const startSpy = vi.spyOn(gw, 'startSimulation').mockResolvedValue(true);
+    const { result } = renderHook(() => useSystemMonitorDashboard());
+
+    await act(async () => {
+      await result.current.sendControl('start', { speed: 10 });
+    });
+
+    expect(startSpy).toHaveBeenCalledWith(10);
+    expect(result.current.isSimulating).toBe(true);
+    expect(result.current.isPaused).toBe(false);
+    expect(result.current.simulationSpeed).toBe(10);
+  });
+
+  it('updates playback state from SIMULATION_STATE broadcast messages', () => {
+    const { result } = renderHook(() => useSystemMonitorDashboard());
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', isSimulating: true, isPaused: false, speed: 5 } });
+    });
+    expect(result.current.isSimulating).toBe(true);
+    expect(result.current.isPaused).toBe(false);
+    expect(result.current.simulationSpeed).toBe(5);
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', isSimulating: false, isPaused: true, speed: 10 } });
+    });
+    expect(result.current.isSimulating).toBe(false);
+    expect(result.current.isPaused).toBe(true);
+    expect(result.current.simulationSpeed).toBe(10);
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', isSimulating: false, isPaused: true, speed: 10, canStart: true } });
+    });
+    expect(result.current.canStart).toBe(true);
+
+    act(() => {
+      onMessage?.({
+        data: {
+          type: 'METRICS_UPDATE',
+          deployments: [{ id: 'dep-1', label: 'web', replicas: 1 }],
+          canStart: false,
+        },
+      });
+    });
+    expect(result.current.canStart).toBe(true);
+  });
+
+  it('updates playback state from broker state and speed events', () => {
+    const gw = getBackendGateway();
+    const events: Record<string, (arg?: any) => void> = {};
+    vi.spyOn(gw, 'onEvent').mockImplementation((eventName, cb) => {
+      events[eventName] = cb as (arg?: any) => void;
+      return () => {};
+    });
+    const { result } = renderHook(() => useSystemMonitorDashboard());
+
+    act(() => {
+      events['simulation-state-change']?.(JSON.stringify({ isSimulating: true, isPaused: true, speed: 5 }));
+    });
+    expect(result.current.isSimulating).toBe(false);
+    expect(result.current.isPaused).toBe(true);
+    expect(result.current.simulationSpeed).toBe(5);
+
+    act(() => {
+      events['simulation-state-change']?.(JSON.stringify({ isSimulating: true, isPaused: false, speed: 5 }));
+    });
+    expect(result.current.isSimulating).toBe(true);
+    expect(result.current.isPaused).toBe(false);
+
+    act(() => {
+      events['simulation-speed-change']?.(10);
+    });
+    expect(result.current.simulationSpeed).toBe(10);
+
+    act(() => {
+      events['simulation-state-change']?.(JSON.stringify({ isSimulating: false, isPaused: false, speed: 10 }));
+    });
+    expect(result.current.isSimulating).toBe(false);
+    expect(result.current.isPaused).toBe(false);
+
+    act(() => {
+      events['simulation-state-change']?.('not-json');
+    });
+    expect(result.current.isSimulating).toBe(false);
   });
 });

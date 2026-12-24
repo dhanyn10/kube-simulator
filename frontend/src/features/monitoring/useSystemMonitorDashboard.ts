@@ -13,6 +13,19 @@ import {
 import { parseHpaToken } from './systemMonitorHpaToken';
 import { computeClusterTotals, formatSimulatedTime } from './systemMonitorDashboardMetrics';
 import { createIncrementalChartAggregator } from './incrementalChartAggregator';
+import { usePersistedMetricHistory } from './usePersistedMetricHistory';
+import { resetSystemMonitorSession } from './systemMonitorSession';
+import { useSystemMonitorEventSync } from './useSystemMonitorEventSync';
+import type { SimulationStateUpdate } from './simulationStateSync';
+
+const resolveCanStart = (data: any): boolean | undefined => {
+  if (Array.isArray(data.deployments)) {
+    // Live metric ticks always derive canStart from the Internet node and may
+    // omit it; an explicit true or any workload keeps playback available.
+    return data.canStart === true || data.deployments.length > 0;
+  }
+  return typeof data.canStart === 'boolean' ? data.canStart : undefined;
+};
 
 export * from './systemMonitorHpaToken';
 
@@ -41,6 +54,8 @@ export const useSystemMonitorDashboard = () => {
   const [canStart, setCanStart] = useState<boolean>(false);
   const [hasHpa, setHasHpa] = useState<boolean>(false);
   const [hpaTarget, setHpaTarget] = useState<number>(HPA_DEFAULT_TARGET_CPU);
+  const { savedHistory, isSavedHistoryLoading, reloadSavedHistory } =
+    usePersistedMetricHistory();
 
   useEffect(() => {
     if (storeColorMode) {
@@ -57,7 +72,18 @@ export const useSystemMonitorDashboard = () => {
 
   const { hasHpa: storeHasHpa, target: storeHpaTarget } = parseHpaToken(storeHpaToken);
 
-  const simulatedTime = useMemo(() => formatSimulatedTime(metrics), [metrics]);
+  const hasLiveMetrics = useMemo(
+    () => Object.values(metrics).some((points) => points.length > 0),
+    [metrics]
+  );
+  const activeSavedHistory =
+    savedHistory && deployments.length === 0 && !hasLiveMetrics ? savedHistory : null;
+  const displayedMetrics = activeSavedHistory ? activeSavedHistory.metrics : metrics;
+  const displayedDeployments = activeSavedHistory ? activeSavedHistory.deployments : deployments;
+  const displayedSimulatedTime = useMemo(
+    () => formatSimulatedTime(displayedMetrics),
+    [displayedMetrics]
+  );
 
   const lastProcessedTimestampRef = useRef<number>(0);
   const pendingDataRef = useRef<any>(null);
@@ -66,11 +92,8 @@ export const useSystemMonitorDashboard = () => {
   const applyData = useCallback((data: any) => {
     if (data.metrics) setMetrics(data.metrics);
     if (data.deployments) setDeployments(data.deployments);
-    if (typeof data.canStart === 'boolean') {
-      setCanStart(data.canStart);
-    } else if (Array.isArray(data.deployments)) {
-      setCanStart(data.deployments.length > 0);
-    }
+    const nextCanStart = resolveCanStart(data);
+    if (nextCanStart !== undefined) setCanStart(nextCanStart);
     if (typeof data.isSimulating === 'boolean') setIsSimulating(data.isSimulating);
     if (typeof data.isPaused === 'boolean') setIsPaused(data.isPaused);
     if (data.speed) setSimulationSpeed(data.speed);
@@ -118,7 +141,9 @@ export const useSystemMonitorDashboard = () => {
 
     const gw = getBackendGateway();
     if (action === 'start' || action === 'resume') {
-      await gw.startSimulation(options?.speed || simulationSpeed);
+      const nextSpeed = (options?.speed || simulationSpeed) as SimulationSpeed;
+      await gw.startSimulation(nextSpeed);
+      setSimulationSpeed(nextSpeed);
       setIsSimulating(true);
       setIsPaused(false);
     } else if (action === 'pause') {
@@ -137,74 +162,31 @@ export const useSystemMonitorDashboard = () => {
     }
   }, [simulationSpeed]);
 
-  useEffect(() => {
-    const channel = new BroadcastChannel('monitoring-data');
-    const gw = getBackendGateway();
+  const applyStateUpdate = useCallback((update: SimulationStateUpdate | null) => {
+    if (!update) return;
+    if (update.speed !== undefined) setSimulationSpeed(update.speed);
+    if (update.isSimulating !== undefined) setIsSimulating(update.isSimulating);
+    if (update.isPaused !== undefined) setIsPaused(update.isPaused);
+    if (update.canStart !== undefined) setCanStart(update.canStart);
+  }, []);
 
-    let hasReceivedViaBroadcast = false;
+  const cancelPendingFrame = useCallback(() => {
+    if (rafIdRef.current === null) return;
+    cancelAnimationFrame(rafIdRef.current);
+    rafIdRef.current = null;
+  }, []);
 
-    channel.onmessage = (event) => {
-      if (event.data.type === 'METRICS_UPDATE') {
-        hasReceivedViaBroadcast = true;
-        handleUpdate(event.data);
-      } else if (event.data.type === 'THEME_SYNC') {
-        setColorMode(event.data.colorMode);
-      }
-    };
-
-    const unsubMetrics = gw.onEvent('metrics-update', (json: string) => {
-      if (hasReceivedViaBroadcast) return;
-      try {
-        handleUpdate(JSON.parse(json));
-      } catch {
-        /* ignore parse error */
-      }
-    });
-
-    const unsubSnap = gw.onEvent('simulation-snapshot-updated', (json: string) => {
-      if (hasReceivedViaBroadcast) return;
-      try {
-        handleUpdate(JSON.parse(json));
-      } catch {
-        /* ignore parse error */
-      }
-    });
-
-    const unsubTheme = gw.onEvent('theme-sync', (mode: any) => {
-      setColorMode(mode);
-    });
-
-    // Request immediate state hydration
-    channel.postMessage({ type: 'REQUEST_SNAPSHOT' });
-    channel.postMessage({ type: 'DETACHED_OPEN' });
-    gw.emitEvent('detached-open');
-    (globalThis as any).runtime?.EventsEmit?.('detached-open');
-
-    void gw.getSimulationSnapshot().then((raw) => {
-      if (raw && raw !== '{}') {
-        try { handleUpdate(JSON.parse(raw)); } catch { /* ignore */ }
-      }
-    });
-
-    return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-      channel.postMessage({ type: 'DETACHED_CLOSED' });
-      gw.emitEvent('detached-closed');
-      (globalThis as any).runtime?.EventsEmit?.('detached-closed');
-      channel.close();
-      unsubMetrics();
-      unsubSnap();
-      unsubTheme();
-    };
-  }, [handleUpdate]);
+  useSystemMonitorEventSync({
+    handleUpdate,
+    setColorMode,
+    applyStateUpdate,
+    onEffectCleanup: cancelPendingFrame,
+  });
 
   // Aggregate cluster metrics computation
   const clusterTotals = useMemo(
-    () => computeClusterTotals(deployments, metrics),
-    [deployments, metrics]
+    () => computeClusterTotals(displayedDeployments, displayedMetrics),
+    [displayedDeployments, displayedMetrics]
   );
 
   const chartAggregatorRef = useRef<ReturnType<typeof createIncrementalChartAggregator> | null>(null);
@@ -213,8 +195,8 @@ export const useSystemMonitorDashboard = () => {
   }
 
   const chartData = useMemo(
-    () => chartAggregatorRef.current!.getChartData(metrics, deployments, timeRange),
-    [metrics, deployments, timeRange]
+    () => chartAggregatorRef.current!.getChartData(displayedMetrics, displayedDeployments, timeRange),
+    [displayedMetrics, displayedDeployments, timeRange]
   );
 
   const effectiveHasHpa = hasHpa || storeHasHpa;
@@ -234,6 +216,7 @@ export const useSystemMonitorDashboard = () => {
 
   const handleCloseWindow = useCallback(() => {
     void getBackendGateway().closeSimulationWindow();
+    resetSystemMonitorSession();
     useFlowStore.getState().setMonitoringOpen(false);
     useFlowStore.getState().setMonitoringDetached(false);
     if (!isWailsDesktop() && process.env.NODE_ENV !== 'test') {
@@ -250,8 +233,8 @@ export const useSystemMonitorDashboard = () => {
   }, []);
 
   return {
-    metrics,
-    deployments,
+    metrics: displayedMetrics,
+    deployments: displayedDeployments,
     isSimulating,
     isPaused,
     simulationSpeed,
@@ -259,13 +242,18 @@ export const useSystemMonitorDashboard = () => {
     toggleTheme,
     timeRange,
     setTimeRange,
-    simulatedTime,
+    simulatedTime: displayedSimulatedTime,
     sendControl,
     clusterTotals,
     chartData,
     canStart,
     hasHpa: effectiveHasHpa,
     hpaTarget: effectiveHpaTarget,
+    isUsingSavedHistory: activeSavedHistory !== null,
+    savedHistoryRunId: activeSavedHistory?.runId ?? '',
+    savedHistoryPointCount: activeSavedHistory?.pointCount ?? 0,
+    isSavedHistoryLoading,
+    reloadSavedHistory,
     handleCloseWindow,
     handleMaximizeWindow,
   };

@@ -149,6 +149,18 @@ async function querySimulationMetricHistory(
   return '{"runId":"","mode":"raw","points":[],"buckets":[],"total":0,"limit":0,"offset":0,"hasMore":false}';
 }
 
+async function clearSimulationMetricHistory(ctx: WailsGatewayContext): Promise<boolean> {
+  if (typeof ctx.app?.ClearSimulationMetricHistory === 'function') {
+    try {
+      return await ctx.app.ClearSimulationMetricHistory();
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] ClearSimulationMetricHistory failed:', err);
+      return false;
+    }
+  }
+  return true;
+}
+
 export const wailsSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -161,4 +173,5 @@ export const wailsSimulationOps = {
   flushSimulationMetricHistory,
   getSimulationMetricHistory,
   querySimulationMetricHistory,
+  clearSimulationMetricHistory,
 };

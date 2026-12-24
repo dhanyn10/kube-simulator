@@ -77,6 +77,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   abstract flushSimulationMetricHistory(): Promise<boolean>;
   abstract getSimulationMetricHistory(runId: string, limit?: number): Promise<string>;
   abstract querySimulationMetricHistory(queryJson: string): Promise<string>;
+  abstract clearSimulationMetricHistory(): Promise<boolean>;
 
   // Logging & diagnostics
   abstract writeLog(category: string, level: string, message: string): Promise<boolean>;
@@ -202,6 +203,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   FlushSimulationMetricHistory() { return this.flushSimulationMetricHistory(); }
   GetSimulationMetricHistory(r: string, l?: number) { return this.getSimulationMetricHistory(r, l); }
   QuerySimulationMetricHistory(q: string) { return this.querySimulationMetricHistory(q); }
+  ClearSimulationMetricHistory() { return this.clearSimulationMetricHistory(); }
   Undo() { return this.undo(); }
   UpdateProject(id: number, c: string) { return this.updateProject(id, c); }
   WriteLog(c: string, l: string, m: string) { return this.writeLog(c, l, m); }

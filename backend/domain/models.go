@@ -65,6 +65,7 @@ type MetricHistoryBatch struct {
 // BucketSize <= 0 returns raw points; a positive value returns bucket aggregates.
 type MetricHistoryQuery struct {
 	RunID      string `json:"runId"`
+	Latest     bool   `json:"latest,omitempty"`
 	WorkloadID string `json:"workloadId,omitempty"`
 	FromTick   *int   `json:"fromTick,omitempty"`
 	ToTick     *int   `json:"toTick,omitempty"`

@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
+import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorSession';
 import { useFitView } from '@/hooks/useFitView';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
@@ -132,7 +133,6 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
 
   const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
   const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
-  const setMonitoringOpen = useFlowStore((state) => state.setMonitoringOpen);
   const toggleAutofocus = useFlowStore((state) => state.toggleAutofocus);
   const toggleAutosave = useFlowStore((state) => state.toggleAutosave);
   const toggleTerminalAutoOpenOnPlay = useFlowStore((state) => state.toggleTerminalAutoOpenOnPlay);
@@ -227,7 +227,7 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
     isTerminalAutoOpenOnPlay,
     setSidebarVisible,
     setRightSidebarVisible,
-    setMonitoringOpen,
+    setMonitoringOpen: setMonitoringOpenWithReset,
     toggleAutofocus,
     toggleAutosave,
     toggleTerminalAutoOpenOnPlay,

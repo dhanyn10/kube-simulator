@@ -130,6 +130,11 @@ function querySimulationMetricHistory(
   return Promise.resolve(queryMockMetricHistory(state, queryJson));
 }
 
+function clearSimulationMetricHistory(state: MockSimulationState): Promise<boolean> {
+  state.metricHistory = [];
+  return Promise.resolve(true);
+}
+
 export const mockSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -142,4 +147,5 @@ export const mockSimulationOps = {
   flushSimulationMetricHistory,
   getSimulationMetricHistory,
   querySimulationMetricHistory,
+  clearSimulationMetricHistory,
 };

@@ -6,6 +6,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
 import { useSimulationSync } from './useSimulationSync';
+import { setMonitoringOpenWithReset } from './systemMonitorSession';
 
 /**
  * State and handlers for the floating monitoring dashboard window.
@@ -42,6 +43,10 @@ export const useMonitoringDashboardHandler = () => {
   const handleDetachOpen = useCallback(() => {
     setMonitoringOpen(false);
   }, [setMonitoringOpen]);
+
+  const handleClose = useCallback(() => {
+    setMonitoringOpenWithReset(false);
+  }, []);
 
   useSimulationSync({ onDetachOpen: handleDetachOpen });
 
@@ -129,6 +134,7 @@ export const useMonitoringDashboardHandler = () => {
     clusterCpuAvg,
     clusterMemAvg,
     isOverloaded,
+    handleClose,
     handleDetach,
     handleMouseDown,
   };

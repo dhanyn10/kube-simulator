@@ -138,6 +138,21 @@ describe('IncrementalChartAggregator', () => {
     expect(actual).toEqual(buildSystemMonitorChartData(nextMetrics, deployments, '5m'));
   });
 
+  it('reprocesses a replaced last point (values changed without a new tick) and matches the legacy rebuild', () => {
+    const aggregator = createIncrementalChartAggregator();
+    const metrics = buildMetrics(1, 1440);
+    expectSameAsLegacy(aggregator, metrics);
+
+    const lastIndex = metrics['dep-1'].length - 1;
+    const lastPoint = metrics['dep-1'][lastIndex];
+    lastPoint.cpuPercent = 99;
+    lastPoint.memoryValue = 999;
+    lastPoint.trafficRpm = 4321;
+    lastPoint.latencyMs = 99;
+
+    expectSameAsLegacy(aggregator, metrics);
+  });
+
   it('falls back to the legacy builder for unindexed fixture data', () => {
     const aggregator = createIncrementalChartAggregator();
     const legacyMetrics = {

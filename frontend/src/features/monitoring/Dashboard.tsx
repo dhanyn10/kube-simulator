@@ -9,6 +9,7 @@ import { SystemMonitorContextMenu } from './ContextMenu';
 import { SystemMonitorEmptyState } from './SystemMonitorEmptyState';
 import { SystemMonitorFooter } from './SystemMonitorFooter';
 import { SystemMonitorOverloadBanner } from './SystemMonitorOverloadBanner';
+import { SystemMonitorHistoryBanner } from './SystemMonitorHistoryBanner';
 import { SystemMonitorKpiGrid } from './SystemMonitorKpiGrid';
 import {
   extractSparkline,
@@ -34,6 +35,11 @@ export const SystemMonitorDashboard = () => {
     canStart,
     hasHpa,
     hpaTarget,
+    isUsingSavedHistory = false,
+    savedHistoryRunId = '',
+    savedHistoryPointCount = 0,
+    isSavedHistoryLoading = false,
+    reloadSavedHistory,
     handleCloseWindow,
     handleMaximizeWindow,
   } = useSystemMonitorDashboard();
@@ -89,6 +95,16 @@ export const SystemMonitorDashboard = () => {
         onClose={handleCloseWindow}
         onMaximize={handleMaximizeWindow}
       />
+
+      {isUsingSavedHistory && (
+        <SystemMonitorHistoryBanner
+          isDark={isDark}
+          runId={savedHistoryRunId}
+          pointCount={savedHistoryPointCount}
+          isLoading={isSavedHistoryLoading}
+          onReload={() => void reloadSavedHistory?.()}
+        />
+      )}
 
       {isOverloaded && <SystemMonitorOverloadBanner isDark={isDark} />}
 

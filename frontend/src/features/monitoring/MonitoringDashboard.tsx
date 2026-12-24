@@ -25,7 +25,6 @@ const getDashboardHeaderClass = (isOverloaded: boolean, isDark: boolean): string
 export const MonitoringDashboard = () => {
   const {
     isMonitoringOpen,
-    setMonitoringOpen,
     isMonitoringDetached,
     simulationMetrics,
     colorMode,
@@ -36,6 +35,7 @@ export const MonitoringDashboard = () => {
     clusterCpuAvg,
     clusterMemAvg,
     isOverloaded,
+    handleClose,
     handleDetach,
     handleMouseDown,
   } = useMonitoringDashboardHandler();
@@ -73,7 +73,7 @@ export const MonitoringDashboard = () => {
         </button>
         <button
           type="button"
-          onClick={() => setMonitoringOpen(false)}
+          onClick={handleClose}
           className="p-1 mr-3 hover:bg-red-500 hover:text-white rounded transition-colors shrink-0"
           aria-label="Close dashboard"
         >

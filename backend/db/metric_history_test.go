@@ -68,6 +68,22 @@ func TestMetricHistoryManager_BatchQueryAndPrune(t *testing.T) {
 	}
 }
 
+func TestMetricHistoryManager_ClearHistoryRemovesAllRuns(t *testing.T) {
+	manager := newQueryTestManager(t)
+	seedQueryHistoryPoints(t, manager)
+
+	if err := manager.ClearHistory(); err != nil {
+		t.Fatalf("ClearHistory failed: %v", err)
+	}
+	result, err := manager.QueryHistory(domain.MetricHistoryQuery{RunID: "run-q", Limit: 10})
+	if err != nil {
+		t.Fatalf("QueryHistory failed: %v", err)
+	}
+	if result.Total != 0 || len(result.Points) != 0 {
+		t.Fatalf("expected all rows cleared, got total=%d points=%d", result.Total, len(result.Points))
+	}
+}
+
 func newQueryTestManager(t *testing.T) *MetricHistoryManager {
 	t.Helper()
 	tmpDir := t.TempDir()
@@ -238,6 +254,31 @@ func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
 	assertRawHistoryPages(t, manager)
 	assertAggregatedHistoryBuckets(t, manager)
 	assertAggregatedPaginationAndEdges(t, manager)
+}
+
+func TestMetricHistoryManager_QueryLatestRun(t *testing.T) {
+	manager := newQueryTestManager(t)
+	empty, err := manager.QueryHistory(domain.MetricHistoryQuery{Latest: true})
+	if err != nil || empty.RunID != "" || empty.Total != 0 || len(empty.Points) != 0 {
+		t.Fatalf("expected empty latest result before writes: %+v err=%v", empty, err)
+	}
+
+	seedQueryHistoryPoints(t, manager)
+	latest, err := manager.QueryHistory(domain.MetricHistoryQuery{Latest: true, Limit: 2})
+	if err != nil {
+		t.Fatalf("latest query failed: %v", err)
+	}
+	if latest.RunID != "run-q" || latest.Total != 5 || len(latest.Points) != 2 || !latest.HasMore {
+		t.Fatalf("unexpected latest query result: %+v", latest)
+	}
+	if latest.Points[0].Timestamp != 100 || latest.Points[1].Timestamp != 200 {
+		t.Fatalf("unexpected latest query page order: %+v", latest.Points)
+	}
+
+	latestAgg, err := manager.QueryHistory(domain.MetricHistoryQuery{Latest: true, BucketSize: 2})
+	if err != nil || latestAgg.RunID != "run-q" || latestAgg.Mode != "aggregated" || latestAgg.Total != 4 {
+		t.Fatalf("unexpected latest aggregate result: %+v err=%v", latestAgg, err)
+	}
 }
 
 func TestMetricHistoryManager_Uninitialized(t *testing.T) {

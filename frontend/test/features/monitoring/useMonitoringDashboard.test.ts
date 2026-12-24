@@ -248,6 +248,28 @@ describe('useMonitoringDashboardHandler', () => {
     delete (globalThis as any).runtime;
   });
 
+  it('resets the monitor session when closing the inline dashboard', async () => {
+    const { resetMetricHistoryRecorder } = await import('@/features/simulation/metricHistoryRecorder');
+    const gw = (await import('@/gateway')).getBackendGateway();
+    const clearSpy = vi.spyOn(gw, 'clearSimulationMetricHistory').mockResolvedValue(true);
+    useFlowStore.setState({
+      isMonitoringOpen: true,
+      simulationMetrics: {
+        dep1: [{ cpuPercent: 50, memoryPercent: 40 } as any],
+      },
+    });
+
+    const { result } = renderHook(() => useMonitoringDashboardHandler());
+    act(() => {
+      result.current.handleClose();
+    });
+
+    expect(useFlowStore.getState().isMonitoringOpen).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    resetMetricHistoryRecorder();
+  });
+
   it('computes clusterCpuAvg, clusterMemAvg, and isOverloaded based on simulationMetrics', () => {
     // Test case 1: simulationMetrics with CPU, memory, OOM, and throttling
     act(() => {

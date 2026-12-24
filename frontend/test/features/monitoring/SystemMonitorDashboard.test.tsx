@@ -161,6 +161,57 @@ describe('SystemMonitorDashboard', () => {
     expect(container.querySelectorAll('svg').length).toBeGreaterThan(0);
   });
 
+  it('shows the saved-history banner and reloads persisted metrics on demand', () => {
+    const reloadSavedHistory = vi.fn();
+    vi.spyOn(monitoringActivities, 'useSystemMonitorDashboard').mockReturnValue({
+      metrics: {
+        'dep-1': [
+          { timestamp: 1, cpuPercent: 20, memoryPercent: 30, cpuValue: 200, memoryValue: 300 },
+        ],
+      },
+      deployments: [{ id: 'dep-1', label: 'dep-1', replicas: 2, readyReplicas: 2 }],
+      isSimulating: false,
+      isPaused: false,
+      simulationSpeed: 1,
+      canStart: true,
+      hasHpa: false,
+      hpaTarget: 50,
+      colorMode: 'dark',
+      timeRange: '1h',
+      setTimeRange: vi.fn(),
+      simulatedTime: '00:05',
+      sendControl: vi.fn(),
+      clusterTotals: {
+        cpuPercent: 20,
+        memoryPercent: 30,
+        cpuUsed: 200,
+        cpuLimit: 1000,
+        memoryMb: 300,
+        memoryLimitMb: 1024,
+        totalPods: 2,
+        readyPods: 2,
+        totalTrafficRpm: 0,
+        errorRate: 0,
+      },
+      chartData: undefined,
+      isUsingSavedHistory: true,
+      savedHistoryRunId: 'run-saved',
+      savedHistoryPointCount: 42,
+      isSavedHistoryLoading: false,
+      reloadSavedHistory,
+      handleCloseWindow: vi.fn(),
+      handleMaximizeWindow: vi.fn(),
+      toggleTheme: vi.fn(),
+    } as any);
+
+    render(<SystemMonitorDashboard />);
+    expect(screen.getByTestId('system-monitor-history-banner').textContent).toContain('run-saved');
+    expect(screen.getByTestId('system-monitor-history-banner').textContent).toContain('42 points');
+
+    fireEvent.click(screen.getByRole('button', { name: /reload/i }));
+    expect(reloadSavedHistory).toHaveBeenCalledTimes(1);
+  });
+
   it('renders overload alert banner and critical error threshold when overloaded', () => {
     vi.spyOn(monitoringActivities, 'useSystemMonitorDashboard').mockReturnValue({
       metrics: {

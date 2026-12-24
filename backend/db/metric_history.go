@@ -9,6 +9,7 @@ import (
 	"build-wails/backend/domain"
 
 	"github.com/glebarez/sqlite"
+	sqlbuilder "github.com/huandu/go-sqlbuilder"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
@@ -110,6 +111,17 @@ func (manager *MetricHistoryManager) GetRunHistory(runID string, limit int) ([]d
 		return nil, err
 	}
 	return result.Points, nil
+}
+
+// ClearHistory deletes every persisted metric point across all runs.
+func (manager *MetricHistoryManager) ClearHistory() error {
+	manager.mu.RLock()
+	defer manager.mu.RUnlock()
+	if manager.db == nil {
+		return fmt.Errorf("metric history database not initialized")
+	}
+	query, args := sqlbuilder.DeleteFrom(metricHistoryTable).Build()
+	return manager.db.Exec(query, args...).Error
 }
 
 // PruneOldRuns keeps only the newest `keep` runs measured by last inserted row.

@@ -35,6 +35,7 @@ let currentRunId = createRunId();
 let lastCapturedTick = new Map<string, number>();
 let pendingPoints: MetricHistoryRecord[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let persistedHistorySuppressed = false;
 
 const clearFlushTimer = (): void => {
   if (flushTimer !== null) {
@@ -93,6 +94,7 @@ export const captureMetricHistory = (
     captured = true;
   }
   if (!captured) return;
+  persistedHistorySuppressed = false;
   if (pendingPoints.length >= MAX_BUFFERED_POINTS) {
     void flushMetricHistory();
     return;
@@ -136,14 +138,30 @@ export const beginSimulationMetricRun = (): void => {
   }
   currentRunId = createRunId();
   lastCapturedTick = new Map();
+  persistedHistorySuppressed = false;
 };
 
-/** Test helper to isolate recorder state between cases. */
-export const resetMetricHistoryRecorder = (): void => {
+/** Discards buffered points and rotates the run id without persisting pending data. */
+export const discardSimulationMetricSession = (): void => {
   clearFlushTimer();
   currentRunId = createRunId();
   lastCapturedTick = new Map();
   pendingPoints = [];
+};
+
+/** Prevents saved metric history from loading until a new run captures data. */
+export const suppressPersistedMetricHistory = (): void => {
+  persistedHistorySuppressed = true;
+};
+
+/** Returns whether saved history auto-loading is currently suppressed. */
+export const isPersistedMetricHistorySuppressed = (): boolean =>
+  persistedHistorySuppressed;
+
+/** Test helper to isolate recorder state between cases. */
+export const resetMetricHistoryRecorder = (): void => {
+  discardSimulationMetricSession();
+  persistedHistorySuppressed = false;
 };
 
 /** Test/debug helper returning the active run identifier. */

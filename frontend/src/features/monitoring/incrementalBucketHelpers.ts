@@ -29,6 +29,7 @@ export interface WorkloadState {
   cycle: number;
   maxBucket: number;
   buckets: WorkloadBuckets;
+  lastPointSnapshot?: SimulationMetricPoint;
 }
 
 export const toMetricNumber = (value: unknown): number => Number(value) || 0;

@@ -145,6 +145,7 @@ export interface IBackendGateway {
   flushSimulationMetricHistory(): Promise<boolean>;
   getSimulationMetricHistory(runId: string, limit?: number): Promise<string>;
   querySimulationMetricHistory(queryJson: string): Promise<string>;
+  clearSimulationMetricHistory(): Promise<boolean>;
 
   // Logging & diagnostics
   writeLog(category: string, level: string, message: string): Promise<boolean>;
@@ -227,6 +228,7 @@ export interface IBackendGateway {
   FlushSimulationMetricHistory(): Promise<boolean>;
   GetSimulationMetricHistory(runId: string, limit?: number): Promise<string>;
   QuerySimulationMetricHistory(queryJson: string): Promise<string>;
+  ClearSimulationMetricHistory(): Promise<boolean>;
   Undo(): Promise<string | null>;
   UpdateProject(id: number, content: string): Promise<boolean>;
   WriteLog(category: string, level: string, message: string): Promise<boolean>;

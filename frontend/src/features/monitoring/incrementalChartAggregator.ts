@@ -47,6 +47,24 @@ const findFirstIndexAfterTick = (points: SimulationMetricPoint[], tick: number):
   return lo;
 };
 
+const isSameMetricPoint = (
+  left: SimulationMetricPoint | undefined,
+  right: SimulationMetricPoint | undefined
+): boolean => {
+  if (!left || !right) return false;
+  return (
+    left.tickIndex === right.tickIndex &&
+    left.minuteIndex === right.minuteIndex &&
+    left.cpuPercent === right.cpuPercent &&
+    left.memoryValue === right.memoryValue &&
+    left.replicas === right.replicas &&
+    left.trafficRpm === right.trafficRpm &&
+    left.latencyMs === right.latencyMs &&
+    left.isThrottled === right.isThrottled &&
+    left.isOOM === right.isOOM
+  );
+};
+
 /**
  * Streaming, incremental chart-data builder for the detached System Monitor.
  *
@@ -185,6 +203,10 @@ export class IncrementalChartAggregator {
     } else if (lastTick > state.lastTick) {
       startIndex = findFirstIndexAfterTick(points, state.lastTick);
       if (startIndex >= points.length) reset = true;
+    } else if (lastTick === state.lastTick && !isSameMetricPoint(last, state.lastPointSnapshot)) {
+      // The last point was replaced (for example its values changed without a
+      // new tick); rebuild this workload so outputs match a full rebuild.
+      reset = true;
     }
 
     if (reset) {
@@ -198,6 +220,9 @@ export class IncrementalChartAggregator {
       this.processWorkloadPoints(state, points, startIndex, contributions);
       state.lastTick = lastTick;
       this.pruneWorkloadState(state);
+    }
+    if (points.length > 0) {
+      state.lastPointSnapshot = { ...points.at(-1)! };
     }
     return { reset, contributions };
   }

@@ -117,6 +117,31 @@ describe('simulation metric history gateway operations', () => {
     }))).error).toBeDefined();
   });
 
+  it('resolves the latest persisted run when latest is requested without a run id', async () => {
+    const mock = new MockBackendGateway();
+    await mock.recordSimulationMetricBatch(JSON.stringify({
+      runId: 'run-old',
+      points: [{ workloadId: 'dep-1', tickIndex: 1, timestamp: 100, cpuPercent: 10 }],
+    }));
+    await mock.recordSimulationMetricBatch(JSON.stringify({
+      runId: 'run-new',
+      points: [{ workloadId: 'dep-2', tickIndex: 2, timestamp: 300, cpuPercent: 40 }],
+    }));
+
+    const latest = JSON.parse(await mock.querySimulationMetricHistory(JSON.stringify({
+      latest: true, limit: 10,
+    })));
+    expect(latest.runId).toBe('run-new');
+    expect(latest.total).toBe(1);
+    expect(latest.points[0].workloadId).toBe('dep-2');
+
+    const empty = JSON.parse(await new MockBackendGateway().querySimulationMetricHistory(
+      JSON.stringify({ latest: true })
+    ));
+    expect(empty.runId).toBe('');
+    expect(empty.total).toBe(0);
+  });
+
   it('falls back safely when Wails methods are missing or fail', async () => {
     const warnSpy = vi.spyOn((await import('@/features/logging/logger')).logger, 'warn').mockImplementation(() => {});
     (globalThis as any).go = {
