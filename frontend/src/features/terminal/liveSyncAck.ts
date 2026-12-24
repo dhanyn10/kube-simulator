@@ -9,6 +9,8 @@
  * those live-only shapes into realistic kubectl success output.
  */
 
+import { splitTokens } from '@/lib/utils';
+
 const RESOURCE_DISPLAY_NAMES: Record<string, string> = {
   deployment: 'deployment.apps',
   statefulset: 'statefulset.apps',
@@ -20,7 +22,7 @@ const RESOURCE_DISPLAY_NAMES: Record<string, string> = {
 const displayKind = (kind: string): string => RESOURCE_DISPLAY_NAMES[kind] || kind;
 
 const readOptionValue = (cmd: string, prefix: string): string | null => {
-  const token = cmd.split(/\s+/).find((part) => part.startsWith(prefix));
+  const token = splitTokens(cmd).find((part) => part.startsWith(prefix));
   return token ? token.slice(prefix.length) : null;
 };
 

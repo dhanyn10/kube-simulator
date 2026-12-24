@@ -1,5 +1,5 @@
 import { Node, Edge } from '@xyflow/react';
-import { getAssignedWorker, getWorkerForIndex } from './workerNodeHelpers';
+import { getAssignedWorker, getWorkerForIndex, isWorkerId } from './workerNodeHelpers';
 import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   collectWorkloadChildPods,
@@ -28,7 +28,7 @@ const resolveControllerWorkers = (
   if (childPods.length < effectiveReplicas) {
     const missingCount = effectiveReplicas - childPods.length;
     for (let i = 0; i < missingCount; i++) {
-      if (typeof assigned === 'string' && /^worker-\d+$/.test(assigned)) {
+      if (typeof assigned === 'string' && isWorkerId(assigned)) {
         workers.push(assigned);
       } else {
         workers.push(getWorkerForIndex(childPods.length + i));

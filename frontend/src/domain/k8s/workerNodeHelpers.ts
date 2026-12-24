@@ -1,5 +1,27 @@
 import { K8sNodeData } from '@/types';
 
+const isAllDigits = (value: string): boolean => {
+  if (value.length === 0) return false;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.codePointAt(i) ?? -1;
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+};
+
+/** True when the value matches the `worker-<digits>` id shape. */
+export const isWorkerId = (value: string): boolean => {
+  if (typeof value !== 'string' || !value.startsWith('worker-')) return false;
+  const suffix = value.slice('worker-'.length);
+  return suffix.length > 0 && isAllDigits(suffix);
+};
+
+/** Parses a `worker-<digits>` id into its numeric index, or null. */
+export const parseWorkerId = (value: string): number | null => {
+  if (!isWorkerId(value)) return null;
+  return Number.parseInt(value.slice('worker-'.length), 10);
+};
+
 /** Display metadata for a simulated worker node. */
 export interface WorkerNodeInfo {
   id: string;
@@ -47,8 +69,8 @@ export const getWorkerNodeInfo = (workerIdOrIndex: string | number): WorkerNodeI
   if (typeof workerIdOrIndex === 'number') {
     index = Math.max(1, Math.floor(workerIdOrIndex));
   } else {
-    const match = /^worker-(\d+)$/.exec(workerIdOrIndex);
-    index = match ? Number.parseInt(match[1], 10) : 1;
+    const parsedIndex = parseWorkerId(workerIdOrIndex);
+    index = parsedIndex ?? 1;
   }
   const id = `worker-${index}`;
   const palette = WORKER_COLOR_PALETTES[(index - 1) % WORKER_COLOR_PALETTES.length];
@@ -85,7 +107,7 @@ export const WORKER_NODES: Record<string, WorkerNodeInfo> = new Proxy(BASE_WORKE
     if (typeof prop === 'string' && prop in target) {
       return target[prop];
     }
-    if (typeof prop === 'string' && /^worker-\d+$/.test(prop)) {
+    if (typeof prop === 'string' && isWorkerId(prop)) {
       return getWorkerNodeInfo(prop);
     }
     return target[prop];
@@ -122,7 +144,7 @@ export const getAssignedWorker = (
 ): string => {
   const safeTotal = Math.max(1, totalWorkers);
   const assigned = nodeData?.assignedNode;
-  if (typeof assigned === 'string' && /^worker-\d+$/.test(assigned)) {
+  if (typeof assigned === 'string' && isWorkerId(assigned)) {
     return assigned;
   }
 

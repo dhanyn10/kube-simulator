@@ -1,5 +1,6 @@
 import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
+import { stripTrailingNumberSuffix } from '@/lib/utils';
 
 const normalizeFilterTypes = (filterType?: string | string[]): string[] | null => {
   if (!filterType) return null;
@@ -23,7 +24,7 @@ const matchesStackedStatefulSetPod = (node: Node, normalized: string, label: str
   const replicas = Number(data?.replicas);
   if (!isStatefulSet || !Number.isFinite(replicas) || replicas <= 1) return false;
 
-  const baseName = String(data?.baseName || label.replace(/-\d+$/, '')).toLowerCase();
+  const baseName = String(data?.baseName || stripTrailingNumberSuffix(label)).toLowerCase();
   const parsedStart = Number.parseInt(String(data?.replicaSuffix ?? '0'), 10);
   const start = Number.isFinite(parsedStart) ? parsedStart : 0;
   for (let offset = 0; offset < replicas; offset++) {

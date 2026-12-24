@@ -46,7 +46,7 @@ export const buildIngressRulePaths = (
     candidates = nodeData.ingressPaths;
   } else if (connectedServices.length > 1) {
     candidates = connectedServices.map((svc) => ({
-      path: `/${svc.name.replace(/-service$/, '')}`,
+      path: `/${svc.name.endsWith('-service') ? svc.name.slice(0, -'-service'.length) : svc.name}`,
       serviceName: svc.name,
       servicePort: svc.port,
     }));

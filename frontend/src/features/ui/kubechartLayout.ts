@@ -15,6 +15,16 @@ import {
 } from './kubechartCore';
 import { convertProfileToTimeSeries } from './kubechartProfile';
 
+const isTimeHHMM = (value: string): boolean => {
+  if (value.length !== 5 || value.charAt(2) !== ':') return false;
+  for (let i = 0; i < value.length; i++) {
+    if (i === 2) continue;
+    const code = value.codePointAt(i) ?? -1;
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+};
+
 /**
  * Calculates Y-axis tick values and Y positions for a given value range and chart dimensions.
  */
@@ -55,7 +65,7 @@ function resolveChartSeries(
     };
   }
   const is24HourProfile = input.length > 0 &&
-    input.every((pt) => typeof pt.time === 'string' && /^\d{2}:\d{2}$/.test(pt.time));
+    input.every((pt) => typeof pt.time === 'string' && isTimeHHMM(pt.time));
   return { timeSeries: input, hourlyVals: [], is24HourProfile };
 }
 

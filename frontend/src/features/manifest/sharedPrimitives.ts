@@ -82,12 +82,43 @@ export const resolveIngressClassName = (value: unknown): string => {
   return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_CLASS_NAME;
 };
 
+const isConfigKeyChar = (ch: string): boolean => {
+  const code = ch.codePointAt(0) ?? -1;
+  return (
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    (code >= 48 && code <= 57) ||
+    ch === '_' ||
+    ch === '.' ||
+    ch === '-'
+  );
+};
+
 /**
  * Sanitizes a ConfigMap or Secret key to conform to Kubernetes key naming conventions
  * (alphanumeric characters, '-', '_' or '.').
  */
 export const sanitizeConfigKey = (key: string): string => {
   if (!key) return '';
-  const sanitized = key.trim().replace(/[^a-zA-Z0-9_.-]/g, '_');
-  return sanitized.replace(/_+/g, '_');
+  const trimmed = key.trim();
+  let sanitized = '';
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed.charAt(i);
+    sanitized += isConfigKeyChar(ch) ? ch : '_';
+  }
+  let result = '';
+  let lastWasUnderscore = false;
+  for (let i = 0; i < sanitized.length; i++) {
+    const ch = sanitized.charAt(i);
+    if (ch === '_') {
+      if (!lastWasUnderscore) {
+        result += '_';
+        lastWasUnderscore = true;
+      }
+    } else {
+      result += ch;
+      lastWasUnderscore = false;
+    }
+  }
+  return result;
 };

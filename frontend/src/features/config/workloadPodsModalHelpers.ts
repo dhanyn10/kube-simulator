@@ -1,6 +1,8 @@
 import { K8sNodeData } from '@/types';
 import { generateRandomHash, formatPodName } from '@/lib/utils';
 import {
+  isWorkerId,
+  parseWorkerId,
   WorkerNodeInfo,
   WORKER_NODES,
   getWorkerForIndex,
@@ -71,7 +73,7 @@ const computeSinglePodName = (params: PodNameResolutionParams): string => {
 const resolvePodWorker = (index: number, childPods: any[], workerCount = 3): string => {
   const directPod = childPods[index];
   const assigned = directPod?.data?.assignedNode;
-  if (typeof assigned === 'string' && /^worker-\d+$/.test(assigned)) {
+  if (typeof assigned === 'string' && isWorkerId(assigned)) {
     return assigned;
   }
   return getWorkerForIndex(index, workerCount);
@@ -154,9 +156,9 @@ export const getWorkerDistribution = (
 
   for (const pod of pods) {
     counts[pod.workerId] = (counts[pod.workerId] || 0) + 1;
-    const match = /^worker-(\d+)$/.exec(pod.workerId);
-    if (match) {
-      maxIdx = Math.max(maxIdx, Number.parseInt(match[1], 10));
+    const parsed = parseWorkerId(pod.workerId);
+    if (parsed !== null) {
+      maxIdx = Math.max(maxIdx, parsed);
     }
   }
 

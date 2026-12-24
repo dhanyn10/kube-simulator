@@ -10,6 +10,14 @@ export {
   toWindowsDisplayPath,
 } from './stringHelpers';
 export {
+  stripVersionPrefix,
+  stripTrailingNumberSuffix,
+  stripPodHashSuffix,
+  replaceWhitespaceWithDash,
+  splitTokens,
+  escapeRegExpMeta,
+} from './stringParsingHelpers';
+export {
   isValidRfc1123Host,
   DEFAULT_LOCAL_INGRESS_HOST,
   DEFAULT_CLOUD_INGRESS_HOST,

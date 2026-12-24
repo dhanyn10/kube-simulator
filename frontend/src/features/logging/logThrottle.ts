@@ -9,6 +9,8 @@
  * in-memory UI feed, never the audit trail.
  */
 
+import { splitTokens } from '@/lib/utils';
+
 /** Default minimum gap between two emitted identical synthetic lines. */
 export const DEFAULT_SYNTHETIC_LOG_THROTTLE_MS = 2000;
 /** Lower bound for the configurable window. */
@@ -17,12 +19,42 @@ export const MIN_SYNTHETIC_LOG_THROTTLE_MS = 1000;
 export const MAX_SYNTHETIC_LOG_THROTTLE_MS = 5000;
 
 const SEVERITY_TOKEN = /\[(?:FATAL|ERROR|WARNING|WARN)\]/i;
-const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
 // Bounded, single-character-class body with an explicit terminator keeps this
 // linear: the negated class cannot match ']' and {1,40} is finite, so there is
 // no overlapping alternative for the engine to backtrack into.
 const LEADING_TIMESTAMP = /^\[[^\]]{1,40}\]/;
-const TRAILING_REPEAT = /\(x\d+\)$/;
+
+const isAllDigits = (value: string): boolean => {
+  if (value.length === 0 || value.length > 3) return false;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.codePointAt(i) ?? -1;
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+};
+
+const isIpv4Token = (token: string): boolean => {
+  const parts = token.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every(isAllDigits);
+};
+
+const stripTrailingRepeat = (line: string): string => {
+  if (!line.endsWith(')')) return line;
+  const openIdx = line.lastIndexOf('(');
+  if (openIdx === -1) return line;
+  if (line.charAt(openIdx + 1) !== 'x') return line;
+  let i = openIdx + 2;
+  let digitCount = 0;
+  while (i < line.length - 1) {
+    const code = line.codePointAt(i) ?? -1;
+    if (code < 48 || code > 57) return line;
+    digitCount++;
+    i++;
+  }
+  if (i !== line.length - 1 || digitCount === 0) return line;
+  return line.slice(0, openIdx);
+};
 
 /** Clamps a requested throttle window into the supported 1-5 s range. */
 export const clampThrottleWindowMs = (ms: number): number => {
@@ -39,14 +71,16 @@ export const isHighSeverityLine = (line: string): boolean => SEVERITY_TOKEN.test
  * Paths and status codes are intentionally preserved so genuinely different
  * lines remain distinct.
  */
-export const normalizeLogSignature = (line: string): string =>
-  line
+export const normalizeLogSignature = (line: string): string => {
+  let result = line
     .replace(LEADING_TIMESTAMP, '')
-    .trimStart()
-    .replace(TRAILING_REPEAT, '')
-    .trimEnd()
-    .replace(IPV4, '<ip>')
-    .trim();
+    .trimStart();
+  result = stripTrailingRepeat(result);
+  result = result.trimEnd();
+  const tokens = splitTokens(result);
+  result = tokens.map((token) => (isIpv4Token(token) ? '<ip>' : token)).join(' ');
+  return result.trim();
+};
 
 /** Outcome of a throttle check for a single line. */
 interface ThrottleDecision {
