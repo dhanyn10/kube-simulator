@@ -6,11 +6,7 @@ import {
 } from '@/features/simulation/metricHistoryRecorder';
 
 const ignoreRejection = (action: () => Promise<unknown>): void => {
-  try {
-    action().catch(() => {});
-  } catch {
-    // Gateway unavailable (e.g. detached popup without Wails runtime)
-  }
+  action().catch(() => {});
 };
 
 /**
