@@ -48,6 +48,8 @@ export const GetSimulationMetricHistory = (_runId: string, _limit?: number): Pro
 /** Stub for the Wails `QuerySimulationMetricHistory` binding; resolves an empty result. */
 export const QuerySimulationMetricHistory = (_queryJson: string): Promise<string> =>
   Promise.resolve('{"runId":"","mode":"raw","points":[],"buckets":[],"total":0,"limit":0,"offset":0,"hasMore":false}');
+/** Stub for the Wails `ClearSimulationMetricHistory` binding; always resolves `true`. */
+export const ClearSimulationMetricHistory = (): Promise<boolean> => Promise.resolve(true);
 /** Stub for the Wails `Greet(name)` binding; always resolves to the empty string. */
 export const Greet = (_name: string): Promise<string> => Promise.resolve('');
 /** Stub for the Wails `GetSystemResources` binding; always resolves `{}`. */

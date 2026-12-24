@@ -68,6 +68,22 @@ func TestMetricHistoryManager_BatchQueryAndPrune(t *testing.T) {
 	}
 }
 
+func TestMetricHistoryManager_ClearHistoryRemovesAllRuns(t *testing.T) {
+	manager := newQueryTestManager(t)
+	seedQueryHistoryPoints(t, manager)
+
+	if err := manager.ClearHistory(); err != nil {
+		t.Fatalf("ClearHistory failed: %v", err)
+	}
+	result, err := manager.QueryHistory(domain.MetricHistoryQuery{RunID: "run-q", Limit: 10})
+	if err != nil {
+		t.Fatalf("QueryHistory failed: %v", err)
+	}
+	if result.Total != 0 || len(result.Points) != 0 {
+		t.Fatalf("expected all rows cleared, got total=%d points=%d", result.Total, len(result.Points))
+	}
+}
+
 func newQueryTestManager(t *testing.T) *MetricHistoryManager {
 	t.Helper()
 	tmpDir := t.TempDir()

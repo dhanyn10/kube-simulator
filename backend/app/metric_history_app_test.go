@@ -72,4 +72,20 @@ func TestApp_MetricHistoryBatchWiring(t *testing.T) {
 	if !strings.Contains(invalid, `"error"`) {
 		t.Fatalf("expected error JSON for malformed query, got %s", invalid)
 	}
+
+	if !app.ClearSimulationMetricHistory() {
+		t.Fatal("expected ClearSimulationMetricHistory to succeed")
+	}
+	cleared := app.GetSimulationMetricHistory("run-app", 0)
+	if cleared != "[]" {
+		t.Fatalf("expected cleared history to return [], got %s", cleared)
+	}
+	clearedQuery := app.QuerySimulationMetricHistory(`{"runId":"run-app","limit":10}`)
+	var clearedResult map[string]any
+	if err := json.Unmarshal([]byte(clearedQuery), &clearedResult); err != nil {
+		t.Fatalf("cleared query JSON invalid: %v (%s)", err, clearedQuery)
+	}
+	if clearedResult["total"].(float64) != 0 {
+		t.Fatalf("expected cleared persisted history, got %s", clearedQuery)
+	}
 }

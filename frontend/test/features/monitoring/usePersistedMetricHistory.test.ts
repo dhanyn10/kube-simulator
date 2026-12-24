@@ -5,6 +5,10 @@ import {
   PERSISTED_HISTORY_PAGE_LIMIT,
   usePersistedMetricHistory,
 } from '@/features/monitoring/usePersistedMetricHistory';
+import {
+  resetMetricHistoryRecorder,
+  suppressPersistedMetricHistory,
+} from '@/features/simulation/metricHistoryRecorder';
 
 const makeResponse = (overrides: Record<string, unknown> = {}) => JSON.stringify({
   runId: 'run-saved',
@@ -30,6 +34,7 @@ const makeResponse = (overrides: Record<string, unknown> = {}) => JSON.stringify
 describe('usePersistedMetricHistory', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    resetMetricHistoryRecorder();
   });
 
   it('loads the latest saved run and exposes chart-ready groups', async () => {
@@ -110,5 +115,19 @@ describe('usePersistedMetricHistory', () => {
     const { result } = renderHook(() => usePersistedMetricHistory());
     await waitFor(() => expect(result.current.isSavedHistoryLoading).toBe(false));
     expect(result.current.savedHistory).toBeNull();
+  });
+
+  it('skips loading saved history while the session is suppressed after close', () => {
+    const gw = getBackendGateway();
+    const querySpy = vi
+      .spyOn(gw, 'querySimulationMetricHistory')
+      .mockResolvedValue(makeResponse());
+    suppressPersistedMetricHistory();
+
+    const { result } = renderHook(() => usePersistedMetricHistory());
+
+    expect(querySpy).not.toHaveBeenCalled();
+    expect(result.current.savedHistory).toBeNull();
+    expect(result.current.isSavedHistoryLoading).toBe(false);
   });
 });

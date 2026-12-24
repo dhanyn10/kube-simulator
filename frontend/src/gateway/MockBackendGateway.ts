@@ -100,6 +100,7 @@ export class MockBackendGateway extends BaseBackendGateway {
   flushSimulationMetricHistory(): Promise<boolean> { return Promise.resolve(mockSimulationOps.flushSimulationMetricHistory()); }
   getSimulationMetricHistory(runId: string, limit?: number): Promise<string> { return Promise.resolve(mockSimulationOps.getSimulationMetricHistory(this.simulationState, runId, limit)); }
   querySimulationMetricHistory(queryJson: string): Promise<string> { return Promise.resolve(mockSimulationOps.querySimulationMetricHistory(this.simulationState, queryJson)); }
+  clearSimulationMetricHistory(): Promise<boolean> { return Promise.resolve(mockSimulationOps.clearSimulationMetricHistory(this.simulationState)); }
 
   // --- Logging Operations ---
   writeLog(category: string, level: string, message: string): Promise<boolean> { return Promise.resolve(mockLoggingOps.writeLog(this, category, level, message)); }

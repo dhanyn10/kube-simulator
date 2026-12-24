@@ -11,6 +11,7 @@ type mockMetricHistoryRepo struct {
 	initErr     error
 	initCalled  bool
 	closeCalled bool
+	clearCalled bool
 	points      []domain.MetricHistoryPoint
 	pruneKeeps  []int
 }
@@ -62,6 +63,12 @@ func (m *mockMetricHistoryRepo) QueryHistory(query domain.MetricHistoryQuery) (d
 	}
 	result.Total = int64(len(result.Points))
 	return result, nil
+}
+
+func (m *mockMetricHistoryRepo) ClearHistory() error {
+	m.clearCalled = true
+	m.points = nil
+	return nil
 }
 
 func (m *mockMetricHistoryRepo) PruneOldRuns(keep int) error {
@@ -181,6 +188,28 @@ func TestMetricHistoryService_QueryHistoryDelegates(t *testing.T) {
 	agg, err := svc.QueryHistory(domain.MetricHistoryQuery{RunID: "run-q", BucketSize: 10})
 	if err != nil || agg.Mode != "aggregated" {
 		t.Fatalf("unexpected aggregate query result: %+v err=%v", agg, err)
+	}
+}
+
+func TestMetricHistoryService_ClearDiscardsPendingAndDeletesPersistedRows(t *testing.T) {
+	repo := &mockMetricHistoryRepo{}
+	svc := NewMetricHistoryService(repo)
+	if err := svc.Init(); err != nil {
+		t.Fatalf("Init failed: %v", err)
+	}
+	defer svc.Close()
+
+	if !svc.Enqueue(`{"runId":"run-old","points":[{"workloadId":"dep-1","tickIndex":1}]}`) {
+		t.Fatal("expected batch to enqueue")
+	}
+	if err := svc.ClearHistory(); err != nil {
+		t.Fatalf("ClearHistory failed: %v", err)
+	}
+	if !repo.clearCalled {
+		t.Fatal("expected repository ClearHistory to be called")
+	}
+	if len(repo.points) != 0 {
+		t.Fatalf("expected pending and persisted rows to be cleared, got %+v", repo.points)
 	}
 }
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useFlowStore } from '@/store';
+import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorSession';
 
 export type SettingsTab = 'view' | 'canvas' | 'utilities' | 'logs';
 
@@ -32,7 +33,6 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
 
   const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
   const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
-  const setMonitoringOpen = useFlowStore((state) => state.setMonitoringOpen);
   const toggleAutofocus = useFlowStore((state) => state.toggleAutofocus);
 
   const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
@@ -85,7 +85,7 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
     isRightSidebarVisible,
     setRightSidebarVisible,
     isMonitoringOpen,
-    setMonitoringOpen,
+    setMonitoringOpen: setMonitoringOpenWithReset,
     isAutofocusEnabled,
     toggleAutofocus,
     isTerminalAutoOpenOnPlay,

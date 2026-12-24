@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useFlowStore, FlowState } from '@/store';
 import { validateHpaTargets } from '@/features/simulation/simulationManager';
+import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorSession';
 import { buildMenuItems } from './menuBarItems';
 import type { MenuBarActionCallbacks } from './menuBarItems';
 import { useMenuBarUpdateCheck } from './useMenuBarUpdateCheck';
@@ -42,7 +43,7 @@ export const useMenuBarState = ({
   const startSimulation = useFlowStore((state: FlowState) => state.startSimulation);
   const stopSimulation = useFlowStore((state: FlowState) => state.stopSimulation);
   const isMonitoringOpen = useFlowStore((state: FlowState) => state.isMonitoringOpen);
-  const setMonitoringOpen = useFlowStore((state: FlowState) => state.setMonitoringOpen);
+  const setMonitoringOpen = setMonitoringOpenWithReset;
   const setMonitoringDetached = useFlowStore((state: FlowState) => state.setMonitoringDetached);
   const isSidebarVisible = useFlowStore((state: FlowState) => state.isSidebarVisible);
   const isRightSidebarVisible = useFlowStore((state: FlowState) => state.isRightSidebarVisible);

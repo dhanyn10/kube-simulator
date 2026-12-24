@@ -225,9 +225,17 @@ describe('useSystemMonitorDashboard hook', () => {
   it('handles window controls: close and maximize via gateway and store', async () => {
     const gw = getBackendGateway();
     const closeSpy = vi.spyOn(gw, 'closeSimulationWindow').mockResolvedValue(true);
+    const snapshotSpy = vi.spyOn(gw, 'broadcastSimulationSnapshot').mockResolvedValue(true);
+    const clearHistorySpy = vi.spyOn(gw, 'clearSimulationMetricHistory').mockResolvedValue(true);
     const maxSpy = vi.spyOn(gw, 'maximizeWindow').mockResolvedValue();
     const { useFlowStore } = await import('@/store');
-    useFlowStore.setState({ isMonitoringOpen: true, isMonitoringDetached: true });
+    useFlowStore.setState({
+      isMonitoringOpen: true,
+      isMonitoringDetached: true,
+      simulationMetrics: {
+        'dep-1': [{ cpuPercent: 40, memoryPercent: 30, cpuValue: 1, memoryValue: 2 }],
+      },
+    });
 
     const { result } = renderHook(() => useSystemMonitorDashboard());
 
@@ -235,8 +243,11 @@ describe('useSystemMonitorDashboard hook', () => {
       result.current.handleCloseWindow();
     });
     expect(closeSpy).toHaveBeenCalled();
+    expect(snapshotSpy).toHaveBeenCalledWith('{}');
+    expect(clearHistorySpy).toHaveBeenCalled();
     expect(useFlowStore.getState().isMonitoringOpen).toBe(false);
     expect(useFlowStore.getState().isMonitoringDetached).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
 
     act(() => {
       result.current.handleMaximizeWindow();

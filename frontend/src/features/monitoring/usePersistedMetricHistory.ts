@@ -4,6 +4,7 @@ import {
   parsePersistedHistoryResult,
   type PersistedMetricHistory,
 } from './persistedHistoryHelpers';
+import { isPersistedMetricHistorySuppressed } from '@/features/simulation/metricHistoryRecorder';
 
 export const PERSISTED_HISTORY_PAGE_LIMIT = 4000;
 
@@ -50,6 +51,12 @@ export const usePersistedMetricHistory = () => {
   }, []);
 
   useEffect(() => {
+    if (isPersistedMetricHistorySuppressed()) {
+      requestIdRef.current += 1;
+      setSavedHistory(null);
+      setIsSavedHistoryLoading(false);
+      return;
+    }
     void reloadSavedHistory();
     return () => {
       requestIdRef.current += 1;

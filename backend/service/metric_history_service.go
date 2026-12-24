@@ -31,6 +31,7 @@ type MetricHistoryService struct {
 	stopCh   chan struct{}
 	doneCh   chan struct{}
 	flushReq chan chan error
+	clearReq chan chan error
 }
 
 // NewMetricHistoryService constructs a service, defaulting to SQLite storage.
@@ -55,8 +56,9 @@ func (s *MetricHistoryService) Init() error {
 	s.stopCh = make(chan struct{})
 	s.doneCh = make(chan struct{})
 	s.flushReq = make(chan chan error)
+	s.clearReq = make(chan chan error)
 	s.started.Store(true)
-	go s.runWorker(s.queue, s.stopCh, s.doneCh, s.flushReq)
+	go s.runWorker(s.queue, s.stopCh, s.doneCh, s.flushReq, s.clearReq)
 	return nil
 }
 
@@ -82,6 +84,25 @@ func (s *MetricHistoryService) Flush() error {
 	reply := make(chan error, 1)
 	select {
 	case s.flushReq <- reply:
+	case <-s.stopCh:
+		return nil
+	}
+	select {
+	case err := <-reply:
+		return err
+	case <-s.stopCh:
+		return nil
+	}
+}
+
+// ClearHistory discards queued batches and deletes all persisted history.
+func (s *MetricHistoryService) ClearHistory() error {
+	if !s.started.Load() {
+		return nil
+	}
+	reply := make(chan error, 1)
+	select {
+	case s.clearReq <- reply:
 	case <-s.stopCh:
 		return nil
 	}
@@ -132,6 +153,7 @@ func (s *MetricHistoryService) runWorker(
 	stopCh <-chan struct{},
 	doneCh chan struct{},
 	flushReq <-chan chan error,
+	clearReq <-chan chan error,
 ) {
 	defer close(doneCh)
 	timer := time.NewTimer(metricHistoryFlushInterval)
@@ -153,6 +175,16 @@ func (s *MetricHistoryService) runWorker(
 		case reply := <-flushReq:
 			s.drainQueue(queue, &pending)
 			reply <- s.commitPending(&pending, &lastPrunedRun)
+			resetTimer(timer, metricHistoryFlushInterval)
+		case reply := <-clearReq:
+			s.drainQueue(queue, &pending)
+			pending = pending[:0]
+			err := s.repo.ClearHistory()
+			if err != nil {
+				logger.Error("Metric history clear failed: %v", err)
+			}
+			lastPrunedRun = ""
+			reply <- err
 			resetTimer(timer, metricHistoryFlushInterval)
 		case <-stopCh:
 			s.drainQueue(queue, &pending)

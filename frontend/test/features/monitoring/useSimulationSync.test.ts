@@ -137,6 +137,45 @@ describe('useSimulationSync', () => {
     });
     expect(onDetachOpen).toHaveBeenCalledTimes(2);
   });
+
+  it('resets ephemeral monitor data when the detached window closes', async () => {
+    const { resetMetricHistoryRecorder } = await import('@/features/simulation/metricHistoryRecorder');
+    const gw = getBackendGateway();
+    const snapshotSpy = vi.spyOn(gw, 'broadcastSimulationSnapshot').mockResolvedValue(true);
+    const clearSpy = vi.spyOn(gw, 'clearSimulationMetricHistory').mockResolvedValue(true);
+    useFlowStore.setState({
+      isMonitoringDetached: true,
+      simulationMetrics: {
+        'dep-1': [{ cpuPercent: 50, memoryPercent: 40, cpuValue: 1, memoryValue: 2 }],
+      },
+    });
+
+    renderHook(() => useSimulationSync());
+
+    act(() => {
+      broadcastListener?.({ type: 'DETACHED_CLOSED' });
+    });
+    expect(useFlowStore.getState().isMonitoringDetached).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
+    expect(snapshotSpy).toHaveBeenLastCalledWith('{}');
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+
+    useFlowStore.setState({
+      isMonitoringDetached: true,
+      simulationMetrics: {
+        'dep-1': [{ cpuPercent: 60, memoryPercent: 50, cpuValue: 1, memoryValue: 2 }],
+      },
+    });
+    act(() => {
+      wailsEvents['detached-closed']?.();
+    });
+    expect(useFlowStore.getState().isMonitoringDetached).toBe(false);
+    expect(useFlowStore.getState().simulationMetrics).toEqual({});
+    expect(snapshotSpy).toHaveBeenLastCalledWith('{}');
+    expect(clearSpy).toHaveBeenCalledTimes(2);
+
+    resetMetricHistoryRecorder();
+  });
 });
 
 describe('useSimulationSync snapshot HPA branch coverage', () => {

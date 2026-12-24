@@ -67,6 +67,11 @@ func (a *App) GetSimulationMetricHistory(runId string, limit int) string {
 	return string(data)
 }
 
+// ClearSimulationMetricHistory discards queued batches and deletes persisted metric history.
+func (a *App) ClearSimulationMetricHistory() bool {
+	return a.metricsHistory.ClearHistory() == nil
+}
+
 // QuerySimulationMetricHistory returns a paginated raw or downsampled metric
 // history result for the JSON query payload.
 func (a *App) QuerySimulationMetricHistory(queryJson string) string {

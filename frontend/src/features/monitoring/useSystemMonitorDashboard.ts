@@ -14,6 +14,7 @@ import { parseHpaToken } from './systemMonitorHpaToken';
 import { computeClusterTotals, formatSimulatedTime } from './systemMonitorDashboardMetrics';
 import { createIncrementalChartAggregator } from './incrementalChartAggregator';
 import { usePersistedMetricHistory } from './usePersistedMetricHistory';
+import { resetSystemMonitorSession } from './systemMonitorSession';
 
 export * from './systemMonitorHpaToken';
 
@@ -248,6 +249,7 @@ export const useSystemMonitorDashboard = () => {
 
   const handleCloseWindow = useCallback(() => {
     void getBackendGateway().closeSimulationWindow();
+    resetSystemMonitorSession();
     useFlowStore.getState().setMonitoringOpen(false);
     useFlowStore.getState().setMonitoringDetached(false);
     if (!isWailsDesktop() && process.env.NODE_ENV !== 'test') {

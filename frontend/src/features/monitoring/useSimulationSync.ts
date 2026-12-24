@@ -4,6 +4,7 @@ import { getBackendGateway } from '@/gateway';
 import { broadcastMetrics } from '@/features/simulation/simulationManager';
 import { resolvePrimaryHpaTarget } from '@/domain/k8s/hpaConfig';
 import { handleSimulationControl } from './simulationControlHelpers';
+import { resetSystemMonitorSession } from './systemMonitorSession';
 
 interface SimulationSyncOptions {
   onDetachOpen?: () => void;
@@ -57,6 +58,7 @@ export const useSimulationSync = (options?: SimulationSyncOptions) => {
     };
 
     const handleClose = () => {
+      resetSystemMonitorSession();
       setMonitoringDetached(false);
     };
 
