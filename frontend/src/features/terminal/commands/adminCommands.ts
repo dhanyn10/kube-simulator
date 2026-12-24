@@ -1,5 +1,6 @@
 import { CommandContext } from '../commandContext';
 import { APP_VERSION, getNextMinorVersion } from '@/constants/config';
+import { stripVersionPrefix, splitTokens } from '@/lib/utils';
 
 const processAdminPasswordEntry = (cmd: string, ctx: CommandContext): boolean => {
   const enteredPassword = cmd.trim();
@@ -16,8 +17,8 @@ const processAdminPasswordEntry = (cmd: string, ctx: CommandContext): boolean =>
 };
 
 const compareVersions = (v1: string, v2: string): number => {
-  const clean1 = v1.replace(/^v/i, '').split('-');
-  const clean2 = v2.replace(/^v/i, '').split('-');
+  const clean1 = stripVersionPrefix(v1).split('-');
+  const clean2 = stripVersionPrefix(v2).split('-');
   const p1 = clean1[0].split('.').map(n => Number.parseInt(n, 10) || 0);
   const p2 = clean2[0].split('.').map(n => Number.parseInt(n, 10) || 0);
 
@@ -33,7 +34,7 @@ const compareVersions = (v1: string, v2: string): number => {
 const processVersionUpdateCmd = (parts: string[], store: any, ctx: CommandContext): boolean => {
   const currentVersion = store.simulatedCurrentVersion || store.appVersion || APP_VERSION;
   const defaultTarget = getNextMinorVersion(currentVersion);
-  const targetVersion = (parts[3] || defaultTarget).replace(/^v/i, '');
+  const targetVersion = stripVersionPrefix(parts[3] || defaultTarget);
 
   if (compareVersions(targetVersion, currentVersion) <= 0) {
     ctx.addActivityLog(`[Dev-Mode Warning] Target update version (v${targetVersion}) cannot be equal or lower than current version (v${currentVersion}). Please reinstall application if you need to use previous version.`);
@@ -49,7 +50,7 @@ const processVersionUpdateCmd = (parts: string[], store: any, ctx: CommandContex
 };
 
 const processVersionCurrentCmd = (parts: string[], store: any, ctx: CommandContext): boolean => {
-  const targetVersion = parts[3]?.replace(/^v/i, '') || null;
+  const targetVersion = parts[3] ? stripVersionPrefix(parts[3]) : null;
   const currentAssumed = store.simulatedCurrentVersion || store.appVersion || APP_VERSION;
 
   if (!targetVersion) {
@@ -69,7 +70,7 @@ const processVersionCurrentCmd = (parts: string[], store: any, ctx: CommandConte
 
 const processAdminCommands = (cmd: string, cmdLower: string, ctx: CommandContext): boolean => {
   const store = ctx.getStoreState();
-  const parts = cmd.trim().split(/\s+/);
+  const parts = splitTokens(cmd);
 
   if (cmdLower === 'try version update' || cmdLower.startsWith('try version update ')) {
     return processVersionUpdateCmd(parts, store, ctx);

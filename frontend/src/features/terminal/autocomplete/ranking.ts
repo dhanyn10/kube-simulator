@@ -1,4 +1,5 @@
 import type { SuggestionItem } from './types';
+import { splitTokens } from '@/lib/utils';
 
 const trimByDirectPrefix = (item: SuggestionItem, rawInput: string): string | null => {
   if (!rawInput.includes(' ') && !rawInput.includes('=')) return null;
@@ -43,8 +44,8 @@ const trimByFullWords = (item: SuggestionItem, trimmedInput: string): string | n
     const valRest = item.value.slice(trimmedInput.length + 1).trim();
     if (!valRest) return null;
 
-    const labelWords = item.label.split(/\s+/);
-    const matchCount = countWordMatches(labelWords, trimmedInput.split(/\s+/));
+    const labelWords = splitTokens(item.label);
+    const matchCount = countWordMatches(labelWords, splitTokens(trimmedInput));
     if (matchCount > 0 && matchCount < labelWords.length) {
       const labelRest = labelWords.slice(matchCount).join(' ').trim();
       if (labelRest) return labelRest;
@@ -77,8 +78,8 @@ const trimByPartialWord = (item: SuggestionItem, completedPrefix: string): strin
     const valRest = item.value.slice(completedPrefix.length).trim();
     if (!valRest) return null;
 
-    const labelWords = item.label.split(/\s+/);
-    const compWords = completedTrimmedLower.split(/\s+/);
+    const labelWords = splitTokens(item.label);
+    const compWords = splitTokens(completedTrimmedLower);
     const matchCount = countWordMatches(labelWords, compWords, true);
 
     if (matchCount > 0 && matchCount < labelWords.length) {
@@ -123,18 +124,17 @@ export const trimSuggestionLabel = (item: SuggestionItem, input: string): Sugges
 export const sortDisabledLast = (items: SuggestionItem[]): SuggestionItem[] =>
   [...items].sort((a, b) => Number(Boolean(a.disabled)) - Number(Boolean(b.disabled)));
 
-const splitSearchTokens = (value: string): string[] =>
-  value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const splitSearchTokens = (value: string): string[] => splitTokens(value.toLowerCase());
 
 const matchesWordPrefixSequence = (text: string, queryTokens: string[]): boolean => {
-  const words = text.split(/\s+/).filter(Boolean);
+  const words = splitTokens(text);
   if (queryTokens.length === 0 || queryTokens.length > words.length) return false;
   return queryTokens.every((token, index) => words[index].startsWith(token));
 };
 
 const startsAnyWordWith = (text: string, token: string): boolean => {
   if (!token) return false;
-  return text.split(/\s+/).some(word => word.startsWith(token));
+  return splitTokens(text).some(word => word.startsWith(token));
 };
 
 const isSubsequence = (needle: string, haystack: string): boolean => {

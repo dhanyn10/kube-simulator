@@ -1,5 +1,6 @@
 import type { Node } from '@xyflow/react';
 import type { SuggestionItem } from './types';
+import { splitTokens } from '@/lib/utils';
 import {
   ADMIN_SUGGESTIONS,
   KUBECTL_TOP_COMMANDS,
@@ -98,7 +99,7 @@ export const getAutocompleteSuggestions = (
   }
 
   const trimmedLower = input.trim().toLowerCase();
-  const tokens = trimmedLower.split(/\s+/);
+  const tokens = splitTokens(trimmedLower);
   let candidates: SuggestionItem[] = [];
 
   if (tokens[0] === 'kubectl' || 'kubectl'.startsWith(tokens[0])) {

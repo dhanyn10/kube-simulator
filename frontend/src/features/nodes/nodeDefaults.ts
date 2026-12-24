@@ -1,7 +1,7 @@
 import { Node } from '@xyflow/react';
 import { K8sResourceType, K8sNodeData } from '@/types';
 import type { FlowState } from '@/store/types';
-import { DEFAULT_LOCAL_INGRESS_HOST, formatPodName, sanitizeSlug } from '@/lib/utils';
+import { DEFAULT_LOCAL_INGRESS_HOST, formatPodName, sanitizeSlug, stripTrailingNumberSuffix } from '@/lib/utils';
 import {
   HPA_DEFAULT_MAX_REPLICAS,
   HPA_DEFAULT_MIN_REPLICAS,
@@ -14,7 +14,7 @@ const handleRenamePod = (node: Node, rawClean: string, get: () => FlowState) => 
   const currentParent = node.parentId ? get().nodes.find((n) => n.id === node.parentId) : null;
   if (currentParent && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(currentParent.type || '')) {
     if (currentParent.type === 'StatefulSet' || currentParent.data?.workloadType === 'StatefulSet') {
-      cleanBase = rawClean.replace(/-\d+$/, '') || 'statefulset';
+      cleanBase = stripTrailingNumberSuffix(rawClean) || 'statefulset';
     }
     if (isDuplicateResourceName(cleanBase, currentParent.type || '', currentParent.parentId, get().nodes, currentParent.id)) {
       get().addLog?.('warn', `[Validation] Cannot rename: ${currentParent.type} '${cleanBase}' already exists in this namespace.`, 'UI');

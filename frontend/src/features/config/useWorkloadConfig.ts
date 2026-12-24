@@ -3,6 +3,7 @@
  */
 
 import { useFlowStore } from '@/store';
+import { stripPodHashSuffix } from '@/lib/utils';
 import { checkWorkloadConnectedPvc, checkWorkloadHpaStatus } from './workloadConfigHelpers';
 
 /**
@@ -16,7 +17,7 @@ export const getReplicaValue = (selectedNode: any, nodes: any[]): number => {
     if (parent && (parent.type === 'Deployment' || parent.type === 'StatefulSet' || parent.type === 'ReplicaSet')) {
       return Number(parent.data?.replicas) || 1;
     }
-    const getPodBase = (pod: any) => pod.data?.baseName || pod.data?.label?.replace(/(-[a-z0-9]{5}){1,2}$/, '') || pod.data?.label;
+    const getPodBase = (pod: any) => pod.data?.baseName || stripPodHashSuffix(pod.data?.label ?? '') || pod.data?.label;
     const targetBase = getPodBase(selectedNode);
     const podReplicaGroup = nodes.filter(
       (n) => n.type === 'Pod' && n.parentId === parentId && getPodBase(n) === targetBase

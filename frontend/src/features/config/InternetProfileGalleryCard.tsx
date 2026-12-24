@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Check, Eye, Pause, Square, Trash2 } from 'lucide-react';
-import { classNames } from '@/lib/utils';
+import { classNames, replaceWhitespaceWithDash } from '@/lib/utils';
 import { ECOMMERCE_PROFILE, type InternetProfileItem } from './useInternetProfileModal';
 import { MiniCurvePreview } from '@/features/ui/MiniCurvePreview';
 import { getApplyButtonClass, getProfileCardBgClass } from './internetProfileModalStyles';
@@ -141,7 +141,7 @@ const InternetProfileGalleryCardInner = ({
     >
       {isApplied && (
         <div
-          data-testid={`applied-badge-${p.name.replaceAll(/\s+/g, '-')}`}
+          data-testid={`applied-badge-${replaceWhitespaceWithDash(p.name)}`}
           className="absolute top-2.5 right-2.5 z-10 p-1 rounded-full bg-blue-600 text-white shadow-md animate-in fade-in zoom-in duration-200"
           title="Applied Profile"
         >

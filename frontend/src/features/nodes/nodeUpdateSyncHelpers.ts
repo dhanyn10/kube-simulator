@@ -7,7 +7,7 @@ import {
   createNodeHandlers,
   ensureUniqueResourceName,
 } from './nodeUtils';
-import { formatPodName, sanitizeSlug } from '@/lib/utils';
+import { formatPodName, sanitizeSlug, stripTrailingNumberSuffix } from '@/lib/utils';
 import {
   buildAttachedResourceClearPatch,
   EMPTY_ATTACHED_RESOURCE_PATCH,
@@ -59,7 +59,7 @@ const resolveCleanParentNameFromPod = (
 ): string => {
   let rawName = newData.baseName || newData.label || '';
   if (isStateful) {
-    rawName = rawName.replace(/-\d+$/, '');
+    rawName = stripTrailingNumberSuffix(rawName);
   } else if (parentType === 'Deployment' || parentType === 'ReplicaSet') {
     const podData = updatedNode.data as K8sNodeData | undefined;
     const hash = podData?.podHash;

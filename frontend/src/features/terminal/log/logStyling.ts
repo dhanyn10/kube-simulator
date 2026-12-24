@@ -1,5 +1,6 @@
 import React from 'react';
 import type { CommandHistoryEntry } from '@/types';
+import { escapeRegExpMeta } from '@/lib/utils';
 
 /** Category classification for terminal log line styling. */
 type LogCategory = 'header' | 'success' | 'error' | 'warn' | 'cmd' | 'divider' | 'resource' | 'default';
@@ -217,7 +218,7 @@ export const getLogLineColorClass = (line: string, colorMode: 'dark' | 'light'):
  */
 export const compileLogHighlightPattern = (searchQuery: string): RegExp | null => {
   if (!searchQuery) return null;
-  const escapedSearch = searchQuery.replace(/[-/\\^$*+?.()|[\]{}]/g, String.raw`\$&`);
+  const escapedSearch = escapeRegExpMeta(searchQuery);
   return new RegExp(`(${escapedSearch})`, 'gi');
 };
 

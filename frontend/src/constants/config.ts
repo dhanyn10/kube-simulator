@@ -5,7 +5,8 @@ export const APP_VERSION: string = packageJson.version || '0.20.0';
 
 /** Returns the next minor version string. */
 export const getNextMinorVersion = (version: string = APP_VERSION): string => {
-  const parts = version.replace(/^v/i, '').split('.').map(n => Number.parseInt(n, 10) || 0);
+  const versionClean = version.startsWith('v') || version.startsWith('V') ? version.slice(1) : version;
+  const parts = versionClean.split('.').map(n => Number.parseInt(n, 10) || 0);
   const major = parts[0] || 0;
   const minor = (parts[1] ?? 0) + 1;
   return `${major}.${minor}.0`;

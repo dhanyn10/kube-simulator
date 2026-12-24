@@ -1,5 +1,6 @@
 import type { Node } from '@xyflow/react';
 import type { SuggestionItem } from './types';
+import { splitTokens } from '@/lib/utils';
 import {
   createItem,
   NO_DEPLOYMENT_REASON,
@@ -79,7 +80,7 @@ const handleSetImageSequence = (input: string, deployNames: string[]): Suggestio
       const matched = deployNames.filter(n => n.toLowerCase().startsWith(rest));
       return mapResourceItems(matched, n => `kubectl set image deployment/${n} `, n => `deployment/${n}`, 'Deployment', n => `Deployment ${n}`);
     }
-    const [depName] = rest.split(/\s+/);
+    const [depName] = splitTokens(rest);
     return [createItem(`kubectl set image deployment/${depName} app-container=nginx:1.25`, 'app-container=nginx:1.25', 'Subcommand', 'Set container image version')];
   }
   return [];

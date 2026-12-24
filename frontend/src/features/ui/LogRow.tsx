@@ -1,7 +1,7 @@
 import React from 'react';
 import { LogEntry } from '@/store/types';
 import { AlertCircle, AlertTriangle, Info, Trash2, CheckSquare, Square } from 'lucide-react';
-import { classNames } from '@/lib/utils';
+import { classNames, escapeRegExpMeta } from '@/lib/utils';
 
 interface LogRowProps {
   log: LogEntry;
@@ -24,7 +24,7 @@ const formatTime = (ts: number) => {
 const renderHighlightedText = (text: string, query: string) => {
   if (!query.trim()) return text;
 
-  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  const escapedQuery = escapeRegExpMeta(query);
   const parts = text.split(new RegExp(`(${escapedQuery})`, 'gi'));
 
   return parts.map((part, i) => {

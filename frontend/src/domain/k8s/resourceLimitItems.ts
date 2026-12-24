@@ -181,22 +181,59 @@ export const mergeEmbeddedResourceLimitItems = (
 
 type QuantityValidation = { value?: number; error?: string };
 
+const parseDecimalNumber = (value: string): number | null => {
+  if (value.length === 0) return null;
+  let dotIndex = -1;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code >= 48 && code <= 57) continue;
+    if (code === 46 && dotIndex === -1) {
+      dotIndex = i;
+      continue;
+    }
+    return null;
+  }
+  if (dotIndex !== -1 && (dotIndex === 0 || dotIndex === value.length - 1)) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const MEMORY_FACTORS: Record<string, number> = {
+  Ki: 1 / 1024, Mi: 1, Gi: 1024, Ti: 1024 * 1024,
+  K: 1000 / (1024 * 1024), M: 1000 / 1024, G: 1000, T: 1000 * 1024,
+};
+const MEMORY_UNITS = ['Ki', 'Mi', 'Gi', 'Ti', 'K', 'M', 'G', 'T'];
+
 /** Validates CPU quantities without silently substituting defaults. */
 export const parseCpuQuantity = (input: string): QuantityValidation => {
-  const match = /^(\d+(?:\.\d+)?)(m)?$/.exec(input.trim());
-  if (!match) return { error: 'CPU harus seperti 500m atau 1.5' };
-  const value = Number(match[1]) * (match[2] ? 1 : 1000);
+  const trimmed = input.trim();
+  let numericPart = trimmed;
+  let isMillis = false;
+  if (trimmed.endsWith('m')) {
+    isMillis = true;
+    numericPart = trimmed.slice(0, -1);
+  }
+  const parsed = parseDecimalNumber(numericPart);
+  if (parsed === null) return { error: 'CPU harus seperti 500m atau 1.5' };
+  const value = isMillis ? parsed : parsed * 1000;
   return value > 0 ? { value } : { error: 'CPU harus lebih besar dari 0' };
 };
 
 /** Validates memory quantities without silently substituting defaults. */
 export const parseMemoryQuantity = (input: string): QuantityValidation => {
-  const match = /^(\d+(?:\.\d+)?)(Ki|Mi|Gi|Ti|K|M|G|T)?$/.exec(input.trim());
-  if (!match) return { error: 'Memory harus seperti 256Mi, 1Gi, atau 1048576' };
-  const factors: Record<string, number> = {
-    Ki: 1 / 1024, Mi: 1, Gi: 1024, Ti: 1024 * 1024,
-    K: 1000 / (1024 * 1024), M: 1000 / 1024, G: 1000, T: 1000 * 1024,
-  };
-  const value = Number(match[1]) * (match[2] ? factors[match[2]] : 1 / (1024 * 1024));
+  const trimmed = input.trim();
+  let numericPart = trimmed;
+  let unit: string | undefined;
+  for (const candidate of MEMORY_UNITS) {
+    if (trimmed.endsWith(candidate)) {
+      unit = candidate;
+      numericPart = trimmed.slice(0, -candidate.length);
+      break;
+    }
+  }
+  const parsed = parseDecimalNumber(numericPart);
+  if (parsed === null) return { error: 'Memory harus seperti 256Mi, 1Gi, atau 1048576' };
+  const multiplier = unit ? MEMORY_FACTORS[unit] : 1 / (1024 * 1024);
+  const value = parsed * multiplier;
   return Number.isFinite(value) && value > 0 ? { value } : { error: 'Memory harus lebih besar dari 0' };
 };
