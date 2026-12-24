@@ -16,8 +16,7 @@ export const SystemMonitorHistoryBanner = ({
   isLoading,
   onReload,
 }: SystemMonitorHistoryBannerProps) => (
-  <div
-    role="status"
+  <output
     data-testid="system-monitor-history-banner"
     className={classNames(
       'flex items-center justify-between gap-3 px-4 py-1.5 border-b text-[10px] font-mono',
@@ -46,5 +45,5 @@ export const SystemMonitorHistoryBanner = ({
       <RefreshCw size={10} className={isLoading ? 'animate-spin' : ''} />
       Reload
     </button>
-  </div>
+  </output>
 );

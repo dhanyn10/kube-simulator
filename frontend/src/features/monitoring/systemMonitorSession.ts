@@ -7,7 +7,7 @@ import {
 
 const ignoreRejection = (action: () => Promise<unknown>): void => {
   try {
-    void Promise.resolve(action()).catch(() => {});
+    action().catch(() => {});
   } catch {
     // Gateway unavailable (e.g. detached popup without Wails runtime)
   }

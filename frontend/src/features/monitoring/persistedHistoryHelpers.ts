@@ -91,7 +91,7 @@ export const parsePersistedHistoryResult = (json: string): PersistedMetricHistor
 
   const metrics: Record<string, SimulationMetricPoint[]> = {};
   const deployments: DeploymentSummary[] = [];
-  for (const workloadId of Array.from(grouped.keys()).sort()) {
+  for (const workloadId of Array.from(grouped.keys()).sort((a, b) => a.localeCompare(b))) {
     const sorted = sortPoints(grouped.get(workloadId) ?? []);
     metrics[workloadId] = sorted;
     deployments.push(buildDeploymentSummary(workloadId, sorted));

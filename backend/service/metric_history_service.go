@@ -152,8 +152,7 @@ func (s *MetricHistoryService) runWorker(
 	queue <-chan string,
 	stopCh <-chan struct{},
 	doneCh chan struct{},
-	flushReq <-chan chan error,
-	clearReq <-chan chan error,
+	flushReq, clearReq <-chan chan error,
 ) {
 	defer close(doneCh)
 	timer := time.NewTimer(metricHistoryFlushInterval)

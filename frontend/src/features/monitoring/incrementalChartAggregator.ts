@@ -222,7 +222,7 @@ export class IncrementalChartAggregator {
       this.pruneWorkloadState(state);
     }
     if (points.length > 0) {
-      state.lastPointSnapshot = { ...points[points.length - 1] };
+      state.lastPointSnapshot = { ...points.at(-1)! };
     }
     return { reset, contributions };
   }
