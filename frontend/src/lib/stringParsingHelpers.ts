@@ -4,12 +4,12 @@
  */
 
 const isDigitChar = (ch: string): boolean => {
-  const code = ch.charCodeAt(0);
+  const code = ch.codePointAt(0) ?? -1;
   return code >= 48 && code <= 57;
 };
 
 const isLowerAlnumChar = (ch: string): boolean => {
-  const code = ch.charCodeAt(0);
+  const code = ch.codePointAt(0) ?? -1;
   return (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
 };
 
@@ -22,7 +22,7 @@ const isAllDigits = (value: string): boolean => {
 };
 
 const isWhitespaceChar = (ch: string): boolean => {
-  const code = ch.charCodeAt(0);
+  const code = ch.codePointAt(0) ?? -1;
   return code === 32 || code === 9 || code === 10 || code === 13;
 };
 

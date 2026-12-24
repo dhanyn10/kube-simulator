@@ -1,7 +1,8 @@
 import { K8sNodeData } from '@/types';
 import { generateRandomHash, formatPodName } from '@/lib/utils';
-import { isWorkerId, parseWorkerId } from '@/domain/k8s/workerNodeHelpers';
 import {
+  isWorkerId,
+  parseWorkerId,
   WorkerNodeInfo,
   WORKER_NODES,
   getWorkerForIndex,

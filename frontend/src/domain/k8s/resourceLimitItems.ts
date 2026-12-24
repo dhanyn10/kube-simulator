@@ -185,7 +185,7 @@ const parseDecimalNumber = (value: string): number | null => {
   if (value.length === 0) return null;
   let dotIndex = -1;
   for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
+    const code = value.codePointAt(i) ?? -1;
     if (code >= 48 && code <= 57) continue;
     if (code === 46 && dotIndex === -1) {
       dotIndex = i;

@@ -83,7 +83,7 @@ export const resolveIngressClassName = (value: unknown): string => {
 };
 
 const isConfigKeyChar = (ch: string): boolean => {
-  const code = ch.charCodeAt(0);
+  const code = ch.codePointAt(0) ?? -1;
   return (
     (code >= 65 && code <= 90) ||
     (code >= 97 && code <= 122) ||

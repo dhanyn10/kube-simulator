@@ -3,7 +3,7 @@ import { K8sNodeData } from '@/types';
 const isAllDigits = (value: string): boolean => {
   if (value.length === 0) return false;
   for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
+    const code = value.codePointAt(i) ?? -1;
     if (code < 48 || code > 57) return false;
   }
   return true;

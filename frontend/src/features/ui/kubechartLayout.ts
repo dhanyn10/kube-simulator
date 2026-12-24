@@ -19,7 +19,7 @@ const isTimeHHMM = (value: string): boolean => {
   if (value.length !== 5 || value.charAt(2) !== ':') return false;
   for (let i = 0; i < value.length; i++) {
     if (i === 2) continue;
-    const code = value.charCodeAt(i);
+    const code = value.codePointAt(i) ?? -1;
     if (code < 48 || code > 57) return false;
   }
   return true;
