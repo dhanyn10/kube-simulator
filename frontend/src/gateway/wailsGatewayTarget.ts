@@ -1,7 +1,7 @@
 import * as wailsApp from '@wailsjs/go/main/App.js';
 import * as wailsRuntime from '@wailsjs/runtime';
 import { Window } from '@wailsio/runtime';
-import * as appBindings from '@bindings/build-wails/app';
+import * as appBindings from '@bindings/build-wails/backend/app/app';
 import { isWailsDesktop } from './mocks';
 
 export function isMockFunction(fn: any): boolean {

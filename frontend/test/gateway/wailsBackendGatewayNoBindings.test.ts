@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-vi.mock('@bindings/build-wails/app', () => ({
+vi.mock('@bindings/build-wails/backend/app/app', () => ({
   MinimizeWindow: undefined,
   MaximizeWindow: undefined,
   CloseWindow: undefined,
