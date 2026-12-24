@@ -1,4 +1,5 @@
 import type { MockGatewayContext } from './mockGatewayContext';
+import { queryMockMetricHistory } from './mockMetricHistoryQuery';
 
 export interface MockSimulationState {
   snapshot: string;
@@ -122,6 +123,13 @@ function getSimulationMetricHistory(
   return Promise.resolve(JSON.stringify(bounded));
 }
 
+function querySimulationMetricHistory(
+  state: MockSimulationState,
+  queryJson: string
+): Promise<string> {
+  return Promise.resolve(queryMockMetricHistory(state, queryJson));
+}
+
 export const mockSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -133,4 +141,5 @@ export const mockSimulationOps = {
   recordSimulationMetricBatch,
   flushSimulationMetricHistory,
   getSimulationMetricHistory,
+  querySimulationMetricHistory,
 };

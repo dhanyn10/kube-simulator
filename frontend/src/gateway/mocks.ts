@@ -206,7 +206,8 @@ export const initWailsMocks = () => {
                 SetInitialFile: () => Promise.resolve(),
                 RecordSimulationMetricBatch: () => Promise.resolve(true),
                 FlushSimulationMetricHistory: () => Promise.resolve(true),
-                GetSimulationMetricHistory: () => Promise.resolve('[]')
+                GetSimulationMetricHistory: () => Promise.resolve('[]'),
+                QuerySimulationMetricHistory: () => Promise.resolve('{"runId":"","mode":"raw","points":[],"buckets":[],"total":0,"limit":0,"offset":0,"hasMore":false}')
             }
         }
     };

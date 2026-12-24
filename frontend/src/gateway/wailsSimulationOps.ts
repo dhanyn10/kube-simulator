@@ -134,6 +134,21 @@ async function getSimulationMetricHistory(
   return '[]';
 }
 
+async function querySimulationMetricHistory(
+  ctx: WailsGatewayContext,
+  queryJson: string
+): Promise<string> {
+  if (typeof ctx.app?.QuerySimulationMetricHistory === 'function') {
+    try {
+      const result = await ctx.app.QuerySimulationMetricHistory(queryJson);
+      return result || '{}';
+    } catch (err) {
+      logger.warn('[WailsBackendGateway] QuerySimulationMetricHistory failed:', err);
+    }
+  }
+  return '{"runId":"","mode":"raw","points":[],"buckets":[],"total":0,"limit":0,"offset":0,"hasMore":false}';
+}
+
 export const wailsSimulationOps = {
   startSimulation,
   pauseSimulation,
@@ -145,4 +160,5 @@ export const wailsSimulationOps = {
   recordSimulationMetricBatch,
   flushSimulationMetricHistory,
   getSimulationMetricHistory,
+  querySimulationMetricHistory,
 };

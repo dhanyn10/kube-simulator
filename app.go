@@ -777,6 +777,28 @@ func (a *App) GetSimulationMetricHistory(runId string, limit int) string {
 	return string(data)
 }
 
+// QuerySimulationMetricHistory returns a paginated raw or downsampled metric
+// history result for the JSON query payload.
+func (a *App) QuerySimulationMetricHistory(queryJson string) string {
+	var query domain.MetricHistoryQuery
+	if err := json.Unmarshal([]byte(queryJson), &query); err != nil {
+		logger.Error("Invalid simulation metric history query: %v", err)
+		return `{"error":"invalid metric history query"}`
+	}
+	result, err := a.metricsHistory.QueryHistory(query)
+	if err != nil {
+		logger.Error("Error querying simulation metric history: %v", err)
+		errorData, _ := json.Marshal(map[string]string{"error": err.Error()})
+		return string(errorData)
+	}
+	data, err := json.Marshal(result)
+	if err != nil {
+		logger.Error("Error encoding simulation metric history query: %v", err)
+		return `{"error":"failed to encode metric history query"}`
+	}
+	return string(data)
+}
+
 // Greet returns a greeting for the given name
 func (a *App) Greet(name string) string {
 	return fmt.Sprintf("Hello %s, It's show time!", name)

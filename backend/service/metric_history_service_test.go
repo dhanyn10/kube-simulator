@@ -42,6 +42,28 @@ func (m *mockMetricHistoryRepo) GetRunHistory(runID string, limit int) ([]domain
 	return result, nil
 }
 
+func (m *mockMetricHistoryRepo) QueryHistory(query domain.MetricHistoryQuery) (domain.MetricHistoryQueryResult, error) {
+	result := domain.MetricHistoryQueryResult{
+		RunID:   query.RunID,
+		Mode:    "raw",
+		Points:  []domain.MetricHistoryPoint{},
+		Buckets: []domain.MetricHistoryAggregate{},
+		Limit:   query.Limit,
+		Offset:  query.Offset,
+	}
+	if query.BucketSize > 0 {
+		result.Mode = "aggregated"
+		return result, nil
+	}
+	for _, p := range m.points {
+		if p.RunID == query.RunID && (query.WorkloadID == "" || p.WorkloadID == query.WorkloadID) {
+			result.Points = append(result.Points, p)
+		}
+	}
+	result.Total = int64(len(result.Points))
+	return result, nil
+}
+
 func (m *mockMetricHistoryRepo) PruneOldRuns(keep int) error {
 	m.pruneKeeps = append(m.pruneKeeps, keep)
 	return nil
@@ -136,6 +158,29 @@ func TestMetricHistoryService_InitErrorAndZeroCapacity(t *testing.T) {
 	svc.Close()
 	if len(repo.points) != 0 {
 		t.Fatalf("expected no points, got %d", len(repo.points))
+	}
+}
+
+func TestMetricHistoryService_QueryHistoryDelegates(t *testing.T) {
+	repo := &mockMetricHistoryRepo{
+		points: []domain.MetricHistoryPoint{
+			{RunID: "run-q", WorkloadID: "dep-1", TickIndex: 1, CPUPercent: 10},
+			{RunID: "run-q", WorkloadID: "dep-2", TickIndex: 2, CPUPercent: 20},
+		},
+	}
+	svc := NewMetricHistoryService(repo)
+	result, err := svc.QueryHistory(domain.MetricHistoryQuery{
+		RunID: "run-q", WorkloadID: "dep-2", Limit: 10,
+	})
+	if err != nil {
+		t.Fatalf("QueryHistory failed: %v", err)
+	}
+	if result.Mode != "raw" || result.Total != 1 || len(result.Points) != 1 || result.Points[0].WorkloadID != "dep-2" {
+		t.Fatalf("unexpected raw query result: %+v", result)
+	}
+	agg, err := svc.QueryHistory(domain.MetricHistoryQuery{RunID: "run-q", BucketSize: 10})
+	if err != nil || agg.Mode != "aggregated" {
+		t.Fatalf("unexpected aggregate query result: %+v err=%v", agg, err)
 	}
 }
 

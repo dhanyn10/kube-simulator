@@ -31,5 +31,6 @@ type MetricHistoryRepository interface {
 	Close()
 	WriteBatch(points []MetricHistoryPoint) error
 	GetRunHistory(runID string, limit int) ([]MetricHistoryPoint, error)
+	QueryHistory(query MetricHistoryQuery) (MetricHistoryQueryResult, error)
 	PruneOldRuns(keep int) error
 }

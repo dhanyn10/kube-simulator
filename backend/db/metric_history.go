@@ -105,20 +105,11 @@ func (manager *MetricHistoryManager) WriteBatch(points []domain.MetricHistoryPoi
 // GetRunHistory returns persisted points for a run ordered by time and tick.
 // When limit is positive it caps the result; hard cap prevents huge IPC payloads.
 func (manager *MetricHistoryManager) GetRunHistory(runID string, limit int) ([]domain.MetricHistoryPoint, error) {
-	manager.mu.RLock()
-	defer manager.mu.RUnlock()
-	if manager.db == nil {
-		return nil, fmt.Errorf("metric history database not initialized")
+	result, err := manager.QueryHistory(domain.MetricHistoryQuery{RunID: runID, Limit: limit})
+	if err != nil {
+		return nil, err
 	}
-	if limit <= 0 || limit > metricQueryHardCap {
-		limit = metricQueryHardCap
-	}
-	points := make([]domain.MetricHistoryPoint, 0)
-	err := manager.db.Where("run_id = ?", runID).
-		Order("timestamp asc, tick_index asc, workload_id asc").
-		Limit(limit).
-		Find(&points).Error
-	return points, err
+	return result.Points, nil
 }
 
 // PruneOldRuns keeps only the newest `keep` runs measured by last inserted row.

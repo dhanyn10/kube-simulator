@@ -101,6 +101,11 @@ func (s *MetricHistoryService) GetRunHistory(runID string, limit int) ([]domain.
 	return s.repo.GetRunHistory(runID, limit)
 }
 
+// QueryHistory returns paginated raw points or downsampled aggregates.
+func (s *MetricHistoryService) QueryHistory(query domain.MetricHistoryQuery) (domain.MetricHistoryQueryResult, error) {
+	return s.repo.QueryHistory(query)
+}
+
 // Close stops the worker, flushes buffered points, and closes the repository.
 func (s *MetricHistoryService) Close() {
 	s.mu.Lock()

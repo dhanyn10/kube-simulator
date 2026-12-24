@@ -122,6 +122,7 @@ export class WailsBackendGateway extends BaseBackendGateway {
   recordSimulationMetricBatch(batchJson: string): Promise<boolean> { return Promise.resolve(wailsSimulationOps.recordSimulationMetricBatch(this.context(), batchJson)); }
   flushSimulationMetricHistory(): Promise<boolean> { return Promise.resolve(wailsSimulationOps.flushSimulationMetricHistory(this.context())); }
   getSimulationMetricHistory(runId: string, limit?: number): Promise<string> { return Promise.resolve(wailsSimulationOps.getSimulationMetricHistory(this.context(), runId, limit)); }
+  querySimulationMetricHistory(queryJson: string): Promise<string> { return Promise.resolve(wailsSimulationOps.querySimulationMetricHistory(this.context(), queryJson)); }
 
   // --- Logging Operations ---
   writeLog(category: string, level: string, message: string): Promise<boolean> { return Promise.resolve(wailsLoggingOps.writeLog(this.context(), category, level, message)); }
