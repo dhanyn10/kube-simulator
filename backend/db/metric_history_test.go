@@ -240,6 +240,31 @@ func TestMetricHistoryManager_QueryRangeAndDownsample(t *testing.T) {
 	assertAggregatedPaginationAndEdges(t, manager)
 }
 
+func TestMetricHistoryManager_QueryLatestRun(t *testing.T) {
+	manager := newQueryTestManager(t)
+	empty, err := manager.QueryHistory(domain.MetricHistoryQuery{Latest: true})
+	if err != nil || empty.RunID != "" || empty.Total != 0 || len(empty.Points) != 0 {
+		t.Fatalf("expected empty latest result before writes: %+v err=%v", empty, err)
+	}
+
+	seedQueryHistoryPoints(t, manager)
+	latest, err := manager.QueryHistory(domain.MetricHistoryQuery{Latest: true, Limit: 2})
+	if err != nil {
+		t.Fatalf("latest query failed: %v", err)
+	}
+	if latest.RunID != "run-q" || latest.Total != 5 || len(latest.Points) != 2 || !latest.HasMore {
+		t.Fatalf("unexpected latest query result: %+v", latest)
+	}
+	if latest.Points[0].Timestamp != 100 || latest.Points[1].Timestamp != 200 {
+		t.Fatalf("unexpected latest query page order: %+v", latest.Points)
+	}
+
+	latestAgg, err := manager.QueryHistory(domain.MetricHistoryQuery{Latest: true, BucketSize: 2})
+	if err != nil || latestAgg.RunID != "run-q" || latestAgg.Mode != "aggregated" || latestAgg.Total != 4 {
+		t.Fatalf("unexpected latest aggregate result: %+v err=%v", latestAgg, err)
+	}
+}
+
 func TestMetricHistoryManager_Uninitialized(t *testing.T) {
 	manager := NewMetricHistoryManager()
 	if err := manager.WriteBatch([]domain.MetricHistoryPoint{{RunID: "r", WorkloadID: "d", TickIndex: 1}}); err == nil {

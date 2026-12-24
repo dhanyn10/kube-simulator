@@ -4,6 +4,7 @@ interface MockMetricHistoryState {
 
 interface MockMetricQuery {
   runId: string;
+  latest: boolean;
   workloadId: string;
   fromTick?: number;
   toTick?: number;
@@ -53,6 +54,7 @@ const normalizeQuery = (raw: any): MockMetricQuery => {
   const rawBucket = typeof raw?.bucketSize === 'number' ? raw.bucketSize : 0;
   return {
     runId: name(raw?.runId),
+    latest: raw?.latest === true,
     workloadId: name(raw?.workloadId),
     fromTick: tick(raw?.fromTick),
     toTick: tick(raw?.toTick),
@@ -197,6 +199,21 @@ const queryAggregated = (state: MockMetricHistoryState, query: MockMetricQuery) 
   };
 };
 
+const resolveLatestRunId = (state: MockMetricHistoryState): string => {
+  let latestId = '';
+  let latestTimestamp = -Infinity;
+  for (const point of state.metricHistory) {
+    const timestamp = Number(point.timestamp);
+    const safeTimestamp = Number.isFinite(timestamp) ? timestamp : 0;
+    const runId = typeof point.runId === 'string' ? point.runId : '';
+    if (runId && safeTimestamp >= latestTimestamp) {
+      latestTimestamp = safeTimestamp;
+      latestId = runId;
+    }
+  }
+  return latestId;
+};
+
 export const queryMockMetricHistory = (
   state: MockMetricHistoryState,
   queryJson: string
@@ -210,6 +227,9 @@ export const queryMockMetricHistory = (
   const query = normalizeQuery(parsed);
   if (query.bucketSize < 0) {
     return '{"error":"bucketSize must be non-negative"}';
+  }
+  if (!query.runId && query.latest) {
+    query.runId = resolveLatestRunId(state);
   }
   if (query.fromTick !== undefined && query.toTick !== undefined && query.fromTick > query.toTick) {
     return JSON.stringify(emptyResult(query));

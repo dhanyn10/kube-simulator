@@ -13,6 +13,7 @@ import {
 import { parseHpaToken } from './systemMonitorHpaToken';
 import { computeClusterTotals, formatSimulatedTime } from './systemMonitorDashboardMetrics';
 import { createIncrementalChartAggregator } from './incrementalChartAggregator';
+import { usePersistedMetricHistory } from './usePersistedMetricHistory';
 
 export * from './systemMonitorHpaToken';
 
@@ -41,6 +42,8 @@ export const useSystemMonitorDashboard = () => {
   const [canStart, setCanStart] = useState<boolean>(false);
   const [hasHpa, setHasHpa] = useState<boolean>(false);
   const [hpaTarget, setHpaTarget] = useState<number>(HPA_DEFAULT_TARGET_CPU);
+  const { savedHistory, isSavedHistoryLoading, reloadSavedHistory } =
+    usePersistedMetricHistory();
 
   useEffect(() => {
     if (storeColorMode) {
@@ -57,7 +60,18 @@ export const useSystemMonitorDashboard = () => {
 
   const { hasHpa: storeHasHpa, target: storeHpaTarget } = parseHpaToken(storeHpaToken);
 
-  const simulatedTime = useMemo(() => formatSimulatedTime(metrics), [metrics]);
+  const hasLiveMetrics = useMemo(
+    () => Object.values(metrics).some((points) => points.length > 0),
+    [metrics]
+  );
+  const activeSavedHistory =
+    savedHistory && deployments.length === 0 && !hasLiveMetrics ? savedHistory : null;
+  const displayedMetrics = activeSavedHistory ? activeSavedHistory.metrics : metrics;
+  const displayedDeployments = activeSavedHistory ? activeSavedHistory.deployments : deployments;
+  const displayedSimulatedTime = useMemo(
+    () => formatSimulatedTime(displayedMetrics),
+    [displayedMetrics]
+  );
 
   const lastProcessedTimestampRef = useRef<number>(0);
   const pendingDataRef = useRef<any>(null);
@@ -203,8 +217,8 @@ export const useSystemMonitorDashboard = () => {
 
   // Aggregate cluster metrics computation
   const clusterTotals = useMemo(
-    () => computeClusterTotals(deployments, metrics),
-    [deployments, metrics]
+    () => computeClusterTotals(displayedDeployments, displayedMetrics),
+    [displayedDeployments, displayedMetrics]
   );
 
   const chartAggregatorRef = useRef<ReturnType<typeof createIncrementalChartAggregator> | null>(null);
@@ -213,8 +227,8 @@ export const useSystemMonitorDashboard = () => {
   }
 
   const chartData = useMemo(
-    () => chartAggregatorRef.current!.getChartData(metrics, deployments, timeRange),
-    [metrics, deployments, timeRange]
+    () => chartAggregatorRef.current!.getChartData(displayedMetrics, displayedDeployments, timeRange),
+    [displayedMetrics, displayedDeployments, timeRange]
   );
 
   const effectiveHasHpa = hasHpa || storeHasHpa;
@@ -250,8 +264,8 @@ export const useSystemMonitorDashboard = () => {
   }, []);
 
   return {
-    metrics,
-    deployments,
+    metrics: displayedMetrics,
+    deployments: displayedDeployments,
     isSimulating,
     isPaused,
     simulationSpeed,
@@ -259,13 +273,18 @@ export const useSystemMonitorDashboard = () => {
     toggleTheme,
     timeRange,
     setTimeRange,
-    simulatedTime,
+    simulatedTime: displayedSimulatedTime,
     sendControl,
     clusterTotals,
     chartData,
     canStart,
     hasHpa: effectiveHasHpa,
     hpaTarget: effectiveHpaTarget,
+    isUsingSavedHistory: activeSavedHistory !== null,
+    savedHistoryRunId: activeSavedHistory?.runId ?? '',
+    savedHistoryPointCount: activeSavedHistory?.pointCount ?? 0,
+    isSavedHistoryLoading,
+    reloadSavedHistory,
     handleCloseWindow,
     handleMaximizeWindow,
   };

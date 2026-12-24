@@ -1,6 +1,8 @@
 package db
 
 import (
+	"context"
+	"database/sql"
 	"fmt"
 
 	"build-wails/backend/domain"
@@ -142,6 +144,24 @@ func buildMetricAggregateCountQuery(query domain.MetricHistoryQuery) (string, []
 	return countBuilder.Build()
 }
 
+func resolveLatestMetricRunID(ctx context.Context, sqlDB *sql.DB) (string, error) {
+	sb := sqlbuilder.Select("run_id").
+		From(metricHistoryTable).
+		OrderByDesc("timestamp").
+		OrderByDesc("id").
+		Limit(1)
+	query, args := sb.Build()
+	var runID string
+	err := sqlDB.QueryRowContext(ctx, query, args...).Scan(&runID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", nil
+		}
+		return "", err
+	}
+	return runID, nil
+}
+
 // QueryHistory returns paginated raw points or downsampled bucket aggregates.
 func (manager *MetricHistoryManager) QueryHistory(query domain.MetricHistoryQuery) (domain.MetricHistoryQueryResult, error) {
 	if err := normalizeMetricHistoryQuery(&query); err != nil {
@@ -158,7 +178,7 @@ func (manager *MetricHistoryManager) QueryHistory(query domain.MetricHistoryQuer
 	if query.BucketSize > 0 {
 		result.Mode = "aggregated"
 	}
-	if query.RunID == "" {
+	if query.RunID == "" && !query.Latest {
 		return result, nil
 	}
 	if query.FromTick != nil && query.ToTick != nil && *query.FromTick > *query.ToTick {
@@ -173,6 +193,17 @@ func (manager *MetricHistoryManager) QueryHistory(query domain.MetricHistoryQuer
 	sqlDB, err := manager.db.DB()
 	if err != nil {
 		return result, err
+	}
+	if query.RunID == "" && query.Latest {
+		runID, err := resolveLatestMetricRunID(context.Background(), sqlDB)
+		if err != nil {
+			return result, err
+		}
+		query.RunID = runID
+		result.RunID = runID
+		if runID == "" {
+			return result, nil
+		}
 	}
 	if query.BucketSize > 0 {
 		return queryMetricAggregates(sqlDB, query, result)
