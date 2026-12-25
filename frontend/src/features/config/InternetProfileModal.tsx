@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ExternalLink, Globe, X } from 'lucide-react';
+import { Globe, ExternalLink } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { classNames } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
@@ -15,6 +15,7 @@ import {
 } from './InternetProfileDetailViews';
 import { InternetProfileSidebar, type InternetProfileTab } from './InternetProfileSidebar';
 import { InternetProfileWeightPanel } from './InternetProfileWeightPanel';
+import { TrafficProfileDetachedActions } from './TrafficProfileDetachedActions';
 
 interface InternetProfileModalProps {
   readonly isOpen: boolean;
@@ -219,35 +220,11 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             Internet Connection Profile
           </span>
           <TrafficProfileSimulationControls detached />
-          <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onAttach}
-              data-testid="attach-traffic-profile-btn"
-              title="Attach to Main Window"
-              aria-label="Attach to Main Window"
-              className={classNames(
-                'px-2 py-1 rounded flex items-center gap-1 text-[11px] font-medium transition-colors',
-                isDark ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
-              )}
-            >
-              <ArrowDownLeft size={13} />
-              <span>Attach</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              data-testid="close-traffic-profile-window-btn"
-              title="Close Internet Connection Profile"
-              aria-label="Close Internet Connection Profile"
-              className={classNames(
-                'p-1 rounded transition-colors text-slate-400 hover:text-rose-500',
-                isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-              )}
-            >
-              <X size={14} />
-            </button>
-          </div>
+          <TrafficProfileDetachedActions
+            isDark={isDark}
+            onAttach={onAttach}
+            onClose={onClose}
+          />
         </header>
         <main className="flex-1 overflow-y-auto p-5 custom-scrollbar">
           <div className="max-w-4xl mx-auto">{content}</div>

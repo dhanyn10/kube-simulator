@@ -82,6 +82,23 @@ describe('DetachedTrafficProfile', () => {
     (globalThis as any).close = originalClose;
   });
 
+  it('maximizes the detached window from the header action aligned with Attach and Close', async () => {
+    const gateway = new MockBackendGateway();
+    const maximizeSpy = vi.spyOn(gateway, 'maximizeWindow');
+    setBackendGateway(gateway);
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+    expect(maximizeButton.getAttribute('aria-label')).toContain('Maximize');
+    fireEvent.click(maximizeButton);
+
+    expect(maximizeSpy).toHaveBeenCalledTimes(1);
+    expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
+  });
+
   it('notifies the main window when the detached popup closes manually', async () => {
     await act(async () => {
       render(<DetachedTrafficProfile />);

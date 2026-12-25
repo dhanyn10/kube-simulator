@@ -39,6 +39,60 @@ async function minimizeWindow(ctx: WailsGatewayContext): Promise<void> {
   }
 }
 
+interface SavedWindowBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+let savedWindowBounds: SavedWindowBounds | null = null;
+
+const readRuntimeBounds = async (runtimeWin: any): Promise<SavedWindowBounds | null> => {
+  try {
+    const position = await runtimeWin.Position();
+    const size = await runtimeWin.Size();
+    if (!position || !size) return null;
+    return { x: position.x ?? position.X, y: position.y ?? position.Y, width: size.width ?? size.Width, height: size.height ?? size.Height };
+  } catch {
+    return null;
+  }
+};
+
+const toggleRuntimeWindowBounds = async (runtimeWin: any): Promise<boolean> => {
+  if (
+    typeof runtimeWin?.GetScreen !== 'function' ||
+    typeof runtimeWin?.SetPosition !== 'function' ||
+    typeof runtimeWin?.SetSize !== 'function'
+  ) {
+    return false;
+  }
+
+  try {
+    if (!savedWindowBounds) {
+      const bounds = await readRuntimeBounds(runtimeWin);
+      const screen = await runtimeWin.GetScreen();
+      const workArea = screen?.WorkArea;
+      const width = workArea?.Width ?? workArea?.width ?? screen?.Size?.Width ?? screen?.Size?.width;
+      const height = workArea?.Height ?? workArea?.height ?? screen?.Size?.Height ?? screen?.Size?.height;
+      if (!bounds || !width || !height) return false;
+
+      savedWindowBounds = bounds;
+      await runtimeWin.SetPosition(workArea?.X ?? workArea?.x ?? screen?.X ?? 0, workArea?.Y ?? workArea?.y ?? screen?.Y ?? 0);
+      await runtimeWin.SetSize(width, height);
+      return true;
+    }
+
+    const bounds = savedWindowBounds;
+    savedWindowBounds = null;
+    await runtimeWin.SetPosition(bounds.x, bounds.y);
+    await runtimeWin.SetSize(bounds.width, bounds.height);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 async function maximizeWindow(ctx: WailsGatewayContext): Promise<void> {
   if (isMockFunction(ctx.app?.MaximizeWindow)) {
     await ctx.app.MaximizeWindow();
@@ -46,6 +100,9 @@ async function maximizeWindow(ctx: WailsGatewayContext): Promise<void> {
   }
   if (isWailsDesktop()) {
     const runtimeWin = getRuntimeWindow();
+    if (await toggleRuntimeWindowBounds(runtimeWin)) {
+      return;
+    }
     if (typeof runtimeWin?.ToggleMaximise === 'function') {
       try {
         await runtimeWin.ToggleMaximise();
