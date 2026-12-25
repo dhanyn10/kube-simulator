@@ -109,7 +109,7 @@ function calculateAppHeight(ctx: WailsGatewayContext, screenHeight: number): Pro
   if (typeof ctx.app?.CalculateAppHeight === 'function') {
     return Promise.resolve(ctx.app.CalculateAppHeight(screenHeight));
   }
-  return Promise.resolve(Math.round(screenHeight * 0.85));
+  return Promise.resolve(Math.round(screenHeight * 0.8));
 }
 
 function getTargetScreen(ctx: WailsGatewayContext, screens: any[]): Promise<any> {

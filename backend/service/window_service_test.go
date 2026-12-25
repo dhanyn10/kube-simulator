@@ -215,10 +215,11 @@ func TestWindowService_CalculateAppHeight(t *testing.T) {
 		screenHeight int
 		expected     int
 	}{
-		{1080, 972},
-		{800, 720},
-		{900, 810},
+		{1080, 864},
+		{800, 640},
+		{900, 720},
 		{0, 0},
+		{-50, 0},
 	}
 
 	for _, tc := range tests {

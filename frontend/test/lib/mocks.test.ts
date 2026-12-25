@@ -237,7 +237,7 @@ describe("initWailsMocks", () => {
 
     // CalculateAppHeight
     const height = await app.CalculateAppHeight(1000);
-    expect(height).toBe(850);
+    expect(height).toBe(800);
 
     // Screen helpers
     const screenHeight = await app.GetTargetScreenHeight();

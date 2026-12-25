@@ -79,10 +79,11 @@ func TestCalculateAppHeight(t *testing.T) {
 		screenHeight int
 		expected     int
 	}{
-		{1080, 972},
-		{800, 720},
-		{900, 810},
+		{1080, 864},
+		{800, 640},
+		{900, 720},
 		{0, 0},
+		{-100, 0},
 	}
 
 	for _, tc := range tests {
@@ -1117,6 +1118,43 @@ func TestConfigureStartupWindow_Helpers(t *testing.T) {
 	wBounds, hBounds := getScreenDimensions(application.Screen{Bounds: application.Rect{Width: 1280, Height: 720}})
 	if wBounds != 1280 || hBounds != 720 {
 		t.Errorf("Expected 1280x720 from Bounds, got %dx%d", wBounds, hBounds)
+	}
+
+	// 1b. getWorkArea prefers WorkArea and falls back to Size/Bounds
+	a := NewApp()
+	workW, workH := getWorkArea(application.Screen{
+		Size:     application.Size{Width: 1920, Height: 1080},
+		WorkArea: application.Rect{Width: 1920, Height: 1040},
+	})
+	if workW != 1920 || workH != 1040 {
+		t.Errorf("Expected work area 1920x1040, got %dx%d", workW, workH)
+	}
+	fallbackW, fallbackH := getWorkArea(application.Screen{Size: application.Size{Width: 1440, Height: 900}})
+	if fallbackW != 1440 || fallbackH != 900 {
+		t.Errorf("Expected size fallback 1440x900, got %dx%d", fallbackW, fallbackH)
+	}
+
+	// 1c. calculateStartupDimensions keeps 80% of the work area and clamps
+	dimW, dimH := a.calculateStartupDimensions(
+		application.Screen{Size: application.Size{Width: 1920, Height: 1080}, WorkArea: application.Rect{Width: 1920, Height: 1040}},
+		1024,
+	)
+	if dimW != 1024 || dimH != 832 {
+		t.Errorf("Expected 1024x832 for a 1040px work area, got %dx%d", dimW, dimH)
+	}
+	smallW, smallH := a.calculateStartupDimensions(
+		application.Screen{Size: application.Size{Width: 800, Height: 500}, WorkArea: application.Rect{Width: 800, Height: 500}},
+		1024,
+	)
+	if smallW != 800 || smallH != 480 {
+		t.Errorf("Expected 800x480 clamped on a tiny screen, got %dx%d", smallW, smallH)
+	}
+	shortW, shortH := a.calculateStartupDimensions(
+		application.Screen{WorkArea: application.Rect{Width: 1280, Height: 300}},
+		1200,
+	)
+	if shortW != 1200 || shortH != 300 {
+		t.Errorf("Expected height capped to the 300px work area, got %dx%d", shortW, shortH)
 	}
 
 	// 2. calculateWindowPosition

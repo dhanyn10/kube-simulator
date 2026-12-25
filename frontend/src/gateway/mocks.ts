@@ -200,7 +200,7 @@ export const initWailsMocks = () => {
                     ]
                 })),
                 Greet: (name: string) => Promise.resolve(`Hello ${name}!`),
-                CalculateAppHeight: (screenHeight: number) => Promise.resolve(Math.round(screenHeight * 0.85)),
+                CalculateAppHeight: (screenHeight: number) => Promise.resolve(Math.round(screenHeight * 0.8)),
                 GetTargetScreenHeight: () => Promise.resolve(1080),
                 GetTargetScreen: () => Promise.resolve(false),
                 SetInitialFile: () => Promise.resolve(),
