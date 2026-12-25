@@ -55,7 +55,7 @@ export const selectTrafficWeight = (
     cumulative += entry.probability;
     if (safeRandom < cumulative) return entry.weight;
   }
-  return entries[entries.length - 1].weight;
+  return entries.at(-1)!.weight;
 };
 
 /**

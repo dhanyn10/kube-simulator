@@ -95,40 +95,45 @@ const toggleRuntimeWindowBounds = async (runtimeWin: any): Promise<boolean> => {
   }
 };
 
+type AsyncAction = () => Promise<unknown>;
+
+const runAsyncAction = async (action: AsyncAction | undefined): Promise<boolean> => {
+  if (!action) return false;
+  try {
+    await action();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const maximizeRuntimeWindow = async (runtimeWin: any): Promise<boolean> => {
+  if (await toggleRuntimeWindowBounds(runtimeWin)) return true;
+  const toggleAction =
+    typeof runtimeWin?.ToggleMaximise === 'function'
+      ? () => runtimeWin.ToggleMaximise()
+      : undefined;
+  if (await runAsyncAction(toggleAction)) return true;
+  const bindingAction =
+    typeof appBindings?.MaximizeWindow === 'function'
+      ? () => appBindings.MaximizeWindow()
+      : undefined;
+  return runAsyncAction(bindingAction);
+};
+
 async function maximizeWindow(ctx: WailsGatewayContext): Promise<void> {
   if (isMockFunction(ctx.app?.MaximizeWindow)) {
     await ctx.app.MaximizeWindow();
     return;
   }
-  if (isWailsDesktop()) {
-    const runtimeWin = getRuntimeWindow();
-    if (await toggleRuntimeWindowBounds(runtimeWin)) {
-      return;
-    }
-    if (typeof runtimeWin?.ToggleMaximise === 'function') {
-      try {
-        await runtimeWin.ToggleMaximise();
-        return;
-      } catch {
-        // Fallback to bindings
-      }
-    }
-    if (typeof appBindings?.MaximizeWindow === 'function') {
-      try {
-        await appBindings.MaximizeWindow();
-        return;
-      } catch {
-        // Fallback to this.app
-      }
-    }
+  if (isWailsDesktop() && await maximizeRuntimeWindow(getRuntimeWindow())) {
+    return;
   }
-  if (typeof ctx.app?.MaximizeWindow === 'function') {
-    try {
-      await ctx.app.MaximizeWindow();
-    } catch {
-      // Graceful fallback for pure browser or test environment
-    }
-  }
+  const fallbackAction =
+    typeof ctx.app?.MaximizeWindow === 'function'
+      ? () => ctx.app.MaximizeWindow()
+      : undefined;
+  await runAsyncAction(fallbackAction);
 }
 
 async function closeWindow(ctx: WailsGatewayContext): Promise<void> {

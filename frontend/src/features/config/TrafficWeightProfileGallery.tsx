@@ -19,6 +19,21 @@ interface TrafficWeightProfileGalleryProps {
 const formatProbability = (probability: number): string => `${Math.round(probability * 100)}%`;
 const formatWeight = (weight: number): string => `${Number(weight.toFixed(2))}×`;
 
+const getApplyButtonStateClass = (isApplied: boolean, colorMode: string): string => {
+  if (isApplied) return 'border-blue-500 bg-blue-500/15 text-blue-400';
+  if (colorMode === 'dark') return 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700';
+  return 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200';
+};
+
+const getCardStateClass = (isApplied: boolean, isDark: boolean): string => {
+  if (isApplied) {
+    if (isDark) return 'bg-slate-900 border-blue-500 shadow-md shadow-blue-500/20';
+    return 'bg-blue-50 border-blue-500';
+  }
+  if (isDark) return 'bg-slate-950/70 border-slate-800';
+  return 'bg-white border-slate-200';
+};
+
 const ProfileEntries = ({ profile, isDark }: { readonly profile: TrafficWeightProfile; readonly isDark: boolean }) => (
   <div className="space-y-1">
     {profile.entries.map((entry, index) => (
@@ -69,11 +84,7 @@ const ProfileCardActions = ({
       data-testid={`apply-traffic-weight-${profileName}`}
       className={classNames(
         'flex-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 border transition-colors',
-        isApplied
-          ? 'border-blue-500 bg-blue-500/15 text-blue-400'
-          : colorMode === 'dark'
-            ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-            : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200',
+        getApplyButtonStateClass(isApplied, colorMode),
         isSimulating && 'opacity-50 cursor-not-allowed'
       )}
     >
@@ -132,9 +143,7 @@ const ProfileCard = ({
       data-testid={`traffic-weight-card-${profile.name}`}
       className={classNames(
         'p-3 rounded-xl border flex flex-col gap-2 transition-all',
-        isApplied
-          ? isDark ? 'bg-slate-900 border-blue-500 shadow-md shadow-blue-500/20' : 'bg-blue-50 border-blue-500'
-          : isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-white border-slate-200'
+        getCardStateClass(isApplied, isDark)
       )}
     >
       <div className="flex items-start justify-between gap-2">

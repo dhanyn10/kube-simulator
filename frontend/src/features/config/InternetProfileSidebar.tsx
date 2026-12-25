@@ -14,6 +14,12 @@ const TABS: ReadonlyArray<{ readonly id: InternetProfileTab; readonly label: str
   { id: 'weight', label: 'Weight', Icon: Gauge },
 ];
 
+const getTabStateClass = (isActive: boolean, isDark: boolean): string => {
+  if (isActive) return 'bg-blue-500/15 text-blue-400 border border-blue-500/40';
+  if (isDark) return 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent';
+  return 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 border border-transparent';
+};
+
 /**
  * Left navigation for the Internet Connection Profile modal. Separates the
  * traffic volume profile from the connection weight/mix profile.
@@ -41,11 +47,7 @@ export const InternetProfileSidebar = ({
           aria-pressed={isActive}
           className={classNames(
             'w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold transition-colors',
-            isActive
-              ? 'bg-blue-500/15 text-blue-400 border border-blue-500/40'
-              : isDark
-                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 border border-transparent'
+            getTabStateClass(isActive, isDark)
           )}
         >
           <Icon size={13} />
