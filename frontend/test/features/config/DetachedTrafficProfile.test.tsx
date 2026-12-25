@@ -25,6 +25,27 @@ const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();
 const mockDeleteInternetProfile = vi.fn();
 
+const stubWindowProperties = (overrides: Record<string, unknown>) => {
+  const originals = new Map<string, PropertyDescriptor | undefined>();
+  for (const [key, value] of Object.entries(overrides)) {
+    originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value,
+    });
+  }
+  return () => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) {
+        Object.defineProperty(globalThis, key, descriptor);
+      } else {
+        delete (globalThis as any)[key];
+      }
+    }
+  };
+};
+
 describe('DetachedTrafficProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -163,6 +184,49 @@ describe('DetachedTrafficProfile', () => {
       (globalThis as any).moveTo = originalMoveTo;
       (globalThis as any).resizeTo = originalResizeTo;
     }
+  });
+
+  it('uses zeroed fallbacks when popup geometry and available screen fields are missing', async () => {
+    const moveTo = vi.fn();
+    const resizeTo = vi.fn();
+    const restore = stubWindowProperties({
+      moveTo,
+      resizeTo,
+      screenX: undefined,
+      screenY: undefined,
+      outerWidth: undefined,
+      outerHeight: undefined,
+      screen: { width: 1200, height: 800 },
+    });
+
+    try {
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenCalledWith(0, 0);
+      expect(resizeTo).toHaveBeenCalledWith(1200, 800);
+
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenLastCalledWith(0, 0);
+      expect(resizeTo).toHaveBeenLastCalledWith(0, 0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('renders detached header actions in light mode', async () => {
+    useFlowStore.setState({ colorMode: 'light' });
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    expect(screen.getByTestId('attach-traffic-profile-btn')).toBeDefined();
+    expect(screen.getByTestId('maximize-traffic-profile-window-btn')).toBeDefined();
+    expect(screen.getByTestId('close-traffic-profile-window-btn')).toBeDefined();
   });
 
   it('skips browser popup resizing inside the Wails desktop runtime', async () => {

@@ -66,6 +66,62 @@ describe('Wails window maximize bounds', () => {
     expect(runtimeWin.SetSize).toHaveBeenLastCalledWith(800, 500);
   });
 
+  it('uses lowercase work area fields when present', async () => {
+    const runtimeWin = createRuntimeWindow({
+      GetScreen: vi.fn().mockResolvedValue({
+        WorkArea: { x: 10, y: 20, width: 1366, height: 768 },
+      }),
+    });
+    (globalThis as any).wails = { Window: runtimeWin };
+    const gateway = new WailsBackendGateway();
+
+    await gateway.maximizeWindow();
+    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(10, 20);
+    expect(runtimeWin.SetSize).toHaveBeenCalledWith(1366, 768);
+
+    await gateway.maximizeWindow();
+    expect(runtimeWin.SetPosition).toHaveBeenLastCalledWith(120, 80);
+    expect(runtimeWin.SetSize).toHaveBeenLastCalledWith(980, 540);
+  });
+
+  it('uses lowercase screen size and zero origin when screen coordinates are missing', async () => {
+    const runtimeWin = createRuntimeWindow({
+      GetScreen: vi.fn().mockResolvedValue({
+        Size: { width: 1024, height: 640 },
+      }),
+    });
+    (globalThis as any).wails = { Window: runtimeWin };
+    const gateway = new WailsBackendGateway();
+
+    await gateway.maximizeWindow();
+    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(0, 0);
+    expect(runtimeWin.SetSize).toHaveBeenCalledWith(1024, 640);
+
+    await gateway.maximizeWindow();
+    expect(runtimeWin.SetPosition).toHaveBeenLastCalledWith(120, 80);
+    expect(runtimeWin.SetSize).toHaveBeenLastCalledWith(980, 540);
+  });
+
+  it('falls back to ToggleMaximise when the screen is missing or has no dimensions', async () => {
+    const runtimeWin = createRuntimeWindow({
+      GetScreen: vi.fn().mockResolvedValue(null),
+    });
+    (globalThis as any).wails = { Window: runtimeWin };
+    const gateway = new WailsBackendGateway();
+
+    await expect(gateway.maximizeWindow()).resolves.toBeUndefined();
+    expect(runtimeWin.ToggleMaximise).toHaveBeenCalledTimes(1);
+
+    const runtimeWinNoSize = createRuntimeWindow({
+      GetScreen: vi.fn().mockResolvedValue({ WorkArea: {} }),
+    });
+    (globalThis as any).wails = { Window: runtimeWinNoSize };
+    const gatewayNoSize = new WailsBackendGateway();
+
+    await expect(gatewayNoSize.maximizeWindow()).resolves.toBeUndefined();
+    expect(runtimeWinNoSize.ToggleMaximise).toHaveBeenCalledTimes(1);
+  });
+
   it('falls back to ToggleMaximise when runtime bounds cannot be read', async () => {
     const runtimeWin = createRuntimeWindow({
       Position: vi.fn().mockRejectedValue(new Error('position unavailable')),
@@ -81,7 +137,7 @@ describe('Wails window maximize bounds', () => {
 
   it('falls back to ToggleMaximise when runtime returns empty bounds', async () => {
     const runtimeWin = createRuntimeWindow({
-      Position: vi.fn().mockResolvedValue(null),
+      Position: vi.fn().mockResolvedValue({ x: 1, y: 2 }),
       Size: vi.fn().mockResolvedValue(null),
     });
     (globalThis as any).wails = { Window: runtimeWin };
