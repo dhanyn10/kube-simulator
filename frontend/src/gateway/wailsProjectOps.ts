@@ -4,6 +4,7 @@ import {
   InternetProfileItem,
 } from './IBackendGateway';
 import type { WailsGatewayContext } from './wailsGatewayContext';
+import type { TrafficWeightProfile } from '@/types';
 
 function getProjects(ctx: WailsGatewayContext): Promise<ProjectItem[]> {
   if (typeof ctx.app?.GetProjects === 'function') {
@@ -145,6 +146,31 @@ function deleteInternetProfile(ctx: WailsGatewayContext, name: string): Promise<
   return Promise.resolve(true);
 }
 
+function getTrafficWeightProfiles(ctx: WailsGatewayContext): Promise<TrafficWeightProfile[]> {
+  if (typeof ctx.app?.GetTrafficWeightProfiles === 'function') {
+    return Promise.resolve(ctx.app.GetTrafficWeightProfiles());
+  }
+  return Promise.resolve([]);
+}
+
+function saveTrafficWeightProfile(
+  ctx: WailsGatewayContext,
+  name: string,
+  profileJson: string
+): Promise<boolean> {
+  if (typeof ctx.app?.SaveTrafficWeightProfile === 'function') {
+    return Promise.resolve(ctx.app.SaveTrafficWeightProfile(name, profileJson));
+  }
+  return Promise.resolve(true);
+}
+
+function deleteTrafficWeightProfile(ctx: WailsGatewayContext, name: string): Promise<boolean> {
+  if (typeof ctx.app?.DeleteTrafficWeightProfile === 'function') {
+    return Promise.resolve(ctx.app.DeleteTrafficWeightProfile(name));
+  }
+  return Promise.resolve(true);
+}
+
 export const wailsProjectOps = {
   getProjects,
   saveProject,
@@ -162,4 +188,7 @@ export const wailsProjectOps = {
   getInternetProfiles,
   saveInternetProfile,
   deleteInternetProfile,
+  getTrafficWeightProfiles,
+  saveTrafficWeightProfile,
+  deleteTrafficWeightProfile,
 };

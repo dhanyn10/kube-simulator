@@ -1,5 +1,6 @@
 import { ProjectItem, AutosaveItem, InternetProfileItem } from './IBackendGateway';
 import type { MockGatewayContext } from './mockGatewayContext';
+import type { TrafficWeightProfile } from '@/types';
 
 function getProjects(ctx: MockGatewayContext): Promise<ProjectItem[]> {
   return Promise.resolve(Array.from(ctx.projects.values()));
@@ -97,6 +98,28 @@ function deleteInternetProfile(ctx: MockGatewayContext, name: string): Promise<b
   return Promise.resolve(ctx.internetProfiles.delete(name));
 }
 
+function getTrafficWeightProfiles(ctx: MockGatewayContext): Promise<TrafficWeightProfile[]> {
+  return Promise.resolve(Array.from(ctx.trafficWeightProfiles.values()));
+}
+
+function saveTrafficWeightProfile(
+  ctx: MockGatewayContext,
+  name: string,
+  profileJson: string
+): Promise<boolean> {
+  try {
+    const parsed = JSON.parse(profileJson);
+    ctx.trafficWeightProfiles.set(name, { ...parsed, name });
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+function deleteTrafficWeightProfile(ctx: MockGatewayContext, name: string): Promise<boolean> {
+  return Promise.resolve(ctx.trafficWeightProfiles.delete(name));
+}
+
 export const mockProjectOps = {
   getProjects,
   saveProject,
@@ -114,4 +137,7 @@ export const mockProjectOps = {
   getInternetProfiles,
   saveInternetProfile,
   deleteInternetProfile,
+  getTrafficWeightProfiles,
+  saveTrafficWeightProfile,
+  deleteTrafficWeightProfile,
 };

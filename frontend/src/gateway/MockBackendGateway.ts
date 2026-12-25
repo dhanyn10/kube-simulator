@@ -20,6 +20,7 @@ import {
 } from './mockSimulationOps';
 import { mockLoggingOps } from './mockLoggingOps';
 import { mockSystemOps } from './mockSystemOps';
+import type { TrafficWeightProfile } from '@/types';
 
 /**
  * In-memory Mock Adapter for IBackendGateway.
@@ -30,6 +31,7 @@ export class MockBackendGateway extends BaseBackendGateway {
   public readonly settings: Map<string, string> = new Map();
   public autosaves: AutosaveItem[] = [];
   public readonly internetProfiles: Map<string, InternetProfileItem> = new Map();
+  public readonly trafficWeightProfiles: Map<string, TrafficWeightProfile> = new Map();
   public readonly historyLogs: HistoryItem[] = [];
   public readonly historySnapshots: string[] = [];
   public currentHistoryIndex: number = -1;
@@ -62,6 +64,11 @@ export class MockBackendGateway extends BaseBackendGateway {
   getInternetProfiles(): Promise<InternetProfileItem[]> { return Promise.resolve(mockProjectOps.getInternetProfiles(this)); }
   saveInternetProfile(name: string, profileJson: string): Promise<boolean> { return Promise.resolve(mockProjectOps.saveInternetProfile(this, name, profileJson)); }
   deleteInternetProfile(name: string): Promise<boolean> { return Promise.resolve(mockProjectOps.deleteInternetProfile(this, name)); }
+
+  // --- Traffic Weight Profiles ---
+  getTrafficWeightProfiles(): Promise<TrafficWeightProfile[]> { return Promise.resolve(mockProjectOps.getTrafficWeightProfiles(this)); }
+  saveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean> { return Promise.resolve(mockProjectOps.saveTrafficWeightProfile(this, name, profileJson)); }
+  deleteTrafficWeightProfile(name: string): Promise<boolean> { return Promise.resolve(mockProjectOps.deleteTrafficWeightProfile(this, name)); }
 
   // --- History Operations ---
   getHistoryLogs(): Promise<HistoryItem[]> { return Promise.resolve(mockHistoryOps.getHistoryLogs(this)); }

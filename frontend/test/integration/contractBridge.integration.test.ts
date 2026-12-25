@@ -8,6 +8,7 @@ const WAILS_APP_IPC_METHODS = [
   'CheckForUpdates',
   'CloseWindow',
   'DeleteInternetProfile',
+  'DeleteTrafficWeightProfile',
   'DeleteProject',
   'ExportProjectFile',
   'FetchDockerHubPopular',
@@ -17,6 +18,7 @@ const WAILS_APP_IPC_METHODS = [
   'GetCurrentHistoryIndex',
   'GetHistoryLogs',
   'GetInternetProfiles',
+  'GetTrafficWeightProfiles',
   'GetLogStorageInfo',
   'GetProjects',
   'GetSetting',
@@ -41,6 +43,7 @@ const WAILS_APP_IPC_METHODS = [
   'FlushSimulationMetricHistory',
   'GetSimulationMetricHistory',
   'SaveInternetProfile',
+  'SaveTrafficWeightProfile',
   'SaveProject',
   'SaveSetting',
   'SearchDockerHub',
@@ -70,7 +73,7 @@ describe('Tahap 3 - Contract & Schema Bridge Validation Test', () => {
       expect(mockApp).toBeDefined();
 
       // Verify that every single Wails backend IPC method exists in mocks.ts
-      expect(WAILS_APP_IPC_METHODS).toHaveLength(47);
+      expect(WAILS_APP_IPC_METHODS).toHaveLength(50);
 
       WAILS_APP_IPC_METHODS.forEach((methodName) => {
         expect(

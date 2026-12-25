@@ -31,6 +31,21 @@ type InternetProfile struct {
 	Timestamp int64          `json:"timestamp,omitempty"`
 }
 
+// TrafficWeightEntry represents one request mix in a traffic weight profile.
+type TrafficWeightEntry struct {
+	ID          string  `json:"id,omitempty"`
+	Label       string  `json:"label"`
+	Probability float64 `json:"probability"`
+	Weight      float64 `json:"weight"`
+}
+
+// TrafficWeightProfile maps request mix probabilities to weight multipliers.
+type TrafficWeightProfile struct {
+	Name      string               `json:"name"`
+	Entries   []TrafficWeightEntry `json:"entries,omitempty"`
+	Timestamp int64                `json:"timestamp,omitempty"`
+}
+
 // MetricHistoryPoint is a persisted per-workload simulation metric sample.
 // Points are deduplicated by (run, workload, tick) using a composite unique index.
 type MetricHistoryPoint struct {

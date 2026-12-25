@@ -2,6 +2,7 @@ import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { SimulationContext, updateNodeData } from './simulationTypes';
 import { isInternetConnectionRed } from './simulationReachability';
+import { calculateInternetWeightedTraffic } from './simulationTrafficWeight';
 
 const canReachWorkload = (reachableNodes: Set<string>, depId: string, childPods?: Node[]): boolean => {
   if (reachableNodes.has(depId)) return true;
@@ -65,11 +66,11 @@ const getInternetNodeTraffic = (
   if (!canReachWorkload(reachableNodes, depId, children)) return 0;
 
   const nodeData = node.data as K8sNodeData;
-  const currentTraffic = nodeData.currentTraffic || 0;
-  if (currentTraffic <= 0) return 0;
+  const traffic = nodeData.currentWeightedTraffic ?? nodeData.currentTraffic ?? 0;
+  if (traffic <= 0) return 0;
 
   const reachableCount = getReachableWorkloadCount(node.id, ctx);
-  return Math.round(currentTraffic / reachableCount);
+  return Math.round(traffic / reachableCount);
 };
 
 /**
@@ -197,11 +198,19 @@ export const updateInternetTraffic = (internet: Node, ctx: SimulationContext) =>
     }
   }
 
+  const weighted = calculateInternetWeightedTraffic(internet, nextTraffic);
   const hasChanges = updateNodeData(ctx, internet.id, {
     currentTraffic: nextTraffic,
+    currentTrafficWeight: weighted.weight,
+    currentWeightedTraffic: weighted.weightedTraffic,
     currentHourIndex,
     currentMinuteIndex,
     profileTicks: currentProfileTicks
   });
-  return { traffic: nextTraffic, hasChanges };
+  return {
+    traffic: nextTraffic,
+    weight: weighted.weight,
+    weightedTraffic: weighted.weightedTraffic,
+    hasChanges,
+  };
 };

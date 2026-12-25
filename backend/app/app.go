@@ -37,6 +37,7 @@ const (
 // Type aliases to preserve complete backward compatibility for main package and callers.
 type AutosaveProfileItem = domain.AutosaveProfileItem
 type InternetProfile = domain.InternetProfile
+type TrafficWeightProfile = domain.TrafficWeightProfile
 
 var infraProjectFilters = []application.FileFilter{
 	{DisplayName: "Kube Simulator Project (*.infra)", Pattern: "*.infra"},
@@ -99,28 +100,30 @@ func sanitizeProfileFilename(name string) string {
 
 // App acts as the primary Wails application facade and IPC controller.
 type App struct {
-	history         *service.HistoryService
-	projects        *service.ProjectService
-	autosave        *service.AutosaveService
-	internetProfile *service.InternetProfileService
-	window          *service.WindowService
-	simulation      *service.SimulationService
-	metricsHistory  *service.MetricHistoryService
-	dockerHub       *dockerhub.Client
-	initialFilePath string
+	history              *service.HistoryService
+	projects             *service.ProjectService
+	autosave             *service.AutosaveService
+	internetProfile      *service.InternetProfileService
+	trafficWeightProfile *service.TrafficWeightProfileService
+	window               *service.WindowService
+	simulation           *service.SimulationService
+	metricsHistory       *service.MetricHistoryService
+	dockerHub            *dockerhub.Client
+	initialFilePath      string
 }
 
 // NewApp creates a new App application struct with domain services initialized.
 func NewApp() *App {
 	return &App{
-		history:         service.NewHistoryService(nil),
-		projects:        service.NewProjectService(nil),
-		autosave:        service.NewAutosaveService(),
-		internetProfile: service.NewInternetProfileService(),
-		window:          service.NewWindowService(),
-		simulation:      service.NewSimulationService(),
-		metricsHistory:  service.NewMetricHistoryService(nil),
-		dockerHub:       dockerhub.NewClient(),
+		history:              service.NewHistoryService(nil),
+		projects:             service.NewProjectService(nil),
+		autosave:             service.NewAutosaveService(),
+		internetProfile:      service.NewInternetProfileService(),
+		trafficWeightProfile: service.NewTrafficWeightProfileService(),
+		window:               service.NewWindowService(),
+		simulation:           service.NewSimulationService(),
+		metricsHistory:       service.NewMetricHistoryService(nil),
+		dockerHub:            dockerhub.NewClient(),
 	}
 }
 

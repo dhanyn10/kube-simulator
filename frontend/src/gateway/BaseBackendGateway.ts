@@ -11,6 +11,7 @@ import {
   LogStorageInfo,
   LogFields,
 } from './IBackendGateway';
+import type { TrafficWeightProfile } from '@/types';
 import { generateYamlClientSide } from '@/features/manifest/assemble';
 
 /**
@@ -39,6 +40,11 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   abstract getInternetProfiles(): Promise<InternetProfileItem[]>;
   abstract saveInternetProfile(name: string, profileJson: string): Promise<boolean>;
   abstract deleteInternetProfile(name: string): Promise<boolean>;
+
+  // Traffic weight profiles
+  abstract getTrafficWeightProfiles(): Promise<TrafficWeightProfile[]>;
+  abstract saveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
+  abstract deleteTrafficWeightProfile(name: string): Promise<boolean>;
 
   // History operations
   abstract getHistoryLogs(): Promise<HistoryItem[]>;
@@ -160,6 +166,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   CloseTrafficProfileWindow() { return this.closeTrafficProfileWindow(); }
   CloseWindow() { return this.closeWindow(); }
   DeleteInternetProfile(n: string) { return this.deleteInternetProfile(n); }
+  DeleteTrafficWeightProfile(n: string) { return this.deleteTrafficWeightProfile(n); }
   DeleteProject(id: number) { return this.deleteProject(id); }
   ExportProjectFile(p: string, c: string, y: string) { return this.exportProjectFile(p, c, y); }
   FetchDockerHubPopular() { return this.fetchDockerHubPopular(); }
@@ -169,6 +176,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   GetCurrentHistoryIndex() { return this.getCurrentHistoryIndex(); }
   GetHistoryLogs() { return this.getHistoryLogs(); }
   GetInternetProfiles() { return this.getInternetProfiles(); }
+  GetTrafficWeightProfiles() { return this.getTrafficWeightProfiles(); }
   GetProjects() { return this.getProjects(); }
   GetSetting(k: string) { return this.getSetting(k); }
   GetSystemInfo() { return this.getSystemInfo(); }
@@ -188,6 +196,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   PushHistory(s: string) { return this.pushHistory(s); }
   Redo() { return this.redo(); }
   SaveInternetProfile(n: string, p: string) { return this.saveInternetProfile(n, p); }
+  SaveTrafficWeightProfile(n: string, p: string) { return this.saveTrafficWeightProfile(n, p); }
   SaveProject(n: string, c: string) { return this.saveProject(n, c); }
   SaveSetting(k: string, v: string) { return this.saveSetting(k, v); }
   SearchDockerHub(q: string) { return this.searchDockerHub(q); }
