@@ -99,6 +99,96 @@ describe('DetachedTrafficProfile', () => {
     expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
   });
 
+  it('restores popup bounds and handles browser popup edge cases', async () => {
+    const originalMoveTo = (globalThis as any).moveTo;
+    const originalResizeTo = (globalThis as any).resizeTo;
+    const moveTo = vi.fn();
+    const resizeTo = vi.fn();
+    (globalThis as any).moveTo = moveTo;
+    (globalThis as any).resizeTo = resizeTo;
+
+    try {
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenCalledWith(
+        globalThis.screen.availLeft ?? 0,
+        globalThis.screen.availTop ?? 0
+      );
+      expect(resizeTo).toHaveBeenCalledWith(
+        globalThis.screen.availWidth || globalThis.screen.width,
+        globalThis.screen.availHeight || globalThis.screen.height
+      );
+
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number));
+      expect(resizeTo).toHaveBeenCalledTimes(2);
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Maximize');
+    } finally {
+      (globalThis as any).moveTo = originalMoveTo;
+      (globalThis as any).resizeTo = originalResizeTo;
+    }
+  });
+
+  it('handles missing or throwing popup resize APIs without crashing', async () => {
+    const originalMoveTo = (globalThis as any).moveTo;
+    const originalResizeTo = (globalThis as any).resizeTo;
+
+    try {
+      (globalThis as any).moveTo = undefined;
+      (globalThis as any).resizeTo = undefined;
+
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+      expect(() => fireEvent.click(maximizeButton)).not.toThrow();
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
+
+      (globalThis as any).moveTo = vi.fn(() => {
+        throw new Error('blocked');
+      });
+      (globalThis as any).resizeTo = vi.fn(() => {
+        throw new Error('blocked');
+      });
+      expect(() => fireEvent.click(maximizeButton)).not.toThrow();
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Maximize');
+      expect(() => fireEvent.click(maximizeButton)).not.toThrow();
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
+    } finally {
+      (globalThis as any).moveTo = originalMoveTo;
+      (globalThis as any).resizeTo = originalResizeTo;
+    }
+  });
+
+  it('skips browser popup resizing inside the Wails desktop runtime', async () => {
+    const originalMoveTo = (globalThis as any).moveTo;
+    const originalResizeTo = (globalThis as any).resizeTo;
+    const moveTo = vi.fn();
+    const resizeTo = vi.fn();
+    (globalThis as any).moveTo = moveTo;
+    (globalThis as any).resizeTo = resizeTo;
+    (globalThis as any).chrome = { webview: { postMessage: () => {} } };
+
+    try {
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      fireEvent.click(screen.getByTestId('maximize-traffic-profile-window-btn'));
+      expect(moveTo).not.toHaveBeenCalled();
+      expect(resizeTo).not.toHaveBeenCalled();
+    } finally {
+      delete (globalThis as any).chrome;
+      (globalThis as any).moveTo = originalMoveTo;
+      (globalThis as any).resizeTo = originalResizeTo;
+    }
+  });
+
   it('notifies the main window when the detached popup closes manually', async () => {
     await act(async () => {
       render(<DetachedTrafficProfile />);
