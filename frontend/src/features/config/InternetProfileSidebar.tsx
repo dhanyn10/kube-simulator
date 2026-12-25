@@ -1,0 +1,57 @@
+import { Activity, Gauge } from 'lucide-react';
+import { classNames } from '@/lib/utils';
+
+export type InternetProfileTab = 'traffic' | 'weight';
+
+interface InternetProfileSidebarProps {
+  readonly activeTab: InternetProfileTab;
+  readonly onSelectTab: (tab: InternetProfileTab) => void;
+  readonly isDark: boolean;
+}
+
+const TABS: ReadonlyArray<{ readonly id: InternetProfileTab; readonly label: string; readonly Icon: typeof Activity }> = [
+  { id: 'traffic', label: 'Traffic', Icon: Activity },
+  { id: 'weight', label: 'Weight', Icon: Gauge },
+];
+
+/**
+ * Left navigation for the Internet Connection Profile modal. Separates the
+ * traffic volume profile from the connection weight/mix profile.
+ */
+export const InternetProfileSidebar = ({
+  activeTab,
+  onSelectTab,
+  isDark,
+}: InternetProfileSidebarProps) => (
+  <nav
+    aria-label="Internet Connection Profile sections"
+    className={classNames(
+      'w-28 shrink-0 border-r pr-2 space-y-1',
+      isDark ? 'border-slate-800' : 'border-slate-200'
+    )}
+  >
+    {TABS.map(({ id, label, Icon }) => {
+      const isActive = activeTab === id;
+      return (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onSelectTab(id)}
+          data-testid={`internet-profile-tab-${id}`}
+          aria-pressed={isActive}
+          className={classNames(
+            'w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold transition-colors',
+            isActive
+              ? 'bg-blue-500/15 text-blue-400 border border-blue-500/40'
+              : isDark
+                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 border border-transparent'
+          )}
+        >
+          <Icon size={13} />
+          <span>{label}</span>
+        </button>
+      );
+    })}
+  </nav>
+);

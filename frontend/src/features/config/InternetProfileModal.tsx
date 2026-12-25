@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ExternalLink, Globe, X } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { classNames } from '@/lib/utils';
@@ -13,6 +13,8 @@ import {
   InternetProfileCustomView,
   InternetProfileDetailsView,
 } from './InternetProfileDetailViews';
+import { InternetProfileSidebar, type InternetProfileTab } from './InternetProfileSidebar';
+import { InternetProfileWeightPanel } from './InternetProfileWeightPanel';
 
 interface InternetProfileModalProps {
   readonly isOpen: boolean;
@@ -87,6 +89,11 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   } = useInternetProfileModal(isOpen || detached, selectedNode, performUpdate, onClose);
 
   const isDark = colorMode === 'dark';
+  const [activeTab, setActiveTab] = useState<InternetProfileTab>('traffic');
+
+  useEffect(() => {
+    if (isOpen || detached) setActiveTab('traffic');
+  }, [isOpen, detached]);
 
   const handleDetach = () => {
     if (selectedNode?.id) {
@@ -111,7 +118,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     }).catch(restoreAttached);
   };
 
-  const content = (
+  const trafficContent = (
     <div className="space-y-5">
       {viewMode === 'grid' && (
         <InternetProfileGallery
@@ -174,6 +181,23 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     </div>
   );
 
+  const content = (
+    <div className="flex gap-4 min-h-[460px]">
+      <InternetProfileSidebar activeTab={activeTab} onSelectTab={setActiveTab} isDark={isDark} />
+      <div className="flex-1 min-w-0">
+        {activeTab === 'traffic' ? (
+          trafficContent
+        ) : (
+          <InternetProfileWeightPanel
+            isOpen={isOpen || detached}
+            selectedNode={selectedNode}
+            performUpdate={performUpdate}
+          />
+        )}
+      </div>
+    </div>
+  );
+
   if (detached) {
     return (
       <div
@@ -192,7 +216,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         >
           <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500 shrink-0">
             <Globe size={13} />
-            Traffic Profile
+            Internet Connection Profile
           </span>
           <TrafficProfileSimulationControls detached />
           <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-1">
@@ -214,8 +238,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
               type="button"
               onClick={onClose}
               data-testid="close-traffic-profile-window-btn"
-              title="Close Traffic Profile"
-              aria-label="Close Traffic Profile"
+              title="Close Internet Connection Profile"
+              aria-label="Close Internet Connection Profile"
               className={classNames(
                 'p-1 rounded transition-colors text-slate-400 hover:text-rose-500',
                 isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
@@ -236,7 +260,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Traffic Profile"
+      title="Internet Connection Profile"
       subtitle="24-Hour Connection Simulation Profile Templates (00:00 - 23:00)"
       icon={Globe}
       iconColorClass="text-blue-500"
@@ -249,8 +273,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             type="button"
             data-testid="traffic-profile-detach-btn"
             onClick={handleDetach}
-            title="Detach Traffic Profile Window"
-            aria-label="Detach Traffic Profile Window"
+            title="Detach Internet Connection Profile Window"
+            aria-label="Detach Internet Connection Profile Window"
             className="px-2 py-1 rounded-md border border-blue-500/40 text-blue-500 hover:bg-blue-500/10 text-[10px] font-bold flex items-center gap-1 transition-colors"
           >
             <ExternalLink size={12} />

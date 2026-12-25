@@ -12,7 +12,6 @@ import {
 } from './internetConfigHelpers';
 import { ReadOnlyProfileChart } from './ReadOnlyProfileChart';
 import { InternetTrafficControls } from './InternetTrafficControls';
-import { TrafficWeightSection } from './TrafficWeightSection';
 
 interface InternetConfigProps {
   readonly selectedNode: any;
@@ -140,10 +139,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
         </div>
       </ConfigSection>
 
-      {/* Weight Profile (connection load probability) */}
-      <TrafficWeightSection selectedNode={selectedNode} performUpdate={performUpdate} />
-
-      {/* Modal for Traffic Profiles */}
+      {/* Modal for Internet Connection Profile (Traffic + Weight) */}
       <InternetProfileModal
         isOpen={!isDetached && isModalOpen && !isInternetProfileModalDetached}
         onClose={() => setIsModalOpen(false)}

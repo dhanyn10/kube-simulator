@@ -70,7 +70,7 @@ describe('DetachedTrafficProfile', () => {
     });
 
     expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
 
     fireEvent.click(screen.getByTestId('attach-traffic-profile-btn'));
     expect(mockBroadcastAttachInternetProfileModal).toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe('DetachedTrafficProfile', () => {
       render(<AppDetachedView mode="traffic-profile" syncActions={{}} />);
     });
     expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
   });
 
   afterEach(() => {

@@ -2,11 +2,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useFlowStore } from '@/store/useFlowStore';
 import { MockBackendGateway, setBackendGateway, resetBackendGateway } from '@/gateway';
-import { TrafficWeightSection } from '@/features/config/TrafficWeightSection';
+import { InternetProfileWeightPanel } from '@/features/config/InternetProfileWeightPanel';
 import { TRAFFIC_WEIGHT_PRESETS, WEB_MIXED_PROFILE } from '@/features/config/trafficWeightProfilePresets';
 import { normalizeTrafficWeightProfile } from '@/features/config/trafficWeightProfilePersistence';
 
-describe('TrafficWeightSection and modal', () => {
+const renderPanel = (selectedNode: any, performUpdate = vi.fn()) =>
+  render(
+    <InternetProfileWeightPanel
+      isOpen
+      selectedNode={selectedNode}
+      performUpdate={performUpdate}
+    />
+  );
+
+describe('InternetProfileWeightPanel', () => {
   const performUpdate = vi.fn();
   let gateway: MockBackendGateway;
 
@@ -21,15 +30,12 @@ describe('TrafficWeightSection and modal', () => {
     resetBackendGateway();
   });
 
-  it('shows the uniform fallback and opens the profile gallery', async () => {
-    const selectedNode = { id: 'dep-1', type: 'Deployment', data: { label: 'web' } };
+  it('renders the preset profile gallery for the Internet node', async () => {
+    const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };
 
     await act(async () => {
-      render(<TrafficWeightSection selectedNode={selectedNode} performUpdate={performUpdate} />);
+      renderPanel(selectedNode, performUpdate);
     });
-
-    expect(screen.getByText('Uniform (1×)')).toBeDefined();
-    fireEvent.click(screen.getByTestId('open-traffic-weight-modal-btn'));
 
     expect(await screen.findByText('Weight Profiles')).toBeDefined();
     expect(screen.getByTestId('traffic-weight-card-Web Mixed')).toBeDefined();
@@ -37,13 +43,12 @@ describe('TrafficWeightSection and modal', () => {
     expect(screen.getByTestId('traffic-weight-card-Compute / PoW Heavy')).toBeDefined();
   });
 
-  it('applies a preset profile to the selected workload', async () => {
-    const selectedNode = { id: 'dep-1', type: 'Deployment', data: { label: 'web' } };
+  it('applies a preset profile to the selected Internet node', async () => {
+    const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };
 
     await act(async () => {
-      render(<TrafficWeightSection selectedNode={selectedNode} performUpdate={performUpdate} />);
+      renderPanel(selectedNode, performUpdate);
     });
-    fireEvent.click(screen.getByTestId('open-traffic-weight-modal-btn'));
     await screen.findByText('Weight Profiles');
 
     fireEvent.click(screen.getByTestId('apply-traffic-weight-Upload Heavy'));
@@ -53,34 +58,31 @@ describe('TrafficWeightSection and modal', () => {
     });
   });
 
-  it('renders the active profile summary and allows clearing it', async () => {
+  it('shows the active profile summary and allows clearing it', async () => {
     const selectedNode = {
-      id: 'dep-1',
-      type: 'Deployment',
-      data: { label: 'web', trafficWeightProfile: WEB_MIXED_PROFILE },
+      id: 'int-1',
+      type: 'Internet',
+      data: { label: 'Internet', trafficWeightProfile: WEB_MIXED_PROFILE },
     };
 
     await act(async () => {
-      render(<TrafficWeightSection selectedNode={selectedNode} performUpdate={performUpdate} />);
+      renderPanel(selectedNode, performUpdate);
     });
-
-    expect(screen.getByText('Web Mixed')).toBeDefined();
-    expect(screen.getByText('Read / Login 70% ×1')).toBeDefined();
-
-    fireEvent.click(screen.getByTestId('open-traffic-weight-modal-btn'));
     await screen.findByText('Weight Profiles');
+
+    expect(screen.getAllByText('Read / Login').length).toBeGreaterThan(0);
+
     fireEvent.click(screen.getByTestId('clear-traffic-weight-btn'));
 
     expect(performUpdate).toHaveBeenCalledWith({ trafficWeightProfile: undefined });
   });
 
   it('creates, saves and applies a custom profile', async () => {
-    const selectedNode = { id: 'dep-1', type: 'Deployment', data: { label: 'web' } };
+    const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };
 
     await act(async () => {
-      render(<TrafficWeightSection selectedNode={selectedNode} performUpdate={performUpdate} />);
+      renderPanel(selectedNode, performUpdate);
     });
-    fireEvent.click(screen.getByTestId('open-traffic-weight-modal-btn'));
     await screen.findByText('Weight Profiles');
 
     fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
@@ -108,12 +110,11 @@ describe('TrafficWeightSection and modal', () => {
 
   it('disables applying profiles while simulation is running', async () => {
     useFlowStore.setState({ isSimulating: true });
-    const selectedNode = { id: 'dep-1', type: 'Deployment', data: { label: 'web' } };
+    const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };
 
     await act(async () => {
-      render(<TrafficWeightSection selectedNode={selectedNode} performUpdate={performUpdate} />);
+      renderPanel(selectedNode, performUpdate);
     });
-    fireEvent.click(screen.getByTestId('open-traffic-weight-modal-btn'));
     await screen.findByText('Weight Profiles');
 
     const applyButton = screen.getByTestId('apply-traffic-weight-Web Mixed') as HTMLButtonElement;
