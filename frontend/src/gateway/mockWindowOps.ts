@@ -16,7 +16,7 @@ function closeWindow(ctx: MockGatewayContext): Promise<void> {
 }
 
 function calculateAppHeight(_ctx: MockGatewayContext, screenHeight: number): Promise<number> {
-  return Promise.resolve(Math.round(screenHeight * 0.85));
+  return Promise.resolve(Math.round(screenHeight * 0.8));
 }
 
 function getTargetScreen(_ctx: MockGatewayContext, _screens: any[]): Promise<any> {

@@ -151,6 +151,66 @@ func TestConfigureStartupWindow_LiveContext(t *testing.T) {
 	app.configureStartupWindow(context.Background())
 }
 
+func TestMainWindowOptionsStartHidden(t *testing.T) {
+	options := mainWindowOptions()
+
+	if !options.Hidden {
+		t.Error("Expected the main window to start hidden so it is measured before it is shown")
+	}
+	if !options.Frameless {
+		t.Error("Expected the main window to stay frameless")
+	}
+	if options.Width != defaultStartupWidth || options.Height != 768 {
+		t.Errorf("Expected placeholder 1024x768 dimensions, got %dx%d", options.Width, options.Height)
+	}
+}
+
+func TestEnsureStartupWindowVisible(t *testing.T) {
+	t.Run("stops once the window is visible", func(t *testing.T) {
+		visible := false
+		shown := false
+		go func() {
+			time.Sleep(20 * time.Millisecond)
+			visible = true
+		}()
+
+		ensureStartupWindowVisible(2*time.Second, func() bool { return visible }, func() { shown = true })
+
+		if !visible {
+			t.Error("Expected the window to have become visible")
+		}
+		if shown {
+			t.Error("Expected no fallback show when the window already became visible")
+		}
+	})
+
+	t.Run("falls back to showing when the event never arrives", func(t *testing.T) {
+		shown := false
+		ensureStartupWindowVisible(0, func() bool { return false }, func() { shown = true })
+
+		if !shown {
+			t.Error("Expected the fallback show to run once the wait elapsed")
+		}
+	})
+}
+
+func TestShowStartupWindowAndWatchSafetyNet(t *testing.T) {
+	app := NewApp()
+
+	// No active window: sizing and showing must not panic.
+	app.showStartupWindow(context.WithValue(context.Background(), isTestKey, true))
+	app.showStartupWindow(context.Background())
+
+	// A nil window skips the safety net entirely.
+	watchStartupWindow(nil, app)
+
+	// A real window with the runtime not running is still safe to watch.
+	testApp := ensureTestApplication(t)
+	win := testApp.Window.NewWithOptions(application.WebviewWindowOptions{Title: "startup-watch"})
+	defer testApp.Window.Remove(win.ID())
+	watchStartupWindow(win, app)
+}
+
 func TestApp_Startup_LiveContext(t *testing.T) {
 	oldHome := os.Getenv("HOME")
 	oldUserProfile := os.Getenv("USERPROFILE")

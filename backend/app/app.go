@@ -25,6 +25,13 @@ const (
 	testMaximisedKey contextKey = "test_maximised"
 	kubeSimulatorDir            = service.KubeSimulatorDir
 	infraExtension              = service.InfraExtension
+
+	// defaultStartupWidth is the main window width used when the active window
+	// reports no measurable width yet.
+	defaultStartupWidth = 1024
+	// minStartupWindowHeight keeps the main window usable on very short work
+	// areas instead of collapsing to an unusable strip.
+	minStartupWindowHeight = 480
 )
 
 // Type aliases to preserve complete backward compatibility for main package and callers.
@@ -139,13 +146,11 @@ func (a *App) startup(ctx context.Context) {
 		logger.Warn("Metric history persistence unavailable: %v", err)
 	}
 
+	// The window stays hidden until the runtime loop reports the application as
+	// started, so it is measured, sized and positioned before it ever becomes
+	// visible. This sizing pass is a best-effort preview: the screen cache is
+	// usually still empty at this point.
 	a.configureStartupWindow(ctx)
-
-	if ctx.Value(isTestKey) == nil {
-		if win := service.GetActiveWindow(); win != nil {
-			win.Show()
-		}
-	}
 
 	a.handleInitialFileOpen(ctx)
 }
@@ -160,6 +165,12 @@ func resolveStartupScreens(ctx context.Context) []application.Screen {
 			{IsPrimary: true, Size: application.Size{Width: 1920, Height: 1080}},
 		}
 	}
+	return liveScreens()
+}
+
+// liveScreens collects the screens reported by Wails. The screen cache is
+// populated once the runtime loop starts, so it can legitimately be empty.
+func liveScreens() []application.Screen {
 	app := application.Get()
 	if app == nil || app.Screen == nil {
 		return nil
@@ -187,16 +198,52 @@ func getScreenDimensions(screen application.Screen) (int, int) {
 	return screenW, screenH
 }
 
+// getWorkArea returns the usable screen area (taskbar/dock excluded). Wails
+// reports WorkArea in DIP, so it stays comparable with window sizes. It falls
+// back to Bounds and then Size when WorkArea is unavailable.
+func getWorkArea(screen application.Screen) (width, height int) {
+	if screen.WorkArea.Width > 0 && screen.WorkArea.Height > 0 {
+		return screen.WorkArea.Width, screen.WorkArea.Height
+	}
+	return getScreenDimensions(screen)
+}
+
+// calculateStartupDimensions resolves the launch window size: the preferred
+// height (a percentage of the usable work area) clamped to the minimum usable
+// height, and the current width clamped to the work area width.
+func (a *App) calculateStartupDimensions(screen application.Screen, preferredWidth int) (width, height int) {
+	workWidth, workHeight := getWorkArea(screen)
+
+	height = a.CalculateAppHeight(workHeight)
+	if height < minStartupWindowHeight {
+		height = minStartupWindowHeight
+	}
+	if workHeight > 0 && height > workHeight {
+		height = workHeight
+	}
+
+	width = preferredWidth
+	if width <= 0 {
+		width = defaultStartupWidth
+	}
+	if workWidth > 0 && width > workWidth {
+		width = workWidth
+	}
+	return width, height
+}
+
 // getActiveWindowWidth returns the width of the active Wails window in the live
-// runtime, or the fallback width of 1024 in tests or when no window exists.
+// runtime, or the fallback width of defaultStartupWidth in tests or when no
+// window exists.
 func getActiveWindowWidth(ctx context.Context) int {
 	if ctx.Value(isTestKey) == nil {
 		if win := service.GetActiveWindow(); win != nil {
-			currWidth, _ := win.Size()
-			return currWidth
+			if currWidth, _ := win.Size(); currWidth > 0 {
+				return currWidth
+			}
 		}
 	}
-	return 1024
+	return defaultStartupWidth
 }
 
 // calculateWindowPosition returns the horizontal offset that centers a window of
@@ -210,33 +257,62 @@ func calculateWindowPosition(screenWidth, currWidth int) int {
 }
 
 // applyWindowBounds applies the given size and horizontal position to the active
-// window and shows it. It is a no-op in tests or when no active window exists.
+// window without showing it. It is a no-op in tests or when no active window
+// exists.
 func applyWindowBounds(ctx context.Context, width, height, posX int) {
 	if ctx.Value(isTestKey) == nil {
 		if win := service.GetActiveWindow(); win != nil {
-			win.SetSize(width, height)
+			if width > 0 && height > 0 {
+				win.SetSize(width, height)
+			}
 			win.SetPosition(posX, 0)
-			win.Show()
 		}
 	}
 }
 
-// configureStartupWindow computes the target screen, desired window height,
-// current width, and centered position, then applies those bounds to the active
-// window. It returns without changes when no target screen is available.
-func (a *App) configureStartupWindow(ctx context.Context) {
-	screens := resolveStartupScreens(ctx)
-	targetScreen, ok := a.GetTargetScreen(screens)
+// startupScreenProbeAttempts and startupScreenProbeInterval bound how long the
+// startup flow waits for the screen list to be populated before it gives up and
+// shows the window with whatever size it has.
+const (
+	startupScreenProbeAttempts = 20
+	startupScreenProbeInterval = 50 * time.Millisecond
+)
+
+// configureStartupWindow sizes and centers the main window on the target screen
+// without revealing it: the usable work area is measured first, the height is
+// capped at a percentage of it, and the window is centered horizontally. It
+// reports whether a target screen was available.
+func (a *App) configureStartupWindow(ctx context.Context) bool {
+	targetScreen, ok := a.GetTargetScreen(resolveStartupScreens(ctx))
 	if !ok {
-		return
+		return false
 	}
 
-	screenWidth, screenHeight := getScreenDimensions(targetScreen)
-	newHeight := a.CalculateAppHeight(screenHeight)
-	currWidth := getActiveWindowWidth(ctx)
-	posX := calculateWindowPosition(screenWidth, currWidth)
+	width, height := a.calculateStartupDimensions(targetScreen, getActiveWindowWidth(ctx))
+	workWidth, _ := getWorkArea(targetScreen)
+	applyWindowBounds(ctx, width, height, calculateWindowPosition(workWidth, width))
+	return true
+}
 
-	applyWindowBounds(ctx, currWidth, newHeight, posX)
+// showStartupWindow sizes the main window against the freshly cached screens and
+// then shows it. It runs once the runtime loop has started, because that is the
+// only moment the screen list is guaranteed to be populated. When the list is
+// still empty it retries briefly before showing the window anyway.
+func (a *App) showStartupWindow(ctx context.Context) {
+	configured := false
+	for attempt := 0; attempt < startupScreenProbeAttempts; attempt++ {
+		if a.configureStartupWindow(ctx) {
+			configured = true
+			break
+		}
+		time.Sleep(startupScreenProbeInterval)
+	}
+	if !configured {
+		logger.Warn("Startup screen list unavailable; showing window with default size")
+	}
+	if win := service.GetActiveWindow(); win != nil {
+		win.Show()
+	}
 }
 
 // handleInitialFileOpen asynchronously reads the initial project file, when one
@@ -272,7 +348,7 @@ func (a *App) GetTargetScreenHeight(screens []application.Screen) (int, bool) {
 	return a.window.GetTargetScreenHeight(screens)
 }
 
-// CalculateAppHeight returns 90% of the given screen height.
+// CalculateAppHeight returns 80% of the given screen height.
 func (a *App) CalculateAppHeight(screenHeight int) int {
 	return a.window.CalculateAppHeight(screenHeight)
 }

@@ -79,10 +79,11 @@ func TestCalculateAppHeight(t *testing.T) {
 		screenHeight int
 		expected     int
 	}{
-		{1080, 972},
-		{800, 720},
-		{900, 810},
+		{1080, 864},
+		{800, 640},
+		{900, 720},
 		{0, 0},
+		{-100, 0},
 	}
 
 	for _, tc := range tests {
@@ -1107,19 +1108,122 @@ func TestApp_PathUtilsAndWindowBridge(t *testing.T) {
 	}
 }
 
-func TestConfigureStartupWindow_Helpers(t *testing.T) {
-	// 1. getScreenDimensions
-	w, h := getScreenDimensions(application.Screen{Size: application.Size{Width: 1920, Height: 1080}})
-	if w != 1920 || h != 1080 {
-		t.Errorf("Expected 1920x1080, got %dx%d", w, h)
+func TestConfigureStartupWindow_ScreenDimensions(t *testing.T) {
+	tests := []struct {
+		name       string
+		screen     application.Screen
+		wantWidth  int
+		wantHeight int
+	}{
+		{
+			name:       "size",
+			screen:     application.Screen{Size: application.Size{Width: 1920, Height: 1080}},
+			wantWidth:  1920,
+			wantHeight: 1080,
+		},
+		{
+			name:       "bounds fallback when size is empty",
+			screen:     application.Screen{Bounds: application.Rect{Width: 1280, Height: 720}},
+			wantWidth:  1280,
+			wantHeight: 720,
+		},
 	}
 
-	wBounds, hBounds := getScreenDimensions(application.Screen{Bounds: application.Rect{Width: 1280, Height: 720}})
-	if wBounds != 1280 || hBounds != 720 {
-		t.Errorf("Expected 1280x720 from Bounds, got %dx%d", wBounds, hBounds)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			width, height := getScreenDimensions(tc.screen)
+			if width != tc.wantWidth || height != tc.wantHeight {
+				t.Errorf("Expected %dx%d, got %dx%d", tc.wantWidth, tc.wantHeight, width, height)
+			}
+		})
+	}
+}
+
+func TestConfigureStartupWindow_WorkArea(t *testing.T) {
+	tests := []struct {
+		name       string
+		screen     application.Screen
+		wantWidth  int
+		wantHeight int
+	}{
+		{
+			name: "prefers work area",
+			screen: application.Screen{
+				Size:     application.Size{Width: 1920, Height: 1080},
+				WorkArea: application.Rect{Width: 1920, Height: 1040},
+			},
+			wantWidth:  1920,
+			wantHeight: 1040,
+		},
+		{
+			name:       "falls back to size",
+			screen:     application.Screen{Size: application.Size{Width: 1440, Height: 900}},
+			wantWidth:  1440,
+			wantHeight: 900,
+		},
 	}
 
-	// 2. calculateWindowPosition
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			width, height := getWorkArea(tc.screen)
+			if width != tc.wantWidth || height != tc.wantHeight {
+				t.Errorf("Expected %dx%d, got %dx%d", tc.wantWidth, tc.wantHeight, width, height)
+			}
+		})
+	}
+}
+
+func TestConfigureStartupWindow_CalculateStartupDimensions(t *testing.T) {
+	app := NewApp()
+	tests := []struct {
+		name           string
+		screen         application.Screen
+		preferredWidth int
+		wantWidth      int
+		wantHeight     int
+	}{
+		{
+			name: "80 percent of work area",
+			screen: application.Screen{
+				Size:     application.Size{Width: 1920, Height: 1080},
+				WorkArea: application.Rect{Width: 1920, Height: 1040},
+			},
+			preferredWidth: 1024,
+			wantWidth:      1024,
+			wantHeight:     832,
+		},
+		{
+			name: "clamped on tiny screen",
+			screen: application.Screen{
+				Size:     application.Size{Width: 800, Height: 500},
+				WorkArea: application.Rect{Width: 800, Height: 500},
+			},
+			preferredWidth: 1024,
+			wantWidth:      800,
+			wantHeight:     480,
+		},
+		{
+			name: "capped to short work area",
+			screen: application.Screen{
+				WorkArea: application.Rect{Width: 1280, Height: 300},
+			},
+			preferredWidth: 1200,
+			wantWidth:      1200,
+			wantHeight:     300,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			width, height := app.calculateStartupDimensions(tc.screen, tc.preferredWidth)
+			if width != tc.wantWidth || height != tc.wantHeight {
+				t.Errorf("Expected %dx%d, got %dx%d", tc.wantWidth, tc.wantHeight, width, height)
+			}
+		})
+	}
+}
+
+func TestConfigureStartupWindow_PositionAndWidthHelpers(t *testing.T) {
 	xNormal := calculateWindowPosition(1920, 1024)
 	if xNormal != (1920-1024)/2 {
 		t.Errorf("Expected %d, got %d", (1920-1024)/2, xNormal)
@@ -1130,7 +1234,6 @@ func TestConfigureStartupWindow_Helpers(t *testing.T) {
 		t.Errorf("Expected 0 for screen narrower than window, got %d", xClamped)
 	}
 
-	// 3. getActiveWindowWidth
 	testCtx := context.WithValue(context.Background(), isTestKey, true)
 	if getActiveWindowWidth(testCtx) != 1024 {
 		t.Errorf("Expected 1024 width in test mode")
@@ -1139,17 +1242,17 @@ func TestConfigureStartupWindow_Helpers(t *testing.T) {
 		t.Errorf("Expected 1024 width fallback when active window is nil")
 	}
 
-	// 4. applyWindowBounds
 	applyWindowBounds(testCtx, 1024, 768, 100)
 	applyWindowBounds(context.Background(), 1024, 768, 100)
+}
 
-	// 5. resolveStartupScreens
+func TestConfigureStartupWindow_ResolveScreens(t *testing.T) {
+	testCtx := context.WithValue(context.Background(), isTestKey, true)
 	testScreens := resolveStartupScreens(testCtx)
 	if len(testScreens) != 1 || testScreens[0].Size.Width != 1920 {
 		t.Errorf("Expected 1 screen with 1920 width, got %+v", testScreens)
 	}
-	liveScreens := resolveStartupScreens(context.Background())
-	_ = liveScreens
+	_ = resolveStartupScreens(context.Background())
 }
 
 func TestSelectProjectFileDialog_NilApp(t *testing.T) {

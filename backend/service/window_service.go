@@ -128,9 +128,17 @@ func (s *WindowService) GetController() domain.WindowController {
 	return s.controller
 }
 
-// CalculateAppHeight returns 90% of the given screen height.
+// AppHeightRatio is the fraction of the usable screen height the main window
+// occupies on launch. 80% leaves room for taskbars, docks and window chrome so
+// the window never opens taller than the user's screen.
+const AppHeightRatio = 0.8
+
+// CalculateAppHeight returns 80% of the given screen height.
 func (s *WindowService) CalculateAppHeight(screenHeight int) int {
-	return int(float64(screenHeight) * 0.9)
+	if screenHeight <= 0 {
+		return 0
+	}
+	return int(float64(screenHeight) * AppHeightRatio)
 }
 
 // GetTargetScreen selects the target screen: either the primary screen or the first fallback screen.

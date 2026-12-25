@@ -5,8 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // handleFileAssociation inspects the process command-line arguments and, when
@@ -101,20 +103,80 @@ func buildApplicationOptions(appInstance *App, mainWindow **application.WebviewW
 	}
 }
 
-// createMainWindow creates the primary frameless 1024x768 application window
-// that loads the frontend root URL and returns the created window.
-func createMainWindow(wailsApp *application.App) *application.WebviewWindow {
-	return wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+// mainWindowOptions returns the launch options for the main window: a frameless
+// window that starts hidden with placeholder 1024x768 dimensions. The real size
+// is derived from the user's screen once the runtime loop reports the screen
+// list, then the window is shown (see showStartupWindow).
+func mainWindowOptions() application.WebviewWindowOptions {
+	return application.WebviewWindowOptions{
 		Title:            "Kube Simulator",
-		Width:            1024,
+		Width:            defaultStartupWidth,
 		Height:           768,
 		Frameless:        true,
+		Hidden:           true,
 		URL:              "/",
 		BackgroundColour: application.NewRGBA(27, 38, 54, 255),
 		Windows: application.WindowsWindow{
 			DisableFramelessWindowDecorations: false,
 		},
+	}
+}
+
+// createMainWindow creates the primary frameless application window that loads
+// the frontend root URL.
+func createMainWindow(wailsApp *application.App) *application.WebviewWindow {
+	return wailsApp.Window.NewWithOptions(mainWindowOptions())
+}
+
+// registerStartupWindowListener hooks the application-started event so the main
+// window is sized against the real screen work area (80% height, clamped) before
+// it is ever shown. The screen cache is only populated once the runtime loop
+// starts, so this is the earliest reliable moment to measure the display.
+func registerStartupWindowListener(wailsApp *application.App, appInstance *App) {
+	if wailsApp == nil || wailsApp.Event == nil {
+		return
+	}
+	wailsApp.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		go appInstance.showStartupWindow(context.Background())
 	})
+}
+
+// startupWindowShowTimeout bounds how long the safety net waits for the
+// application-started event before revealing the window anyway.
+const startupWindowShowTimeout = 3 * time.Second
+
+// startupWindowShowPollInterval is how often the safety net checks whether the
+// window already became visible.
+const startupWindowShowPollInterval = 100 * time.Millisecond
+
+// ensureStartupWindowVisible reveals the main window as soon as it is visible or
+// once wait elapses, whichever happens first. It guarantees the hidden window is
+// never left invisible when the application-started event arrives late or not at
+// all.
+func ensureStartupWindowVisible(wait time.Duration, isVisible func() bool, show func()) {
+	deadline := time.Now().Add(wait)
+	for time.Now().Before(deadline) {
+		if isVisible != nil && isVisible() {
+			return
+		}
+		time.Sleep(startupWindowShowPollInterval)
+	}
+	if show != nil {
+		show()
+	}
+}
+
+// watchStartupWindow runs ensureStartupWindowVisible in the background for the
+// main window so a missed application-started event cannot leave the app hidden.
+func watchStartupWindow(mainWindow *application.WebviewWindow, appInstance *App) {
+	if mainWindow == nil {
+		return
+	}
+	go ensureStartupWindowVisible(
+		startupWindowShowTimeout,
+		mainWindow.IsVisible,
+		func() { appInstance.showStartupWindow(context.Background()) },
+	)
 }
 
 // runApplication wires the application together (App instance, CLI file
@@ -134,6 +196,8 @@ func runApplication() error {
 	mainWindow = createMainWindow(wailsApp)
 
 	appInstance.startup(context.Background())
+	registerStartupWindowListener(wailsApp, appInstance)
+	watchStartupWindow(mainWindow, appInstance)
 
 	return runWailsApp(wailsApp)
 }

@@ -157,7 +157,7 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(await mock.setSimulationSpeed(-1)).toBe(true);
       expect(await mock.broadcastSimulationSnapshot('')).toBe(true);
       expect(await mock.getSimulationSnapshot()).toBe('{}');
-      expect(await mock.calculateAppHeight(1000)).toBe(850);
+      expect(await mock.calculateAppHeight(1000)).toBe(800);
       expect(await mock.getTargetScreen([])).toBe(false);
       expect(await mock.getTargetScreenHeight([])).toBe(1080);
       expect(await mock.fileExists('/some/file')).toBe(true);
@@ -266,7 +266,7 @@ describe('Clean Architecture Backend Gateway', () => {
       await gateway.maximizeWindow();
       await gateway.closeWindow();
       await gateway.setInitialFile('/file');
-      expect(await gateway.calculateAppHeight(1000)).toBe(850);
+      expect(await gateway.calculateAppHeight(1000)).toBe(800);
       expect(await gateway.getTargetScreen([])).toBe(false);
       expect(await gateway.getTargetScreenHeight([])).toBe(1080);
       expect(await gateway.writeLog('a', 'b', 'c')).toBe(true);
@@ -807,7 +807,7 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(await mock.openFileFolder('/path')).toBe(true);
       expect(await mock.openLogFile('/path')).toBe(true);
 
-      expect(await mock.calculateAppHeight(900)).toBe(765);
+      expect(await mock.calculateAppHeight(900)).toBe(720);
       expect(await mock.getTargetScreen([])).toBe(false);
       expect(await mock.getTargetScreenHeight([])).toBe(1080);
 
@@ -841,7 +841,7 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(await mock.SaveSetting('k', 'v')).toBe(true);
       expect(await mock.GetSetting('k')).toBe('v');
 
-      expect(await mock.CalculateAppHeight(1000)).toBe(850);
+      expect(await mock.CalculateAppHeight(1000)).toBe(800);
       expect(await mock.GetTargetScreen([])).toBe(false);
       expect(await mock.GetTargetScreenHeight([])).toBe(1080);
       expect(await mock.CheckForUpdates(APP_VERSION)).toHaveProperty('updateAvailable', false);
