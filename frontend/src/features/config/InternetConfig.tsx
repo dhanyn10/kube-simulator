@@ -139,7 +139,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
         </div>
       </ConfigSection>
 
-      {/* Modal for Traffic Profiles */}
+      {/* Modal for Internet Connection Profile (Traffic + Weight) */}
       <InternetProfileModal
         isOpen={!isDetached && isModalOpen && !isInternetProfileModalDetached}
         onClose={() => setIsModalOpen(false)}

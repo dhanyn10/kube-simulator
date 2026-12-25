@@ -6,11 +6,14 @@ import {
   LogFields,
 } from './IBackendGateway';
 
+import type { TrafficWeightProfile } from '@/types';
+
 export interface MockGatewayContext {
   readonly projects: Map<number, ProjectItem>;
   readonly settings: Map<string, string>;
   autosaves: AutosaveItem[];
   readonly internetProfiles: Map<string, InternetProfileItem>;
+  readonly trafficWeightProfiles: Map<string, TrafficWeightProfile>;
   readonly historyLogs: HistoryItem[];
   readonly historySnapshots: string[];
   currentHistoryIndex: number;

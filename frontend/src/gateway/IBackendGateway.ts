@@ -1,3 +1,5 @@
+import type { TrafficWeightProfile } from '@/types';
+
 /** A saved project entry returned by the backend. */
 export interface ProjectItem {
   id: number;
@@ -108,6 +110,11 @@ export interface IBackendGateway {
   saveInternetProfile(name: string, profileJson: string): Promise<boolean>;
   deleteInternetProfile(name: string): Promise<boolean>;
 
+  // Traffic weight profiles
+  getTrafficWeightProfiles(): Promise<TrafficWeightProfile[]>;
+  saveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
+  deleteTrafficWeightProfile(name: string): Promise<boolean>;
+
   // History & Database operations
   getHistoryLogs(): Promise<HistoryItem[]>;
   getCurrentHistoryIndex(): Promise<number>;
@@ -186,6 +193,7 @@ export interface IBackendGateway {
   CloseTrafficProfileWindow(): Promise<boolean>;
   CloseWindow(): Promise<void>;
   DeleteInternetProfile(name: string): Promise<boolean>;
+  DeleteTrafficWeightProfile(name: string): Promise<boolean>;
   DeleteProject(id: number): Promise<boolean>;
   ExportProjectFile(projectName: string, canvasContent: string, yamlContent: string): Promise<boolean>;
   FetchDockerHubPopular(): Promise<string>;
@@ -195,6 +203,7 @@ export interface IBackendGateway {
   GetCurrentHistoryIndex(): Promise<number>;
   GetHistoryLogs(): Promise<HistoryItem[]>;
   GetInternetProfiles(): Promise<InternetProfileItem[]>;
+  GetTrafficWeightProfiles(): Promise<TrafficWeightProfile[]>;
   GetProjects(): Promise<ProjectItem[]>;
   GetSetting(key: string): Promise<string>;
   GetSystemInfo(): Promise<SystemInfoData>;
@@ -213,6 +222,7 @@ export interface IBackendGateway {
   PushHistory(stateJson: string): Promise<void>;
   Redo(): Promise<string | null>;
   SaveInternetProfile(name: string, profileJson: string): Promise<boolean>;
+  SaveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
   SaveProject(name: string, content: string): Promise<number>;
   SaveSetting(key: string, value: string): Promise<boolean>;
   SearchDockerHub(query: string): Promise<string>;

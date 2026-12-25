@@ -32,7 +32,17 @@ export const resetSimulationNodes = (nodes: Node[]): Node[] => {
       return { ...n, data: { ...n.data, pvcStatus: 'Pending' } };
     }
     if (n.type === 'Internet') {
-      return { ...n, data: { ...n.data, currentHourIndex: 0, currentMinuteIndex: 0, profileTicks: 0 } };
+      return {
+        ...n,
+        data: {
+          ...n.data,
+          currentHourIndex: 0,
+          currentMinuteIndex: 0,
+          profileTicks: 0,
+          currentTrafficWeight: undefined,
+          currentWeightedTraffic: undefined,
+        },
+      };
     }
     if (n.type === 'Pod') {
       const podData = n.data as K8sNodeData;

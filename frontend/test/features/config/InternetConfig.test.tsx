@@ -44,6 +44,8 @@ describe('InternetConfig', () => {
     expect(screen.queryByText('Advanced Options')).toBeNull();
     expect(screen.getByText('Explore More')).toBeDefined();
     expect(screen.getByText('Data Traffic')).toBeDefined();
+    expect(screen.queryByText('Weight Profile')).toBeNull();
+    expect(screen.queryByTestId('open-traffic-weight-modal-btn')).toBeNull();
     const numInput = screen.getByTestId('traffic-numeric-input') as HTMLInputElement;
     expect(numInput.value).toBe('5000');
     expect(screen.getByText('req/min')).toBeDefined();

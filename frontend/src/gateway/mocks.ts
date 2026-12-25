@@ -158,6 +158,24 @@ export const initWailsMocks = () => {
                     localStorage.setItem('mock_internet_profiles', JSON.stringify(profiles.filter((p: any) => p.name !== name)));
                     return Promise.resolve(true);
                 },
+                GetTrafficWeightProfiles: () => Promise.resolve(JSON.parse(localStorage.getItem('mock_traffic_weight_profiles') || '[]')),
+                SaveTrafficWeightProfile: (name: string, profileJson: string) => {
+                    const profiles = JSON.parse(localStorage.getItem('mock_traffic_weight_profiles') || '[]');
+                    const parsed = JSON.parse(profileJson);
+                    const idx = profiles.findIndex((p: any) => p.name === name);
+                    if (idx !== -1) {
+                        profiles[idx] = parsed;
+                    } else {
+                        profiles.push(parsed);
+                    }
+                    localStorage.setItem('mock_traffic_weight_profiles', JSON.stringify(profiles));
+                    return Promise.resolve(true);
+                },
+                DeleteTrafficWeightProfile: (name: string) => {
+                    const profiles = JSON.parse(localStorage.getItem('mock_traffic_weight_profiles') || '[]');
+                    localStorage.setItem('mock_traffic_weight_profiles', JSON.stringify(profiles.filter((p: any) => p.name !== name)));
+                    return Promise.resolve(true);
+                },
                 WriteLog: (_category: string, _level: string, _message: string) => Promise.resolve(true),
                 WriteLogFields: (_category: string, _level: string, _message: string, _id: string, _actor: string, _resourceId: string, _status: string) => Promise.resolve(true),
                 OpenLogFile: () => Promise.resolve(true),

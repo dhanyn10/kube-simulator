@@ -25,6 +25,27 @@ const mockGetInternetProfiles = vi.fn();
 const mockSaveInternetProfile = vi.fn();
 const mockDeleteInternetProfile = vi.fn();
 
+const stubWindowProperties = (overrides: Record<string, unknown>) => {
+  const originals = new Map<string, PropertyDescriptor | undefined>();
+  for (const [key, value] of Object.entries(overrides)) {
+    originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value,
+    });
+  }
+  return () => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) {
+        Object.defineProperty(globalThis, key, descriptor);
+      } else {
+        delete (globalThis as any)[key];
+      }
+    }
+  };
+};
+
 describe('DetachedTrafficProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -70,7 +91,7 @@ describe('DetachedTrafficProfile', () => {
     });
 
     expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
 
     fireEvent.click(screen.getByTestId('attach-traffic-profile-btn'));
     expect(mockBroadcastAttachInternetProfileModal).toHaveBeenCalled();
@@ -80,6 +101,156 @@ describe('DetachedTrafficProfile', () => {
 
     await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled());
     (globalThis as any).close = originalClose;
+  });
+
+  it('maximizes the detached window from the header action aligned with Attach and Close', async () => {
+    const gateway = new MockBackendGateway();
+    const maximizeSpy = vi.spyOn(gateway, 'maximizeWindow');
+    setBackendGateway(gateway);
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+    expect(maximizeButton.getAttribute('aria-label')).toContain('Maximize');
+    fireEvent.click(maximizeButton);
+
+    expect(maximizeSpy).toHaveBeenCalledTimes(1);
+    expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
+  });
+
+  it('restores popup bounds and handles browser popup edge cases', async () => {
+    const originalMoveTo = (globalThis as any).moveTo;
+    const originalResizeTo = (globalThis as any).resizeTo;
+    const moveTo = vi.fn();
+    const resizeTo = vi.fn();
+    (globalThis as any).moveTo = moveTo;
+    (globalThis as any).resizeTo = resizeTo;
+
+    try {
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenCalledWith(
+        globalThis.screenX ?? globalThis.screen.availLeft ?? 0,
+        globalThis.screen.availTop ?? 0
+      );
+      expect(resizeTo).toHaveBeenCalledWith(
+        globalThis.outerWidth || globalThis.screen.availWidth || globalThis.screen.width,
+        globalThis.screen.availHeight || globalThis.screen.height
+      );
+
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number));
+      expect(resizeTo).toHaveBeenCalledTimes(2);
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Maximize');
+    } finally {
+      (globalThis as any).moveTo = originalMoveTo;
+      (globalThis as any).resizeTo = originalResizeTo;
+    }
+  });
+
+  it('handles missing or throwing popup resize APIs without crashing', async () => {
+    const originalMoveTo = (globalThis as any).moveTo;
+    const originalResizeTo = (globalThis as any).resizeTo;
+
+    try {
+      (globalThis as any).moveTo = undefined;
+      (globalThis as any).resizeTo = undefined;
+
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+      expect(() => fireEvent.click(maximizeButton)).not.toThrow();
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
+
+      (globalThis as any).moveTo = vi.fn(() => {
+        throw new Error('blocked');
+      });
+      (globalThis as any).resizeTo = vi.fn(() => {
+        throw new Error('blocked');
+      });
+      expect(() => fireEvent.click(maximizeButton)).not.toThrow();
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Maximize');
+      expect(() => fireEvent.click(maximizeButton)).not.toThrow();
+      expect(maximizeButton.getAttribute('aria-label')).toContain('Restore');
+    } finally {
+      (globalThis as any).moveTo = originalMoveTo;
+      (globalThis as any).resizeTo = originalResizeTo;
+    }
+  });
+
+  it('uses zeroed fallbacks when popup geometry and available screen fields are missing', async () => {
+    const moveTo = vi.fn();
+    const resizeTo = vi.fn();
+    const restore = stubWindowProperties({
+      moveTo,
+      resizeTo,
+      screenX: undefined,
+      screenY: undefined,
+      outerWidth: undefined,
+      outerHeight: undefined,
+      screen: { width: 1200, height: 800 },
+    });
+
+    try {
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenCalledWith(0, 0);
+      expect(resizeTo).toHaveBeenCalledWith(1200, 800);
+
+      fireEvent.click(maximizeButton);
+      expect(moveTo).toHaveBeenLastCalledWith(0, 0);
+      expect(resizeTo).toHaveBeenLastCalledWith(0, 0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('renders detached header actions in light mode', async () => {
+    useFlowStore.setState({ colorMode: 'light' });
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    expect(screen.getByTestId('attach-traffic-profile-btn')).toBeDefined();
+    expect(screen.getByTestId('maximize-traffic-profile-window-btn')).toBeDefined();
+    expect(screen.getByTestId('close-traffic-profile-window-btn')).toBeDefined();
+  });
+
+  it('skips browser popup resizing inside the Wails desktop runtime', async () => {
+    const originalMoveTo = (globalThis as any).moveTo;
+    const originalResizeTo = (globalThis as any).resizeTo;
+    const moveTo = vi.fn();
+    const resizeTo = vi.fn();
+    (globalThis as any).moveTo = moveTo;
+    (globalThis as any).resizeTo = resizeTo;
+    (globalThis as any).chrome = { webview: { postMessage: () => {} } };
+
+    try {
+      await act(async () => {
+        render(<DetachedTrafficProfile />);
+      });
+
+      fireEvent.click(screen.getByTestId('maximize-traffic-profile-window-btn'));
+      expect(moveTo).not.toHaveBeenCalled();
+      expect(resizeTo).not.toHaveBeenCalled();
+    } finally {
+      delete (globalThis as any).chrome;
+      (globalThis as any).moveTo = originalMoveTo;
+      (globalThis as any).resizeTo = originalResizeTo;
+    }
   });
 
   it('notifies the main window when the detached popup closes manually', async () => {
@@ -131,12 +302,30 @@ describe('DetachedTrafficProfile', () => {
     expect(useFlowStore.getState().nodes[0].data.activeProfileName).toBe(ECOMMERCE_PROFILE.name);
   });
 
+  it('includes the optional weight selector in the detached Traffic tab and broadcasts updates', async () => {
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    const select = screen.getByTestId('traffic-weight-include-select');
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'Upload Heavy' } });
+    });
+
+    expect(mockBroadcastUpdateNodeData).toHaveBeenCalledWith(
+      'net-1',
+      expect.objectContaining({
+        trafficWeightProfile: expect.objectContaining({ name: 'Upload Heavy' }),
+      })
+    );
+  });
+
   it('is rendered by AppDetachedView in traffic-profile mode', async () => {
     await act(async () => {
       render(<AppDetachedView mode="traffic-profile" syncActions={{}} />);
     });
     expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
   });
 
   afterEach(() => {

@@ -4,6 +4,7 @@ import type {
   K8sRoleBindingItem,
   K8sRoleItem,
 } from './iam';
+import type { TrafficWeightProfile } from './traffic';
 import type {
   K8sConfigMapItem,
   K8sSecretItem,
@@ -86,6 +87,12 @@ export interface K8sNodeData {
 
   // Internet specific fields
   traffic?: number;
+  /** Optional weight/mix profile controlling how heavy Internet traffic is delivered to workloads. */
+  trafficWeightProfile?: TrafficWeightProfile;
+  /** Weight selected for the current simulation tick. */
+  currentTrafficWeight?: number;
+  /** Effective Internet traffic after applying the selected weight for the current tick. */
+  currentWeightedTraffic?: number;
   parentReplicas?: number;
   displaySettings?: Record<string, boolean>;
   yamlSettings?: Record<string, boolean>;

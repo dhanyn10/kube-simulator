@@ -69,8 +69,60 @@ describe('InternetProfileModal', () => {
       );
     });
 
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
     expect(screen.getByText(/24-Hour Connection Simulation Profile Templates/i)).toBeDefined();
+  });
+
+  it('renders Traffic and Weight sidebar tabs inside the modal', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    expect(screen.getByTestId('internet-profile-tab-traffic')).toBeDefined();
+    expect(screen.getByTestId('internet-profile-tab-weight')).toBeDefined();
+    expect(screen.getByTestId('internet-profile-tab-traffic').getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    expect(await screen.findByText('Weight Profiles')).toBeDefined();
+    expect(screen.getByTestId('internet-profile-tab-weight').getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-traffic'));
+    expect(screen.getByText('Select Connection Simulation Profile')).toBeDefined();
+  });
+
+  it('shows the optional weight include selector in the Traffic tab and applies a weight profile', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    expect(screen.getByTestId('traffic-weight-include-select')).toBeDefined();
+    expect(screen.getByText('Optional')).toBeDefined();
+    expect(screen.getByText('Include Weight Profile')).toBeDefined();
+
+    fireEvent.change(screen.getByTestId('traffic-weight-include-select'), {
+      target: { value: 'Upload Heavy' },
+    });
+    expect(mockPerformUpdate).toHaveBeenCalledWith({
+      trafficWeightProfile: expect.objectContaining({ name: 'Upload Heavy' }),
+    });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    expect(await screen.findByText('Weight Profiles')).toBeDefined();
+    expect(screen.queryByTestId('traffic-weight-include-select')).toBeNull();
   });
 
   it('evaluates isRed boolean based on outgoing edges and connected node statuses', async () => {
@@ -637,7 +689,10 @@ describe('InternetProfileModal', () => {
     });
 
     // In InteractiveTrafficChart, the interval select changes intervalMinutes and triggers onUpdateProfile on line 463
-    const intervalSelect = screen.getByRole('combobox');
+    const intervalSelect = screen
+      .getAllByRole('combobox')
+      .find((el) => Array.from((el as HTMLSelectElement).options).some((option) => option.value === '30')) as HTMLSelectElement;
+    expect(intervalSelect).toBeDefined();
     await act(async () => {
       fireEvent.change(intervalSelect, { target: { value: '30' } });
     });
@@ -673,7 +728,7 @@ describe('InternetProfileModal', () => {
     expect(screen.getAllByText('500').length).toBeGreaterThan(0);
   });
 
-  it('uses the fixed Traffic Profile title even when the node has no id or label', async () => {
+  it('uses the fixed Internet Connection Profile title even when the node has no id or label', async () => {
     await act(async () => {
       render(
         <InternetProfileModal
@@ -685,7 +740,7 @@ describe('InternetProfileModal', () => {
       );
     });
 
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
   });
 
   it('computes gallery min/max from sub-hourly keys as well', async () => {
@@ -756,7 +811,7 @@ describe('InternetProfileModal', () => {
     });
 
     expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
-    expect(screen.getByText('Traffic Profile')).toBeDefined();
+    expect(screen.getByText('Internet Connection Profile')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(screen.getByTestId('attach-traffic-profile-btn'));

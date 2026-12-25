@@ -33,6 +33,9 @@ interface WailsApp {
   GetInternetProfiles(): Promise<Array<{ name: string; hourly?: Record<string, number>; daily?: Record<string, number>; timestamp?: number }>>;
   SaveInternetProfile(name: string, profileJson: string): Promise<boolean>;
   DeleteInternetProfile(name: string): Promise<boolean>;
+  GetTrafficWeightProfiles(): Promise<Array<{ name: string; entries?: Array<{ id: string; label: string; probability: number; weight: number }>; timestamp?: number }>>;
+  SaveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
+  DeleteTrafficWeightProfile(name: string): Promise<boolean>;
   GetSetting(key: string): Promise<string>;
   WriteLog(category: string, level: string, message: string): Promise<boolean>;
   WriteLogFields(

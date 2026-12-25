@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { ArrowDownLeft, ExternalLink, Globe, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Globe, ExternalLink } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { classNames } from '@/lib/utils';
 import { getBackendGateway } from '@/gateway';
@@ -13,6 +13,10 @@ import {
   InternetProfileCustomView,
   InternetProfileDetailsView,
 } from './InternetProfileDetailViews';
+import { InternetProfileSidebar, type InternetProfileTab } from './InternetProfileSidebar';
+import { InternetProfileWeightPanel } from './InternetProfileWeightPanel';
+import { InternetProfileTrafficWeightInclude } from './InternetProfileTrafficWeightInclude';
+import { TrafficProfileDetachedActions } from './TrafficProfileDetachedActions';
 
 interface InternetProfileModalProps {
   readonly isOpen: boolean;
@@ -87,6 +91,11 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   } = useInternetProfileModal(isOpen || detached, selectedNode, performUpdate, onClose);
 
   const isDark = colorMode === 'dark';
+  const [activeTab, setActiveTab] = useState<InternetProfileTab>('traffic');
+
+  useEffect(() => {
+    if (isOpen || detached) setActiveTab('traffic');
+  }, [isOpen, detached]);
 
   const handleDetach = () => {
     if (selectedNode?.id) {
@@ -111,8 +120,15 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     }).catch(restoreAttached);
   };
 
-  const content = (
+  const trafficContent = (
     <div className="space-y-5">
+      <InternetProfileTrafficWeightInclude
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        isDark={isDark}
+        isSimulating={isSimulating}
+      />
+
       {viewMode === 'grid' && (
         <InternetProfileGallery
           profiles={profiles}
@@ -174,6 +190,23 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     </div>
   );
 
+  const content = (
+    <div className="flex gap-4 min-h-[460px]">
+      <InternetProfileSidebar activeTab={activeTab} onSelectTab={setActiveTab} isDark={isDark} />
+      <div className="flex-1 min-w-0">
+        {activeTab === 'traffic' ? (
+          trafficContent
+        ) : (
+          <InternetProfileWeightPanel
+            isOpen={isOpen || detached}
+            selectedNode={selectedNode}
+            performUpdate={performUpdate}
+          />
+        )}
+      </div>
+    </div>
+  );
+
   if (detached) {
     return (
       <div
@@ -192,38 +225,14 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         >
           <span className="flex items-center gap-1.5 font-bold tracking-tight text-[11px] uppercase text-blue-500 shrink-0">
             <Globe size={13} />
-            Traffic Profile
+            Internet Connection Profile
           </span>
           <TrafficProfileSimulationControls detached />
-          <div style={{ '--wails-draggable': 'none' } as React.CSSProperties} className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onAttach}
-              data-testid="attach-traffic-profile-btn"
-              title="Attach to Main Window"
-              aria-label="Attach to Main Window"
-              className={classNames(
-                'px-2 py-1 rounded flex items-center gap-1 text-[11px] font-medium transition-colors',
-                isDark ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
-              )}
-            >
-              <ArrowDownLeft size={13} />
-              <span>Attach</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              data-testid="close-traffic-profile-window-btn"
-              title="Close Traffic Profile"
-              aria-label="Close Traffic Profile"
-              className={classNames(
-                'p-1 rounded transition-colors text-slate-400 hover:text-rose-500',
-                isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-              )}
-            >
-              <X size={14} />
-            </button>
-          </div>
+          <TrafficProfileDetachedActions
+            isDark={isDark}
+            onAttach={onAttach}
+            onClose={onClose}
+          />
         </header>
         <main className="flex-1 overflow-y-auto p-5 custom-scrollbar">
           <div className="max-w-4xl mx-auto">{content}</div>
@@ -236,7 +245,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Traffic Profile"
+      title="Internet Connection Profile"
       subtitle="24-Hour Connection Simulation Profile Templates (00:00 - 23:00)"
       icon={Globe}
       iconColorClass="text-blue-500"
@@ -249,8 +258,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             type="button"
             data-testid="traffic-profile-detach-btn"
             onClick={handleDetach}
-            title="Detach Traffic Profile Window"
-            aria-label="Detach Traffic Profile Window"
+            title="Detach Internet Connection Profile Window"
+            aria-label="Detach Internet Connection Profile Window"
             className="px-2 py-1 rounded-md border border-blue-500/40 text-blue-500 hover:bg-blue-500/10 text-[10px] font-bold flex items-center gap-1 transition-colors"
           >
             <ExternalLink size={12} />

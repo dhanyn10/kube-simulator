@@ -142,7 +142,7 @@ test('Explore More from detached Internet opens Traffic Profile in detached mode
   });
   expect(profilePage.url()).toContain('mode=traffic-profile');
   await expect(profilePage.getByTestId('traffic-profile-modal-detached')).toBeVisible({ timeout: 5000 });
-  await expect(profilePage.getByText('Traffic Profile').first()).toBeVisible();
+  await expect(profilePage.getByText('Internet Connection Profile').first()).toBeVisible();
 
   await expect(async () => {
     const state = await mainStore(page);

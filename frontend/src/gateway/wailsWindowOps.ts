@@ -39,37 +39,101 @@ async function minimizeWindow(ctx: WailsGatewayContext): Promise<void> {
   }
 }
 
+interface SavedWindowBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+let savedWindowBounds: SavedWindowBounds | null = null;
+
+const readRuntimeBounds = async (runtimeWin: any): Promise<SavedWindowBounds | null> => {
+  try {
+    const position = await runtimeWin.Position();
+    const size = await runtimeWin.Size();
+    if (!position || !size) return null;
+    return { x: position.x ?? position.X, y: position.y ?? position.Y, width: size.width ?? size.Width, height: size.height ?? size.Height };
+  } catch {
+    return null;
+  }
+};
+
+const toggleRuntimeWindowBounds = async (runtimeWin: any): Promise<boolean> => {
+  if (
+    typeof runtimeWin?.GetScreen !== 'function' ||
+    typeof runtimeWin?.SetPosition !== 'function' ||
+    typeof runtimeWin?.SetSize !== 'function'
+  ) {
+    return false;
+  }
+
+  try {
+    if (!savedWindowBounds) {
+      const bounds = await readRuntimeBounds(runtimeWin);
+      const screen = await runtimeWin.GetScreen();
+      const workArea = screen?.WorkArea;
+      const height = workArea?.Height ?? workArea?.height ?? screen?.Size?.Height ?? screen?.Size?.height;
+      if (!bounds || !height) return false;
+
+      // Expand height only to the usable screen height, keeping the window's
+      // current horizontal position and width.
+      savedWindowBounds = bounds;
+      const y = workArea?.Y ?? workArea?.y ?? screen?.Y ?? 0;
+      await runtimeWin.SetPosition(bounds.x, y);
+      await runtimeWin.SetSize(bounds.width, height);
+      return true;
+    }
+
+    const bounds = savedWindowBounds;
+    savedWindowBounds = null;
+    await runtimeWin.SetPosition(bounds.x, bounds.y);
+    await runtimeWin.SetSize(bounds.width, bounds.height);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+type AsyncAction = () => Promise<unknown>;
+
+const runAsyncAction = async (action: AsyncAction | undefined): Promise<boolean> => {
+  if (!action) return false;
+  try {
+    await action();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const maximizeRuntimeWindow = async (runtimeWin: any): Promise<boolean> => {
+  if (await toggleRuntimeWindowBounds(runtimeWin)) return true;
+  const toggleAction =
+    typeof runtimeWin?.ToggleMaximise === 'function'
+      ? () => runtimeWin.ToggleMaximise()
+      : undefined;
+  if (await runAsyncAction(toggleAction)) return true;
+  const bindingAction =
+    typeof appBindings?.MaximizeWindow === 'function'
+      ? () => appBindings.MaximizeWindow()
+      : undefined;
+  return runAsyncAction(bindingAction);
+};
+
 async function maximizeWindow(ctx: WailsGatewayContext): Promise<void> {
   if (isMockFunction(ctx.app?.MaximizeWindow)) {
     await ctx.app.MaximizeWindow();
     return;
   }
-  if (isWailsDesktop()) {
-    const runtimeWin = getRuntimeWindow();
-    if (typeof runtimeWin?.ToggleMaximise === 'function') {
-      try {
-        await runtimeWin.ToggleMaximise();
-        return;
-      } catch {
-        // Fallback to bindings
-      }
-    }
-    if (typeof appBindings?.MaximizeWindow === 'function') {
-      try {
-        await appBindings.MaximizeWindow();
-        return;
-      } catch {
-        // Fallback to this.app
-      }
-    }
+  if (isWailsDesktop() && await maximizeRuntimeWindow(getRuntimeWindow())) {
+    return;
   }
-  if (typeof ctx.app?.MaximizeWindow === 'function') {
-    try {
-      await ctx.app.MaximizeWindow();
-    } catch {
-      // Graceful fallback for pure browser or test environment
-    }
-  }
+  const fallbackAction =
+    typeof ctx.app?.MaximizeWindow === 'function'
+      ? () => ctx.app.MaximizeWindow()
+      : undefined;
+  await runAsyncAction(fallbackAction);
 }
 
 async function closeWindow(ctx: WailsGatewayContext): Promise<void> {

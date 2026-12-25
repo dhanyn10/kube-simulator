@@ -16,7 +16,7 @@ test('opens Traffic Profile detached by default and attaches back to main window
   });
 
   expect(profilePage.url()).toContain('mode=traffic-profile');
-  await expect(profilePage.getByText('Traffic Profile').first()).toBeVisible();
+  await expect(profilePage.getByText('Internet Connection Profile').first()).toBeVisible();
 
   await expect(async () => {
     const state = await mainStore(page);
@@ -24,7 +24,7 @@ test('opens Traffic Profile detached by default and attaches back to main window
     expect(state.isInternetProfileModalDetached).toBe(true);
     expect(state.internetProfileTargetId).toBeTruthy();
   }).toPass({ timeout: 5000 });
-  await expect(page.locator('dialog').filter({ hasText: 'Traffic Profile' })).toHaveCount(0);
+  await expect(page.locator('dialog').filter({ hasText: 'Internet Connection Profile' })).toHaveCount(0);
 
   await profilePage.getByTestId('attach-traffic-profile-btn').click();
 
@@ -33,7 +33,7 @@ test('opens Traffic Profile detached by default and attaches back to main window
     expect(state.isInternetProfileModalDetached).toBe(false);
     expect(state.isInternetProfileModalOpen).toBe(true);
   }).toPass({ timeout: 5000 });
-  await expect(page.locator('dialog').filter({ hasText: 'Traffic Profile' })).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('dialog').filter({ hasText: 'Internet Connection Profile' })).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('traffic-profile-detach-btn')).toBeVisible();
   await expect(page.getByTestId('traffic-profile-simulation-controls')).toBeVisible();
 
@@ -101,7 +101,7 @@ test('closes detached Traffic Profile and resets modal state', async ({ page, co
     expect(state.isInternetProfileModalDetached).toBe(false);
     expect(state.internetProfileTargetId).toBeNull();
   }).toPass({ timeout: 5000 });
-  await expect(page.locator('dialog').filter({ hasText: 'Traffic Profile' })).toHaveCount(0);
+  await expect(page.locator('dialog').filter({ hasText: 'Internet Connection Profile' })).toHaveCount(0);
 
   if (!profilePage.isClosed()) await profilePage.close();
 });
@@ -157,7 +157,7 @@ test('detached Traffic Profile syncs node data updates back to the main window',
     await page.getByRole('button', { name: /Explore More/i }).click();
   });
 
-  await expect(profilePage.getByText('Traffic Profile').first()).toBeVisible();
+  await expect(profilePage.getByText('Internet Connection Profile').first()).toBeVisible();
   const applyButton = profilePage.getByRole('button', { name: /^Apply$/ }).first();
   await expect(applyButton).toBeVisible({ timeout: 5000 });
   await applyButton.click();
@@ -166,6 +166,32 @@ test('detached Traffic Profile syncs node data updates back to the main window',
     const state = await mainStore(page);
     const node = state.nodes.find((n: any) => String(n.id) === String(mainTarget));
     expect(node?.data?.connectionProfile || node?.data?.activeProfileName).toBeTruthy();
+  }).toPass({ timeout: 5000 });
+
+  if (!profilePage.isClosed()) await profilePage.close();
+});
+
+test('detached Traffic tab optional weight include applies weight profile to the main node', async ({ page, context }) => {
+  await openInternetConfigInMainWindow(page);
+  const mainTarget = await page.evaluate(async () => {
+    const { useFlowStore } = await import('/src/store/index.ts');
+    const internet = useFlowStore.getState().nodes.find((n: any) => n.type === 'Internet');
+    return internet?.id ?? null;
+  });
+  expect(mainTarget).toBeTruthy();
+
+  const profilePage = await openDetachedTrafficProfile(context, async () => {
+    await page.getByRole('button', { name: /Explore More/i }).click();
+  });
+
+  const weightSelect = profilePage.getByTestId('traffic-weight-include-select');
+  await expect(weightSelect).toBeVisible({ timeout: 5000 });
+  await weightSelect.selectOption('Upload Heavy');
+
+  await expect(async () => {
+    const state = await mainStore(page);
+    const node = state.nodes.find((n: any) => String(n.id) === String(mainTarget));
+    expect(node?.data?.trafficWeightProfile?.name).toBe('Upload Heavy');
   }).toPass({ timeout: 5000 });
 
   if (!profilePage.isClosed()) await profilePage.close();
