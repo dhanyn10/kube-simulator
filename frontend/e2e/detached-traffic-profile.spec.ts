@@ -170,3 +170,29 @@ test('detached Traffic Profile syncs node data updates back to the main window',
 
   if (!profilePage.isClosed()) await profilePage.close();
 });
+
+test('detached Traffic tab optional weight include applies weight profile to the main node', async ({ page, context }) => {
+  await openInternetConfigInMainWindow(page);
+  const mainTarget = await page.evaluate(async () => {
+    const { useFlowStore } = await import('/src/store/index.ts');
+    const internet = useFlowStore.getState().nodes.find((n: any) => n.type === 'Internet');
+    return internet?.id ?? null;
+  });
+  expect(mainTarget).toBeTruthy();
+
+  const profilePage = await openDetachedTrafficProfile(context, async () => {
+    await page.getByRole('button', { name: /Explore More/i }).click();
+  });
+
+  const weightSelect = profilePage.getByTestId('traffic-weight-include-select');
+  await expect(weightSelect).toBeVisible({ timeout: 5000 });
+  await weightSelect.selectOption('Upload Heavy');
+
+  await expect(async () => {
+    const state = await mainStore(page);
+    const node = state.nodes.find((n: any) => String(n.id) === String(mainTarget));
+    expect(node?.data?.trafficWeightProfile?.name).toBe('Upload Heavy');
+  }).toPass({ timeout: 5000 });
+
+  if (!profilePage.isClosed()) await profilePage.close();
+});

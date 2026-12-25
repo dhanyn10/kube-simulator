@@ -136,11 +136,11 @@ describe('DetachedTrafficProfile', () => {
       const maximizeButton = screen.getByTestId('maximize-traffic-profile-window-btn');
       fireEvent.click(maximizeButton);
       expect(moveTo).toHaveBeenCalledWith(
-        globalThis.screen.availLeft ?? 0,
+        globalThis.screenX ?? globalThis.screen.availLeft ?? 0,
         globalThis.screen.availTop ?? 0
       );
       expect(resizeTo).toHaveBeenCalledWith(
-        globalThis.screen.availWidth || globalThis.screen.width,
+        globalThis.outerWidth || globalThis.screen.availWidth || globalThis.screen.width,
         globalThis.screen.availHeight || globalThis.screen.height
       );
 
@@ -300,6 +300,24 @@ describe('DetachedTrafficProfile', () => {
       expect.objectContaining({ activeProfileName: ECOMMERCE_PROFILE.name })
     );
     expect(useFlowStore.getState().nodes[0].data.activeProfileName).toBe(ECOMMERCE_PROFILE.name);
+  });
+
+  it('includes the optional weight selector in the detached Traffic tab and broadcasts updates', async () => {
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    const select = screen.getByTestId('traffic-weight-include-select');
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'Upload Heavy' } });
+    });
+
+    expect(mockBroadcastUpdateNodeData).toHaveBeenCalledWith(
+      'net-1',
+      expect.objectContaining({
+        trafficWeightProfile: expect.objectContaining({ name: 'Upload Heavy' }),
+      })
+    );
   });
 
   it('is rendered by AppDetachedView in traffic-profile mode', async () => {

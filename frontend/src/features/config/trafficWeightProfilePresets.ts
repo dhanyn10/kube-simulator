@@ -52,6 +52,12 @@ export const TRAFFIC_WEIGHT_PRESETS: TrafficWeightProfile[] = [
 
 export const PRESET_TRAFFIC_WEIGHT_NAMES = new Set(TRAFFIC_WEIGHT_PRESETS.map((profile) => profile.name));
 
+/** Combines built-in presets with saved custom profiles, dropping duplicate preset names. */
+export const mergeTrafficWeightProfiles = (saved: TrafficWeightProfile[]): TrafficWeightProfile[] => {
+  const customProfiles = saved.filter((profile) => !PRESET_TRAFFIC_WEIGHT_NAMES.has(profile.name));
+  return [...TRAFFIC_WEIGHT_PRESETS, ...customProfiles];
+};
+
 export const cloneTrafficWeightProfile = (profile: TrafficWeightProfile): TrafficWeightProfile => ({
   ...profile,
   entries: profile.entries.map((entry) => ({ ...entry })),

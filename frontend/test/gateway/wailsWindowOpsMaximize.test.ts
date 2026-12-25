@@ -28,14 +28,14 @@ describe('Wails window maximize bounds', () => {
     delete (globalThis as any).go;
   });
 
-  it('maximizes to the work area and restores the saved bounds', async () => {
+  it('expands only the height to the work area and restores the saved bounds', async () => {
     const runtimeWin = createRuntimeWindow();
     (globalThis as any).wails = { Window: runtimeWin };
     const gateway = new WailsBackendGateway();
 
     await gateway.maximizeWindow();
-    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(0, 0);
-    expect(runtimeWin.SetSize).toHaveBeenCalledWith(1920, 1040);
+    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(120, 0);
+    expect(runtimeWin.SetSize).toHaveBeenCalledWith(980, 1040);
     expect(runtimeWin.ToggleMaximise).not.toHaveBeenCalled();
 
     await gateway.maximizeWindow();
@@ -58,8 +58,8 @@ describe('Wails window maximize bounds', () => {
     const gateway = new WailsBackendGateway();
 
     await gateway.maximizeWindow();
-    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(1, 2);
-    expect(runtimeWin.SetSize).toHaveBeenCalledWith(1280, 720);
+    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(50, 2);
+    expect(runtimeWin.SetSize).toHaveBeenCalledWith(800, 720);
 
     await gateway.maximizeWindow();
     expect(runtimeWin.SetPosition).toHaveBeenLastCalledWith(50, 60);
@@ -76,15 +76,15 @@ describe('Wails window maximize bounds', () => {
     const gateway = new WailsBackendGateway();
 
     await gateway.maximizeWindow();
-    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(10, 20);
-    expect(runtimeWin.SetSize).toHaveBeenCalledWith(1366, 768);
+    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(120, 20);
+    expect(runtimeWin.SetSize).toHaveBeenCalledWith(980, 768);
 
     await gateway.maximizeWindow();
     expect(runtimeWin.SetPosition).toHaveBeenLastCalledWith(120, 80);
     expect(runtimeWin.SetSize).toHaveBeenLastCalledWith(980, 540);
   });
 
-  it('uses lowercase screen size and zero origin when screen coordinates are missing', async () => {
+  it('uses lowercase screen height and zero origin when screen coordinates are missing', async () => {
     const runtimeWin = createRuntimeWindow({
       GetScreen: vi.fn().mockResolvedValue({
         Size: { width: 1024, height: 640 },
@@ -94,8 +94,8 @@ describe('Wails window maximize bounds', () => {
     const gateway = new WailsBackendGateway();
 
     await gateway.maximizeWindow();
-    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(0, 0);
-    expect(runtimeWin.SetSize).toHaveBeenCalledWith(1024, 640);
+    expect(runtimeWin.SetPosition).toHaveBeenCalledWith(120, 0);
+    expect(runtimeWin.SetSize).toHaveBeenCalledWith(980, 640);
 
     await gateway.maximizeWindow();
     expect(runtimeWin.SetPosition).toHaveBeenLastCalledWith(120, 80);

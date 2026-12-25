@@ -59,9 +59,14 @@ export const TrafficProfileDetachedActions = ({
           width: popup.outerWidth ?? 0,
           height: popup.outerHeight ?? 0,
         };
-        popup.moveTo(popup.screen.availLeft ?? 0, popup.screen.availTop ?? 0);
+        // Expand height only to the usable screen height, keeping the window's
+        // current horizontal position and width.
+        popup.moveTo(
+          popup.screenX ?? popup.screen.availLeft ?? 0,
+          popup.screen.availTop ?? 0
+        );
         popup.resizeTo(
-          popup.screen.availWidth || popup.screen.width,
+          popup.outerWidth || popup.screen.availWidth || popup.screen.width,
           popup.screen.availHeight || popup.screen.height
         );
         return;

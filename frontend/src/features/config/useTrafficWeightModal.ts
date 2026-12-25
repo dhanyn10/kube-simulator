@@ -6,6 +6,7 @@ import {
   TRAFFIC_WEIGHT_PRESETS,
   cloneTrafficWeightProfile,
   createCustomTrafficWeightProfile,
+  mergeTrafficWeightProfiles,
 } from './trafficWeightProfilePresets';
 import {
   buildTrafficWeightProfile,
@@ -13,12 +14,6 @@ import {
   loadTrafficWeightProfiles,
   saveTrafficWeightProfileSafely,
 } from './trafficWeightProfilePersistence';
-
-const mergeProfiles = (saved: TrafficWeightProfile[]): TrafficWeightProfile[] => {
-  const presetNames = new Set(TRAFFIC_WEIGHT_PRESETS.map((profile) => profile.name));
-  const customProfiles = saved.filter((profile) => !presetNames.has(profile.name));
-  return [...TRAFFIC_WEIGHT_PRESETS, ...customProfiles];
-};
 
 /**
  * Loads, applies, saves and deletes Internet traffic weight/mix profiles.
@@ -38,7 +33,7 @@ export const useTrafficWeightModal = (
 
   const fetchProfiles = useCallback(async () => {
     const saved = await loadTrafficWeightProfiles();
-    setProfiles(mergeProfiles(saved));
+    setProfiles(mergeTrafficWeightProfiles(saved));
   }, []);
 
   useEffect(() => {
