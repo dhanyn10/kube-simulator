@@ -10,16 +10,16 @@ const NODE_TYPE_TO_RESOURCE: Record<string, string> = {
   StatefulSet: 'statefulsets',
 };
 
-const getDerivedResourcesForNode = (cn: Node, nodes: Node[], derivedResourcesSet: Set<string>) => {
-  if (cn.type === 'Deployment' || cn.type === 'StatefulSet') {
-    derivedResourcesSet.add(cn.type === 'StatefulSet' ? 'statefulsets' : 'deployments');
-    const childPods = nodes.filter((p) => p.parentId === cn.id);
-    if (childPods.length > 0 || ((cn.data?.replicas as number) || 0) > 0) {
+const getDerivedResourcesForNode = (containerNode: Node, nodes: Node[], derivedResourcesSet: Set<string>) => {
+  if (containerNode.type === 'Deployment' || containerNode.type === 'StatefulSet') {
+    derivedResourcesSet.add(containerNode.type === 'StatefulSet' ? 'statefulsets' : 'deployments');
+    const childNodes = nodes.filter((childNode) => childNode.parentId === containerNode.id);
+    if (childNodes.length > 0 || ((containerNode.data?.replicas as number) || 0) > 0) {
       derivedResourcesSet.add('pods');
     }
     return;
   }
-  const resourceName = cn.type ? NODE_TYPE_TO_RESOURCE[cn.type] : undefined;
+  const resourceName = containerNode.type ? NODE_TYPE_TO_RESOURCE[containerNode.type] : undefined;
   if (resourceName) {
     derivedResourcesSet.add(resourceName);
   }
@@ -27,11 +27,11 @@ const getDerivedResourcesForNode = (cn: Node, nodes: Node[], derivedResourcesSet
 
 const getConnectedNodesForRole = (roleNodeId: string, nodes: Node[], edges: Edge[]): Node[] => {
   const connectedNodeIds = new Set<string>();
-  edges.forEach((e) => {
-    if (e.source === roleNodeId) connectedNodeIds.add(e.target);
-    else if (e.target === roleNodeId) connectedNodeIds.add(e.source);
+  edges.forEach((edge) => {
+    if (edge.source === roleNodeId) connectedNodeIds.add(edge.target);
+    else if (edge.target === roleNodeId) connectedNodeIds.add(edge.source);
   });
-  return nodes.filter((n) => connectedNodeIds.has(n.id));
+  return nodes.filter((node) => connectedNodeIds.has(node.id));
 };
 
 /**
@@ -44,7 +44,7 @@ const getConnectedNodesForRole = (roleNodeId: string, nodes: Node[], edges: Edge
  * @returns Updated nodes array.
  */
 export const syncRoleRulesFromConnections = (nodes: Node[], edges: Edge[]): Node[] => {
-  const roleNodes = nodes.filter((n) => n.type === 'Role');
+  const roleNodes = nodes.filter((node) => node.type === 'Role');
   if (roleNodes.length === 0) return nodes;
 
   let hasChanges = false;
@@ -53,14 +53,14 @@ export const syncRoleRulesFromConnections = (nodes: Node[], edges: Edge[]): Node
 
     const connectedNodes = getConnectedNodesForRole(node.id, nodes, edges);
     const derivedResourcesSet = new Set<string>();
-    connectedNodes.forEach((cn) => getDerivedResourcesForNode(cn, nodes, derivedResourcesSet));
+    connectedNodes.forEach((containerNode) => getDerivedResourcesForNode(containerNode, nodes, derivedResourcesSet));
 
     const currentRules = (node.data.rules as any[]) || [{ apiGroups: [''], resources: [], verbs: ['get', 'list', 'watch'] }];
     const firstRule = currentRules[0] || { apiGroups: [''], resources: [], verbs: ['get', 'list', 'watch'] };
     const currentResources = (firstRule.resources as string[]) || [];
 
     const newResources = Array.from(derivedResourcesSet);
-    const isSame = currentResources.length === newResources.length && newResources.every((r) => currentResources.includes(r));
+    const isSame = currentResources.length === newResources.length && currentResources.every((resource) => newResources.includes(resource));
     if (isSame) return node;
 
     hasChanges = true;

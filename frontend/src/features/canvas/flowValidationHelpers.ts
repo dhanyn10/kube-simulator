@@ -14,8 +14,8 @@ export const createValidateEdge =
   (get: () => FlowState) =>
   (edge: Edge): Edge => {
     const { nodes, edges } = get();
-    const sourceNode = nodes.find((n) => n.id === edge.source);
-    const targetNode = nodes.find((n) => n.id === edge.target);
+    const sourceNode = nodes.find((node) => node.id === edge.source);
+    const targetNode = nodes.find((node) => node.id === edge.target);
     if (!sourceNode || !targetNode) return edge;
 
     const sourceNamespace = resolveNodeNamespace(sourceNode, nodes);

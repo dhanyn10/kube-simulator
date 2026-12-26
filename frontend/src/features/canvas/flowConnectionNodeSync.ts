@@ -187,10 +187,10 @@ export const syncConnectedTargetNode = (
 };
 
 export const updateConnectedNodeState = (
-  n: Node,
+  node: Node,
   ctx: ConnectedNodeSyncContext
 ): Node => {
-  const updated = syncConnectedPvcNode(n, ctx.syncedNodesList, ctx.edgesList);
+  const updated = syncConnectedPvcNode(node, ctx.syncedNodesList, ctx.edgesList);
   if (updated.id === ctx.srcId) {
     return syncConnectedSourceNode(updated, ctx);
   }

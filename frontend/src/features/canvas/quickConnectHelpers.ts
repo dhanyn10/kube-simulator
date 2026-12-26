@@ -33,9 +33,9 @@ const isDirectionMatch = (
   targetCenter: { x: number; y: number },
   direction: QuickConnectDirection
 ): boolean => {
-  const dx = targetCenter.x - sourceCenter.x;
-  const dy = targetCenter.y - sourceCenter.y;
-  const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+  const centerOffsetX = targetCenter.x - sourceCenter.x;
+  const centerOffsetY = targetCenter.y - sourceCenter.y;
+  const angle = Math.atan2(centerOffsetY, centerOffsetX) * (180 / Math.PI);
 
   if (direction === 'right') return angle >= -60 && angle <= 60;
   if (direction === 'bottom') return angle >= 30 && angle <= 150;
@@ -130,9 +130,9 @@ export const resolveEdgeHandlesByPosition = (
   }
   const sourceCenter = getNodeAbsCenter(sourceNode, nodes);
   const targetCenter = getNodeAbsCenter(targetNode, nodes);
-  const dx = targetCenter.x - sourceCenter.x;
-  const dy = targetCenter.y - sourceCenter.y;
-  const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+  const centerOffsetX = targetCenter.x - sourceCenter.x;
+  const centerOffsetY = targetCenter.y - sourceCenter.y;
+  const angle = Math.atan2(centerOffsetY, centerOffsetX) * (180 / Math.PI);
 
   if (angle >= -45 && angle <= 45) return { sourceHandle: 'right-s', targetHandle: 'left-t' };
   if (angle > 45 && angle <= 135) return { sourceHandle: 'bottom-s', targetHandle: 'top-t' };
@@ -147,26 +147,26 @@ export const findBestCandidateInDirection = (
   nodes: Node[],
   edges: Edge[] = []
 ): QuickConnectCandidateResult | null => {
-  const candidates = nodes.filter((n) => isNodeInDirection(sourceNode, n, direction, nodes));
+  const candidates = nodes.filter((candidateNode) => isNodeInDirection(sourceNode, candidateNode, direction, nodes));
   if (candidates.length === 0) return null;
 
   const sourceCenter = getNodeAbsCenter(sourceNode, nodes);
 
-  const getDistanceSq = (n: Node) => {
-    const center = getNodeAbsCenter(n, nodes);
+  const getDistanceSq = (node: Node) => {
+    const center = getNodeAbsCenter(node, nodes);
     return Math.pow(center.x - sourceCenter.x, 2) + Math.pow(center.y - sourceCenter.y, 2);
   };
 
-  const sorted = [...candidates].sort((a, b) => getDistanceSq(a) - getDistanceSq(b));
+  const sorted = [...candidates].sort((left, right) => getDistanceSq(left) - getDistanceSq(right));
 
   const isConnectedWithSource = (candidateId: string) =>
     edges.some(
-      (e) =>
-        (e.source === sourceNode.id && e.target === candidateId) ||
-        (e.source === candidateId && e.target === sourceNode.id)
+      (edge) =>
+        (edge.source === sourceNode.id && edge.target === candidateId) ||
+        (edge.source === candidateId && edge.target === sourceNode.id)
     );
 
-  const bestNode = sorted.find((n) => !isConnectedWithSource(n.id)) || sorted[0];
+  const bestNode = sorted.find((node) => !isConnectedWithSource(node.id)) || sorted[0];
   const validDirection = checkValidConnectionDirection(sourceNode, bestNode, nodes);
   if (!validDirection) return null;
 
