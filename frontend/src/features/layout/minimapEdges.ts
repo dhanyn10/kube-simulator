@@ -71,32 +71,6 @@ export const resolveAbsoluteNodePosition = (
   return { x: parentPos.x + position.x, y: parentPos.y + position.y };
 };
 
-/**
- * Clips the ray from a rect center toward a target point at the rect boundary.
- */
-export const clipLineToRectBoundary = (
-  center: MiniMapPoint,
-  toward: MiniMapPoint,
-  rect: MiniMapRect
-): MiniMapPoint => {
-  const dx = toward.x - center.x;
-  const dy = toward.y - center.y;
-  if (dx === 0 && dy === 0) {
-    return { x: center.x, y: center.y };
-  }
-
-  const halfWidth = rect.width / 2;
-  const halfHeight = rect.height / 2;
-  const scaleX = dx !== 0 ? halfWidth / Math.abs(dx) : Number.POSITIVE_INFINITY;
-  const scaleY = dy !== 0 ? halfHeight / Math.abs(dy) : Number.POSITIVE_INFINITY;
-  const scale = Math.min(scaleX, scaleY);
-
-  return {
-    x: center.x + dx * scale,
-    y: center.y + dy * scale,
-  };
-};
-
 const sideFromHandleId = (handleId: unknown): Position | null => {
   if (typeof handleId !== 'string') return null;
   if (handleId.startsWith('top')) return Position.Top;
