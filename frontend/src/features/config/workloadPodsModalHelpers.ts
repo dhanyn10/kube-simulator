@@ -108,10 +108,10 @@ export const buildWorkloadPodList = (
   const existingSuffixes = extractExistingSuffixes(childPods);
   const result: WorkloadPodItem[] = [];
 
-  for (let i = 0; i < totalReplicas; i++) {
+  for (let replicaIndex = 0; replicaIndex < totalReplicas; replicaIndex++) {
     const replicaSuffix = isStatefulSet
-      ? String(i)
-      : cachedSuffixes[i] || existingSuffixes[i] || generateRandomHash(5);
+      ? String(replicaIndex)
+      : cachedSuffixes[replicaIndex] || existingSuffixes[replicaIndex] || generateRandomHash(5);
 
     const podName = computeSinglePodName({
       isStatefulSet,
@@ -121,7 +121,7 @@ export const buildWorkloadPodList = (
       totalReplicas,
     });
 
-    const workerId = resolvePodWorker(i, childPods, workerCount);
+    const workerId = resolvePodWorker(replicaIndex, childPods, workerCount);
     const workerInfo = WORKER_NODES[workerId];
     const isReady = data.status === 'ready' || Boolean(data.image);
 
@@ -131,7 +131,7 @@ export const buildWorkloadPodList = (
     }
 
     result.push({
-      index: i + 1,
+      index: replicaIndex + 1,
       podName,
       podHash: groupPodHash,
       replicaSuffix,
@@ -163,8 +163,8 @@ export const getWorkerDistribution = (
   }
 
   const result: WorkerDistributionCount[] = [];
-  for (let i = 1; i <= maxIdx; i++) {
-    const id = `worker-${i}`;
+  for (let workerIndex = 1; workerIndex <= maxIdx; workerIndex++) {
+    const id = `worker-${workerIndex}`;
     result.push({
       workerId: id,
       workerInfo: WORKER_NODES[id],

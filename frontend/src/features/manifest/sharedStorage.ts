@@ -23,10 +23,10 @@ export const getConnectedPvcNodes = (
 
   targetIDs.forEach((id) => {
     const outgoing = sourceEdgeMap.get(id) || [];
-    outgoing.forEach((e) => addIfPvc(nodeMap.get(e.target)));
+    outgoing.forEach((edge) => addIfPvc(nodeMap.get(edge.target)));
 
     const incoming = targetEdgeMap.get(id) || [];
-    incoming.forEach((e) => addIfPvc(nodeMap.get(e.source)));
+    incoming.forEach((edge) => addIfPvc(nodeMap.get(edge.source)));
   });
 
   return pvcNodes;

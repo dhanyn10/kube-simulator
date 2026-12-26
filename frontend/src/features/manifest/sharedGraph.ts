@@ -11,12 +11,12 @@ export const buildEdgeMaps = (edges: any[]) => {
   const sourceEdgeMap = new Map<string, any[]>();
   const targetEdgeMap = new Map<string, any[]>();
 
-  edges.forEach((e) => {
-    if (!sourceEdgeMap.has(e.source)) sourceEdgeMap.set(e.source, []);
-    sourceEdgeMap.get(e.source)!.push(e);
+  edges.forEach((edge) => {
+    if (!sourceEdgeMap.has(edge.source)) sourceEdgeMap.set(edge.source, []);
+    sourceEdgeMap.get(edge.source)!.push(edge);
 
-    if (!targetEdgeMap.has(e.target)) targetEdgeMap.set(e.target, []);
-    targetEdgeMap.get(e.target)!.push(e);
+    if (!targetEdgeMap.has(edge.target)) targetEdgeMap.set(edge.target, []);
+    targetEdgeMap.get(edge.target)!.push(edge);
   });
 
   return { sourceEdgeMap, targetEdgeMap };

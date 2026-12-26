@@ -86,10 +86,10 @@ const groupNodesByParent = (nodes: Node[]) => {
 // Helper to resolve collisions between siblings within a single group
 const resolveCollisionsInGroup = (siblingIds: string[], nextNodes: Node[], padding: number, fixedNodeId?: string): boolean => {
   let detected = false;
-  for (let i = 0; i < siblingIds.length; i++) {
-    for (let j = i + 1; j < siblingIds.length; j++) {
-      const nodeA = nextNodes.find((node) => node.id === siblingIds[i])!;
-      const nodeB = nextNodes.find((node) => node.id === siblingIds[j])!;
+  for (let firstIndex = 0; firstIndex < siblingIds.length; firstIndex++) {
+    for (let secondIndex = firstIndex + 1; secondIndex < siblingIds.length; secondIndex++) {
+      const nodeA = nextNodes.find((node) => node.id === siblingIds[firstIndex])!;
+      const nodeB = nextNodes.find((node) => node.id === siblingIds[secondIndex])!;
       if (resolvePairOverlap(nodeA, nodeB, fixedNodeId, padding)) {
         detected = true;
       }
@@ -120,7 +120,7 @@ export const resolveGlobalCollisions = (nodes: Node[], fixedNodeId?: string, ite
   let nextNodes = nodes.map((node) => ({ ...node, position: { ...node.position } }));
   const PADDING = 32;
 
-  for (let iter = 0; iter < iterations; iter++) {
+  for (let iteration = 0; iteration < iterations; iteration++) {
     if (!performCollisionIteration(nextNodes, PADDING, fixedNodeId)) break;
   }
   return nextNodes;

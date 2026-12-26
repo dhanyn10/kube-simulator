@@ -27,11 +27,11 @@ const resolveControllerWorkers = (
 
   if (childPods.length < effectiveReplicas) {
     const missingCount = effectiveReplicas - childPods.length;
-    for (let i = 0; i < missingCount; i++) {
+    for (let missingPodIndex = 0; missingPodIndex < missingCount; missingPodIndex++) {
       if (typeof assigned === 'string' && isWorkerId(assigned)) {
         workers.push(assigned);
       } else {
-        workers.push(getWorkerForIndex(childPods.length + i));
+        workers.push(getWorkerForIndex(childPods.length + missingPodIndex));
       }
     }
   }

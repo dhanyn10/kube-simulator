@@ -26,8 +26,8 @@ const LEADING_TIMESTAMP = /^\[[^\]]{1,40}\]/;
 
 const isAllDigits = (value: string): boolean => {
   if (value.length === 0 || value.length > 3) return false;
-  for (let i = 0; i < value.length; i++) {
-    const code = value.codePointAt(i) ?? -1;
+  for (let digitIndex = 0; digitIndex < value.length; digitIndex++) {
+    const code = value.codePointAt(digitIndex) ?? -1;
     if (code < 48 || code > 57) return false;
   }
   return true;
@@ -44,15 +44,15 @@ const stripTrailingRepeat = (line: string): string => {
   const openIdx = line.lastIndexOf('(');
   if (openIdx === -1) return line;
   if (line.charAt(openIdx + 1) !== 'x') return line;
-  let i = openIdx + 2;
+  let repeatIndex = openIdx + 2;
   let digitCount = 0;
-  while (i < line.length - 1) {
-    const code = line.codePointAt(i) ?? -1;
+  while (repeatIndex < line.length - 1) {
+    const code = line.codePointAt(repeatIndex) ?? -1;
     if (code < 48 || code > 57) return line;
     digitCount++;
-    i++;
+    repeatIndex++;
   }
-  if (i !== line.length - 1 || digitCount === 0) return line;
+  if (repeatIndex !== line.length - 1 || digitCount === 0) return line;
   return line.slice(0, openIdx);
 };
 

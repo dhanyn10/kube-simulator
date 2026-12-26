@@ -43,7 +43,7 @@ export const calculateDeploymentLayoutWithYoga = (
   const minWidth = isReplicaSet ? 180 : (POD_MIN_DIMENSIONS.width + paddingX * 2);
   const minHeight = isReplicaSet ? 100 : (POD_MIN_DIMENSIONS.height + paddingY + bottomPadding);
 
-  const maxPodWidth = Math.max(0, ...pods.map(p => getPodLayoutWidth(p, data)));
+  const maxPodWidth = Math.max(0, ...pods.map((pod) => getPodLayoutWidth(pod, data)));
   let deploymentWidth = Math.max(minWidth, maxPodWidth + paddingX * 2);
 
   if (data.isManuallyResized && deployment.width) {

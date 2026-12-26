@@ -46,8 +46,8 @@ const isTargetingIngress = (
     }
   }
   const outgoing = sourceEdgeMap.get(node.id) || [];
-  for (const e of outgoing) {
-    const target = nodeMap.get(e.target);
+  for (const edge of outgoing) {
+    const target = nodeMap.get(edge.target);
     if (target?.type === 'Ingress') {
       return true;
     }

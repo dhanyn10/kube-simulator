@@ -33,8 +33,8 @@ export function checkIsKeyOverridden(
   const normalizedProfile = profileName?.trim();
 
   // Iterate over items located AFTER cmIndex (lower down in precedence stack)
-  for (let j = cmIndex + 1; j < allItems.length; j++) {
-    const lowerItem = allItems[j];
+  for (let itemIndex = cmIndex + 1; itemIndex < allItems.length; itemIndex++) {
+    const lowerItem = allItems[itemIndex];
     const lowerProfile = lowerItem.profileName?.trim();
 
     // If profileName is provided, only check items that match the same profile
@@ -48,7 +48,7 @@ export function checkIsKeyOverridden(
         (kv: { key?: string }) => typeof kv?.key === 'string' && kv.key.trim() === normalizedKey
       );
       if (hasMatch) {
-        const foundName = lowerItem.name || lowerItem.rawItem?.name || `item-${j + 1}`;
+        const foundName = lowerItem.name || lowerItem.rawItem?.name || `item-${itemIndex + 1}`;
         return {
           isOverridden: true,
           overriddenByCmName: foundName,
@@ -137,20 +137,20 @@ export function syncResourcePrecedenceOrder(params: SyncPrecedenceParams): void 
   nodes.forEach((node) => {
     const list = node.data?.[dataProp];
     if (Array.isArray(list) && list.length > 1) {
-      const sorted = [...list].sort((a: any, b: any) => {
-        const rankA = orderRank.get(a.id) ?? orderRank.get(a.name) ?? 999;
-        const rankB = orderRank.get(b.id) ?? orderRank.get(b.name) ?? 999;
-        return rankA - rankB;
+      const sorted = [...list].sort((firstItem: any, secondItem: any) => {
+        const firstRank = orderRank.get(firstItem.id) ?? orderRank.get(firstItem.name) ?? 999;
+        const secondRank = orderRank.get(secondItem.id) ?? orderRank.get(secondItem.name) ?? 999;
+        return firstRank - secondRank;
       });
       updateNodeData(node.id, { [dataProp]: sorted });
     }
   });
 
   if (Array.isArray(savedItems) && savedItems.length > 0) {
-    const sortedSaved = [...savedItems].sort((a, b) => {
-      const rankA = orderRank.get(a.id) ?? orderRank.get(a.name) ?? 999;
-      const rankB = orderRank.get(b.id) ?? orderRank.get(b.name) ?? 999;
-      return rankA - rankB;
+    const sortedSaved = [...savedItems].sort((firstItem, secondItem) => {
+      const firstRank = orderRank.get(firstItem.id) ?? orderRank.get(firstItem.name) ?? 999;
+      const secondRank = orderRank.get(secondItem.id) ?? orderRank.get(secondItem.name) ?? 999;
+      return firstRank - secondRank;
     });
     setSavedItems(sortedSaved);
     void saveToLocal(sortedSaved);

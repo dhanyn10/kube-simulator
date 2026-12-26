@@ -6,8 +6,8 @@ import { K8sDigitalCertificate, KubeIAMUser } from '@/types';
 function generateHexSerial(): string {
   const uuidHex = crypto.randomUUID().replaceAll('-', '').substring(0, 16).toUpperCase();
   const parts: string[] = [];
-  for (let i = 0; i < uuidHex.length; i += 2) {
-    parts.push(uuidHex.substring(i, i + 2));
+  for (let hexPairIndex = 0; hexPairIndex < uuidHex.length; hexPairIndex += 2) {
+    parts.push(uuidHex.substring(hexPairIndex, hexPairIndex + 2));
   }
   return parts.join(':');
 }
