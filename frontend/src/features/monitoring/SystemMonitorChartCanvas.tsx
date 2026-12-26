@@ -19,8 +19,8 @@ interface SystemMonitorChartCanvasProps {
   overlay?: ReactNode;
   interactionLayer?: ReactNode;
   children?: ReactNode;
-  onMouseMove?: (e: MouseEvent<HTMLDivElement>) => void;
-  onMouseLeave?: (e: MouseEvent<HTMLDivElement>) => void;
+  onMouseMove?: (event: MouseEvent<HTMLDivElement>) => void;
+  onMouseLeave?: (event: MouseEvent<HTMLDivElement>) => void;
 }
 
 /**

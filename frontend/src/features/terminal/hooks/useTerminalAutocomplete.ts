@@ -130,8 +130,8 @@ export const useTerminalAutocomplete = ({
   useEffect(() => {
     if (!isDropdownOpen) return;
 
-    const handlePointerDown = (e: PointerEvent) => {
-      if (footerRef.current && !footerRef.current.contains(e.target as Node)) {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (footerRef.current && !footerRef.current.contains(event.target as Node)) {
         setDropdownOpenCustom(false);
       }
     };
@@ -143,9 +143,9 @@ export const useTerminalAutocomplete = ({
   }, [isDropdownOpen, setDropdownOpenCustom]);
 
   /** Handles keydown keyboard events for navigation, autocomplete cycling, and history traversal. */
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     handleTerminalKeyDown({
-      e,
+      event,
       commandHistory,
       historyIndex,
       setHistoryIndex,
@@ -181,8 +181,8 @@ export const useTerminalAutocomplete = ({
   ]);
 
   /** Handles terminal form submission on Enter key or button press. */
-  const handleCommandSubmit = useCallback((e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleCommandSubmit = useCallback((event: React.SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setHasSuggestionFocus(false);
     processCommandSubmit(commandInput, setDropdownOpenCustom, setIsNavigatingHistory);
   }, [commandInput, processCommandSubmit, setDropdownOpenCustom, setIsNavigatingHistory]);

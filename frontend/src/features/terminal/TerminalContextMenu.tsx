@@ -39,8 +39,8 @@ export const TerminalContextMenu = ({
   useOutsideContextMenu(menuRef, true, onClose);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
     };
     globalThis.addEventListener('keydown', handleKeyDown);
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
@@ -68,9 +68,9 @@ export const TerminalContextMenu = ({
           ? "bg-[#1f242c] border-slate-700/80 text-slate-200"
           : "bg-white border-slate-200 text-slate-800"
       )}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
       }}
     >
       {items.map((item) => (
@@ -80,8 +80,8 @@ export const TerminalContextMenu = ({
           role="menuitemcheckbox"
           aria-checked={item.checked}
           data-testid={`terminal-context-${item.id}`}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             item.onToggle();
           }}
           className={classNames(
@@ -105,8 +105,8 @@ export const TerminalContextMenu = ({
           type="button"
           role="menuitem"
           data-testid="terminal-context-detach"
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onDetachTerminal();
             onClose();
           }}

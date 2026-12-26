@@ -40,10 +40,10 @@ export function useQuickConnect(nodeId: string, color: string = 'blue') {
     arrowStyle = 'hidden';
   }
 
-  const handleConnect = (direction: QuickConnectDirection) => (e: React.MouseEvent | React.KeyboardEvent) => {
-    e.stopPropagation();
+  const handleConnect = (direction: QuickConnectDirection) => (event: React.MouseEvent | React.KeyboardEvent) => {
+    event.stopPropagation();
     if (isForbidden || isChildPod) return;
-    if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return;
+    if ('key' in event && event.key !== 'Enter' && event.key !== ' ') return;
     onQuickConnect(nodeId, direction);
   };
 

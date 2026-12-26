@@ -135,8 +135,8 @@ export const LogRow: React.FC<LogRowProps> = ({
 
       <button
         type="button"
-        onClick={(e) => {
-          e.stopPropagation();
+        onClick={(event) => {
+          event.stopPropagation();
           onDelete(log.id);
         }}
         className="p-1 mt-0.5 text-slate-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all rounded hover:bg-red-500/10 shrink-0"

@@ -46,9 +46,9 @@ export const ContextMenu = ({ x, y, onClose, onInspect, onDelete }: ContextMenuP
         className="fixed inset-0 z-[700] cursor-default bg-transparent"
         aria-label="Close context menu"
         onClick={onClose}
-        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+        onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}
         onTouchStart={onClose}
-        onContextMenu={(e) => { e.preventDefault(); onClose(); }}
+        onContextMenu={(event) => { event.preventDefault(); onClose(); }}
       />
       <div
         ref={menuRef}

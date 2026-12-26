@@ -24,7 +24,7 @@ const applySuggestion = (opts: ApplySuggestionOptions) => {
 };
 
 interface HandleTabKeyOptions {
-  e: React.KeyboardEvent<HTMLInputElement>;
+  event: React.KeyboardEvent<HTMLInputElement>;
   isDropdownOpen: boolean;
   suggestions: SuggestionItem[];
   selectedIndex: number;
@@ -57,7 +57,7 @@ export const handleTabKey = (opts: HandleTabKeyOptions) => {
 };
 
 interface HandleDropdownKeysOptions {
-  e: React.KeyboardEvent<HTMLInputElement>;
+  event: React.KeyboardEvent<HTMLInputElement>;
   suggestions: SuggestionItem[];
   selectedIndex: number;
   selectedSubIndex: number;
@@ -83,7 +83,7 @@ const getNextEnabledIndex = (items: SuggestionItem[], start: number, step: 1 | -
 };
 
 interface HandleEnterKeyOptions {
-  e: React.KeyboardEvent<HTMLInputElement>;
+  event: React.KeyboardEvent<HTMLInputElement>;
   suggestions: SuggestionItem[];
   selectedIndex: number;
   selectedSubIndex: number;
@@ -96,7 +96,7 @@ interface HandleEnterKeyOptions {
 
 export const handleEnterKey = (opts: HandleEnterKeyOptions): boolean => {
   const {
-    e,
+    event,
     suggestions,
     selectedIndex,
     selectedSubIndex,
@@ -112,14 +112,14 @@ export const handleEnterKey = (opts: HandleEnterKeyOptions): boolean => {
   const activeItem = suggestions[selectedIndex];
   if (!activeItem || activeItem.disabled) return false;
 
-  e.preventDefault();
+  event.preventDefault();
   applySuggestion({ item: activeItem, selectedSubIndex, setCommandInput, setIsDropdownOpen, onFocusInput });
   return true;
 };
 
 export const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => {
   const {
-    e,
+    event,
     suggestions,
     selectedIndex,
     setSelectedIndex,
@@ -131,32 +131,32 @@ export const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => 
   const activeItem = suggestions[activeIndex];
   const subCount = activeItem?.subItems?.length || 0;
 
-  if (e.altKey && e.key === 'ArrowLeft' && subCount > 0) {
-    e.preventDefault();
+  if (event.altKey && event.key === 'ArrowLeft' && subCount > 0) {
+    event.preventDefault();
     setSelectedSubIndex(prev => (prev <= 0 ? subCount - 1 : prev - 1));
     return true;
   }
-  if (e.altKey && e.key === 'ArrowRight' && subCount > 0) {
-    e.preventDefault();
+  if (event.altKey && event.key === 'ArrowRight' && subCount > 0) {
+    event.preventDefault();
     setSelectedSubIndex(prev => (prev >= subCount - 1 ? 0 : prev + 1));
     return true;
   }
-  if (e.key === 'ArrowUp') {
-    e.preventDefault();
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
     const nextIdx = getNextEnabledIndex(suggestions, selectedIndex, -1);
     if (nextIdx !== -1) setSelectedIndex(nextIdx);
     setSelectedSubIndex(0);
     return true;
   }
-  if (e.key === 'ArrowDown') {
-    e.preventDefault();
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
     const nextIdx = getNextEnabledIndex(suggestions, selectedIndex, 1);
     if (nextIdx !== -1) setSelectedIndex(nextIdx);
     setSelectedSubIndex(0);
     return true;
   }
-  if (e.key === 'Escape') {
-    e.preventDefault();
+  if (event.key === 'Escape') {
+    event.preventDefault();
     setIsDropdownOpen(false);
     return true;
   }
@@ -164,7 +164,7 @@ export const handleDropdownKeys = (opts: HandleDropdownKeysOptions): boolean => 
 };
 
 interface HandleHistoryKeysOptions {
-  e: React.KeyboardEvent<HTMLInputElement>;
+  event: React.KeyboardEvent<HTMLInputElement>;
   commandHistory: string[];
   historyIndex: number;
   setHistoryIndex: (idx: number) => void;
@@ -174,17 +174,17 @@ interface HandleHistoryKeysOptions {
 }
 
 export const handleHistoryKeys = (opts: HandleHistoryKeysOptions) => {
-  const { e, commandHistory, historyIndex, setHistoryIndex, setCommandInput, setIsDropdownOpen, setIsNavigatingHistory } = opts;
-  if (e.key === 'ArrowUp') {
-    e.preventDefault();
+  const { event, commandHistory, historyIndex, setHistoryIndex, setCommandInput, setIsDropdownOpen, setIsNavigatingHistory } = opts;
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
     if (commandHistory.length === 0) return;
     setIsNavigatingHistory?.(true);
     setIsDropdownOpen?.(false);
     const nextIndex = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1);
     setHistoryIndex(nextIndex);
     setCommandInput(commandHistory[nextIndex]);
-  } else if (e.key === 'ArrowDown') {
-    e.preventDefault();
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault();
     if (historyIndex === -1) return;
     setIsNavigatingHistory?.(true);
     setIsDropdownOpen?.(false);

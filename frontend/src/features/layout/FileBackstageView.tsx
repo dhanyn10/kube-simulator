@@ -76,10 +76,10 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
   return (
     <div
       data-testid="file-backstage-view"
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setContextMenu({ x: e.clientX, y: e.clientY, item: null });
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setContextMenu({ x: event.clientX, y: event.clientY, item: null });
       }}
       className={classNames(
         "backstage-view-container animate-in fade-in zoom-in-95 duration-150",

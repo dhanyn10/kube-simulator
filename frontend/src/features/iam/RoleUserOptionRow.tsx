@@ -40,8 +40,8 @@ export const RoleUserOptionRow: React.FC<RoleUserOptionRowProps> = ({
   return (
     <button
       type="button"
-      onMouseDown={(e) => {
-        e.preventDefault();
+      onMouseDown={(event) => {
+        event.preventDefault();
       }}
       onClick={() => onToggle(user.username)}
       className={classNames(

@@ -25,8 +25,8 @@ export const ConfigMapBadge: React.FC<ConfigMapBadgeProps> = ({ configMaps, node
     ? `Inspect ConfigMaps (${count})`
     : `Inspect ConfigMap ${firstCm.name || firstCm.id || 'Unnamed'}`;
 
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
     if (!nodeId) return;
     setConfigMapModalTargetNode({
       id: nodeId,
@@ -78,8 +78,8 @@ export const RoleBadges: React.FC<BadgeListProps> = ({ items, nodeId, nodeLabel 
             className="node-attached-badge-surface node-attached-badge-role border-0 outline-none flex items-center justify-center cursor-pointer"
             title={`Role: ${role.name}${usersText}`}
             aria-label={`Inspect Role ${role.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               if (nodeId) {
                 setRoleModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: role });
               }
@@ -104,8 +104,8 @@ export const SecretBadges: React.FC<BadgeListProps> = ({ items, nodeId, nodeLabe
           className="node-attached-badge-surface node-attached-badge-secret border-0 outline-none flex items-center justify-center cursor-pointer"
           title={`Secret: ${sec.name || sec.id || 'Unnamed'}`}
           aria-label={`Inspect Secret ${sec.name || sec.id || 'Unnamed'}`}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             if (nodeId) {
               setSecretModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: sec });
             }
@@ -132,8 +132,8 @@ export const ResourceLimitBadges: React.FC<BadgeListProps> = ({ items, nodeId, n
             className="node-attached-badge-surface node-attached-badge-resource-limit border-0 outline-none flex items-center justify-center cursor-pointer"
             title={`Resource Limit: ${res.name}${details}`}
             aria-label={`Inspect Resource Limit ${res.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               if (nodeId) {
                 setResourceLimitModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: res });
               }
@@ -162,8 +162,8 @@ export const HpaBadges: React.FC<BadgeListProps> = ({ items, nodeId, nodeLabel }
             className="node-attached-badge-surface node-attached-badge-hpa border-0 outline-none flex items-center justify-center cursor-pointer"
             title={`HPA: ${hpa.name}${details}`}
             aria-label={`Inspect HPA ${hpa.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               if (nodeId) {
                 setHpaModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: hpa });
               }
@@ -190,8 +190,8 @@ export const VpaBadges: React.FC<BadgeListProps> = ({ items, nodeId, nodeLabel }
             className="node-attached-badge-surface node-attached-badge-vpa border-0 outline-none flex items-center justify-center cursor-pointer"
             title={`VPA: ${vpa.name}${modeSuffix}`}
             aria-label={`Inspect VPA ${vpa.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               if (nodeId) {
                 setVpaModalTargetNode({ id: nodeId, label: nodeLabel, initialItem: vpa });
               }

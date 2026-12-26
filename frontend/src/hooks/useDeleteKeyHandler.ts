@@ -15,8 +15,8 @@ const isEditableElement = (activeEl: HTMLElement | null): boolean => {
 /** Deletes selected or configured nodes on the Delete key unless typing in a field or modal. */
 export function useDeleteKeyHandler() {
   useEffect(() => {
-    const handleDeleteKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete') return;
+    const handleDeleteKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Delete') return;
       const activeEl = document.activeElement as HTMLElement | null;
       if (isEditableElement(activeEl)) return;
       const { nodes: currentNodes, configuringNodeId, deleteNodes: removeNodes } = useFlowStore.getState();
@@ -26,7 +26,7 @@ export function useDeleteKeyHandler() {
         if (activeNode) targetNodes = [activeNode];
       }
       if (targetNodes.length > 0) {
-        e.preventDefault();
+        event.preventDefault();
         removeNodes(targetNodes);
       }
     };

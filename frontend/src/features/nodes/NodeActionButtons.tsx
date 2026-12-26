@@ -22,8 +22,8 @@ export const NodeActionButtons = ({
     {!hideSettings && (
       <button
         type="button"
-        onClick={(e) => {
-          e.stopPropagation();
+        onClick={(event) => {
+          event.stopPropagation();
           useFlowStore.getState().toggleNodeSettings(id);
         }}
         className={classNames(
@@ -36,8 +36,8 @@ export const NodeActionButtons = ({
     )}
     <button
       type="button"
-      onClick={(e) => {
-        e.stopPropagation();
+      onClick={(event) => {
+        event.stopPropagation();
         if (onDelete) {
           onDelete();
         } else {

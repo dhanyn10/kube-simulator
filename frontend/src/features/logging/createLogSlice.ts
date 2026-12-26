@@ -46,8 +46,8 @@ const loadLogsFromStorage = (): LogEntry[] => {
         return JSON.parse(stored);
     }
     return [];
-  } catch (e) {
-    internalError('Failed to load logs from storage:', e);
+  } catch (error) {
+    internalError('Failed to load logs from storage:', error);
     return [];
   }
 };
@@ -57,8 +57,8 @@ const saveLogsToStorage = (logs: LogEntry[]) => {
     if (typeof sessionStorage === 'object') {
       sessionStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs));
     }
-  } catch (e) {
-    internalError('Failed to save logs to storage:', e);
+  } catch (error) {
+    internalError('Failed to save logs to storage:', error);
   }
 };
 

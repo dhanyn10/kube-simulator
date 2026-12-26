@@ -57,10 +57,10 @@ export const TerminalPanelContent = ({ isDetached = false, syncActions, onAttach
 
   const [terminalContextMenu, setTerminalContextMenu] = useState<{ x: number; y: number } | null>(null);
 
-  const handleTerminalContextMenu = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setTerminalContextMenu({ x: e.clientX, y: e.clientY });
+  const handleTerminalContextMenu = useCallback((event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setTerminalContextMenu({ x: event.clientX, y: event.clientY });
   }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -82,8 +82,8 @@ export const TerminalPanelContent = ({ isDetached = false, syncActions, onAttach
   );
 
   useEffect(() => {
-    const handleInsertCommand = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
+    const handleInsertCommand = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
       if (customEvent.detail) {
         setCommandInput(customEvent.detail);
       }

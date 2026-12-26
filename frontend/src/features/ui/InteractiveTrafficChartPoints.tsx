@@ -18,7 +18,7 @@ interface InteractiveTrafficChartPointsProps {
   readonly padTop: number;
   readonly chartWidth: number;
   readonly chartHeight: number;
-  readonly onPointerDown: (hour: string, e: React.PointerEvent) => void;
+  readonly onPointerDown: (hour: string, event: React.PointerEvent) => void;
 }
 
 const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPointsProps> = ({
@@ -52,7 +52,7 @@ const InteractiveTrafficChartPointsInner: React.FC<InteractiveTrafficChartPoints
         const pointCursorClass = editingLocked ? "cursor-not-allowed" : "cursor-ns-resize";
         const handlePointPointerDown = editingLocked
           ? undefined
-          : (e: React.PointerEvent) => onPointerDown(pt.hour, e);
+          : (event: React.PointerEvent) => onPointerDown(pt.hour, event);
 
         return (
           <g key={`pt-${pt.hour}`}>

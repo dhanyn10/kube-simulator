@@ -67,8 +67,8 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
       <div className="flex items-center justify-between px-3 py-1.5 w-full">
         <button
           type="button"
-          onMouseDown={(e) => {
-            e.preventDefault();
+          onMouseDown={(event) => {
+            event.preventDefault();
             onSelect(item);
           }}
           className="flex-1 flex items-center gap-2 overflow-hidden text-left focus:outline-none cursor-pointer"
@@ -96,9 +96,9 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
             <button
               type="button"
               title="Toggle detailed description"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
+              onMouseDown={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
                 setActiveInfoIndex((prev) => (prev === idx ? null : idx));
               }}
               className={classNames(
@@ -124,8 +124,8 @@ const DropdownItemRow: React.FC<DropdownItemProps> = ({
               <button
                 type="button"
                 key={`sub-${subName}-${subIdx}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
+                onMouseDown={(event) => {
+                  event.preventDefault();
                   onSelect(item, subName);
                 }}
                 className={classNames(

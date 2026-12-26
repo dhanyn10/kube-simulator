@@ -101,7 +101,7 @@ interface RecentProjectsTableRowProps {
   readonly isContextMenuActive: boolean;
   readonly isCurrentActive: boolean;
   readonly isFileLoading?: boolean;
-  readonly onContextMenu: (e: React.MouseEvent, file: RecentFileItem) => void;
+  readonly onContextMenu: (event: React.MouseEvent, file: RecentFileItem) => void;
   readonly onRestoreFile: (file: RecentFileItem) => void;
 }
 
@@ -125,7 +125,7 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
 
   return (
     <tr
-      onContextMenu={(e) => onContextMenu(e, file)}
+      onContextMenu={(event) => onContextMenu(event, file)}
       onDoubleClick={() => { void onRestoreFile(file); }}
       className={classNames(
         "transition-colors group cursor-pointer select-none",
@@ -197,8 +197,8 @@ export const RecentProjectsTableRow: React.FC<RecentProjectsTableRowProps> = ({
         <span>{file.updatedAt}</span>
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             void onRestoreFile(file);
           }}
           className={classNames(
@@ -223,7 +223,7 @@ interface RenderRecentProjectsBodyParams {
   readonly currentProjectId?: number | string;
   readonly activeContextId?: number | string;
   readonly loadingFileId?: number | string | null;
-  readonly onContextMenu: (e: React.MouseEvent, file: RecentFileItem) => void;
+  readonly onContextMenu: (event: React.MouseEvent, file: RecentFileItem) => void;
   readonly onRestoreFile: (file: RecentFileItem) => void;
   readonly loadingTestId?: string;
 }

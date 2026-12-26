@@ -179,8 +179,8 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
   }, [isOpen, currentProject]);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isOpen && e.key === 'Escape') {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isOpen && event.key === 'Escape') {
         onClose();
       }
     };

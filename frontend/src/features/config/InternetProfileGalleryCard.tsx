@@ -71,8 +71,8 @@ const GalleryCardActions = ({
         )}>
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               onPauseSimulation();
             }}
             className="p-1 rounded bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/40 flex items-center justify-center transition-all"
@@ -82,8 +82,8 @@ const GalleryCardActions = ({
           </button>
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               onStopSimulation();
             }}
             className="p-1 rounded bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/40 flex items-center justify-center transition-all"
@@ -163,8 +163,8 @@ const InternetProfileGalleryCardInner = ({
           {!isDefault && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={(event) => {
+                event.stopPropagation();
                 void onDeleteProfile(p.name);
               }}
               disabled={isSimulating}

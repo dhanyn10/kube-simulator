@@ -29,8 +29,8 @@ const AutocompleteOptionItem: React.FC<AutocompleteOptionItemProps> = ({
     data-testid={testId}
     data-item-index={index}
     onMouseEnter={onHover}
-    onMouseDown={(e) => {
-      e.preventDefault();
+    onMouseDown={(event) => {
+      event.preventDefault();
       onSelect();
     }}
     className={classNames(

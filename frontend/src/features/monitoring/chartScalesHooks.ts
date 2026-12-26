@@ -47,10 +47,10 @@ export const useChartHoverState = (interval?: TimeRangeFilter) => {
 
   useEffect(() => cancelPending, [cancelPending]);
 
-  const handleMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+  const handleMouseMove = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
     const percent = Math.round((x / rect.width) * 1000) / 10;
     const nextState = { percent, timeLabel: getScrubberTimeLabel(percent, interval) };
     if (process.env.NODE_ENV === 'test') {

@@ -78,8 +78,8 @@ export const WorkerBudgetModal: React.FC<WorkerBudgetModalProps> = ({
   }, [propOnClose, setStoreIsOpen]);
 
   React.useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handleClose();
     };
     if (isOpen) {
       globalThis.addEventListener('keydown', handleEsc);
@@ -87,10 +87,10 @@ export const WorkerBudgetModal: React.FC<WorkerBudgetModalProps> = ({
     return () => globalThis.removeEventListener('keydown', handleEsc);
   }, [isOpen, handleClose]);
 
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setContextMenu({ x: e.clientX, y: e.clientY });
+  const handleContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ x: event.clientX, y: event.clientY });
   };
 
   const handleApply = () => {

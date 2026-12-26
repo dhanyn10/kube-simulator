@@ -49,8 +49,8 @@ export function SidebarContextMenu({
       <button
         type="button"
         data-testid={changeThemeTestId}
-        onClick={(e) => {
-          e.stopPropagation();
+        onClick={(event) => {
+          event.stopPropagation();
           toggleColorMode();
           onCloseContextMenu();
         }}
@@ -66,8 +66,8 @@ export function SidebarContextMenu({
         <button
           type="button"
           data-testid={detachTestId}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onDetachSidebar();
             onCloseContextMenu();
           }}
@@ -84,8 +84,8 @@ export function SidebarContextMenu({
       <button
         type="button"
         data-testid={closeTestId}
-        onClick={(e) => {
-          e.stopPropagation();
+        onClick={(event) => {
+          event.stopPropagation();
           if (onCloseSidebar) {
             onCloseSidebar();
           }

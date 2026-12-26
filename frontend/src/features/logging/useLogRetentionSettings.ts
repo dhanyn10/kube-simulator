@@ -75,8 +75,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
     try {
       const info = await getBackendGateway().getLogStorageInfo();
       if (info) applyInfo(info);
-    } catch (e) {
-      logger.error('[LogRetention] Failed to load log storage info', e);
+    } catch (error) {
+      logger.error('[LogRetention] Failed to load log storage info', error);
       setError('Could not read log storage information.');
     } finally {
       setIsLoading(false);
@@ -108,8 +108,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
       await gateway.setLogRetentionDays(retentionDaysDraft);
       await gateway.setLogMaxTotalBytes(maxTotalBytesDraft);
       await refresh();
-    } catch (e) {
-      logger.error('[LogRetention] Failed to save log retention settings', e);
+    } catch (error) {
+      logger.error('[LogRetention] Failed to save log retention settings', error);
       setError('Could not save log retention settings.');
     } finally {
       setIsSaving(false);
@@ -122,8 +122,8 @@ export const useLogRetentionSettings = (isActive = true): UseLogRetentionSetting
     try {
       await getBackendGateway().purgeAllLogs();
       await refresh();
-    } catch (e) {
-      logger.error('[LogRetention] Failed to purge log files', e);
+    } catch (error) {
+      logger.error('[LogRetention] Failed to purge log files', error);
       setError('Could not clear the log files.');
     } finally {
       setIsSaving(false);
