@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { CanvasMiniMap, CanvasMiniMapNode, getMiniMapNodeColor } from '@/features/layout/CanvasMiniMap';
 import { useFlowStore } from '@/store';
 import * as helpers from '@/features/canvas/helpers';
-import { ReactFlowProvider } from '@xyflow/react';
+import { getBezierPath, Position, ReactFlowProvider } from '@xyflow/react';
 import '@testing-library/jest-dom';
 
 describe('CanvasMiniMap Component', () => {
@@ -13,6 +13,10 @@ describe('CanvasMiniMap Component', () => {
     useFlowStore.setState({
       minimapPosition: 'bottom-right',
       colorMode: 'dark',
+      nodes: [],
+      edges: [],
+      globalEdgeColor: '#6366f1',
+      globalEdgeErrorColor: '#ef4444',
     });
   });
 
@@ -313,5 +317,84 @@ describe('CanvasMiniMap Component', () => {
     const leftGap = 24;
     const rightGap = 270 - (24 + 222);
     expect(leftGap).toBe(rightGap);
+  });
+
+  it('renders outgoing minimap connection edges as Bezier curves matching canvas handle sides', () => {
+    vi.spyOn(helpers, 'getDomMeasuredNodeSize').mockReturnValue({ width: 0, height: 0 });
+    useFlowStore.setState({
+      nodes: [
+        { id: 'src', type: 'Pod', position: { x: 0, y: 0 }, width: 100, height: 50, data: {} } as any,
+        { id: 'dst', type: 'Service', position: { x: 200, y: 0 }, width: 100, height: 50, data: {} } as any,
+      ],
+      edges: [
+        {
+          id: 'edge-1',
+          source: 'src',
+          sourceHandle: 'right-s',
+          target: 'dst',
+          targetHandle: 'left-t',
+          style: { stroke: '#abcdef' },
+        } as any,
+        { id: 'edge-hidden', source: 'src', target: 'dst', hidden: true } as any,
+        { id: 'edge-missing', source: 'src', target: 'missing' } as any,
+      ],
+    });
+
+    const { container } = render(
+      <svg>
+        <CanvasMiniMapNode id="src" x={0} y={0} width={100} height={50} />
+      </svg>
+    );
+
+    const edgeGroup = container.querySelector('g.react-flow__minimap-edges');
+    expect(edgeGroup).toBeInTheDocument();
+    const edgePaths = edgeGroup!.querySelectorAll('path.react-flow__minimap-edge');
+    expect(edgePaths).toHaveLength(1);
+    const [expectedPath] = getBezierPath({
+      sourceX: 100,
+      sourceY: 25,
+      sourcePosition: Position.Right,
+      targetX: 200,
+      targetY: 25,
+      targetPosition: Position.Left,
+    });
+    expect(edgePaths[0]).toHaveAttribute('d', expectedPath);
+    expect(edgePaths[0].getAttribute('d')).toContain('C');
+    expect(edgePaths[0]).toHaveAttribute('stroke', '#abcdef');
+    expect(edgePaths[0]).toHaveAttribute('vector-effect', 'non-scaling-stroke');
+  });
+
+  it('uses validation error color and absolute child positions for curved minimap edges', () => {
+    vi.spyOn(helpers, 'getDomMeasuredNodeSize').mockReturnValue({ width: 0, height: 0 });
+    useFlowStore.setState({
+      nodes: [
+        { id: 'parent', type: 'Deployment', position: { x: 100, y: 100 }, width: 300, height: 300, data: {} } as any,
+        { id: 'src', type: 'Pod', parentId: 'parent', position: { x: 10, y: 20 }, width: 80, height: 40, data: {} } as any,
+        { id: 'dst', type: 'Pod', parentId: 'parent', position: { x: 200, y: 20 }, width: 80, height: 40, data: {} } as any,
+      ],
+      edges: [
+        { id: 'edge-err', source: 'src', target: 'dst', data: { validationError: 'bad' } } as any,
+      ],
+    });
+
+    const { container } = render(
+      <svg>
+        <CanvasMiniMapNode id="src" x={110} y={120} width={80} height={40} />
+      </svg>
+    );
+
+    const edgePath = container.querySelector('g.react-flow__minimap-edges path.react-flow__minimap-edge');
+    expect(edgePath).toBeInTheDocument();
+    expect(edgePath).toHaveAttribute('stroke', '#ef4444');
+    // Source card ends at x=190, target card starts at x=300 (absolute parent offset included)
+    const [expectedPath] = getBezierPath({
+      sourceX: 190,
+      sourceY: 140,
+      sourcePosition: Position.Right,
+      targetX: 300,
+      targetY: 140,
+      targetPosition: Position.Left,
+    });
+    expect(edgePath).toHaveAttribute('d', expectedPath);
   });
 });

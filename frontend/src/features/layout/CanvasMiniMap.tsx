@@ -1,32 +1,13 @@
 import React from 'react';
-import { Panel, MiniMap, type MiniMapNodeProps, type Node } from '@xyflow/react';
+import { Panel, MiniMap, type MiniMapNodeProps } from '@xyflow/react';
 import { ChevronLeft, ChevronUp, ChevronRight, ChevronDown } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { useCanvasMiniMap } from './useCanvasMiniMap';
 import { useFlowStore } from '@/store';
-import { getDomMeasuredNodeSize } from '@/features/canvas/helpers';
-
-const resolveMiniMapNodeSize = (
-  node: Node | undefined,
-  id: string,
-  width: number,
-  height: number
-) => {
-  const isContainer = ['Deployment', 'StatefulSet', 'Namespace', 'ReplicaSet'].includes(node?.type || '');
-  const isChild = Boolean(node?.parentId || (node?.data as any)?.parentId);
-  const fallbackWidth = node?.measured?.width ?? node?.width ?? width;
-  const fallbackHeight = node?.measured?.height ?? node?.height ?? height;
-
-  if (isContainer || isChild) {
-    return { finalWidth: fallbackWidth, finalHeight: fallbackHeight };
-  }
-
-  const domSize = getDomMeasuredNodeSize(id);
-  const finalWidth = domSize.width > 0 ? domSize.width : fallbackWidth;
-  const finalHeight = domSize.height > 0 ? domSize.height : fallbackHeight;
-
-  return { finalWidth, finalHeight };
-};
+import {
+  buildMiniMapEdgeLines,
+  resolveMiniMapNodeSize,
+} from './minimapEdges';
 
 const renderCardDetailLines = (
   x: number,
@@ -82,16 +63,45 @@ export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
   selected,
   onClick,
 }) => {
-  const node = useFlowStore.getState().nodes.find((n) => n.id === id);
+  const nodes = useFlowStore((state: any) => state.nodes);
+  const edges = useFlowStore((state: any) => state.edges);
+  const globalEdgeColor = useFlowStore((state: any) => state.globalEdgeColor);
+  const globalEdgeErrorColor = useFlowStore((state: any) => state.globalEdgeErrorColor);
+  const node = nodes.find((n: any) => n.id === id);
   const { finalWidth, finalHeight } = resolveMiniMapNodeSize(node, id, width, height);
   const isVertical = finalHeight > finalWidth;
   const isService = node?.type === 'Service';
+  const edgeLines = buildMiniMapEdgeLines(
+    id,
+    { x, y, width: finalWidth, height: finalHeight },
+    nodes,
+    edges,
+    globalEdgeColor,
+    globalEdgeErrorColor
+  );
 
   return (
     <g
       className={classNames('react-flow__minimap-node cursor-pointer', className, selected && 'opacity-90')}
       onClick={onClick ? (e) => onClick(e, id) : undefined}
     >
+      {edgeLines.length > 0 && (
+        <g className="react-flow__minimap-edges" pointerEvents="none">
+          {edgeLines.map((line) => (
+            <path
+              key={`minimap-edge-${line.id}`}
+              className="react-flow__minimap-edge"
+              d={line.path}
+              fill="none"
+              stroke={line.color}
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              opacity={0.85}
+            />
+          ))}
+        </g>
+      )}
       <rect
         x={x}
         y={y}
