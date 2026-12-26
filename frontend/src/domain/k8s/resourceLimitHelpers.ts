@@ -46,7 +46,7 @@ export function hasResourceLimitAttachedOrConnected(
 
   // Check 3: Connected ResourceLimit node via edge
   const hasConnectedResourceLimitNode = edges.some(
-    (e) => e.target === targetNode.id && nodes.find((n) => n.id === e.source)?.type === 'ResourceLimit'
+    (edge) => edge.target === targetNode.id && nodes.find((node) => node.id === edge.source)?.type === 'ResourceLimit'
   );
   if (hasConnectedResourceLimitNode) {
     return true;
