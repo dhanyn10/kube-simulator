@@ -5,10 +5,10 @@
  * @returns Array of mapped node objects with stringified ID references
  */
 export const mapProjectNodes = (nodes: any[]): any[] => {
-  return (nodes || []).map((n: any) => ({
-    ...n,
-    id: String(n.id),
-    parentId: n.parentId ? String(n.parentId) : undefined
+  return (nodes || []).map((node: any) => ({
+    ...node,
+    id: String(node.id),
+    parentId: node.parentId ? String(node.parentId) : undefined
   }));
 };
 
@@ -19,11 +19,11 @@ export const mapProjectNodes = (nodes: any[]): any[] => {
  * @returns Array of mapped edge objects with 'custom' edge rendering type
  */
 export const mapProjectEdges = (edges: any[]): any[] => {
-  return (edges || []).map((e: any) => ({
-    ...e,
-    id: String(e.id),
-    source: String(e.source),
-    target: String(e.target),
+  return (edges || []).map((edge: any) => ({
+    ...edge,
+    id: String(edge.id),
+    source: String(edge.source),
+    target: String(edge.target),
     type: 'custom'
   }));
 };
@@ -34,8 +34,8 @@ export const mapProjectEdges = (edges: any[]): any[] => {
  * @returns Formatted timestamped default project name string
  */
 export const generateTimestampedProjectName = (): string => {
-  const d = new Date();
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  const dmyhis = `${pad(d.getDate())}${pad(d.getMonth() + 1)}${d.getFullYear()}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const now = new Date();
+  const pad = (value: number) => value.toString().padStart(2, '0');
+  const dmyhis = `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   return `Project-${dmyhis}`;
 };

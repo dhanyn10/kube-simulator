@@ -7,8 +7,8 @@ const getBoundingBox = (node: Node) => {
   return {
     x: node.position.x,
     y: node.position.y,
-    w: size.width,
-    h: size.height,
+    width: size.width,
+    height: size.height,
     centerX: node.position.x + size.width / 2,
     centerY: node.position.y + size.height / 2
   };
@@ -16,8 +16,8 @@ const getBoundingBox = (node: Node) => {
 
 const getCrossAxisProps = (axis: 'x' | 'y') => {
   return axis === 'x'
-    ? ({ cross: 'y', centerKey: 'centerY', sizeKey: 'h' } as const)
-    : ({ cross: 'x', centerKey: 'centerX', sizeKey: 'w' } as const);
+    ? ({ cross: 'y', centerKey: 'centerY', sizeKey: 'height' } as const)
+    : ({ cross: 'x', centerKey: 'centerX', sizeKey: 'width' } as const);
 };
 
 // Helper to apply overlap resolution for a specific axis
@@ -31,8 +31,8 @@ const applyOverlapResolution = (
   padding = 32
 ) => {
   const isX = axis === 'x';
-  const sizeA = isX ? bounds.a.w : bounds.a.h;
-  const sizeB = isX ? bounds.b.w : bounds.b.h;
+  const sizeA = isX ? bounds.a.width : bounds.a.height;
+  const sizeB = isX ? bounds.b.width : bounds.b.height;
   const overlapDist = (sizeA + sizeB) / 2 + padding - Math.abs(dist);
   const dir = dist >= 0 ? 1 : -1;
 
@@ -57,17 +57,17 @@ const resolvePairOverlap = (nodeA: Node, nodeB: Node, fixedNodeId?: string, padd
   const bA = getBoundingBox(nodeA);
   const bB = getBoundingBox(nodeB);
 
-  const isOverlapping = bA.x < bB.x + bB.w + padding && bA.x + bA.w + padding > bB.x &&
-                        bA.y < bB.y + bB.h + padding && bA.y + bA.h + padding > bB.y;
+  const isOverlapping = bA.x < bB.x + bB.width + padding && bA.x + bA.width + padding > bB.x &&
+                        bA.y < bB.y + bB.height + padding && bA.y + bA.height + padding > bB.y;
   if (!isOverlapping) return false;
 
-  const dx = bB.centerX - bA.centerX;
-  const dy = bB.centerY - bA.centerY;
+  const centerOffsetX = bB.centerX - bA.centerX;
+  const centerOffsetY = bB.centerY - bA.centerY;
 
-  if (Math.abs(dx) > Math.abs(dy)) {
-    applyOverlapResolution(nodeA, nodeB, { a: bA, b: bB }, 'x', dx, fixedNodeId, padding);
+  if (Math.abs(centerOffsetX) > Math.abs(centerOffsetY)) {
+    applyOverlapResolution(nodeA, nodeB, { a: bA, b: bB }, 'x', centerOffsetX, fixedNodeId, padding);
   } else {
-    applyOverlapResolution(nodeA, nodeB, { a: bA, b: bB }, 'y', dy, fixedNodeId, padding);
+    applyOverlapResolution(nodeA, nodeB, { a: bA, b: bB }, 'y', centerOffsetY, fixedNodeId, padding);
   }
   return true;
 };
@@ -75,10 +75,10 @@ const resolvePairOverlap = (nodeA: Node, nodeB: Node, fixedNodeId?: string, padd
 // Helper to group nodes by their parent ID
 const groupNodesByParent = (nodes: Node[]) => {
   const groups = new Map<string | undefined, string[]>();
-  nodes.forEach(n => {
-    const p = n.parentId;
-    if (!groups.has(p)) groups.set(p, []);
-    groups.get(p)!.push(n.id);
+  nodes.forEach((node) => {
+    const parentId = node.parentId;
+    if (!groups.has(parentId)) groups.set(parentId, []);
+    groups.get(parentId)!.push(node.id);
   });
   return groups;
 };
@@ -88,8 +88,8 @@ const resolveCollisionsInGroup = (siblingIds: string[], nextNodes: Node[], paddi
   let detected = false;
   for (let i = 0; i < siblingIds.length; i++) {
     for (let j = i + 1; j < siblingIds.length; j++) {
-      const nodeA = nextNodes.find(n => n.id === siblingIds[i])!;
-      const nodeB = nextNodes.find(n => n.id === siblingIds[j])!;
+      const nodeA = nextNodes.find((node) => node.id === siblingIds[i])!;
+      const nodeB = nextNodes.find((node) => node.id === siblingIds[j])!;
       if (resolvePairOverlap(nodeA, nodeB, fixedNodeId, padding)) {
         detected = true;
       }
@@ -104,7 +104,7 @@ const performCollisionIteration = (nextNodes: Node[], padding: number, fixedNode
   const groups = groupNodesByParent(nextNodes);
 
   for (const [parentId, siblingIds] of groups.entries()) {
-    const parentNode = parentId ? nextNodes.find(n => n.id === parentId) : null;
+    const parentNode = parentId ? nextNodes.find((node) => node.id === parentId) : null;
     // Skip containers that manage their own internal layout (Pods in Deployments)
     if (parentNode?.type === 'Deployment' || parentNode?.type === 'StatefulSet' || parentNode?.type === 'ReplicaSet' || parentNode?.type === 'PodGroup') continue;
 
@@ -117,7 +117,7 @@ const performCollisionIteration = (nextNodes: Node[], padding: number, fixedNode
 
 /** Nudges overlapping nodes apart while keeping the given node fixed. */
 export const resolveGlobalCollisions = (nodes: Node[], fixedNodeId?: string, iterations = 3): Node[] => {
-  let nextNodes = nodes.map(n => ({ ...n, position: { ...n.position } }));
+  let nextNodes = nodes.map((node) => ({ ...node, position: { ...node.position } }));
   const PADDING = 32;
 
   for (let iter = 0; iter < iterations; iter++) {
