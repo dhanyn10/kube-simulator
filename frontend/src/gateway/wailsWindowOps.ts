@@ -79,8 +79,8 @@ const toggleRuntimeWindowBounds = async (runtimeWin: any): Promise<boolean> => {
       // Expand height only to the usable screen height, keeping the window's
       // current horizontal position and width.
       savedWindowBounds = bounds;
-      const y = workArea?.Y ?? workArea?.y ?? screen?.Y ?? 0;
-      await runtimeWin.SetPosition(bounds.x, y);
+      const targetY = workArea?.Y ?? workArea?.y ?? screen?.Y ?? 0;
+      await runtimeWin.SetPosition(bounds.x, targetY);
       await runtimeWin.SetSize(bounds.width, height);
       return true;
     }
