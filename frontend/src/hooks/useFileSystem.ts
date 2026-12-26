@@ -160,9 +160,9 @@ export const parseAndHydrateProject = (json: string): boolean => {
 
     useFlowStore.getState().addLog('info', `Imported architecture "${projectName}" successfully.`, 'System');
     return true;
-  } catch (e: any) {
-    logger.error('Failed to parse project file', e);
-    const errorMsg = e?.message || 'Corrupted or invalid project file format';
+  } catch (error: any) {
+    logger.error('Failed to parse project file', error);
+    const errorMsg = error?.message || 'Corrupted or invalid project file format';
     useFlowStore.getState().addLog('error', `Failed to import architecture: ${errorMsg}`, 'System');
     useFlowStore.getState().setLogModalOpen(true);
     return false;

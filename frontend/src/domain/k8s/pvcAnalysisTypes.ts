@@ -5,9 +5,9 @@ import { Node, Edge } from '@xyflow/react';
  */
 export const getConnectedWorkloadIds = (pvcNodeId: string, edges: Edge[]): Set<string> => {
   const connectedWorkloadIds = new Set<string>();
-  edges.forEach((e) => {
-    if (e.source === pvcNodeId) connectedWorkloadIds.add(e.target);
-    if (e.target === pvcNodeId) connectedWorkloadIds.add(e.source);
+  edges.forEach((edge) => {
+    if (edge.source === pvcNodeId) connectedWorkloadIds.add(edge.target);
+    if (edge.target === pvcNodeId) connectedWorkloadIds.add(edge.source);
   });
   return connectedWorkloadIds;
 };
@@ -17,7 +17,7 @@ export const getConnectedWorkloadIds = (pvcNodeId: string, edges: Edge[]): Set<s
  */
 export const collectWorkloadChildPods = (workloadNode: Node, allNodes: Node[]): Node[] => {
   return allNodes.filter(
-    (n) => n.type === 'Pod' && (n.parentId === workloadNode.id || n.data?.parentId === workloadNode.id)
+    (node) => node.type === 'Pod' && (node.parentId === workloadNode.id || node.data?.parentId === workloadNode.id)
   );
 };
 

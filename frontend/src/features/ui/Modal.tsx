@@ -163,8 +163,8 @@ export const Modal = ({
   const position = useContextMenuPosition(contextMenu?.x ?? 0, contextMenu?.y ?? 0, contextMenuRef);
 
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
     };
     if (isOpen) {
       globalThis.addEventListener('keydown', handleEsc);
@@ -174,10 +174,10 @@ export const Modal = ({
 
   useOutsideContextMenu(contextMenuRef, Boolean(contextMenu), closeContextMenu);
 
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setContextMenu({ x: e.clientX, y: e.clientY });
+  const handleContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ x: event.clientX, y: event.clientY });
   };
 
   const handleToggleTheme = () => {

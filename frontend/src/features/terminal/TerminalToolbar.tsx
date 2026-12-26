@@ -31,7 +31,7 @@ interface TerminalToolbarProps {
   setShowFilterLogs?: (show: boolean) => void;
   showExportLogs?: boolean;
   setShowExportLogs?: (show: boolean) => void;
-  onContextMenu?: (e: React.MouseEvent) => void;
+  onContextMenu?: (event: React.MouseEvent) => void;
 }
 
 /** Prefers an explicit prop, then the store value, then a visible default. */
@@ -97,13 +97,13 @@ export const TerminalToolbar = memo(({
     setStoreShowExportLogs?.(next);
   };
 
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
     if (propOnContextMenu) {
-      propOnContextMenu(e);
+      propOnContextMenu(event);
     } else {
-      setInternalContextMenu({ x: e.clientX, y: e.clientY });
+      setInternalContextMenu({ x: event.clientX, y: event.clientY });
     }
   };
 

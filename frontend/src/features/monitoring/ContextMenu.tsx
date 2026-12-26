@@ -27,8 +27,8 @@ export const SystemMonitorContextMenu: React.FC<SystemMonitorContextMenuProps> =
   useOutsideContextMenu(menuRef, true, onCloseMenu);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         onCloseMenu();
       }
     };

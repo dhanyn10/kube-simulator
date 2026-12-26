@@ -59,7 +59,7 @@ interface WeightedValue {
 
 const weightedQuantile = (values: WeightedValue[], quantile: number): number => {
   if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a.value - b.value);
+  const sorted = [...values].sort((left, right) => left.value - right.value);
   const totalWeight = sorted.reduce((sum, entry) => sum + entry.weight, 0);
   if (totalWeight <= 0) return sorted.at(-1)?.value ?? 0;
 

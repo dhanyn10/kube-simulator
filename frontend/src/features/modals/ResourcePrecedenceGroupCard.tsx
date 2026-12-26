@@ -19,9 +19,9 @@ interface ComponentGroupCardProps {
   readonly prefix: string;
   readonly resourceType: 'ConfigMap' | 'Secret';
   readonly accentColor: 'teal' | 'rose';
-  readonly onDragStart: (e: React.DragEvent, compId: string, index: number) => void;
-  readonly onDragOver: (e: React.DragEvent, compId: string, index: number) => void;
-  readonly onDrop: (e: React.DragEvent, compId: string, index: number) => void;
+  readonly onDragStart: (event: React.DragEvent, compId: string, index: number) => void;
+  readonly onDragOver: (event: React.DragEvent, compId: string, index: number) => void;
+  readonly onDrop: (event: React.DragEvent, compId: string, index: number) => void;
   readonly onDragEnd: () => void;
   readonly onMoveItem: (compId: string, from: number, to: number) => void;
   readonly onEditItem: (item: OverviewItem) => void;
@@ -104,9 +104,9 @@ export const ComponentGroupCard: React.FC<ComponentGroupCardProps> = ({
                 prefix={prefix}
                 resourceType={resourceType}
                 accentColor={accentColor}
-                onDragStart={(e) => onDragStart(e, group.componentId, index)}
-                onDragOver={(e) => onDragOver(e, group.componentId, index)}
-                onDrop={(e) => onDrop(e, group.componentId, index)}
+                onDragStart={(event) => onDragStart(event, group.componentId, index)}
+                onDragOver={(event) => onDragOver(event, group.componentId, index)}
+                onDrop={(event) => onDrop(event, group.componentId, index)}
                 onDragEnd={onDragEnd}
                 onMoveItem={(from, to) => onMoveItem(group.componentId, from, to)}
                 onEditItem={onEditItem}

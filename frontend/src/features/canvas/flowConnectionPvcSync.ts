@@ -22,12 +22,12 @@ const collectExistingPvcWorkloads = (
   nodes: Node[],
   edges: Edge[]
 ): Node[] => {
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
   const workloads: Node[] = [];
 
-  for (const e of edges) {
-    if (e.id === currentEdgeId) continue;
-    const otherId = getConnectedPvcEndpoint(e, pvcId, workloadId);
+  for (const edge of edges) {
+    if (edge.id === currentEdgeId) continue;
+    const otherId = getConnectedPvcEndpoint(edge, pvcId, workloadId);
     if (!otherId) continue;
     const node = nodeMap.get(otherId);
     if (node) {

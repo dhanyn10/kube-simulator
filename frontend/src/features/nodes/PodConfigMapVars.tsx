@@ -90,8 +90,8 @@ export const PodConfigMapVars: React.FC<PodConfigMapVarsProps> = memo(({ data, n
                 )}
                 aria-label={`Inspect ConfigMap ${entry.cmName}`}
                 data-testid={`pod-cm-badge-${entry.key}`}
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => {
+                  event.stopPropagation();
                   handleOpenInspect(entry.cmItem);
                 }}
               >
@@ -160,8 +160,8 @@ export const PodConfigMapVars: React.FC<PodConfigMapVarsProps> = memo(({ data, n
             "text-[8px] italic cursor-pointer hover:underline text-left border-0 bg-transparent p-0 block",
             colorMode === 'dark' ? "text-teal-400/80 hover:text-teal-300" : "text-teal-600 hover:text-teal-700"
           )}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             handleOpenInspect(entries[0].cmItem);
           }}
           title="View all ConfigMap variables"

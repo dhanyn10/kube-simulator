@@ -11,9 +11,9 @@ const collectRemovedIngressServices = (
   const labels = new Set<string>();
   for (const edge of removedEdges) {
     if (edge.source !== ingressId) continue;
-    const tNode = allNodes.find((n) => n.id === edge.target);
-    if (tNode?.type === 'Service') {
-      labels.add(String(tNode.data?.label || tNode.id));
+    const targetNode = allNodes.find((node) => node.id === edge.target);
+    if (targetNode?.type === 'Service') {
+      labels.add(String(targetNode.data?.label || targetNode.id));
     }
   }
   return labels;
@@ -24,7 +24,7 @@ const clearRemovedIngressServicesFromPaths = (
   removedLabels: Set<string>
 ): any[] | undefined => {
   if (!Array.isArray(rawPaths)) return rawPaths;
-  return rawPaths.map((p) => (removedLabels.has(p?.serviceName) ? { ...p, serviceName: '' } : p));
+  return rawPaths.map((pathItem) => (removedLabels.has(pathItem?.serviceName) ? { ...pathItem, serviceName: '' } : pathItem));
 };
 
 const reconcileIngressOnRemovedEdges = (
@@ -39,13 +39,13 @@ const reconcileIngressOnRemovedEdges = (
 
   const currentBackend = String(node.data?.backendServiceName || '');
   const rawPaths = node.data?.ingressPaths as any[] | undefined;
-  const hasPathsMatch = Array.isArray(rawPaths) && rawPaths.some((p) => removedLabels.has(p?.serviceName));
+  const hasPathsMatch = Array.isArray(rawPaths) && rawPaths.some((pathItem) => removedLabels.has(pathItem?.serviceName));
   const hasBackendMatch = removedLabels.has(currentBackend);
 
   if (!hasBackendMatch && !hasPathsMatch) return node;
 
   const updatedPaths = clearRemovedIngressServicesFromPaths(rawPaths, removedLabels);
-  const firstRemainingService = Array.isArray(updatedPaths) ? updatedPaths.find((p) => p?.serviceName)?.serviceName : '';
+  const firstRemainingService = Array.isArray(updatedPaths) ? updatedPaths.find((pathItem) => pathItem?.serviceName)?.serviceName : '';
 
   return {
     ...node,
@@ -71,10 +71,10 @@ const isServiceEdgeMatching = (
   } else {
     return false;
   }
-  const target = allNodes.find((n) => n.id === targetId);
+  const target = allNodes.find((node) => node.id === targetId);
   if (!target) return false;
-  const tLabel = (target.data?.label as string) || (target.data?.baseName as string) || target.id;
-  return tLabel === currentSelector;
+  const targetLabel = (target.data?.label as string) || (target.data?.baseName as string) || target.id;
+  return targetLabel === currentSelector;
 };
 
 const reconcileServiceOnEdgeChange = (
@@ -84,8 +84,8 @@ const reconcileServiceOnEdgeChange = (
 ): Node => {
   const rawIngressTargets = node.data?.ingressTargets as string[] | undefined;
   if (Array.isArray(rawIngressTargets) && rawIngressTargets.length > 0) {
-    const remainingTargets = rawIngressTargets.filter((lbl) =>
-      nextEdges.some((e) => isServiceEdgeMatching(e, node.id, lbl, allNodes))
+    const remainingTargets = rawIngressTargets.filter((label) =>
+      nextEdges.some((edge) => isServiceEdgeMatching(edge, node.id, label, allNodes))
     );
     return {
       ...node,
@@ -99,7 +99,7 @@ const reconcileServiceOnEdgeChange = (
 
   if (node.data?.selector) {
     const currentSelector = String(node.data.selector);
-    const hasMatch = nextEdges.some((e) => isServiceEdgeMatching(e, node.id, currentSelector, allNodes));
+    const hasMatch = nextEdges.some((edge) => isServiceEdgeMatching(edge, node.id, currentSelector, allNodes));
     if (!hasMatch) {
       return { ...node, data: { ...node.data, selector: '' } };
     }
@@ -123,13 +123,13 @@ export const reconcileNodeOnEdgeChange = (
 };
 
 export const emitRemovedEdgeCommands = (removeChanges: EdgeChange[], nodes: Node[], edges: Edge[]) => {
-  for (const c of removeChanges) {
-    if (!('id' in c)) continue;
-    const removedEdge = edges.find((e) => e.id === c.id);
+  for (const removeChange of removeChanges) {
+    if (!('id' in removeChange)) continue;
+    const removedEdge = edges.find((edge) => edge.id === removeChange.id);
     if (!removedEdge) continue;
-    const tNode = nodes.find((n) => n.id === removedEdge.target);
-    const tLabel = (tNode?.data?.label as string) || removedEdge.target;
-    runLiveCommand(buildLiveEdgeDeletedCommand(tLabel));
+    const targetNode = nodes.find((node) => node.id === removedEdge.target);
+    const targetLabel = (targetNode?.data?.label as string) || removedEdge.target;
+    runLiveCommand(buildLiveEdgeDeletedCommand(targetLabel));
   }
 };
 
@@ -145,7 +145,7 @@ export const buildConnectedIngressData = (
   const existingPaths = Array.isArray(data.ingressPaths) ? (data.ingressPaths as any[]) : [];
 
   if (existingPaths.length > 0) {
-    const alreadyExists = existingPaths.some((p) => p?.serviceName === targetLabel);
+    const alreadyExists = existingPaths.some((pathItem) => pathItem?.serviceName === targetLabel);
     if (alreadyExists) {
       return {
         ...data,

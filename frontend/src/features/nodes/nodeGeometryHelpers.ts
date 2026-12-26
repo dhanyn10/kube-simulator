@@ -15,11 +15,11 @@ import { calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLay
  */
 const handleAdditionSync = (newNode: Node, nodes: Node[], get: () => FlowState) => {
   if (newNode?.parentId && newNode?.type === 'Pod') {
-    const parent = nodes.find(n => n.id === newNode.parentId);
+    const parent = nodes.find((node) => node.id === newNode.parentId);
     if (parent?.type === 'Deployment' || parent?.type === 'StatefulSet' || parent?.type === 'ReplicaSet') {
       const { updatedDeployment, laidOut } = syncDeployment(parent, nodes, 1, get, newNode);
-      const others = nodes.filter(n => !isChildPodOf(n, newNode.parentId!) && n.id !== newNode.id);
-      return sortNodes([...others.map(n => n.id === newNode.parentId ? updatedDeployment : n), ...laidOut]);
+      const others = nodes.filter((node) => !isChildPodOf(node, newNode.parentId!) && node.id !== newNode.id);
+      return sortNodes([...others.map((node) => node.id === newNode.parentId ? updatedDeployment : node), ...laidOut]);
     }
   }
   return sortNodes(nodes);
@@ -124,8 +124,8 @@ export const getCanvasCenterPosition = (cardSize: { width: number; height: numbe
 
 export const getNextTopZIndex = (nodes: Node[]): number => {
   let maxZ = 0;
-  for (const n of nodes) {
-    const z = n.zIndex ?? (Number(n.style?.zIndex) || 0);
+  for (const node of nodes) {
+    const z = node.zIndex ?? (Number(node.style?.zIndex) || 0);
     if (z > maxZ) maxZ = z;
   }
   return maxZ + 1;
@@ -138,7 +138,7 @@ export const buildNodesAfterAddition = (
   get: () => FlowState
 ): Node[] => {
   if (!position) {
-    const deselectedNodes = currentNodes.map((n) => (n.selected ? { ...n, selected: false } : n));
+    const deselectedNodes = currentNodes.map((node) => (node.selected ? { ...node, selected: false } : node));
     return [...deselectedNodes, newNode];
   }
   const syncedNodes = handleAdditionSync(newNode, [...currentNodes, newNode], get);

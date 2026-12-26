@@ -8,7 +8,7 @@ import {
 } from './terminalKeyHandlers';
 
 export interface HandleTerminalKeyDownOptions {
-  e: React.KeyboardEvent<HTMLInputElement>;
+  event: React.KeyboardEvent<HTMLInputElement>;
   commandHistory: string[];
   historyIndex: number;
   setHistoryIndex: (idx: number) => void;
@@ -46,7 +46,7 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
   }
 
   const {
-    e,
+    event,
     suggestions = [],
     selectedIndex = -1,
     setSelectedIndex = () => {},
@@ -59,8 +59,8 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
     acceptSuggestionOnEnter = false,
   } = opts;
 
-  if (e.key === 'Enter' && handleEnterKey({
-    e,
+  if (event.key === 'Enter' && handleEnterKey({
+    event,
     suggestions,
     selectedIndex,
     selectedSubIndex,
@@ -71,10 +71,10 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
     onFocusInput,
   })) return;
 
-  if (e.key === 'Tab' && isDropdownOpen && suggestions.length > 0) {
-    e.preventDefault();
+  if (event.key === 'Tab' && isDropdownOpen && suggestions.length > 0) {
+    event.preventDefault();
     handleTabKey({
-      e,
+      event,
       isDropdownOpen,
       suggestions,
       selectedIndex,
@@ -90,7 +90,7 @@ export const handleTerminalKeyDown = (opts: HandleTerminalKeyDownOptions) => {
 
   if (isDropdownOpen && suggestions.length > 0) {
     const handled = handleDropdownKeys({
-      e,
+      event,
       suggestions,
       selectedIndex,
       selectedSubIndex,

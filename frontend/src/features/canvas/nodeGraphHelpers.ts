@@ -34,18 +34,18 @@ export const getAbsPos = (
   draggedNode?: Node,
   nodeMap?: Map<string, Node>
 ): { x: number; y: number } => {
-  let n: Node | undefined;
+  let resolvedNode: Node | undefined;
   if (draggedNode?.id === nodeId) {
-    n = draggedNode;
+    resolvedNode = draggedNode;
   } else if (nodeMap) {
-    n = nodeMap.get(nodeId);
+    resolvedNode = nodeMap.get(nodeId);
   } else {
-    n = currentNodes.find((i) => i.id === nodeId);
+    resolvedNode = currentNodes.find((node) => node.id === nodeId);
   }
-  if (!n?.position) return { x: 0, y: 0 };
-  if (!n.parentId) return n.position;
-  const pAbs = getAbsPos(n.parentId, currentNodes, draggedNode, nodeMap);
-  return { x: n.position.x + pAbs.x, y: n.position.y + pAbs.y };
+  if (!resolvedNode?.position) return { x: 0, y: 0 };
+  if (!resolvedNode.parentId) return resolvedNode.position;
+  const pAbs = getAbsPos(resolvedNode.parentId, currentNodes, draggedNode, nodeMap);
+  return { x: resolvedNode.position.x + pAbs.x, y: resolvedNode.position.y + pAbs.y };
 };
 
 
@@ -64,9 +64,9 @@ export const sortNodes = (nodes: Node[]): Node[] => {
     VPA: 3,
   };
 
-  return [...nodes].sort((a, b) => {
-    const aPrio = priority[a.type || ''] ?? 5;
-    const bPrio = priority[b.type || ''] ?? 5;
-    return aPrio - bPrio;
+  return [...nodes].sort((firstNode, secondNode) => {
+    const firstRank = priority[firstNode.type || ''] ?? 5;
+    const secondRank = priority[secondNode.type || ''] ?? 5;
+    return firstRank - secondRank;
   });
 };

@@ -36,7 +36,7 @@ describe('terminalKeyDown', () => {
   it('leaves Tab untouched when no dropdown is open', () => {
     const e = createKeyboardEvent('Tab');
     handleTerminalKeyDown({
-      e,
+      event: e,
       commandHistory: [],
       historyIndex: -1,
       setHistoryIndex: vi.fn(),
@@ -50,7 +50,7 @@ describe('terminalKeyDown', () => {
       const e = createKeyboardEvent('Tab');
       const setCommandInput = vi.fn();
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -68,7 +68,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -90,7 +90,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -111,7 +111,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -130,7 +130,7 @@ describe('terminalKeyDown', () => {
       const onFocusInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -154,7 +154,7 @@ describe('terminalKeyDown', () => {
       });
 
       handleTerminalKeyDown({
-        e: eLeft,
+        event: eLeft,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -171,7 +171,7 @@ describe('terminalKeyDown', () => {
 
       const eRight = createKeyboardEvent('ArrowRight', false, true);
       handleTerminalKeyDown({
-        e: eRight,
+        event: eRight,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -191,7 +191,7 @@ describe('terminalKeyDown', () => {
       for (const key of ['ArrowLeft', 'ArrowRight']) {
         const e = createKeyboardEvent(key);
         handleTerminalKeyDown({
-          e,
+          event: e,
           commandHistory: [],
           historyIndex: -1,
           setHistoryIndex: vi.fn(),
@@ -212,7 +212,7 @@ describe('terminalKeyDown', () => {
       const setSelectedSubIndex = vi.fn();
 
       handleTerminalKeyDown({
-        e: eUp,
+        event: eUp,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -229,7 +229,7 @@ describe('terminalKeyDown', () => {
 
       const eDown = createKeyboardEvent('ArrowDown');
       handleTerminalKeyDown({
-        e: eDown,
+        event: eDown,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -255,7 +255,7 @@ describe('terminalKeyDown', () => {
       const setSelectedIndexDown = vi.fn();
 
       handleTerminalKeyDown({
-        e: eDown,
+        event: eDown,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -273,7 +273,7 @@ describe('terminalKeyDown', () => {
       const setSelectedIndexUp = vi.fn();
 
       handleTerminalKeyDown({
-        e: eUp,
+        event: eUp,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -294,7 +294,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -318,7 +318,7 @@ describe('terminalKeyDown', () => {
       const onFocusInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -342,7 +342,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -363,7 +363,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -385,7 +385,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -405,7 +405,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -428,7 +428,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: ['cmd1', 'cmd2', 'cmd3'],
         historyIndex: -1,
         setHistoryIndex,
@@ -446,7 +446,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: ['cmd1', 'cmd2'],
         historyIndex: 0,
         setHistoryIndex,
@@ -463,7 +463,7 @@ describe('terminalKeyDown', () => {
       const setCommandInputEnd = vi.fn();
 
       handleTerminalKeyDown({
-        e: eEnd,
+        event: eEnd,
         commandHistory: ['cmd1', 'cmd2'],
         historyIndex: 1,
         setHistoryIndex: setHistoryIndexEnd,
@@ -480,7 +480,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: ['cmd1'],
         historyIndex: -1,
         setHistoryIndex,
@@ -497,7 +497,7 @@ describe('terminalKeyDown', () => {
       const setHistoryIndex = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex,
@@ -516,7 +516,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e: e1,
+        event: e1,
         commandHistory: ['cmd0', 'cmd1', 'cmd2'],
         historyIndex: 2,
         setHistoryIndex: setHistoryIndex1,
@@ -536,7 +536,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput2 = vi.fn();
 
       handleTerminalKeyDown({
-        e: e2,
+        event: e2,
         commandHistory: ['cmd0', 'cmd1'],
         historyIndex: 0,
         setHistoryIndex: setHistoryIndex2,
@@ -555,7 +555,7 @@ describe('terminalKeyDown', () => {
       const setIsDropdownOpen = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: ['cmd0', 'cmd1'],
         historyIndex: 0,
         setHistoryIndex,
@@ -575,7 +575,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: ['cmd0'],
         historyIndex: 0,
         setHistoryIndex,
@@ -597,7 +597,7 @@ describe('terminalKeyDown', () => {
       ];
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -618,7 +618,7 @@ describe('terminalKeyDown', () => {
       ];
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -636,7 +636,7 @@ describe('terminalKeyDown', () => {
       const setCommandInput = vi.fn();
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -658,7 +658,7 @@ describe('terminalKeyDown', () => {
       ];
 
       handleTerminalKeyDown({
-        e,
+        event: e,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -678,7 +678,7 @@ describe('terminalKeyDown', () => {
       const eLeft = createKeyboardEvent('ArrowLeft', false, true);
       let subSetterFn: any;
       handleTerminalKeyDown({
-        e: eLeft,
+        event: eLeft,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -694,7 +694,7 @@ describe('terminalKeyDown', () => {
       // Alt+ArrowRight wrap when prev >= subCount - 1 -> 0
       const eRight = createKeyboardEvent('ArrowRight', false, true);
       handleTerminalKeyDown({
-        e: eRight,
+        event: eRight,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -711,7 +711,7 @@ describe('terminalKeyDown', () => {
       const eUp = createKeyboardEvent('ArrowUp');
       const setSelectedIndexUp = vi.fn();
       handleTerminalKeyDown({
-        e: eUp,
+        event: eUp,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -728,7 +728,7 @@ describe('terminalKeyDown', () => {
       const eDown = createKeyboardEvent('ArrowDown');
       const setSelectedIndexDown = vi.fn();
       handleTerminalKeyDown({
-        e: eDown,
+        event: eDown,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -745,7 +745,7 @@ describe('terminalKeyDown', () => {
       const eUnhandled = createKeyboardEvent('KeyX');
       const setHistoryIndexUnhandled = vi.fn();
       handleTerminalKeyDown({
-        e: eUnhandled,
+        event: eUnhandled,
         commandHistory: ['cmd1'],
         historyIndex: -1,
         setHistoryIndex: setHistoryIndexUnhandled,
@@ -761,7 +761,7 @@ describe('terminalKeyDown', () => {
       // ArrowUp in dropdown without setters
       const eUp = createKeyboardEvent('ArrowUp');
       handleTerminalKeyDown({
-        e: eUp,
+        event: eUp,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -775,7 +775,7 @@ describe('terminalKeyDown', () => {
       // Alt+ArrowLeft in dropdown without setSelectedSubIndex
       const eLeft = createKeyboardEvent('ArrowLeft', false, true);
       handleTerminalKeyDown({
-        e: eLeft,
+        event: eLeft,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -789,7 +789,7 @@ describe('terminalKeyDown', () => {
       // Escape in dropdown without setIsDropdownOpen
       const eEsc = createKeyboardEvent('Escape');
       handleTerminalKeyDown({
-        e: eEsc,
+        event: eEsc,
         commandHistory: [],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -805,7 +805,7 @@ describe('terminalKeyDown', () => {
       const eTab = createKeyboardEvent('Tab');
       const setCommandInput = vi.fn();
       handleTerminalKeyDown({
-        e: eTab,
+        event: eTab,
         commandHistory: ['kubectl get pods'],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),
@@ -818,7 +818,7 @@ describe('terminalKeyDown', () => {
 
       const eUp = createKeyboardEvent('ArrowUp');
       handleTerminalKeyDown({
-        e: eUp,
+        event: eUp,
         commandHistory: ['kubectl get pods'],
         historyIndex: -1,
         setHistoryIndex: vi.fn(),

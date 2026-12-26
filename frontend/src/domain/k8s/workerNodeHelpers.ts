@@ -2,8 +2,8 @@ import { K8sNodeData } from '@/types';
 
 const isAllDigits = (value: string): boolean => {
   if (value.length === 0) return false;
-  for (let i = 0; i < value.length; i++) {
-    const code = value.codePointAt(i) ?? -1;
+  for (let digitIndex = 0; digitIndex < value.length; digitIndex++) {
+    const code = value.codePointAt(digitIndex) ?? -1;
     if (code < 48 || code > 57) return false;
   }
   return true;
@@ -89,7 +89,7 @@ export const getWorkerNodeInfo = (workerIdOrIndex: string | number): WorkerNodeI
  */
 export const getWorkerNodes = (count = 3): WorkerNodeInfo[] => {
   const safeCount = Math.max(1, Math.min(100, Math.floor(count) || 3));
-  return Array.from({ length: safeCount }, (_, i) => getWorkerNodeInfo(i + 1));
+  return Array.from({ length: safeCount }, (_, workerIndex) => getWorkerNodeInfo(workerIndex + 1));
 };
 
 const BASE_WORKER_NODES: Record<string, WorkerNodeInfo> = {
@@ -121,10 +121,10 @@ export const WORKER_NODES: Record<string, WorkerNodeInfo> = new Proxy(BASE_WORKE
  * @returns Array of option objects with id, label like `worker-1 (192.168.1.101)`, and ip.
  */
 export const getWorkerNodeOptions = (count = 3): { id: string; label: string; ip: string }[] => {
-  return getWorkerNodes(count).map((w) => ({
-    id: w.id,
-    label: `${w.name} (${w.ip})`,
-    ip: w.ip,
+  return getWorkerNodes(count).map((workerNode) => ({
+    id: workerNode.id,
+    label: `${workerNode.name} (${workerNode.ip})`,
+    ip: workerNode.ip,
   }));
 };
 
@@ -157,8 +157,8 @@ export const getAssignedWorker = (
   if (!rawKey) return 'worker-1';
 
   let sum = 0;
-  for (let i = 0; i < rawKey.length; i++) {
-    sum += rawKey.codePointAt(i) || 0;
+  for (let digitIndex = 0; digitIndex < rawKey.length; digitIndex++) {
+    sum += rawKey.codePointAt(digitIndex) || 0;
   }
   const workerIdx = (sum % safeTotal) + 1;
   return `worker-${workerIdx}`;
@@ -235,9 +235,9 @@ const matchesSelector = (node: EndpointCandidate, selector: string): boolean => 
 
 const getChildPods = (workload: EndpointCandidate, nodes: EndpointCandidate[]): EndpointCandidate[] =>
   nodes.filter(
-    (n) =>
-      n.type === 'Pod' &&
-      (String(n.parentId) === String(workload.id) || String(n.data?.parentId) === String(workload.id))
+    (childNode) =>
+      childNode.type === 'Pod' &&
+      (String(childNode.parentId) === String(workload.id) || String(childNode.data?.parentId) === String(workload.id))
   );
 
 /**

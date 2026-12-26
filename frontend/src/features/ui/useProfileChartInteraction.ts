@@ -65,11 +65,11 @@ export function useProfileChartInteraction({
 
   useEffect(() => cancelPendingHover, [cancelPendingHover]);
 
-  const handlePointerMove = useCallback((e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+  const handlePointerMove = useCallback((event: React.PointerEvent<SVGRectElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
     pendingHoverRef.current = calculateProfileHoverData(
-      e.clientX - rect.left,
-      e.clientY - rect.top,
+      event.clientX - rect.left,
+      event.clientY - rect.top,
       rect.width,
       rect.height,
       padLeft,

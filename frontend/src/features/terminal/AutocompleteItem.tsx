@@ -157,8 +157,8 @@ export const AutocompleteItem = ({
             type="button"
             data-testid={`autocomplete-info-btn-${index}`}
             title="Toggle details & full command"
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               setIsInfoOpen(prev => !prev);
             }}
             className={classNames(
@@ -190,8 +190,8 @@ export const AutocompleteItem = ({
                 data-testid={`autocomplete-subitem-${subIdx}`}
                 onMouseEnter={() => setHoveredAutocompletePodName(subName)}
                 onMouseLeave={() => setHoveredAutocompletePodName(targetPodName)}
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => {
+                  event.stopPropagation();
                   onSelectSuggestion(item, subName);
                 }}
                 className={classNames(

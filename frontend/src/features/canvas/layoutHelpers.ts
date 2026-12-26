@@ -7,7 +7,7 @@ export const getPodSpacing = (_isMegaPod?: boolean) => 20;
 export const getReplicaThresholds = (totalReplicas: number) => {
   const targetPodReplicas: number[] = [];
   if (totalReplicas <= POD_SEPARATED_THRESHOLD) {
-    for (let i = 0; i < totalReplicas; i++) targetPodReplicas.push(1);
+    for (let replicaIndex = 0; replicaIndex < totalReplicas; replicaIndex++) targetPodReplicas.push(1);
   } else if (totalReplicas < POD_MEGA_THRESHOLD) {
     let remaining = totalReplicas;
     while (remaining > 0) {

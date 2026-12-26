@@ -32,7 +32,7 @@ export const dragHandlers = (set: any, get: () => FlowState) => ({
 
     if (node.parentId) {
       set((state: FlowState) => ({
-        nodes: state.nodes.map((n: Node) => n.id === node.id ? { ...n, extent: undefined } : n)
+        nodes: state.nodes.map((candidateNode: Node) => candidateNode.id === node.id ? { ...candidateNode, extent: undefined } : candidateNode)
       }));
     }
   },
@@ -46,7 +46,7 @@ export const dragHandlers = (set: any, get: () => FlowState) => ({
       return;
     }
     const { nodes, hoveredDeploymentId, detachingDeploymentId } = store;
-    const nodeMap = new Map<string, Node>(nodes.map((n) => [n.id, n]));
+    const nodeMap = new Map<string, Node>(nodes.map((node) => [node.id, node]));
 
     const nodeAbs = getAbsPos(node.id, nodes, node, nodeMap);
     const { hoveredId, detachingId } = findHoveredContainer(node, nodeAbs, nodes, nodeMap);
@@ -106,12 +106,12 @@ export const dragHandlers = (set: any, get: () => FlowState) => ({
       const pos = getAbsPos(node.id, syncedNodes, finalNode);
       const x1 = Math.round(pos.x);
       const y1 = Math.round(pos.y);
-      const w = Math.round(finalNode.width || finalNode.measured?.width || 150);
-      const h = Math.round(finalNode.height || finalNode.measured?.height || 100);
-      const x2 = x1 + w;
-      const y2 = y1 + h;
+      const nodeWidth = Math.round(finalNode.width || finalNode.measured?.width || 150);
+      const nodeHeight = Math.round(finalNode.height || finalNode.measured?.height || 100);
+      const x2 = x1 + nodeWidth;
+      const y2 = y1 + nodeHeight;
       const label = finalNode.data?.label || finalNode.id;
-      const logMsg = `[Canvas Action] Moved card '${label}' (${finalNode.type}) to coordinates (x1:${x1}, y1:${y1}, x2:${x2}, y2:${y2}), size: ${w}x${h}px [Top-Left: (${x1}, ${y1}), Bottom-Right: (${x2}, ${y2})]`;
+      const logMsg = `[Canvas Action] Moved card '${label}' (${finalNode.type}) to coordinates (x1:${x1}, y1:${y1}, x2:${x2}, y2:${y2}), size: ${nodeWidth}x${nodeHeight}px [Top-Left: (${x1}, ${y1}), Bottom-Right: (${x2}, ${y2})]`;
       get().addLog('info', logMsg, 'UI');
 
       return {
@@ -119,7 +119,7 @@ export const dragHandlers = (set: any, get: () => FlowState) => ({
         hoveredDeploymentId: null,
         detachingDeploymentId: null,
         alignmentGuideLines: null,
-        nodes: sortNodes(syncedNodes.map(n => ({ ...n, data: { ...n.data, isHovered: false, isDetaching: false } }))),
+        nodes: sortNodes(syncedNodes.map((node) => ({ ...node, data: { ...node.data, isHovered: false, isDetaching: false } }))),
         edges: syncedEdges,
         lastActionId: `drag-${Date.now()}`,
         lastActionName: 'Move Element'

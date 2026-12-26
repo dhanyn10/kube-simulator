@@ -28,22 +28,22 @@ const findCandidateServicesForStatefulSet = (
   const candidates: any[] = [];
   const seen = new Set<string>();
 
-  const addCandidate = (s: any) => {
-    if (s?.type === 'Service' && !seen.has(s.id)) {
-      seen.add(s.id);
-      candidates.push(s);
+  const addCandidate = (candidate: any) => {
+    if (candidate?.type === 'Service' && !seen.has(candidate.id)) {
+      seen.add(candidate.id);
+      candidates.push(candidate);
     }
   };
 
-  for (const e of targetEdgeMap.get(node.id) || []) {
-    addCandidate(nodeMap.get(e.source));
+  for (const edge of targetEdgeMap.get(node.id) || []) {
+    addCandidate(nodeMap.get(edge.source));
   }
-  for (const e of sourceEdgeMap.get(node.id) || []) {
-    addCandidate(nodeMap.get(e.target));
+  for (const edge of sourceEdgeMap.get(node.id) || []) {
+    addCandidate(nodeMap.get(edge.target));
   }
-  for (const n of nodeMap.values()) {
-    if (n?.type === 'Service' && isMatchingServiceSelector(n, node)) {
-      addCandidate(n);
+  for (const nodeCandidate of nodeMap.values()) {
+    if (nodeCandidate?.type === 'Service' && isMatchingServiceSelector(nodeCandidate, node)) {
+      addCandidate(nodeCandidate);
     }
   }
   return candidates;

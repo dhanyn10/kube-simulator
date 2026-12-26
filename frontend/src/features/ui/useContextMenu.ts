@@ -55,22 +55,22 @@ export const useContextMenuHandler = ({
     firstItem?.focus();
   }, []);
 
-  const handleMenuKeyDown = (e: React.KeyboardEvent) => {
+  const handleMenuKeyDown = (event: React.KeyboardEvent) => {
     const items = Array.from(
       menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []
     );
     const current = document.activeElement as HTMLElement;
     const idx = items.indexOf(current);
 
-    e.stopPropagation();
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
       items[(idx + 1) % items.length]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
       items[(idx - 1 + items.length) % items.length]?.focus();
-    } else if (e.key === 'Escape' || e.key === 'Tab') {
-      e.preventDefault();
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      event.preventDefault();
       onClose();
     }
   };

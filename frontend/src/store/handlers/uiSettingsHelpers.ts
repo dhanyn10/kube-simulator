@@ -29,7 +29,7 @@ export const applyParsedSettings = (val: string, set: (state: Partial<FlowState>
         ? { syntheticLogThrottleMs: clampThrottleWindowMs(settings.syntheticLogThrottleMs) }
         : {}),
     });
-  } catch (e) {
+  } catch {
     // Handled silently
   }
 };

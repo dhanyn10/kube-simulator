@@ -50,8 +50,8 @@ export const applyConnectedNodesSync = (
     );
   }
 
-  nextNodes = nextNodes.map((n) =>
-    updateConnectedNodeState(n, {
+  nextNodes = nextNodes.map((node) =>
+    updateConnectedNodeState(node, {
       syncedNodesList: nextNodes,
       edgesList: nextEdges,
       srcId: sourceId,
@@ -62,14 +62,14 @@ export const applyConnectedNodesSync = (
   );
 
   if (attachment) {
-    nextNodes = nextNodes.map((n) =>
-      String(n.id) === attachment.serviceId
-        ? { ...n, data: { ...n.data, selector: attachment.label } }
-        : n
+    nextNodes = nextNodes.map((node) =>
+      String(node.id) === attachment.serviceId
+        ? { ...node, data: { ...node.data, selector: attachment.label } }
+        : node
     );
   }
 
-  const hasPvc = sourceNode?.type === 'PVC' || targetNode?.type === 'PVC' || nextNodes.some((n) => n.type === 'PVC');
+  const hasPvc = sourceNode?.type === 'PVC' || targetNode?.type === 'PVC' || nextNodes.some((node) => node.type === 'PVC');
   if (hasPvc) {
     const pvcSynced = syncPvcRealtimeState(nextNodes, nextEdges);
     nextNodes = pvcSynced.nodes;

@@ -10,8 +10,8 @@ import {
 } from './minimapEdges';
 
 const renderCardDetailLines = (
-  x: number,
-  y: number,
+  rectX: number,
+  rectY: number,
   finalWidth: number,
   finalHeight: number,
   isService: boolean
@@ -20,24 +20,24 @@ const renderCardDetailLines = (
 
   return (
     <g opacity="0.4" stroke="rgba(255, 255, 255, 0.9)" strokeWidth="2" strokeLinecap="round">
-      <line x1={x + 8} y1={y + 18} x2={x + finalWidth - 14} y2={y + 18} />
-      {finalHeight >= 65 && <line x1={x + 8} y1={y + 26} x2={x + finalWidth - 22} y2={y + 26} />}
-      {finalHeight >= 90 && <line x1={x + 8} y1={y + 34} x2={x + finalWidth - 18} y2={y + 34} />}
+      <line x1={rectX + 8} y1={rectY + 18} x2={rectX + finalWidth - 14} y2={rectY + 18} />
+      {finalHeight >= 65 && <line x1={rectX + 8} y1={rectY + 26} x2={rectX + finalWidth - 22} y2={rectY + 26} />}
+      {finalHeight >= 90 && <line x1={rectX + 8} y1={rectY + 34} x2={rectX + finalWidth - 18} y2={rectY + 34} />}
       {isService && finalHeight >= 115 && (
         <>
           <line
-            x1={x + 6}
-            y1={y + finalHeight - 20}
-            x2={x + finalWidth - 6}
-            y2={y + finalHeight - 20}
+            x1={rectX + 6}
+            y1={rectY + finalHeight - 20}
+            x2={rectX + finalWidth - 6}
+            y2={rectY + finalHeight - 20}
             strokeWidth="1"
             strokeDasharray="3 2"
           />
           <line
-            x1={x + 8}
-            y1={y + finalHeight - 11}
-            x2={x + finalWidth - 16}
-            y2={y + finalHeight - 11}
+            x1={rectX + 8}
+            y1={rectY + finalHeight - 11}
+            x2={rectX + finalWidth - 16}
+            y2={rectY + finalHeight - 11}
           />
         </>
       )}
@@ -51,8 +51,8 @@ const renderCardDetailLines = (
  */
 export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
   id,
-  x,
-  y,
+  x: rectX,
+  y: rectY,
   width,
   height,
   color,
@@ -67,13 +67,13 @@ export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
   const edges = useFlowStore((state: any) => state.edges);
   const globalEdgeColor = useFlowStore((state: any) => state.globalEdgeColor);
   const globalEdgeErrorColor = useFlowStore((state: any) => state.globalEdgeErrorColor);
-  const node = nodes.find((n: any) => n.id === id);
+  const node = nodes.find((foundNode: any) => foundNode.id === id);
   const { finalWidth, finalHeight } = resolveMiniMapNodeSize(node, id, width, height);
   const isVertical = finalHeight > finalWidth;
   const isService = node?.type === 'Service';
   const edgeLines = buildMiniMapEdgeLines(
     id,
-    { x, y, width: finalWidth, height: finalHeight },
+    { x: rectX, y: rectY, width: finalWidth, height: finalHeight },
     nodes,
     edges,
     globalEdgeColor,
@@ -83,7 +83,7 @@ export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
   return (
     <g
       className={classNames('react-flow__minimap-node cursor-pointer', className, selected && 'opacity-90')}
-      onClick={onClick ? (e) => onClick(e, id) : undefined}
+      onClick={onClick ? (event: any) => onClick(event, id) : undefined}
     >
       {edgeLines.length > 0 && (
         <g className="react-flow__minimap-edges" pointerEvents="none">
@@ -103,8 +103,8 @@ export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
         </g>
       )}
       <rect
-        x={x}
-        y={y}
+        x={rectX}
+        y={rectY}
         width={finalWidth}
         height={finalHeight}
         rx={borderRadius}
@@ -114,15 +114,15 @@ export const CanvasMiniMapNode: React.FC<MiniMapNodeProps> = ({
         strokeWidth={strokeWidth}
       />
       <rect
-        x={x}
-        y={y}
+        x={rectX}
+        y={rectY}
         width={finalWidth}
         height={Math.min(14, Math.max(6, finalHeight * 0.14))}
         rx={borderRadius}
         ry={borderRadius}
         fill="rgba(0, 0, 0, 0.22)"
       />
-      {isVertical && renderCardDetailLines(x, y, finalWidth, finalHeight, isService)}
+      {isVertical && renderCardDetailLines(rectX, rectY, finalWidth, finalHeight, isService)}
     </g>
   );
 };
@@ -155,8 +155,8 @@ export const CanvasMiniMap: React.FC = () => {
   const arrowBtnClass = classNames(
     'absolute w-7 h-7 rounded-md flex items-center justify-center shadow-lg z-20 cursor-pointer transition-all duration-200 opacity-0 group-hover:opacity-100 hover:scale-110',
     colorMode === 'dark'
-      ? 'bg-slate-800 text-slate-200 border border-slate-700 hover:bg-blue-600 hover:text-white hover:border-blue-500'
-      : 'bg-white text-slate-700 border border-slate-300 hover:bg-blue-500 hover:text-white hover:border-blue-400'
+      ? 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-blue-600 hover:text-white hover:border-blue-500'
+      : 'bg-white text-slate-700 border-slate-300 hover:bg-blue-500 hover:text-white hover:border-blue-400'
   );
 
   return (
@@ -194,7 +194,7 @@ export const CanvasMiniMap: React.FC = () => {
             <button
               type="button"
               onClick={() => moveToPosition('top-right')}
-              className={classNames(arrowBtnClass, 'bottom-full mb-2 left-1/2 -translate-x-1/2')}
+              className={classNames(arrowBtnClass, 'bottom-full mb-2 left-1/2 -translate-y-1/2')}
               title="Move MiniMap to Top Right"
               aria-label="Move MiniMap to Top Right"
               data-testid="minimap-arrow-up"
@@ -221,7 +221,7 @@ export const CanvasMiniMap: React.FC = () => {
           <button
             type="button"
             onClick={() => moveToPosition('bottom-right')}
-            className={classNames(arrowBtnClass, 'top-full mt-2 left-1/2 -translate-x-1/2')}
+            className={classNames(arrowBtnClass, 'top-full mt-2 left-1/2 -translate-y-1/2')}
             title="Move MiniMap down to Bottom Right"
             aria-label="Move MiniMap down to Bottom Right"
             data-testid="minimap-arrow-down"

@@ -139,7 +139,7 @@ export const collectNamespaces = (documents: ManifestDocument[]): string[] => {
   });
   return Array.from(namespaces)
     .filter((namespace) => !SYSTEM_NAMESPACES.has(namespace))
-    .sort((a, b) => a.localeCompare(b));
+    .sort((firstValue, secondValue) => firstValue.localeCompare(secondValue));
 };
 
 export const collectIngressClasses = (documents: ManifestDocument[]): string[] => {
@@ -148,7 +148,7 @@ export const collectIngressClasses = (documents: ManifestDocument[]): string[] =
     if (doc.kind !== 'Ingress') return;
     classes.add(doc.spec?.ingressClassName || 'nginx');
   });
-  return Array.from(classes).sort((a, b) => a.localeCompare(b));
+  return Array.from(classes).sort((firstValue, secondValue) => firstValue.localeCompare(secondValue));
 };
 
 const NON_HTTP_IMAGE_BASES = new Set([
@@ -173,7 +173,7 @@ export const collectNonHttpImages = (documents: ManifestDocument[]): string[] =>
       if (NON_HTTP_IMAGE_BASES.has(base)) images.add(image);
     });
   });
-  return Array.from(images).sort((a, b) => a.localeCompare(b));
+  return Array.from(images).sort((firstValue, secondValue) => firstValue.localeCompare(secondValue));
 };
 
 export const collectIngressRoutes = (documents: ManifestDocument[]): IngressRoute[] => {
@@ -205,7 +205,7 @@ export const collectStorageClasses = (documents: ManifestDocument[]): string[] =
       });
     }
   });
-  return Array.from(storageClasses).sort((a, b) => a.localeCompare(b));
+  return Array.from(storageClasses).sort((firstValue, secondValue) => firstValue.localeCompare(secondValue));
 };
 
 export const namespaceFlag = (namespace?: string): string =>

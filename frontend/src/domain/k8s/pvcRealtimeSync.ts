@@ -53,7 +53,7 @@ const updateConnectedPodStatuses = (
     return { nodes, changed: false };
   }
 
-  const podIdSet = new Set(connectedPods.map((p) => p.id));
+  const podIdSet = new Set(connectedPods.map((pod) => pod.id));
   let nodesChanged = false;
 
   const updatedNodes = nodes.map((node) => {
@@ -101,8 +101,8 @@ export const handlePvcRwoAccessMode = (
   const targetPvcStatus = determinePvcTargetStatus(isConflict, analysis.totalReplicas);
   if (pvcNode.data?.pvcStatus !== targetPvcStatus) {
     nodesChanged = true;
-    updatedNodes = updatedNodes.map((n) =>
-      n.id === pvcNode.id ? { ...n, data: { ...n.data, pvcStatus: targetPvcStatus } } : n
+    updatedNodes = updatedNodes.map((node) =>
+      node.id === pvcNode.id ? { ...node, data: { ...node.data, pvcStatus: targetPvcStatus } } : node
     );
   }
 
@@ -133,20 +133,20 @@ export const syncPvcRealtimeState = (
   nodes: Node[],
   edges: Edge[]
 ): { nodes: Node[]; edges: Edge[] } => {
-  const pvcNodes = nodes.filter((n) => n.type === 'PVC');
+  const pvcNodes = nodes.filter((node) => node.type === 'PVC');
   if (pvcNodes.length === 0) {
     let edgesChanged = false;
-    const cleanedEdges = edges.map((e) => {
+    const cleanedEdges = edges.map((edge) => {
       if (
-        typeof e.data?.validationError === 'string' &&
-        (e.data.validationError.includes('Multi-Attach Error') ||
-          e.data.validationError.includes('Cross-Namespace Binding Error') ||
-          e.data.validationError.includes('Volume Claim Template Conflict'))
+        typeof edge.data?.validationError === 'string' &&
+        (edge.data.validationError.includes('Multi-Attach Error') ||
+          edge.data.validationError.includes('Cross-Namespace Binding Error') ||
+          edge.data.validationError.includes('Volume Claim Template Conflict'))
       ) {
         edgesChanged = true;
-        return { ...e, data: { ...e.data, validationError: undefined } };
+        return { ...edge, data: { ...edge.data, validationError: undefined } };
       }
-      return e;
+      return edge;
     });
     return { nodes, edges: edgesChanged ? cleanedEdges : edges };
   }

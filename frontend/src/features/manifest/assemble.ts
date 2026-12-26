@@ -85,13 +85,13 @@ export const sortAndDeduplicateManifests = (manifests: any[]): any[] => {
     }
   }
 
-  deduplicated.sort((a, b) => {
-    const orderA = KIND_ORDER[a.kind] ?? 99;
-    const orderB = KIND_ORDER[b.kind] ?? 99;
-    if (orderA !== orderB) return orderA - orderB;
-    const nameA = a.metadata?.name || '';
-    const nameB = b.metadata?.name || '';
-    return nameA.localeCompare(nameB);
+  deduplicated.sort((firstManifest, secondManifest) => {
+    const firstOrder = KIND_ORDER[firstManifest.kind] ?? 99;
+    const secondOrder = KIND_ORDER[secondManifest.kind] ?? 99;
+    if (firstOrder !== secondOrder) return firstOrder - secondOrder;
+    const firstName = firstManifest.metadata?.name || '';
+    const secondName = secondManifest.metadata?.name || '';
+    return firstName.localeCompare(secondName);
   });
 
   return deduplicated;

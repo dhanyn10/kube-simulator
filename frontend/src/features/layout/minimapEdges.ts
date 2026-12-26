@@ -93,16 +93,16 @@ const inferSideFromRects = (
     x: targetRect.x + targetRect.width / 2,
     y: targetRect.y + targetRect.height / 2,
   };
-  const dx = targetCenter.x - sourceCenter.x;
-  const dy = targetCenter.y - sourceCenter.y;
+  const targetCenterOffsetX = targetCenter.x - sourceCenter.x;
+  const targetCenterOffsetY = targetCenter.y - sourceCenter.y;
 
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    const targetIsRight = dx >= 0;
+  if (Math.abs(targetCenterOffsetX) >= Math.abs(targetCenterOffsetY)) {
+    const targetIsRight = targetCenterOffsetX >= 0;
     if (isSource) return targetIsRight ? Position.Right : Position.Left;
     return targetIsRight ? Position.Left : Position.Right;
   }
 
-  const targetIsBelow = dy >= 0;
+  const targetIsBelow = targetCenterOffsetY >= 0;
   if (isSource) return targetIsBelow ? Position.Bottom : Position.Top;
   return targetIsBelow ? Position.Top : Position.Bottom;
 };
@@ -162,7 +162,7 @@ export const buildMiniMapEdgeLines = (
 ): MiniMapEdgePath[] => {
   if (!edges?.length || !nodes?.length) return [];
 
-  const nodeById = new Map<string, any>(nodes.map((n) => [String(n.id), n]));
+  const nodeById = new Map<string, any>(nodes.map((node) => [String(node.id), node]));
   const lines: MiniMapEdgePath[] = [];
 
   for (const edge of edges) {

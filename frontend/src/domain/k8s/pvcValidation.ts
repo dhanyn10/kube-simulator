@@ -38,7 +38,7 @@ export const calculatePvcConnectedReplicas = (
   nodes: Node[],
   edges: Edge[]
 ): number => {
-  const pvcNode = nodes.find((n) => n.id === pvcNodeId);
+  const pvcNode = nodes.find((node) => node.id === pvcNodeId);
   if (!pvcNode) return 0;
   const analysis = analyzePvcWorkloadConnections(pvcNode, nodes, edges);
   return analysis.totalReplicas;

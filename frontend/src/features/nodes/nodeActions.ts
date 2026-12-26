@@ -94,11 +94,11 @@ const addNodeImpl = (set: (state: Partial<FlowState>) => void, get: () => FlowSt
 
   const x1 = Math.round(finalPos.x);
   const y1 = Math.round(finalPos.y);
-  const w = Math.round(newNode.width || 150);
-  const h = Math.round(newNode.height || 100);
-  const x2 = x1 + w;
-  const y2 = y1 + h;
-  const logMsg = `[Canvas Action] Placed card '${type}' (${id}) at coordinates (x1:${x1}, y1:${y1}, x2:${x2}, y2:${y2}), size: ${w}x${h}px [Top-Left: (${x1}, ${y1}), Bottom-Right: (${x2}, ${y2})]`;
+  const nodeWidth = Math.round(newNode.width || 150);
+  const nodeHeight = Math.round(newNode.height || 100);
+  const x2 = x1 + nodeWidth;
+  const y2 = y1 + nodeHeight;
+  const logMsg = `[Canvas Action] Placed card '${type}' (${id}) at coordinates (x1:${x1}, y1:${y1}, x2:${x2}, y2:${y2}), size: ${nodeWidth}x${nodeHeight}px [Top-Left: (${x1}, ${y1}), Bottom-Right: (${x2}, ${y2})]`;
   get().addLog('info', logMsg, 'UI');
 
   set({ nodes: collisionResolvedNodes, lastActionId: `add-${Date.now()}`, lastActionName: `Add ${type}` });
@@ -118,12 +118,12 @@ const deleteNodesImpl = (set: (state: Partial<FlowState>) => void, get: () => Fl
     const pos = getAbsPos(n.id, nodes);
     const x1 = Math.round(pos.x);
     const y1 = Math.round(pos.y);
-    const w = Math.round(n.width || n.measured?.width || 150);
-    const h = Math.round(n.height || n.measured?.height || 100);
-    const x2 = x1 + w;
-    const y2 = y1 + h;
+    const nodeWidth = Math.round(n.width || n.measured?.width || 150);
+    const nodeHeight = Math.round(n.height || n.measured?.height || 100);
+    const x2 = x1 + nodeWidth;
+    const y2 = y1 + nodeHeight;
     const label = String(n.data?.label || n.id);
-    const logMsg = `[Canvas Action] Deleted card '${label}' (${n.type}) from coordinates (x1:${x1}, y1:${y1}, x2:${x2}, y2:${y2}), size: ${w}x${h}px`;
+    const logMsg = `[Canvas Action] Deleted card '${label}' (${n.type}) from coordinates (x1:${x1}, y1:${y1}, x2:${x2}, y2:${y2}), size: ${nodeWidth}x${nodeHeight}px`;
     get().addLog('info', logMsg, 'UI');
 
     // Auto-emit kubectl live delete command

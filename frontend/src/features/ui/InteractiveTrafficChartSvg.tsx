@@ -35,13 +35,13 @@ interface InteractiveTrafficChartSvgProps {
   readonly isApplied?: boolean;
   readonly isRed?: boolean;
   readonly actualTraffic?: number;
-  readonly onPointerMove: (e: React.PointerEvent) => void;
-  readonly onPointerUp: (e: React.PointerEvent) => void;
-  readonly onPointerCancel: (e: React.PointerEvent) => void;
-  readonly onKeyboardKeyDown: (e: React.KeyboardEvent<SVGRectElement>) => void;
-  readonly onGraphPointerMove: (e: React.PointerEvent<SVGRectElement>) => void;
+  readonly onPointerMove: (event: React.PointerEvent) => void;
+  readonly onPointerUp: (event: React.PointerEvent) => void;
+  readonly onPointerCancel: (event: React.PointerEvent) => void;
+  readonly onKeyboardKeyDown: (event: React.KeyboardEvent<SVGRectElement>) => void;
+  readonly onGraphPointerMove: (event: React.PointerEvent<SVGRectElement>) => void;
   readonly onGraphPointerLeave: () => void;
-  readonly onPointPointerDown: (hour: string, e: React.PointerEvent) => void;
+  readonly onPointPointerDown: (hour: string, event: React.PointerEvent) => void;
 }
 
 export const InteractiveTrafficChartSvg: React.FC<InteractiveTrafficChartSvgProps> = ({

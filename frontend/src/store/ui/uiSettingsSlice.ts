@@ -136,7 +136,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
           set({ nodes: hydrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');
         }
-      } catch (e) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', e); }
+      } catch (error) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', error); }
     });
     void gw.getSetting('app_settings_json').then((val: string) => {
       if (val) applyParsedSettings(val, set);
@@ -149,7 +149,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
     void gw.getSetting('kube_iam_users').then((val: string) => {
       if (!val) return;
       try { const parsedUsers = JSON.parse(val); if (Array.isArray(parsedUsers)) set({ iamUsers: parsedUsers }); }
-      catch (e) { logger.error('Failed to parse kube_iam_users settings json', e); }
+      catch (error) { logger.error('Failed to parse kube_iam_users settings json', error); }
     });
   },
   setCanvasBgVariant: (variant) => { set({ canvasBgVariant: variant }); get().saveSettingsJson(); },

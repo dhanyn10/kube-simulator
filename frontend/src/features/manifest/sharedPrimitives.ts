@@ -102,14 +102,14 @@ export const sanitizeConfigKey = (key: string): string => {
   if (!key) return '';
   const trimmed = key.trim();
   let sanitized = '';
-  for (let i = 0; i < trimmed.length; i++) {
-    const ch = trimmed.charAt(i);
+  for (let charIndex = 0; charIndex < trimmed.length; charIndex++) {
+    const ch = trimmed.charAt(charIndex);
     sanitized += isConfigKeyChar(ch) ? ch : '_';
   }
   let result = '';
   let lastWasUnderscore = false;
-  for (let i = 0; i < sanitized.length; i++) {
-    const ch = sanitized.charAt(i);
+  for (let charIndex = 0; charIndex < sanitized.length; charIndex++) {
+    const ch = sanitized.charAt(charIndex);
     if (ch === '_') {
       if (!lastWasUnderscore) {
         result += '_';

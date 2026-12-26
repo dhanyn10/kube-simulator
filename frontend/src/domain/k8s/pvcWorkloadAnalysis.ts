@@ -22,16 +22,16 @@ const resolveControllerWorkers = (
   const assigned = node.data?.assignedNode;
 
   if (childPods.length > 0) {
-    childPods.forEach((p) => workers.push(getAssignedWorker(p.data, p.id)));
+    childPods.forEach((childPod) => workers.push(getAssignedWorker(childPod.data, childPod.id)));
   }
 
   if (childPods.length < effectiveReplicas) {
     const missingCount = effectiveReplicas - childPods.length;
-    for (let i = 0; i < missingCount; i++) {
+    for (let missingPodIndex = 0; missingPodIndex < missingCount; missingPodIndex++) {
       if (typeof assigned === 'string' && isWorkerId(assigned)) {
         workers.push(assigned);
       } else {
-        workers.push(getWorkerForIndex(childPods.length + i));
+        workers.push(getWorkerForIndex(childPods.length + missingPodIndex));
       }
     }
   }
@@ -155,7 +155,7 @@ const detectPvcTemplateConflict = (
   connectedNodes: Node[]
 ): PvcTemplateConflict | undefined => {
   const workloads = connectedNodes.filter(
-    (n) => isControllerWorkload(n) || n.type === 'Pod'
+    (node) => isControllerWorkload(node) || node.type === 'Pod'
   );
   const statefulSets = workloads.filter(isStatefulSetNode);
   if (statefulSets.length === 0) return undefined;
@@ -172,9 +172,9 @@ const detectPvcTemplateConflict = (
   }
 
   const nonStatefulSets = workloads.filter(
-    (n) =>
-      !isStatefulSetNode(n) &&
-      !(n.type === 'Pod' && (n.parentId === firstSS.id || n.data?.parentId === firstSS.id))
+    (node) =>
+      !isStatefulSetNode(node) &&
+      !(node.type === 'Pod' && (node.parentId === firstSS.id || node.data?.parentId === firstSS.id))
   );
   if (nonStatefulSets.length > 0) {
     const nonSS = nonStatefulSets[0];
@@ -221,7 +221,7 @@ export const analyzePvcWorkloadConnections = (
 
   const workerNodeConflict =
     target.distinctWorkerNodes.size > 1
-      ? { workerNodes: Array.from(target.distinctWorkerNodes).sort((a, b) => a.localeCompare(b)) }
+      ? { workerNodes: Array.from(target.distinctWorkerNodes).sort((left, right) => left.localeCompare(right)) }
       : undefined;
 
   return {

@@ -36,8 +36,8 @@ interface PrecedenceItemRowProps {
   readonly accentColor: 'teal' | 'rose';
   readonly dragHandleButton: React.ReactNode;
   readonly actionButtons: React.ReactNode;
-  readonly onDragOver: (e: React.DragEvent, index: number) => void;
-  readonly onDrop: (e: React.DragEvent, index: number) => void;
+  readonly onDragOver: (event: React.DragEvent, index: number) => void;
+  readonly onDrop: (event: React.DragEvent, index: number) => void;
 }
 
 const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
@@ -64,8 +64,8 @@ const PrecedenceItemRow: React.FC<PrecedenceItemRowProps> = ({
   return (
     <tr
       key={`precedence-row-${item.id}-${kv.key}-${kvIdx}`}
-      onDragOver={(e) => onDragOver(e, cmIndex)}
-      onDrop={(e) => onDrop(e, cmIndex)}
+      onDragOver={(event) => onDragOver(event, cmIndex)}
+      onDrop={(event) => onDrop(event, cmIndex)}
       className={classNames(
         "text-xs transition-colors group",
         isLastRowOfCm ? "border-b border-slate-700/60" : "border-b border-slate-800/30",
@@ -139,9 +139,9 @@ interface ComponentRowGroupProps {
   readonly prefix: string;
   readonly resourceType: 'ConfigMap' | 'Secret';
   readonly accentColor: 'teal' | 'rose';
-  readonly onDragStart: (e: React.DragEvent, index: number) => void;
-  readonly onDragOver: (e: React.DragEvent, index: number) => void;
-  readonly onDrop: (e: React.DragEvent, index: number) => void;
+  readonly onDragStart: (event: React.DragEvent, index: number) => void;
+  readonly onDragOver: (event: React.DragEvent, index: number) => void;
+  readonly onDrop: (event: React.DragEvent, index: number) => void;
   readonly onDragEnd: () => void;
   readonly onMoveItem: (from: number, to: number) => void;
   readonly onEditItem: (item: OverviewItem) => void;
@@ -178,14 +178,14 @@ export const ComponentRowGroup: React.FC<ComponentRowGroupProps> = ({
     <button
       type="button"
       draggable
-      onDragStart={(e) => onDragStart(e, cmIndex)}
+      onDragStart={(event) => onDragStart(event, cmIndex)}
       onDragEnd={onDragEnd}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowUp' && cmIndex > 0) {
-          e.preventDefault();
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowUp' && cmIndex > 0) {
+          event.preventDefault();
           onMoveItem(cmIndex, cmIndex - 1);
-        } else if (e.key === 'ArrowDown' && cmIndex < totalCms - 1) {
-          e.preventDefault();
+        } else if (event.key === 'ArrowDown' && cmIndex < totalCms - 1) {
+          event.preventDefault();
           onMoveItem(cmIndex, cmIndex + 1);
         }
       }}
@@ -226,8 +226,8 @@ export const ComponentRowGroup: React.FC<ComponentRowGroupProps> = ({
     return (
       <tr
         key={`precedence-empty-${item.id}`}
-        onDragOver={(e) => onDragOver(e, cmIndex)}
-        onDrop={(e) => onDrop(e, cmIndex)}
+        onDragOver={(event) => onDragOver(event, cmIndex)}
+        onDrop={(event) => onDrop(event, cmIndex)}
         className={classNames(
           "border-b transition-colors group",
           isDark ? "border-slate-800/80 hover:bg-slate-800/30" : "border-slate-200 hover:bg-slate-50",

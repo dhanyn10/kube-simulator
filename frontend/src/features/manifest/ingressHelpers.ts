@@ -95,12 +95,12 @@ export const collectConnectedIngressServices = (
     }
   };
 
-  for (const e of sourceEdgeMap.get(nodeId) || []) {
-    addService(nodeMap.get(e.target));
+  for (const edge of sourceEdgeMap.get(nodeId) || []) {
+    addService(nodeMap.get(edge.target));
   }
   if (targetEdgeMap) {
-    for (const e of targetEdgeMap.get(nodeId) || []) {
-      addService(nodeMap.get(e.source));
+    for (const edge of targetEdgeMap.get(nodeId) || []) {
+      addService(nodeMap.get(edge.source));
     }
   }
 

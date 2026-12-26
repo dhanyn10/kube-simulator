@@ -35,7 +35,7 @@ const TreeNodeChevron = ({
   readonly isExpanded: boolean;
   readonly nodeName: string;
   readonly isDark: boolean;
-  readonly onClick: (e: React.MouseEvent) => void;
+  readonly onClick: (event: React.MouseEvent) => void;
 }) => (
   <button
     type="button"
@@ -61,8 +61,8 @@ const TreeNodeRunButton = ({
 }) => (
   <button
     type="button"
-    onClick={(e) => {
-      e.stopPropagation();
+    onClick={(event) => {
+      event.stopPropagation();
       onSelectCommand(command);
     }}
     className={classNames(
@@ -99,9 +99,9 @@ export const TreeNodeItem = ({
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
       handleClick();
     }
   };
@@ -121,8 +121,8 @@ export const TreeNodeItem = ({
               isExpanded={isExpanded}
               nodeName={node.name}
               isDark={isDark}
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={(event) => {
+                event.stopPropagation();
                 toggleExpand(node.id);
               }}
             />

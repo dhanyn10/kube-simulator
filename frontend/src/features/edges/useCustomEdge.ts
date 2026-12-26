@@ -66,22 +66,22 @@ export const useCustomEdge = (props: {
 
   const edgeWidth = props.data?.width || 2;
 
-  const onRemove = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const onRemove = (event: React.MouseEvent) => {
+    event.stopPropagation();
     setEdges((prev) => prev.filter((edge) => edge.id !== props.id));
     if (isConfiguring) setConfiguringEdgeId(null);
   };
 
-  const onSettings = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const onSettings = (event: React.MouseEvent) => {
+    event.stopPropagation();
     toggleEdgeSettings(props.id);
   };
 
   const hasAlert = Boolean(validationError || isTargetError);
   const alertTooltip = validationError || 'Downstream target error / workload not ready';
 
-  const onAlertClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const onAlertClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
     setTerminalOpen(true);
 
     const loggableNode = getTargetLoggableNode(props.target, isTargetError, nodes, edges, activeSimulationEdges);

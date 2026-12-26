@@ -42,11 +42,11 @@ export function useTrafficChartHover({
     setHoverData(null);
   }, [cancelPendingHover]);
 
-  const handleGraphPointerMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+  const handleGraphPointerMove = (event: React.PointerEvent<SVGRectElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
     pendingHoverRef.current = calculateProfileHoverData(
-      e.clientX - rect.left,
-      e.clientY - rect.top,
+      event.clientX - rect.left,
+      event.clientY - rect.top,
       rect.width,
       rect.height,
       padLeft,

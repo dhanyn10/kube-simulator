@@ -177,7 +177,7 @@ export function appendTargetComponentOption(
   const targetType = targetNode?.type || 'Node';
 
   const alreadyPresent = components.some(
-    (c) => c.id === targetOptionId || (groupInfo?.isGroup && c.label === groupInfo.groupLabel)
+    (component) => component.id === targetOptionId || (groupInfo?.isGroup && component.label === groupInfo.groupLabel)
   );
 
   if (!alreadyPresent) {

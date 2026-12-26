@@ -68,31 +68,31 @@ const ReadOnlyProfileChartInner = ({
     chartWidth
   });
 
-  const handleClick = (e: React.MouseEvent<SVGRectElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+  const handleClick = (event: React.MouseEvent<SVGRectElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
     const rectWidth = rect.width || width;
-    const mouseX = e.clientX - rect.left;
+    const mouseX = event.clientX - rect.left;
     // The overlay starts at padLeft, so map 0..chartWidth directly to 0..1440 minutes.
     const minIdx = calculateMinuteIndexFromX(mouseX, rectWidth, chartWidth, 0, 0, chartWidth);
     onSeekMinute?.(minIdx);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<SVGRectElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<SVGRectElement>) => {
     if (!onSeekMinute) return;
-    const step = e.shiftKey ? 60 : 15;
+    const step = event.shiftKey ? 60 : 15;
     const maxMinute = MINUTES_IN_DAY - 1;
     let target: number | null = null;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       target = Math.max(0, minuteIdx - step);
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
       target = Math.min(maxMinute, minuteIdx + step);
-    } else if (e.key === 'Home') {
+    } else if (event.key === 'Home') {
       target = 0;
-    } else if (e.key === 'End') {
+    } else if (event.key === 'End') {
       target = maxMinute;
     }
     if (target === null) return;
-    e.preventDefault();
+    event.preventDefault();
     onSeekMinute(target);
   };
 

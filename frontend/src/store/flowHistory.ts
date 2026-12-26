@@ -67,8 +67,8 @@ export const applyHistoryState = (json: string) => {
     isApplyingHistory = false;
     void flowStore.getState().fetchHistoryLogs();
     logger.info(`[History] Applied state from log: ${data.actionName}`);
-  } catch (e) {
-    logger.error('[History] Failed to apply state:', e);
+  } catch (error) {
+    logger.error('[History] Failed to apply state:', error);
     isApplyingHistory = false;
   }
 };

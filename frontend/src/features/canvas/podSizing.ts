@@ -36,7 +36,7 @@ export const calculatePodWidth = (
   const baseWidth = isMegaPod ? POD_MIN_DIMENSIONS.width * 2 : POD_MIN_DIMENSIONS.width;
   const headerContentWidth = 36 + (isStackedCard ? String(replicas).length * 5 + 18 : 0);
   const labelWidth = String(data.label || '').length * 7 + 16;
-  const badgeWidth = badges.length > 0 ? badges.reduce((t, b) => t + b.length * 5 + 14, 0) + (badges.length - 1) * 4 : 0;
+  const badgeWidth = badges.length > 0 ? badges.reduce((total, badge) => total + badge.length * 5 + 14, 0) + (badges.length - 1) * 4 : 0;
   const showImage = Boolean(data.displaySettings?.image !== false && data.image);
   const readableImageWidth = showImage ? Math.min(320, Math.max(148, String(data.image).length * 5.5 + 16)) : 0;
 

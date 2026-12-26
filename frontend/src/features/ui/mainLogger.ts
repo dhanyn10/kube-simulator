@@ -37,9 +37,9 @@ export const formatLogMessage = (args: any[]): string => {
       if (typeof arg === 'object' && arg !== null) {
         try {
           return JSON.stringify(arg);
-        } catch (e) {
+        } catch (error) {
           if (originalError && originalError !== console.error) {
-            originalError('Log serialization failed:', e);
+            originalError('Log serialization failed:', error);
           }
           return '[Unserializable Object]';
         }
@@ -78,8 +78,8 @@ export const setupConsoleOverrides = (): void => {
     try {
       const message = formatLogMessage(args);
       useFlowStore.getState().addLog('error', message);
-    } catch (e) {
-      if (originalError && originalError !== console.error) originalError('Failed to capture error log:', e);
+    } catch (error) {
+      if (originalError && originalError !== console.error) originalError('Failed to capture error log:', error);
     }
     if (originalError && originalError !== console.error) originalError(...args);
   };
@@ -90,8 +90,8 @@ export const setupConsoleOverrides = (): void => {
     try {
       const message = formatLogMessage(args);
       useFlowStore.getState().addLog('warn', message);
-    } catch (e) {
-      if (originalError && originalError !== console.error) originalError('Failed to capture warn log:', e);
+    } catch (error) {
+      if (originalError && originalError !== console.error) originalError('Failed to capture warn log:', error);
     }
     if (originalWarn && originalWarn !== console.warn) originalWarn(...args);
   };
@@ -102,8 +102,8 @@ export const setupConsoleOverrides = (): void => {
     try {
       const message = formatLogMessage(args);
       useFlowStore.getState().addLog('info', message);
-    } catch (e) {
-      if (originalError && originalError !== console.error) originalError('Failed to capture info log:', e);
+    } catch (error) {
+      if (originalError && originalError !== console.error) originalError('Failed to capture info log:', error);
     }
     if (originalLog && originalLog !== console.log) originalLog(...args);
   };

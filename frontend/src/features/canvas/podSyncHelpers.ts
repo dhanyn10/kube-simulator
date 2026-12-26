@@ -19,23 +19,23 @@ const selectValue = <T>(templateVal: T | undefined, deployVal: T | undefined, fa
 // Helper to extract common pod data from deployment or template
 const getCommonPodData = (deployment: Node, currentPods: Node[], dataTemplate?: Node) => {
   const templatePod = dataTemplate || currentPods[0];
-  const d = deployment.data as unknown as K8sNodeData;
-  const t = templatePod?.data as unknown as K8sNodeData | undefined;
+  const deploymentData = deployment.data as unknown as K8sNodeData;
+  const templatePodData = templatePod?.data as unknown as K8sNodeData | undefined;
 
-  const displaySettings = dataTemplate ? dataTemplate.data.displaySettings : (d?.displaySettings ?? t?.displaySettings);
+  const displaySettings = dataTemplate ? dataTemplate.data.displaySettings : (deploymentData?.displaySettings ?? templatePodData?.displaySettings);
 
   return {
-    image: selectValue(t?.image, d.image),
-    webserver: selectValue(t?.webserver, d.webserver, 'none'),
-    runtime: selectValue(t?.runtime, d.runtime, 'none'),
-    framework: selectValue(t?.framework, d.framework),
-    status: selectValue(t?.status, d.status, 'pending'),
-    label: selectValue(t?.label, d.label, 'new-app-pod'),
-    isAutoNamed: selectValue(t?.isAutoNamed, d.isAutoNamed, true),
-    cpuLimit: selectValue(t?.cpuLimit, d.cpuLimit),
-    memoryLimit: selectValue(t?.memoryLimit, d.memoryLimit),
-    cpuRequest: selectValue(t?.cpuRequest, d.cpuRequest),
-    memoryRequest: selectValue(t?.memoryRequest, d.memoryRequest),
+    image: selectValue(templatePodData?.image, deploymentData.image),
+    webserver: selectValue(templatePodData?.webserver, deploymentData.webserver, 'none'),
+    runtime: selectValue(templatePodData?.runtime, deploymentData.runtime, 'none'),
+    framework: selectValue(templatePodData?.framework, deploymentData.framework),
+    status: selectValue(templatePodData?.status, deploymentData.status, 'pending'),
+    label: selectValue(templatePodData?.label, deploymentData.label, 'new-app-pod'),
+    isAutoNamed: selectValue(templatePodData?.isAutoNamed, deploymentData.isAutoNamed, true),
+    cpuLimit: selectValue(templatePodData?.cpuLimit, deploymentData.cpuLimit),
+    memoryLimit: selectValue(templatePodData?.memoryLimit, deploymentData.memoryLimit),
+    cpuRequest: selectValue(templatePodData?.cpuRequest, deploymentData.cpuRequest),
+    memoryRequest: selectValue(templatePodData?.memoryRequest, deploymentData.memoryRequest),
     displaySettings,
     ...EMPTY_ATTACHED_RESOURCE_PATCH,
   };

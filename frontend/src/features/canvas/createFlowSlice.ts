@@ -102,7 +102,7 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
   },
   onEdgesChange: (changes: EdgeChange[]) => {
     const { nodes, edges } = get();
-    const removeChanges = changes.filter((c) => c.type === 'remove');
+    const removeChanges = changes.filter((change) => change.type === 'remove');
     emitRemovedEdgeCommands(removeChanges, nodes, edges);
 
     set((state) => {
@@ -110,14 +110,14 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
       let syncedNodes = syncRoleRulesFromConnections(state.nodes, nextEdges);
 
       const removedEdgeObjects = removeChanges
-        .map((c) => ('id' in c ? state.edges.find((e) => e.id === c.id) : undefined))
-        .filter((e): e is Edge => Boolean(e));
+        .map((change) => ('id' in change ? state.edges.find((edge) => edge.id === change.id) : undefined))
+        .filter((edge): edge is Edge => Boolean(edge));
 
       syncedNodes = syncedNodes.map((node) =>
         reconcileNodeOnEdgeChange(node, removedEdgeObjects, nextEdges, state.nodes)
       );
 
-      if (syncedNodes.some((n) => n.type === 'PVC')) {
+      if (syncedNodes.some((node) => node.type === 'PVC')) {
         const pvcSynced = syncPvcRealtimeState(syncedNodes, nextEdges);
         syncedNodes = pvcSynced.nodes;
         nextEdges = pvcSynced.edges;
@@ -137,8 +137,8 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
   validateEdge: createValidateEdge(get),
   onConnect: (connection: Connection) => {
     const { nodes, validateEdge, activeIdentity, iamUsers, addLog } = get();
-    const initialSourceNode = nodes.find((n) => n.id === connection.source);
-    const initialTargetNode = nodes.find((n) => n.id === connection.target);
+    const initialSourceNode = nodes.find((node) => node.id === connection.source);
+    const initialTargetNode = nodes.find((node) => node.id === connection.target);
 
     if (
       isNodeAccessForbidden(activeIdentity, iamUsers || [], initialSourceNode?.type, initialSourceNode?.data, nodes) ||
@@ -204,14 +204,14 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
   },
   onReconnect: (oldEdge: Edge, newConnection: Connection) => {
     const { validateEdge, nodes } = get();
-    const nodeMap = new Map(nodes.map((n) => [String(n.id), n]));
+    const nodeMap = new Map(nodes.map((node) => [String(node.id), node]));
 
     set((state) => {
-      let nextEdges = state.edges.map((e) =>
-        e.id === oldEdge.id ? validateEdge({ ...e, ...newConnection }) : e
+      let nextEdges = state.edges.map((edge) =>
+        edge.id === oldEdge.id ? validateEdge({ ...edge, ...newConnection }) : edge
       );
       let nextNodes = state.nodes;
-      const merged = nextEdges.find((e) => e.id === oldEdge.id);
+      const merged = nextEdges.find((edge) => edge.id === oldEdge.id);
 
       if (merged) {
         const attachment = resolveServiceWorkloadAttachment(merged, nodeMap);
@@ -222,10 +222,10 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
             nodeMap,
             nextEdges
           );
-          nextNodes = nextNodes.map((n) =>
-            String(n.id) === attachment.serviceId
-              ? { ...n, data: { ...n.data, selector: attachment.label } }
-              : n
+          nextNodes = nextNodes.map((node) =>
+            String(node.id) === attachment.serviceId
+              ? { ...node, data: { ...node.data, selector: attachment.label } }
+              : node
           );
         }
       }
@@ -242,7 +242,7 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
   },
   onQuickConnect: (nodeId: string, direction: QuickConnectDirection) => {
     const { nodes, edges, onConnect } = get();
-    const sourceNode = nodes.find((n) => n.id === nodeId);
+    const sourceNode = nodes.find((node) => node.id === nodeId);
     if (!sourceNode) return;
 
     const candidateResult = findBestCandidateInDirection(sourceNode, direction, nodes, edges);
@@ -257,10 +257,10 @@ export const createFlowSlice: StateCreator<FlowState, [], [], FlowSlice> = (set,
       (!edgeTarget.data?.serviceType || edgeTarget.data.serviceType === 'ClusterIP')
     ) {
       set((state) => ({
-        nodes: state.nodes.map((n) =>
-          n.id === edgeTarget.id
-            ? { ...n, data: { ...n.data, serviceType: 'LoadBalancer' } }
-            : n
+        nodes: state.nodes.map((node) =>
+          node.id === edgeTarget.id
+            ? { ...node, data: { ...node.data, serviceType: 'LoadBalancer' } }
+            : node
         ),
       }));
     }

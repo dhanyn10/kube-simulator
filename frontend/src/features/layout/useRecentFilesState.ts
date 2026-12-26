@@ -33,10 +33,10 @@ export function useRecentFilesState(isOpen: boolean) {
 
   useOutsideContextMenu(contextMenuRef, Boolean(contextMenu), closeContextMenu);
 
-  const handleRowContextMenu = (e: React.MouseEvent, item: RecentFileItem) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setContextMenu({ x: e.clientX, y: e.clientY, item });
+  const handleRowContextMenu = (event: React.MouseEvent, item: RecentFileItem) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ x: event.clientX, y: event.clientY, item });
   };
 
   return {

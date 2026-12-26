@@ -73,10 +73,10 @@ export const useNodeRename = (
     }
   }, [editValue, initialLabel, onRename, isDuplicate]);
 
-  const onKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+  const onKeyDown = useCallback((event: React.KeyboardEvent) => {
+    if (event.key === 'Enter') {
       handleRename();
-    } else if (e.key === 'Escape') {
+    } else if (event.key === 'Escape') {
       setIsEditing(false);
       setEditValue(initialLabel);
     }

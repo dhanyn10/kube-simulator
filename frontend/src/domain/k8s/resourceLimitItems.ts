@@ -184,11 +184,11 @@ type QuantityValidation = { value?: number; error?: string };
 const parseDecimalNumber = (value: string): number | null => {
   if (value.length === 0) return null;
   let dotIndex = -1;
-  for (let i = 0; i < value.length; i++) {
-    const code = value.codePointAt(i) ?? -1;
+  for (let digitIndex = 0; digitIndex < value.length; digitIndex++) {
+    const code = value.codePointAt(digitIndex) ?? -1;
     if (code >= 48 && code <= 57) continue;
     if (code === 46 && dotIndex === -1) {
-      dotIndex = i;
+      dotIndex = digitIndex;
       continue;
     }
     return null;

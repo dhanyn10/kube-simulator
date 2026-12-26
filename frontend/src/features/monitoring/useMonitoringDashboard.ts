@@ -60,15 +60,15 @@ export const useMonitoringDashboardHandler = () => {
   }, [isDragging]);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    const handleMouseMove = (event: MouseEvent) => {
       if (!isDraggingRef.current) return;
       const rect = dashboardRef.current?.getBoundingClientRect();
       const panelWidth = rect?.width ?? 420;
       const maxX = Math.max(0, (globalThis.innerWidth ?? panelWidth) - panelWidth);
       const maxY = Math.max(0, (globalThis.innerHeight ?? 0) - 48);
       setPosition({
-        x: Math.min(Math.max(0, e.clientX - dragStart.current.x), maxX),
-        y: Math.min(Math.max(0, e.clientY - dragStart.current.y), maxY)
+        x: Math.min(Math.max(0, event.clientX - dragStart.current.x), maxX),
+        y: Math.min(Math.max(0, event.clientY - dragStart.current.y), maxY)
       });
     };
     const handleMouseUp = () => {
@@ -86,13 +86,13 @@ export const useMonitoringDashboardHandler = () => {
     };
   }, [isDragging]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault?.();
+  const handleMouseDown = (event: React.MouseEvent) => {
+    event.preventDefault?.();
     isDraggingRef.current = true;
     setIsDragging(true);
     dragStart.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
+      x: event.clientX - position.x,
+      y: event.clientY - position.y
     };
   };
 
