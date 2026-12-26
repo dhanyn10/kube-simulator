@@ -20,16 +20,16 @@ interface SystemMonitorCanvasRendererProps {
  * with the given alpha channel.
  */
 export const hexToRgba = (hex: string, alpha: number): string => {
-  let c = hex.replace('#', '');
-  if (c.length === 3) {
-    c = `${c[0]}${c[0]}${c[1]}${c[1]}${c[2]}${c[2]}`;
+  let normalizedHex = hex.replace('#', '');
+  if (normalizedHex.length === 3) {
+    normalizedHex = `${normalizedHex[0]}${normalizedHex[0]}${normalizedHex[1]}${normalizedHex[1]}${normalizedHex[2]}${normalizedHex[2]}`;
   }
-  const num = Number.parseInt(c, 16);
-  if (Number.isNaN(num)) return `rgba(59, 130, 246, ${alpha})`;
-  const r = (num >> 16) & 255;
-  const g = (num >> 8) & 255;
-  const b = num & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  const hexValue = Number.parseInt(normalizedHex, 16);
+  if (Number.isNaN(hexValue)) return `rgba(59, 130, 246, ${alpha})`;
+  const redChannel = (hexValue >> 16) & 255;
+  const greenChannel = (hexValue >> 8) & 255;
+  const blueChannel = hexValue & 255;
+  return `rgba(${redChannel}, ${greenChannel}, ${blueChannel}, ${alpha})`;
 };
 
 interface CanvasPoint {

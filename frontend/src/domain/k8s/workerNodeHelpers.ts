@@ -121,10 +121,10 @@ export const WORKER_NODES: Record<string, WorkerNodeInfo> = new Proxy(BASE_WORKE
  * @returns Array of option objects with id, label like `worker-1 (192.168.1.101)`, and ip.
  */
 export const getWorkerNodeOptions = (count = 3): { id: string; label: string; ip: string }[] => {
-  return getWorkerNodes(count).map((w) => ({
-    id: w.id,
-    label: `${w.name} (${w.ip})`,
-    ip: w.ip,
+  return getWorkerNodes(count).map((workerNode) => ({
+    id: workerNode.id,
+    label: `${workerNode.name} (${workerNode.ip})`,
+    ip: workerNode.ip,
   }));
 };
 
@@ -235,9 +235,9 @@ const matchesSelector = (node: EndpointCandidate, selector: string): boolean => 
 
 const getChildPods = (workload: EndpointCandidate, nodes: EndpointCandidate[]): EndpointCandidate[] =>
   nodes.filter(
-    (n) =>
-      n.type === 'Pod' &&
-      (String(n.parentId) === String(workload.id) || String(n.data?.parentId) === String(workload.id))
+    (childNode) =>
+      childNode.type === 'Pod' &&
+      (String(childNode.parentId) === String(workload.id) || String(childNode.data?.parentId) === String(workload.id))
   );
 
 /**
