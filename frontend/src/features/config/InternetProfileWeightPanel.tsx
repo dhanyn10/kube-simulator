@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useFlowStore } from '@/store/useFlowStore';
 import { useTrafficWeightModal } from './useTrafficWeightModal';
 import { TrafficWeightProfileGallery } from './TrafficWeightProfileGallery';
@@ -7,6 +8,7 @@ interface InternetProfileWeightPanelProps {
   readonly isOpen: boolean;
   readonly selectedNode: any;
   readonly performUpdate: (updates: any) => void;
+  readonly onDraftChange?: (hasDraft: boolean) => void;
 }
 
 /**
@@ -17,6 +19,7 @@ export const InternetProfileWeightPanel = ({
   isOpen,
   selectedNode,
   performUpdate,
+  onDraftChange,
 }: InternetProfileWeightPanelProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const {
@@ -35,6 +38,12 @@ export const InternetProfileWeightPanel = ({
     handleSaveDraft,
     handleDeleteProfile,
   } = useTrafficWeightModal(isOpen, selectedNode, performUpdate);
+
+  useEffect(() => {
+    onDraftChange?.(Boolean(draft));
+  }, [draft, onDraftChange]);
+
+  useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
 
   if (draft) {
     return (

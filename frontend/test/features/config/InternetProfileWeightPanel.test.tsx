@@ -155,6 +155,36 @@ describe('InternetProfileWeightPanel', () => {
     expect(performUpdate).not.toHaveBeenCalled();
   });
 
+  it('notifies when a draft becomes active and when it is saved', async () => {
+    const onDraftChange = vi.fn();
+    const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };
+
+    await act(async () => {
+      render(
+        <InternetProfileWeightPanel
+          isOpen
+          selectedNode={selectedNode}
+          performUpdate={performUpdate}
+          onDraftChange={onDraftChange}
+        />
+      );
+    });
+    await screen.findByText('Weight Profiles');
+
+    expect(onDraftChange).toHaveBeenLastCalledWith(false);
+
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+    expect(onDraftChange).toHaveBeenLastCalledWith(true);
+
+    const nameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Tracked Draft' } });
+    fireEvent.click(screen.getByTestId('save-traffic-weight-profile-btn'));
+
+    await vi.waitFor(() => {
+      expect(onDraftChange).toHaveBeenLastCalledWith(false);
+    });
+  });
+
   it('keeps the editor open and reports an error when saving a weight profile fails', async () => {
     vi.spyOn(gateway, 'saveTrafficWeightProfile').mockResolvedValueOnce(false);
     const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };

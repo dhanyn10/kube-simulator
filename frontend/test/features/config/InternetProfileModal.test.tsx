@@ -97,6 +97,68 @@ describe('InternetProfileModal', () => {
     expect(screen.getByText('Select Connection Simulation Profile')).toBeDefined();
   });
 
+  it('preserves an unsaved weight draft when switching between sidebar tabs', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    await screen.findByText('Weight Profiles');
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+
+    const nameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Draft Mix' } });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-traffic'));
+    expect(screen.getByTestId('traffic-weight-include-select')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    const restoredInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    expect(restoredInput.value).toBe('Draft Mix');
+  });
+
+  it('asks for confirmation before closing when a weight draft is unsaved', async () => {
+    const confirmSpy = vi
+      .spyOn(globalThis, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    await screen.findByText('Weight Profiles');
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+    const nameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Unsaved Mix' } });
+
+    const closeButton = screen.getByLabelText('Close');
+    fireEvent.click(closeButton);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmSpy.mock.calls[0][0]).toContain('unsaved weight profile draft');
+    expect(mockOnClose).not.toHaveBeenCalled();
+
+    fireEvent.click(closeButton);
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+
+    confirmSpy.mockRestore();
+  });
+
   it('shows the optional weight include selector in the Traffic tab and applies a weight profile', async () => {
     await act(async () => {
       render(
