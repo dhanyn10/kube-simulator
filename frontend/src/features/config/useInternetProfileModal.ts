@@ -37,11 +37,11 @@ export const useInternetProfileModal = (
   const [viewMode, setViewMode] = useState<'grid' | 'details' | 'custom'>('grid');
   const [detailProfile, setDetailProfile] = useState<InternetProfileItem>(ECOMMERCE_PROFILE);
   const [detailSourceProfileName, setDetailSourceProfileName] = useState<string>('');
-  const [isModifiedCustom, setIsModifiedCustom] = useState<boolean>(false);
   const [newProfileName, setNewProfileName] = useState<string>('');
   const [customHourlyValues, setCustomHourlyValues] = useState<Record<string, number>>(() =>
     generateRandomHourlyValues()
   );
+  const [actionError, setActionError] = useState<string>('');
 
   const prevIsOpenRef = useRef<boolean>(false);
 
@@ -64,6 +64,25 @@ export const useInternetProfileModal = (
   }, []);
 
   const isSimulating = useFlowStore((state) => state.isSimulating);
+
+  const trimmedDetailName = detailProfile.name.trim();
+  const detailNameConflict = Boolean(
+    detailSourceProfileName &&
+      trimmedDetailName &&
+      trimmedDetailName !== detailSourceProfileName &&
+      profiles.some((profile) => profile.name === trimmedDetailName)
+  );
+  const detailNameError = detailNameConflict
+    ? `A profile named "${trimmedDetailName}" already exists.`
+    : '';
+  const trimmedNewProfileName = newProfileName.trim();
+  const customNameConflict = Boolean(
+    trimmedNewProfileName && profiles.some((profile) => profile.name === trimmedNewProfileName)
+  );
+  const customNameError = customNameConflict
+    ? `A profile named "${trimmedNewProfileName}" already exists.`
+    : '';
+
   const {
     autoSaveStatus,
     setAutoSaveStatus,
@@ -78,6 +97,8 @@ export const useInternetProfileModal = (
     detailProfile,
     viewMode,
     isSimulating,
+    detailNameConflict,
+    onDetailProfileNameSaved: setDetailSourceProfileName,
     fetchProfiles,
     performUpdate,
   });
@@ -87,8 +108,8 @@ export const useInternetProfileModal = (
       void fetchProfiles();
       if (!prevIsOpenRef.current) {
         setViewMode('grid');
-        setIsModifiedCustom(false);
         setAutoSaveStatus('idle');
+        setActionError('');
       }
     } else {
       clearAutoSaveTimers();
@@ -111,6 +132,9 @@ export const useInternetProfileModal = (
   } = useInternetProfileActions({
     profiles,
     activeProfileName,
+    detailSourceProfileName,
+    detailNameConflict,
+    customNameConflict,
     nodeData,
     isSimulating,
     fetchProfiles,
@@ -123,10 +147,10 @@ export const useInternetProfileModal = (
     setNewProfileName,
     customHourlyValues,
     setCustomHourlyValues,
-    isModifiedCustom,
-    setIsModifiedCustom,
     prepareDetailTracking,
     cancelPendingAutoSave,
+    setAutoSaveStatus,
+    setActionError,
   });
 
   const activeProfile = profiles.find((p) => p.name === activeProfileName) || null;
@@ -146,7 +170,8 @@ export const useInternetProfileModal = (
     setViewMode,
     detailProfile,
     isDetailApplied,
-    isModifiedCustom,
+    detailNameError,
+    customNameError,
     newProfileName,
     setNewProfileName,
     customHourlyValues,
@@ -165,6 +190,8 @@ export const useInternetProfileModal = (
     autoSaveStatus,
     isAutoSaveEnabled,
     setIsAutoSaveEnabled,
-    handleManualAutoSave
+    handleManualAutoSave,
+    actionError,
+    setActionError
   };
 };

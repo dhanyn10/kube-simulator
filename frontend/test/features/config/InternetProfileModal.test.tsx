@@ -97,6 +97,68 @@ describe('InternetProfileModal', () => {
     expect(screen.getByText('Select Connection Simulation Profile')).toBeDefined();
   });
 
+  it('preserves an unsaved weight draft when switching between sidebar tabs', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    await screen.findByText('Weight Profiles');
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+
+    const nameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Draft Mix' } });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-traffic'));
+    expect(screen.getByTestId('traffic-weight-include-select')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    const restoredInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    expect(restoredInput.value).toBe('Draft Mix');
+  });
+
+  it('asks for confirmation before closing when a weight draft is unsaved', async () => {
+    const confirmSpy = vi
+      .spyOn(globalThis, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    await screen.findByText('Weight Profiles');
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+    const nameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Unsaved Mix' } });
+
+    const closeButton = screen.getByLabelText('Close');
+    fireEvent.click(closeButton);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmSpy.mock.calls[0][0]).toContain('unsaved weight profile draft');
+    expect(mockOnClose).not.toHaveBeenCalled();
+
+    fireEvent.click(closeButton);
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+
+    confirmSpy.mockRestore();
+  });
+
   it('shows the optional weight include selector in the Traffic tab and applies a weight profile', async () => {
     await act(async () => {
       render(
@@ -654,6 +716,34 @@ describe('InternetProfileModal', () => {
     expect(screen.getByText('Auto Saved')).toBeDefined();
   });
 
+  it('shows Save Failed instead of Auto Saved when manual auto-save fails', async () => {
+    mockSaveInternetProfile.mockResolvedValue(false);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    const detailsButtons = screen.getAllByRole('button', { name: /Details/i });
+    await act(async () => {
+      fireEvent.click(detailsButtons[0]);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('auto-save-btn'));
+    });
+
+    expect(screen.getByTestId('detail-save-error').textContent).toContain('Failed to save profile');
+    expect(screen.getByText('Save Failed')).toBeDefined();
+    expect(screen.queryByText('Auto Saved')).toBeNull();
+  });
+
   it('covers getAutoSaveButtonClass line 59 in light mode and onUpdateProfile line 463 in custom profile view', async () => {
     // 1. Line 59: Light mode Auto Save button styling
     useFlowStore.setState({ colorMode: 'light' });
@@ -878,6 +968,37 @@ describe('InternetProfileModal', () => {
 
     expect((screen.getByRole('button', { name: /Randomize Graph/i }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: /Save & Apply Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('shows a name conflict error and disables saving when renaming to an existing profile', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Profile Alpha', hourly: { '00:00': 1000 } },
+      { name: 'Profile Beta', hourly: { '00:00': 2000 } }
+    ]);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[1]);
+    });
+
+    const nameInput = screen.getByRole('textbox');
+    fireEvent.change(nameInput, { target: { value: 'Profile Beta' } });
+
+    expect(screen.getByTestId('detail-profile-name-error').textContent).toContain('Profile Beta');
+    expect((screen.getByTestId('auto-save-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: /Applied|Save & Apply Profile/i }) as HTMLButtonElement).disabled
+    ).toBe(true);
   });
 
   it('renders simulation controls in both attached and detached frames across simulation states', async () => {

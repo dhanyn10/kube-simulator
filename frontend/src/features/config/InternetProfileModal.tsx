@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Globe, ExternalLink } from 'lucide-react';
 import { Modal } from '@/features/ui/Modal';
 import { classNames } from '@/lib/utils';
@@ -71,6 +71,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     setViewMode,
     detailProfile,
     isDetailApplied,
+    detailNameError,
+    customNameError,
     handleApplyProfile,
     handleOpenDetails,
     handleUpdateDetailPoint,
@@ -87,17 +89,40 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     handleRandomizeCustomValues,
     handleUpdateCustomPoint,
     autoSaveStatus,
-    handleManualAutoSave
+    handleManualAutoSave,
+    actionError,
+    setActionError
   } = useInternetProfileModal(isOpen || detached, selectedNode, performUpdate, onClose);
 
   const isDark = colorMode === 'dark';
   const [activeTab, setActiveTab] = useState<InternetProfileTab>('traffic');
+  const [hasUnsavedWeightDraft, setHasUnsavedWeightDraft] = useState(false);
+
+  const handleWeightDraftChange = useCallback((hasDraft: boolean) => {
+    setHasUnsavedWeightDraft(hasDraft);
+  }, []);
 
   useEffect(() => {
     if (isOpen || detached) setActiveTab('traffic');
   }, [isOpen, detached]);
 
+  const confirmDiscardWeightDraft = useCallback((): boolean => {
+    if (!hasUnsavedWeightDraft) return true;
+    return globalThis.confirm('Discard unsaved weight profile draft?');
+  }, [hasUnsavedWeightDraft]);
+
+  const handleRequestClose = useCallback(() => {
+    if (!confirmDiscardWeightDraft()) return;
+    onClose();
+  }, [confirmDiscardWeightDraft, onClose]);
+
+  const handleRequestAttach = useCallback(() => {
+    if (!confirmDiscardWeightDraft()) return;
+    onAttach?.();
+  }, [confirmDiscardWeightDraft, onAttach]);
+
   const handleDetach = () => {
+    if (!confirmDiscardWeightDraft()) return;
     if (selectedNode?.id) {
       setInternetProfileTargetId(String(selectedNode.id));
     }
@@ -129,6 +154,16 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         isSimulating={isSimulating}
       />
 
+      {viewMode === 'grid' && actionError && (
+        <div
+          data-testid="traffic-profile-action-error"
+          role="alert"
+          className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[11px] font-bold text-rose-400"
+        >
+          {actionError}
+        </div>
+      )}
+
       {viewMode === 'grid' && (
         <InternetProfileGallery
           profiles={profiles}
@@ -153,6 +188,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         <InternetProfileDetailsView
           detailProfile={detailProfile}
           isApplied={isDetailApplied}
+          nameError={detailNameError}
           autoSaveStatus={autoSaveStatus}
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
@@ -174,12 +210,17 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
       {viewMode === 'custom' && (
         <InternetProfileCustomView
           newProfileName={newProfileName}
+          nameError={customNameError}
+          saveError={actionError}
           customHourlyValues={customHourlyValues}
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
           isRed={isRed}
           isSimulating={isSimulating}
-          onBack={() => setViewMode('grid')}
+          onBack={() => {
+            setActionError('');
+            setViewMode('grid');
+          }}
           onRandomize={handleRandomizeCustomValues}
           onSave={handleSaveCustomProfile}
           onUpdatePoint={handleUpdateCustomPoint}
@@ -194,15 +235,19 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     <div className="flex gap-4 min-h-[460px]">
       <InternetProfileSidebar activeTab={activeTab} onSelectTab={setActiveTab} isDark={isDark} />
       <div className="flex-1 min-w-0">
-        {activeTab === 'traffic' ? (
-          trafficContent
-        ) : (
+        {activeTab === 'traffic' && trafficContent}
+        <div
+          data-testid="internet-profile-weight-section"
+          style={{ display: activeTab === 'weight' ? undefined : 'none' }}
+          aria-hidden={activeTab !== 'weight'}
+        >
           <InternetProfileWeightPanel
             isOpen={isOpen || detached}
             selectedNode={selectedNode}
             performUpdate={performUpdate}
+            onDraftChange={handleWeightDraftChange}
           />
-        )}
+        </div>
       </div>
     </div>
   );
@@ -230,8 +275,8 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
           <TrafficProfileSimulationControls detached />
           <TrafficProfileDetachedActions
             isDark={isDark}
-            onAttach={onAttach}
-            onClose={onClose}
+            onAttach={handleRequestAttach}
+            onClose={handleRequestClose}
           />
         </header>
         <main className="flex-1 overflow-y-auto p-5 custom-scrollbar">
@@ -244,7 +289,7 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title="Internet Connection Profile"
       subtitle="24-Hour Connection Simulation Profile Templates (00:00 - 23:00)"
       icon={Globe}

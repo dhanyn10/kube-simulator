@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InternetProfileItem } from '@/features/ui/kubechart';
-import { buildInternetProfile, saveInternetProfileSafely } from './internetProfilePersistence';
+import {
+  buildInternetProfile,
+  cleanupRenamedInternetProfile,
+  saveInternetProfileSafely,
+} from './internetProfilePersistence';
 
-type AutoSaveStatus = 'idle' | 'saving' | 'saved';
+export type AutoSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 export type InternetProfileViewMode = 'grid' | 'details' | 'custom';
 
 interface UseInternetProfileAutoSaveParams {
@@ -10,6 +14,8 @@ interface UseInternetProfileAutoSaveParams {
   readonly detailProfile: InternetProfileItem;
   readonly viewMode: InternetProfileViewMode;
   readonly isSimulating?: boolean;
+  readonly detailNameConflict: boolean;
+  readonly onDetailProfileNameSaved: (name: string) => void;
   readonly fetchProfiles: () => Promise<void>;
   readonly performUpdate: (updates: any) => void;
 }
@@ -23,6 +29,8 @@ export const useInternetProfileAutoSave = ({
   detailProfile,
   viewMode,
   isSimulating = false,
+  detailNameConflict,
+  onDetailProfileNameSaved,
   fetchProfiles,
   performUpdate,
 }: UseInternetProfileAutoSaveParams) => {
@@ -33,6 +41,7 @@ export const useInternetProfileAutoSave = ({
   const savedStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isFirstDetailRender = useRef<boolean>(true);
   const lastSavedDetailJsonRef = useRef<string>('');
+  const persistedDetailNameRef = useRef<string>('');
   const latestDetailProfileRef = useRef<InternetProfileItem>(detailProfile);
   latestDetailProfileRef.current = detailProfile;
   const initialDetailProfileNameRef = useRef<string>('');
@@ -44,6 +53,10 @@ export const useInternetProfileAutoSave = ({
   performUpdateRef.current = performUpdate;
   const isSimulatingRef = useRef(isSimulating);
   isSimulatingRef.current = isSimulating;
+  const detailNameConflictRef = useRef(detailNameConflict);
+  detailNameConflictRef.current = detailNameConflict;
+  const onDetailProfileNameSavedRef = useRef(onDetailProfileNameSaved);
+  onDetailProfileNameSavedRef.current = onDetailProfileNameSaved;
 
   const cancelPendingAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) {
@@ -60,6 +73,7 @@ export const useInternetProfileAutoSave = ({
 
   const prepareDetailTracking = useCallback((detailObj: InternetProfileItem, initialName: string) => {
     initialDetailProfileNameRef.current = initialName;
+    persistedDetailNameRef.current = initialName;
     lastSavedDetailJsonRef.current = JSON.stringify(detailObj);
     isFirstDetailRender.current = true;
     setAutoSaveStatus('idle');
@@ -70,15 +84,30 @@ export const useInternetProfileAutoSave = ({
     // Never mutate the active profile while the simulation engine is ticking.
     // Pending edits are retried once the simulation is paused or stopped.
     if (isSimulatingRef.current) return;
+    if (detailNameConflictRef.current) return;
+
+    if (savedStatusTimerRef.current) {
+      clearTimeout(savedStatusTimerRef.current);
+      savedStatusTimerRef.current = null;
+    }
 
     const currentActiveProfileName = activeProfileNameRef.current;
     setAutoSaveStatus('saving');
 
     const profileToSave = buildInternetProfile(currentDetail.name, currentDetail.hourly);
+    const previousSavedName = persistedDetailNameRef.current;
+
+    const saveSucceeded = await saveInternetProfileSafely(profileToSave);
+    if (!saveSucceeded) {
+      // Keep the profile dirty so a later save can retry the same edits.
+      setAutoSaveStatus('error');
+      return;
+    }
 
     lastSavedDetailJsonRef.current = JSON.stringify(currentDetail);
-
-    await saveInternetProfileSafely(profileToSave);
+    await cleanupRenamedInternetProfile(previousSavedName, profileToSave.name);
+    persistedDetailNameRef.current = profileToSave.name;
+    onDetailProfileNameSavedRef.current(profileToSave.name);
 
     await fetchProfilesRef.current();
 

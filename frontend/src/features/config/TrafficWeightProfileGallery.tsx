@@ -7,6 +7,7 @@ import { PRESET_TRAFFIC_WEIGHT_NAMES } from './trafficWeightProfilePresets';
 interface TrafficWeightProfileGalleryProps {
   readonly profiles: TrafficWeightProfile[];
   readonly activeProfileName: string;
+  readonly saveError?: string;
   readonly colorMode: string;
   readonly isSimulating: boolean;
   readonly onApplyProfile: (name: string) => void;
@@ -195,6 +196,7 @@ const ProfileCard = ({
 export const TrafficWeightProfileGallery = ({
   profiles,
   activeProfileName,
+  saveError,
   colorMode,
   isSimulating,
   onApplyProfile,
@@ -230,6 +232,16 @@ export const TrafficWeightProfileGallery = ({
           </button>
         )}
       </div>
+
+      {saveError && (
+        <div
+          data-testid="traffic-weight-action-error"
+          role="alert"
+          className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[10px] font-bold text-rose-400"
+        >
+          {saveError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {profiles.map((profile) => (

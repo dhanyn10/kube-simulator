@@ -1,12 +1,13 @@
 import type React from 'react';
-import { ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import type { InternetProfileItem } from '@/features/ui/kubechart';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { getAutoSaveButtonClass } from './internetProfileModalStyles';
 import { DetailSimulationStatus } from './InternetProfileDetailStatus';
+import type { AutoSaveStatus } from './useInternetProfileAutoSave';
 
-const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' | 'saved' }) => {
+const AutoSaveButtonContent = ({ status }: { readonly status: AutoSaveStatus }) => {
   if (status === 'saving') {
     return (
       <>
@@ -27,6 +28,14 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
       </>
     );
   }
+  if (status === 'error') {
+    return (
+      <>
+        <AlertCircle size={14} className="text-rose-400" />
+        <span>Save Failed</span>
+      </>
+    );
+  }
   return (
     <>
       <Save size={14} className="text-blue-400" />
@@ -38,7 +47,8 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
 interface InternetProfileDetailsViewProps {
   readonly detailProfile: InternetProfileItem;
   readonly isApplied: boolean;
-  readonly autoSaveStatus: 'idle' | 'saving' | 'saved';
+  readonly nameError?: string;
+  readonly autoSaveStatus: AutoSaveStatus;
   readonly colorMode: string;
   readonly currentHourIndex?: number;
   readonly currentMinuteIndex?: number;
@@ -57,6 +67,7 @@ interface InternetProfileDetailsViewProps {
 export const InternetProfileDetailsView = ({
   detailProfile,
   isApplied,
+  nameError,
   autoSaveStatus,
   colorMode,
   currentHourIndex,
@@ -83,6 +94,24 @@ export const InternetProfileDetailsView = ({
         <span>Back to Profiles Gallery</span>
       </button>
       <div className="flex flex-wrap items-center gap-2">
+        {nameError && (
+          <span
+            data-testid="detail-profile-name-error"
+            role="alert"
+            className="text-[10px] font-bold text-rose-400"
+          >
+            {nameError}
+          </span>
+        )}
+        {autoSaveStatus === 'error' && (
+          <span
+            data-testid="detail-save-error"
+            role="alert"
+            className="text-[10px] font-bold text-rose-400"
+          >
+            Failed to save profile. Please try again.
+          </span>
+        )}
         <DetailSimulationStatus
           isApplied={isApplied}
           isSimulating={isSimulating}
@@ -95,15 +124,15 @@ export const InternetProfileDetailsView = ({
           type="button"
           data-testid="auto-save-btn"
           onClick={onManualAutoSave}
-          disabled={isSimulating}
+          disabled={isSimulating || Boolean(nameError)}
           className={classNames(
             "px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 border shadow-sm transition-all",
             getAutoSaveButtonClass(autoSaveStatus, colorMode),
-            isSimulating ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+            isSimulating || nameError ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
           )}
           title={isSimulating
             ? 'Pause or stop the simulation to save changes'
-            : 'Click to manually save immediately (Auto saves 3s after edits)'}
+            : nameError || 'Click to manually save immediately (Auto saves 3s after edits)'}
         >
           <AutoSaveButtonContent status={autoSaveStatus} />
         </button>
@@ -111,14 +140,16 @@ export const InternetProfileDetailsView = ({
         <button
           type="button"
           onClick={() => void onSaveAndApply()}
-          disabled={isSimulating}
-          title={isSimulating ? 'Pause or stop the simulation to apply this profile' : undefined}
+          disabled={isSimulating || Boolean(nameError)}
+          title={isSimulating
+            ? 'Pause or stop the simulation to apply this profile'
+            : nameError}
           className={classNames(
             "px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border shadow-sm transition-all",
             isApplied
               ? "border-blue-500 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"
               : "bg-blue-600 hover:bg-blue-500 text-white border-transparent",
-            isSimulating ? "opacity-50 cursor-not-allowed" : ""
+            isSimulating || nameError ? "opacity-50 cursor-not-allowed" : ""
           )}
         >
           <Check size={14} />
@@ -144,6 +175,8 @@ export const InternetProfileDetailsView = ({
 
 interface InternetProfileCustomViewProps {
   readonly newProfileName: string;
+  readonly nameError?: string;
+  readonly saveError?: string;
   readonly customHourlyValues: Record<string, number>;
   readonly colorMode: string;
   readonly currentHourIndex?: number;
@@ -159,6 +192,8 @@ interface InternetProfileCustomViewProps {
 
 export const InternetProfileCustomView = ({
   newProfileName,
+  nameError,
+  saveError,
   customHourlyValues,
   colorMode,
   currentHourIndex,
@@ -182,7 +217,25 @@ export const InternetProfileCustomView = ({
         <span>Cancel Custom Creation</span>
       </button>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {nameError && (
+          <span
+            data-testid="custom-profile-name-error"
+            role="alert"
+            className="text-[10px] font-bold text-rose-400"
+          >
+            {nameError}
+          </span>
+        )}
+        {saveError && (
+          <span
+            data-testid="custom-profile-save-error"
+            role="alert"
+            className="text-[10px] font-bold text-rose-400"
+          >
+            {saveError}
+          </span>
+        )}
         <button
           type="button"
           onClick={onRandomize}
@@ -200,8 +253,10 @@ export const InternetProfileCustomView = ({
         <button
           type="button"
           onClick={() => void onSave()}
-          disabled={isSimulating || !newProfileName.trim()}
-          title={isSimulating ? 'Pause or stop the simulation to apply this custom profile' : undefined}
+          disabled={isSimulating || !newProfileName.trim() || Boolean(nameError)}
+          title={isSimulating
+            ? 'Pause or stop the simulation to apply this custom profile'
+            : nameError}
           className="px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           <Sparkles size={14} />

@@ -6,6 +6,8 @@ import { createTrafficWeightEntry } from './trafficWeightProfilePresets';
 
 interface TrafficWeightProfileEditorProps {
   readonly draft: TrafficWeightProfile;
+  readonly nameError?: string;
+  readonly saveError?: string;
   readonly colorMode: string;
   readonly isSimulating: boolean;
   readonly isSaving: boolean;
@@ -98,6 +100,8 @@ const EntryRow = ({
  */
 export const TrafficWeightProfileEditor = ({
   draft,
+  nameError,
+  saveError,
   colorMode,
   isSimulating,
   isSaving,
@@ -109,7 +113,7 @@ export const TrafficWeightProfileEditor = ({
   const disabled = isSimulating || isSaving;
   const expectedWeight = calculateExpectedTrafficWeight(draft);
   const probabilitySum = draft.entries.reduce((sum, entry) => sum + entry.probability, 0);
-  const canSave = !disabled && draft.name.trim().length > 0 &&
+  const canSave = !disabled && !nameError && draft.name.trim().length > 0 &&
     draft.entries.some((entry) => entry.probability > 0);
 
   const updateEntry = (index: number, patch: Partial<TrafficWeightEntry>) => {
@@ -164,6 +168,11 @@ export const TrafficWeightProfileEditor = ({
           onChange={(event) => onChange({ ...draft, name: event.target.value })}
           className={classNames(inputClass(isDark), 'w-full')}
         />
+        {nameError && (
+          <p data-testid="traffic-weight-name-error" role="alert" className="text-[10px] font-bold text-rose-400">
+            {nameError}
+          </p>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -204,6 +213,16 @@ export const TrafficWeightProfileEditor = ({
         the Internet node&apos;s traffic volume by its weight before distribution through the
         load balancer. Probabilities are normalized automatically when they do not add up to 100%.
       </p>
+
+      {saveError && (
+        <p
+          data-testid="traffic-weight-save-error"
+          role="alert"
+          className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[10px] font-bold text-rose-400"
+        >
+          {saveError}
+        </p>
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/50">
         <button
