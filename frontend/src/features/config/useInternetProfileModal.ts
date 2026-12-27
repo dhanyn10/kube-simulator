@@ -37,7 +37,6 @@ export const useInternetProfileModal = (
   const [viewMode, setViewMode] = useState<'grid' | 'details' | 'custom'>('grid');
   const [detailProfile, setDetailProfile] = useState<InternetProfileItem>(ECOMMERCE_PROFILE);
   const [detailSourceProfileName, setDetailSourceProfileName] = useState<string>('');
-  const [isModifiedCustom, setIsModifiedCustom] = useState<boolean>(false);
   const [newProfileName, setNewProfileName] = useState<string>('');
   const [customHourlyValues, setCustomHourlyValues] = useState<Record<string, number>>(() =>
     generateRandomHourlyValues()
@@ -108,7 +107,6 @@ export const useInternetProfileModal = (
       void fetchProfiles();
       if (!prevIsOpenRef.current) {
         setViewMode('grid');
-        setIsModifiedCustom(false);
         setAutoSaveStatus('idle');
       }
     } else {
@@ -147,8 +145,6 @@ export const useInternetProfileModal = (
     setNewProfileName,
     customHourlyValues,
     setCustomHourlyValues,
-    isModifiedCustom,
-    setIsModifiedCustom,
     prepareDetailTracking,
     cancelPendingAutoSave,
   });
@@ -172,7 +168,6 @@ export const useInternetProfileModal = (
     isDetailApplied,
     detailNameError,
     customNameError,
-    isModifiedCustom,
     newProfileName,
     setNewProfileName,
     customHourlyValues,

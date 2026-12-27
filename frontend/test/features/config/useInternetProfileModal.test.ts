@@ -269,21 +269,21 @@ describe('useInternetProfileModal', () => {
     });
     expect(result.current.detailProfile.name).toBe('Updated Detail Name');
 
-    // Update point on non-custom profile (starts with non-custom, generates custom key)
+    // Update point on an explicitly renamed profile keeps the chosen name
     act(() => {
       result.current.handleUpdateDetailPoint('00:00', 2500);
     });
 
     expect(result.current.detailProfile.hourly['00:00']).toBe(2500);
-    expect(result.current.detailProfile.name).toMatch(/^custom-\d{14}$/);
+    expect(result.current.detailProfile.name).toBe('Updated Detail Name');
 
-    // Update point again when already modified (isModifiedCustom is true)
+    // Update point again keeps the same name
     act(() => {
       result.current.handleUpdateDetailPoint('01:00', 3000);
     });
     expect(result.current.detailProfile.hourly['01:00']).toBe(3000);
 
-    // Change detail name to non-custom prefix while isModifiedCustom is true, then update detail point
+    // Rename to another custom name and update point again
     act(() => {
       result.current.handleUpdateDetailName('Renamed Non Custom');
     });
@@ -312,7 +312,52 @@ describe('useInternetProfileModal', () => {
     expect(mockSaveInternetProfile).toHaveBeenCalledWith('Valid Custom Detail', expect.any(String));
   });
 
-  it('updates detail point when profile name starts with custom- and isModifiedCustom is false without changing profile name', async () => {
+  it('edits points of a saved custom profile in place without renaming or forking', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'My Saved Profile', hourly: { '00:00': 1000 } }
+    ]);
+
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+    );
+    await act(async () => {});
+
+    act(() => {
+      result.current.handleOpenDetails('My Saved Profile');
+    });
+    act(() => {
+      result.current.handleUpdateDetailPoint('00:00', 2500);
+    });
+
+    expect(result.current.detailProfile.name).toBe('My Saved Profile');
+    expect(result.current.detailProfile.hourly['00:00']).toBe(2500);
+
+    await act(async () => {
+      await result.current.handleSaveAndApplyDetailProfile();
+    });
+
+    expect(mockSaveInternetProfile).toHaveBeenCalledWith('My Saved Profile', expect.any(String));
+    expect(mockDeleteInternetProfile).not.toHaveBeenCalled();
+  });
+
+  it('clones the built-in default profile when editing its points', async () => {
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+    );
+    await act(async () => {});
+
+    act(() => {
+      result.current.handleOpenDetails(ECOMMERCE_PROFILE.name);
+    });
+    act(() => {
+      result.current.handleUpdateDetailPoint('00:00', 2500);
+    });
+
+    expect(result.current.detailProfile.name).toMatch(/^custom-\d{14}$/);
+    expect(result.current.detailProfile.hourly['00:00']).toBe(2500);
+  });
+
+  it('updates detail point when profile name starts with custom- without changing profile name', async () => {
     const customProfile: InternetProfileItem = {
       name: 'custom-12345678901234',
       hourly: { '00:00': 1000 }

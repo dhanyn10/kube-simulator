@@ -31,8 +31,6 @@ interface UseInternetProfileActionsParams {
   readonly setNewProfileName: Dispatch<SetStateAction<string>>;
   readonly customHourlyValues: Record<string, number>;
   readonly setCustomHourlyValues: Dispatch<SetStateAction<Record<string, number>>>;
-  readonly isModifiedCustom: boolean;
-  readonly setIsModifiedCustom: Dispatch<SetStateAction<boolean>>;
   readonly prepareDetailTracking: (detailObj: InternetProfileItem, initialName: string) => void;
   readonly cancelPendingAutoSave: () => void;
 }
@@ -59,8 +57,6 @@ export const useInternetProfileActions = ({
   setNewProfileName,
   customHourlyValues,
   setCustomHourlyValues,
-  isModifiedCustom,
-  setIsModifiedCustom,
   prepareDetailTracking,
   cancelPendingAutoSave,
 }: UseInternetProfileActionsParams) => {
@@ -120,27 +116,21 @@ export const useInternetProfileActions = ({
     setDetailProfile(detailObj);
     setDetailSourceProfileName(target.name);
     prepareDetailTracking(detailObj, target.name);
-    setIsModifiedCustom(false);
     setViewMode('details');
   };
 
   const handleUpdateDetailPoint = (hour: string, newValue: number) => {
     if (isSimulating) return;
-    setDetailProfile((prev) => {
-      let updatedName = prev.name;
-      if (!isModifiedCustom && !prev.name.startsWith('custom-')) {
-        updatedName = generateCustomProfileKey();
-        setIsModifiedCustom(true);
+    setDetailProfile((prev) => ({
+      ...prev,
+      // Only the built-in default profile is copied on edit. Saved user
+      // profiles are edited in place so their name and identity stay intact.
+      name: prev.name === ECOMMERCE_PROFILE.name ? generateCustomProfileKey() : prev.name,
+      hourly: {
+        ...prev.hourly,
+        [hour]: newValue
       }
-      return {
-        ...prev,
-        name: updatedName,
-        hourly: {
-          ...prev.hourly,
-          [hour]: newValue
-        }
-      };
-    });
+    }));
   };
 
   const handleSetDetailProfileObj = (newProfileObj: InternetProfileItem) => {
