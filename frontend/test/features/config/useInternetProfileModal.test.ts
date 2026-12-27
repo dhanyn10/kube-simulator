@@ -339,6 +339,105 @@ describe('useInternetProfileModal', () => {
     expect(result.current.detailProfile.name).toBe('custom-12345678901234');
   });
 
+  it('deletes the previous saved profile when renaming through Save & Apply', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Old Saved Profile', hourly: { '00:00': 1200 } }
+    ]);
+
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+    );
+    await act(async () => {});
+
+    act(() => {
+      result.current.handleOpenDetails('Old Saved Profile');
+    });
+    act(() => {
+      result.current.handleUpdateDetailName('New Saved Profile');
+    });
+
+    await act(async () => {
+      await result.current.handleSaveAndApplyDetailProfile();
+    });
+
+    expect(mockSaveInternetProfile).toHaveBeenCalledWith('New Saved Profile', expect.any(String));
+    expect(mockDeleteInternetProfile).toHaveBeenCalledWith('Old Saved Profile');
+  });
+
+  it('deletes the previous saved profile when renaming through manual auto-save', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Old Auto Profile', hourly: { '00:00': 1500 } }
+    ]);
+
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+    );
+    await act(async () => {});
+
+    act(() => {
+      result.current.handleOpenDetails('Old Auto Profile');
+    });
+    act(() => {
+      result.current.handleUpdateDetailName('New Auto Profile');
+    });
+    await act(async () => {
+      result.current.handleManualAutoSave();
+    });
+
+    expect(mockSaveInternetProfile).toHaveBeenCalledWith('New Auto Profile', expect.any(String));
+    expect(mockDeleteInternetProfile).toHaveBeenCalledWith('Old Auto Profile');
+  });
+
+  it('blocks renaming to an existing profile name and exposes an error', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Existing Profile', hourly: { '00:00': 900 } }
+    ]);
+
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+    );
+    await act(async () => {});
+
+    act(() => {
+      result.current.handleOpenDetails(ECOMMERCE_PROFILE.name);
+    });
+    act(() => {
+      result.current.handleUpdateDetailName('Existing Profile');
+    });
+
+    expect(result.current.detailNameError).toContain('Existing Profile');
+    await act(async () => {
+      result.current.handleManualAutoSave();
+      await result.current.handleSaveAndApplyDetailProfile();
+    });
+    expect(mockSaveInternetProfile).not.toHaveBeenCalled();
+    expect(mockDeleteInternetProfile).not.toHaveBeenCalled();
+  });
+
+  it('blocks creating a custom profile with an existing name', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Existing Profile', hourly: { '00:00': 900 } }
+    ]);
+
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
+    );
+    await act(async () => {});
+
+    act(() => {
+      result.current.handleStartCustomProfile();
+    });
+    act(() => {
+      result.current.setNewProfileName('Existing Profile');
+    });
+
+    expect(result.current.customNameError).toContain('Existing Profile');
+    await act(async () => {
+      await result.current.handleSaveCustomProfile();
+    });
+    expect(mockSaveInternetProfile).not.toHaveBeenCalled();
+  });
+
   it('handles backend error during handleSaveAndApplyDetailProfile gracefully', async () => {
     mockSaveInternetProfile.mockRejectedValue(new Error('Save failed'));
 

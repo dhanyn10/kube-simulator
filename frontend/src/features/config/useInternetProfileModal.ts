@@ -64,6 +64,25 @@ export const useInternetProfileModal = (
   }, []);
 
   const isSimulating = useFlowStore((state) => state.isSimulating);
+
+  const trimmedDetailName = detailProfile.name.trim();
+  const detailNameConflict = Boolean(
+    detailSourceProfileName &&
+      trimmedDetailName &&
+      trimmedDetailName !== detailSourceProfileName &&
+      profiles.some((profile) => profile.name === trimmedDetailName)
+  );
+  const detailNameError = detailNameConflict
+    ? `A profile named "${trimmedDetailName}" already exists.`
+    : '';
+  const trimmedNewProfileName = newProfileName.trim();
+  const customNameConflict = Boolean(
+    trimmedNewProfileName && profiles.some((profile) => profile.name === trimmedNewProfileName)
+  );
+  const customNameError = customNameConflict
+    ? `A profile named "${trimmedNewProfileName}" already exists.`
+    : '';
+
   const {
     autoSaveStatus,
     setAutoSaveStatus,
@@ -78,6 +97,8 @@ export const useInternetProfileModal = (
     detailProfile,
     viewMode,
     isSimulating,
+    detailNameConflict,
+    onDetailProfileNameSaved: setDetailSourceProfileName,
     fetchProfiles,
     performUpdate,
   });
@@ -111,6 +132,9 @@ export const useInternetProfileModal = (
   } = useInternetProfileActions({
     profiles,
     activeProfileName,
+    detailSourceProfileName,
+    detailNameConflict,
+    customNameConflict,
     nodeData,
     isSimulating,
     fetchProfiles,
@@ -146,6 +170,8 @@ export const useInternetProfileModal = (
     setViewMode,
     detailProfile,
     isDetailApplied,
+    detailNameError,
+    customNameError,
     isModifiedCustom,
     newProfileName,
     setNewProfileName,

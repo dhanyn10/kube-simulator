@@ -1,5 +1,10 @@
 import { HOURS_OF_DAY, type InternetProfileItem } from '@/features/ui/kubechart';
 import { getBackendGateway } from '@/gateway';
+import { ECOMMERCE_PROFILE } from './internetProfileGenerators';
+
+/** Built-in profile names are always rendered from code and must never be deleted. */
+export const isProtectedInternetProfileName = (name: string): boolean =>
+  name === ECOMMERCE_PROFILE.name;
 
 export const normalizeInternetProfile = (p: any): InternetProfileItem => {
   if (p.hourly && Object.keys(p.hourly).length > 0) {
@@ -23,21 +28,34 @@ export const buildInternetProfile = (
   timestamp: Date.now()
 });
 
-export const saveInternetProfileSafely = async (profile: InternetProfileItem): Promise<void> => {
+export const saveInternetProfileSafely = async (profile: InternetProfileItem): Promise<boolean> => {
   try {
-    await getBackendGateway().saveInternetProfile(
+    return await getBackendGateway().saveInternetProfile(
       profile.name,
       JSON.stringify(profile)
     );
   } catch {
-    // Fallback
+    return false;
   }
 };
 
-export const deleteInternetProfileSafely = async (name: string): Promise<void> => {
+export const deleteInternetProfileSafely = async (name: string): Promise<boolean> => {
   try {
-    await getBackendGateway().deleteInternetProfile(name);
+    return await getBackendGateway().deleteInternetProfile(name);
   } catch {
-    // Fallback
+    return false;
   }
+};
+
+/**
+ * Deletes the previous profile file after a successful rename, skipping
+ * built-in profiles that are not stored on disk.
+ */
+export const cleanupRenamedInternetProfile = async (
+  previousName: string,
+  newName: string
+): Promise<void> => {
+  if (!previousName || previousName === newName) return;
+  if (isProtectedInternetProfileName(previousName)) return;
+  await deleteInternetProfileSafely(previousName);
 };

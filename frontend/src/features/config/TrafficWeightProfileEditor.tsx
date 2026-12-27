@@ -6,6 +6,7 @@ import { createTrafficWeightEntry } from './trafficWeightProfilePresets';
 
 interface TrafficWeightProfileEditorProps {
   readonly draft: TrafficWeightProfile;
+  readonly nameError?: string;
   readonly colorMode: string;
   readonly isSimulating: boolean;
   readonly isSaving: boolean;
@@ -98,6 +99,7 @@ const EntryRow = ({
  */
 export const TrafficWeightProfileEditor = ({
   draft,
+  nameError,
   colorMode,
   isSimulating,
   isSaving,
@@ -109,7 +111,7 @@ export const TrafficWeightProfileEditor = ({
   const disabled = isSimulating || isSaving;
   const expectedWeight = calculateExpectedTrafficWeight(draft);
   const probabilitySum = draft.entries.reduce((sum, entry) => sum + entry.probability, 0);
-  const canSave = !disabled && draft.name.trim().length > 0 &&
+  const canSave = !disabled && !nameError && draft.name.trim().length > 0 &&
     draft.entries.some((entry) => entry.probability > 0);
 
   const updateEntry = (index: number, patch: Partial<TrafficWeightEntry>) => {
@@ -164,6 +166,11 @@ export const TrafficWeightProfileEditor = ({
           onChange={(event) => onChange({ ...draft, name: event.target.value })}
           className={classNames(inputClass(isDark), 'w-full')}
         />
+        {nameError && (
+          <p data-testid="traffic-weight-name-error" role="alert" className="text-[10px] font-bold text-rose-400">
+            {nameError}
+          </p>
+        )}
       </div>
 
       <div className="space-y-2">

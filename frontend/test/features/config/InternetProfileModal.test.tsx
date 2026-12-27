@@ -880,6 +880,37 @@ describe('InternetProfileModal', () => {
     expect((screen.getByRole('button', { name: /Save & Apply Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('shows a name conflict error and disables saving when renaming to an existing profile', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Profile Alpha', hourly: { '00:00': 1000 } },
+      { name: 'Profile Beta', hourly: { '00:00': 2000 } }
+    ]);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Details/i })[1]);
+    });
+
+    const nameInput = screen.getByRole('textbox');
+    fireEvent.change(nameInput, { target: { value: 'Profile Beta' } });
+
+    expect(screen.getByTestId('detail-profile-name-error').textContent).toContain('Profile Beta');
+    expect((screen.getByTestId('auto-save-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: /Applied|Save & Apply Profile/i }) as HTMLButtonElement).disabled
+    ).toBe(true);
+  });
+
   it('renders simulation controls in both attached and detached frames across simulation states', async () => {
     useFlowStore.setState({
       nodes: [{ id: 'node-internet-1', type: 'Internet', data: { label: 'Internet' } } as any],

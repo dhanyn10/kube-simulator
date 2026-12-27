@@ -7,6 +7,7 @@ import {
 } from './internetProfileGenerators';
 import {
   buildInternetProfile,
+  cleanupRenamedInternetProfile,
   deleteInternetProfileSafely,
   saveInternetProfileSafely,
 } from './internetProfilePersistence';
@@ -15,6 +16,9 @@ import type { InternetProfileViewMode } from './useInternetProfileAutoSave';
 interface UseInternetProfileActionsParams {
   readonly profiles: InternetProfileItem[];
   readonly activeProfileName: string;
+  readonly detailSourceProfileName: string;
+  readonly detailNameConflict: boolean;
+  readonly customNameConflict: boolean;
   readonly nodeData: any;
   readonly isSimulating: boolean;
   readonly fetchProfiles: () => Promise<void>;
@@ -40,6 +44,9 @@ interface UseInternetProfileActionsParams {
 export const useInternetProfileActions = ({
   profiles,
   activeProfileName,
+  detailSourceProfileName,
+  detailNameConflict,
+  customNameConflict,
   nodeData,
   isSimulating,
   fetchProfiles,
@@ -150,20 +157,22 @@ export const useInternetProfileActions = ({
   };
 
   const handleSaveAndApplyDetailProfile = async () => {
-    if (isSimulating || !detailProfile.name.trim()) return;
+    if (isSimulating || detailNameConflict || !detailProfile.name.trim()) return;
 
     cancelPendingAutoSave();
 
     const profileToSave = buildInternetProfile(detailProfile.name, detailProfile.hourly);
-
-    await saveInternetProfileSafely(profileToSave);
+    const saveSucceeded = await saveInternetProfileSafely(profileToSave);
+    if (saveSucceeded) {
+      await cleanupRenamedInternetProfile(detailSourceProfileName, profileToSave.name);
+    }
     await fetchProfiles();
     handleApplyProfile(profileToSave.name, profileToSave);
     setViewMode('grid');
   };
 
   const handleSaveCustomProfile = async () => {
-    if (isSimulating || !newProfileName.trim()) return;
+    if (isSimulating || customNameConflict || !newProfileName.trim()) return;
 
     const newProfile = buildInternetProfile(newProfileName, customHourlyValues);
 
