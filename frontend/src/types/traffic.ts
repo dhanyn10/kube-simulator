@@ -22,3 +22,23 @@ export interface TrafficWeightProfile {
   entries: TrafficWeightEntry[];
   timestamp?: number;
 }
+
+/** Snapshot of an internet traffic profile stored inside a combined profile. */
+export interface CombinedTrafficSnapshot {
+  name: string;
+  hourly: Record<string, number>;
+  daily?: Record<string, number>;
+  timestamp?: number;
+}
+
+/**
+ * Named snapshot pairing a traffic volume profile with a traffic weight/mix
+ * profile. Saved snapshots stay intact when the source profiles are renamed
+ * or deleted.
+ */
+export interface CombinedProfile {
+  name: string;
+  trafficProfile: CombinedTrafficSnapshot;
+  weightProfile: TrafficWeightProfile;
+  timestamp?: number;
+}

@@ -24,7 +24,7 @@ import { wailsLoggingOps } from './wailsLoggingOps';
 import { wailsSystemOps } from './wailsSystemOps';
 import { wailsEventOps } from './wailsEventOps';
 import type { WailsGatewayContext } from './wailsGatewayContext';
-import type { TrafficWeightProfile } from '@/types';
+import type { CombinedProfile, TrafficWeightProfile } from '@/types';
 
 /**
  * Concrete Wails Adapter for IBackendGateway.
@@ -91,6 +91,11 @@ export class WailsBackendGateway extends BaseBackendGateway {
   getTrafficWeightProfiles(): Promise<TrafficWeightProfile[]> { return Promise.resolve(wailsProjectOps.getTrafficWeightProfiles(this.context())); }
   saveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.saveTrafficWeightProfile(this.context(), name, profileJson)); }
   deleteTrafficWeightProfile(name: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.deleteTrafficWeightProfile(this.context(), name)); }
+
+  // --- Combined Profiles ---
+  getCombinedProfiles(): Promise<CombinedProfile[]> { return Promise.resolve(wailsProjectOps.getCombinedProfiles(this.context())); }
+  saveCombinedProfile(name: string, profileJson: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.saveCombinedProfile(this.context(), name, profileJson)); }
+  deleteCombinedProfile(name: string): Promise<boolean> { return Promise.resolve(wailsProjectOps.deleteCombinedProfile(this.context(), name)); }
 
   // --- History Operations ---
   getHistoryLogs(): Promise<HistoryItem[]> { return Promise.resolve(wailsHistoryOps.getHistoryLogs(this.context())); }

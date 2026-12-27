@@ -6,7 +6,7 @@ import {
   LogFields,
 } from './IBackendGateway';
 
-import type { TrafficWeightProfile } from '@/types';
+import type { CombinedProfile, TrafficWeightProfile } from '@/types';
 
 export interface MockGatewayContext {
   readonly projects: Map<number, ProjectItem>;
@@ -14,6 +14,7 @@ export interface MockGatewayContext {
   autosaves: AutosaveItem[];
   readonly internetProfiles: Map<string, InternetProfileItem>;
   readonly trafficWeightProfiles: Map<string, TrafficWeightProfile>;
+  readonly combinedProfiles: Map<string, CombinedProfile>;
   readonly historyLogs: HistoryItem[];
   readonly historySnapshots: string[];
   currentHistoryIndex: number;

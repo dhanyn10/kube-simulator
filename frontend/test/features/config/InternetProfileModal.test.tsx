@@ -73,7 +73,7 @@ describe('InternetProfileModal', () => {
     expect(screen.getByText(/24-Hour Connection Simulation Profile Templates/i)).toBeDefined();
   });
 
-  it('renders Traffic and Weight sidebar tabs inside the modal', async () => {
+  it('renders Traffic, Weight and Combine sidebar tabs inside the modal', async () => {
     await act(async () => {
       render(
         <InternetProfileModal
@@ -87,11 +87,16 @@ describe('InternetProfileModal', () => {
 
     expect(screen.getByTestId('internet-profile-tab-traffic')).toBeDefined();
     expect(screen.getByTestId('internet-profile-tab-weight')).toBeDefined();
+    expect(screen.getByTestId('internet-profile-tab-combine')).toBeDefined();
     expect(screen.getByTestId('internet-profile-tab-traffic').getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
     expect(await screen.findByText('Weight Profiles')).toBeDefined();
     expect(screen.getByTestId('internet-profile-tab-weight').getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-combine'));
+    expect(await screen.findByText('Combine Traffic + Weight')).toBeDefined();
+    expect(screen.getByTestId('internet-profile-tab-combine').getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByTestId('internet-profile-tab-traffic'));
     expect(screen.getByText('Select Connection Simulation Profile')).toBeDefined();
@@ -117,7 +122,7 @@ describe('InternetProfileModal', () => {
     fireEvent.change(nameInput, { target: { value: 'Draft Mix' } });
 
     fireEvent.click(screen.getByTestId('internet-profile-tab-traffic'));
-    expect(screen.getByTestId('traffic-weight-include-select')).toBeDefined();
+    expect(screen.getByText('Select Connection Simulation Profile')).toBeDefined();
 
     fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
     const restoredInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
@@ -159,7 +164,7 @@ describe('InternetProfileModal', () => {
     confirmSpy.mockRestore();
   });
 
-  it('shows the optional weight include selector in the Traffic tab and applies a weight profile', async () => {
+  it('removes the include weight selector from the Traffic tab and keeps weight controls in the Weight tab', async () => {
     await act(async () => {
       render(
         <InternetProfileModal
@@ -171,20 +176,13 @@ describe('InternetProfileModal', () => {
       );
     });
 
-    expect(screen.getByTestId('traffic-weight-include-select')).toBeDefined();
-    expect(screen.getByText('Optional')).toBeDefined();
-    expect(screen.getByText('Include Weight Profile')).toBeDefined();
-
-    fireEvent.change(screen.getByTestId('traffic-weight-include-select'), {
-      target: { value: 'Upload Heavy' },
-    });
-    expect(mockPerformUpdate).toHaveBeenCalledWith({
-      trafficWeightProfile: expect.objectContaining({ name: 'Upload Heavy' }),
-    });
+    expect(screen.queryByTestId('traffic-weight-include')).toBeNull();
+    expect(screen.queryByTestId('traffic-weight-include-select')).toBeNull();
+    expect(screen.queryByText('Include Weight Profile')).toBeNull();
 
     fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
     expect(await screen.findByText('Weight Profiles')).toBeDefined();
-    expect(screen.queryByTestId('traffic-weight-include-select')).toBeNull();
+    expect(screen.getByTestId('create-traffic-weight-profile-btn')).toBeDefined();
   });
 
   it('evaluates isRed boolean based on outgoing edges and connected node statuses', async () => {
