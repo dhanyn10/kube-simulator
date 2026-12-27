@@ -7,6 +7,7 @@ import { createTrafficWeightEntry } from './trafficWeightProfilePresets';
 interface TrafficWeightProfileEditorProps {
   readonly draft: TrafficWeightProfile;
   readonly nameError?: string;
+  readonly saveError?: string;
   readonly colorMode: string;
   readonly isSimulating: boolean;
   readonly isSaving: boolean;
@@ -100,6 +101,7 @@ const EntryRow = ({
 export const TrafficWeightProfileEditor = ({
   draft,
   nameError,
+  saveError,
   colorMode,
   isSimulating,
   isSaving,
@@ -211,6 +213,16 @@ export const TrafficWeightProfileEditor = ({
         the Internet node&apos;s traffic volume by its weight before distribution through the
         load balancer. Probabilities are normalized automatically when they do not add up to 100%.
       </p>
+
+      {saveError && (
+        <p
+          data-testid="traffic-weight-save-error"
+          role="alert"
+          className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[10px] font-bold text-rose-400"
+        >
+          {saveError}
+        </p>
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/50">
         <button

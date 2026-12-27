@@ -483,7 +483,7 @@ describe('useInternetProfileModal', () => {
     expect(mockSaveInternetProfile).not.toHaveBeenCalled();
   });
 
-  it('handles backend error during handleSaveAndApplyDetailProfile gracefully', async () => {
+  it('keeps the detail view open and reports an error when Save & Apply fails', async () => {
     mockSaveInternetProfile.mockRejectedValue(new Error('Save failed'));
 
     const { result } = renderHook(() =>
@@ -498,7 +498,9 @@ describe('useInternetProfileModal', () => {
       await result.current.handleSaveAndApplyDetailProfile();
     });
 
-    expect(result.current.viewMode).toBe('grid');
+    expect(result.current.viewMode).toBe('details');
+    expect(result.current.autoSaveStatus).toBe('error');
+    expect(mockPerformUpdate).not.toHaveBeenCalled();
   });
 
   it('covers handleSetDetailProfileObj setter action', () => {
@@ -564,7 +566,7 @@ describe('useInternetProfileModal', () => {
     expect(mockPerformUpdate).toHaveBeenCalled();
   });
 
-  it('handles backend error during handleSaveCustomProfile gracefully', async () => {
+  it('keeps the custom view open and shows an error when save fails', async () => {
     mockSaveInternetProfile.mockRejectedValue(new Error('Save failed'));
 
     const { result } = renderHook(() =>
@@ -579,7 +581,9 @@ describe('useInternetProfileModal', () => {
       await result.current.handleSaveCustomProfile();
     });
 
-    expect(result.current.viewMode).toBe('grid');
+    expect(result.current.viewMode).toBe('custom');
+    expect(result.current.actionError).toContain('Failed to save profile');
+    expect(mockPerformUpdate).not.toHaveBeenCalled();
   });
 
   it('handles deleting profiles (preventing default, active profile fallback, and detail view reset)', async () => {
@@ -629,18 +633,22 @@ describe('useInternetProfileModal', () => {
     expect(result.current.viewMode).toBe('grid');
   });
 
-  it('handles backend error during handleDeleteProfile gracefully', async () => {
+  it('keeps state intact and reports an error when delete fails', async () => {
     mockDeleteInternetProfile.mockRejectedValue(new Error('Delete failed'));
 
     const { result } = renderHook(() =>
       useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
     );
+    await act(async () => {});
+    mockGetInternetProfiles.mockClear();
 
     await act(async () => {
       await result.current.handleDeleteProfile('Some Custom');
     });
 
-    expect(mockGetInternetProfiles).toHaveBeenCalled();
+    expect(result.current.actionError).toContain('Failed to delete profile');
+    expect(mockGetInternetProfiles).not.toHaveBeenCalled();
+    expect(mockPerformUpdate).not.toHaveBeenCalled();
   });
 
   it('handles deleting active profile when detailProfile name differs, updating detail point for custom- prefixed profile, and legacy profile without daily property', async () => {
@@ -926,7 +934,7 @@ describe('useInternetProfileModal', () => {
       );
     });
 
-    it('covers executeAutoSave catch block when SaveInternetProfile rejects, and when activeProfileName matches initialDetailProfileNameRef', async () => {
+    it('reports an error without applying or marking saved when auto-save fails, then retries successfully', async () => {
       mockSaveInternetProfile.mockRejectedValueOnce(new Error('Auto save backend error'));
 
       const nodeWithActive = {
@@ -953,7 +961,19 @@ describe('useInternetProfileModal', () => {
         result.current.handleManualAutoSave();
       });
 
+      expect(result.current.autoSaveStatus).toBe('error');
+      expect(mockPerformUpdate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        result.current.handleManualAutoSave();
+      });
+
       expect(result.current.autoSaveStatus).toBe('saved');
+      expect(mockPerformUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          activeProfileName: expect.stringMatching(/^custom-/)
+        })
+      );
     });
 
     it('clears pending auto-save timer when viewMode changes away from details', async () => {

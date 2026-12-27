@@ -6,7 +6,7 @@ import {
   saveInternetProfileSafely,
 } from './internetProfilePersistence';
 
-type AutoSaveStatus = 'idle' | 'saving' | 'saved';
+export type AutoSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 export type InternetProfileViewMode = 'grid' | 'details' | 'custom';
 
 interface UseInternetProfileAutoSaveParams {
@@ -86,20 +86,28 @@ export const useInternetProfileAutoSave = ({
     if (isSimulatingRef.current) return;
     if (detailNameConflictRef.current) return;
 
+    if (savedStatusTimerRef.current) {
+      clearTimeout(savedStatusTimerRef.current);
+      savedStatusTimerRef.current = null;
+    }
+
     const currentActiveProfileName = activeProfileNameRef.current;
     setAutoSaveStatus('saving');
 
     const profileToSave = buildInternetProfile(currentDetail.name, currentDetail.hourly);
     const previousSavedName = persistedDetailNameRef.current;
 
-    lastSavedDetailJsonRef.current = JSON.stringify(currentDetail);
-
     const saveSucceeded = await saveInternetProfileSafely(profileToSave);
-    if (saveSucceeded) {
-      await cleanupRenamedInternetProfile(previousSavedName, profileToSave.name);
-      persistedDetailNameRef.current = profileToSave.name;
-      onDetailProfileNameSavedRef.current(profileToSave.name);
+    if (!saveSucceeded) {
+      // Keep the profile dirty so a later save can retry the same edits.
+      setAutoSaveStatus('error');
+      return;
     }
+
+    lastSavedDetailJsonRef.current = JSON.stringify(currentDetail);
+    await cleanupRenamedInternetProfile(previousSavedName, profileToSave.name);
+    persistedDetailNameRef.current = profileToSave.name;
+    onDetailProfileNameSavedRef.current(profileToSave.name);
 
     await fetchProfilesRef.current();
 

@@ -27,12 +27,18 @@ export const getApplyButtonClass = (isApplied: boolean, colorMode: string): stri
 /**
  * Calculates Auto Save button styling classes based on save status and color mode.
  */
-export const getAutoSaveButtonClass = (status: 'idle' | 'saving' | 'saved', colorMode: string): string => {
+export const getAutoSaveButtonClass = (
+  status: 'idle' | 'saving' | 'saved' | 'error',
+  colorMode: string
+): string => {
   if (status === 'saving') {
     return 'border-blue-500/50 bg-blue-500/10 text-blue-400';
   }
   if (status === 'saved') {
     return 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400';
+  }
+  if (status === 'error') {
+    return 'border-rose-500/60 bg-rose-500/10 text-rose-400';
   }
   if (colorMode === 'dark') {
     return 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200';

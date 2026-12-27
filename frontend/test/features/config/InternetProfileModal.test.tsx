@@ -654,6 +654,34 @@ describe('InternetProfileModal', () => {
     expect(screen.getByText('Auto Saved')).toBeDefined();
   });
 
+  it('shows Save Failed instead of Auto Saved when manual auto-save fails', async () => {
+    mockSaveInternetProfile.mockResolvedValue(false);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    const detailsButtons = screen.getAllByRole('button', { name: /Details/i });
+    await act(async () => {
+      fireEvent.click(detailsButtons[0]);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('auto-save-btn'));
+    });
+
+    expect(screen.getByTestId('detail-save-error').textContent).toContain('Failed to save profile');
+    expect(screen.getByText('Save Failed')).toBeDefined();
+    expect(screen.queryByText('Auto Saved')).toBeNull();
+  });
+
   it('covers getAutoSaveButtonClass line 59 in light mode and onUpdateProfile line 463 in custom profile view', async () => {
     // 1. Line 59: Light mode Auto Save button styling
     useFlowStore.setState({ colorMode: 'light' });

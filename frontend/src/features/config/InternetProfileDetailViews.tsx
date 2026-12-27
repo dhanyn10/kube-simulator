@@ -1,12 +1,13 @@
 import type React from 'react';
-import { ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Save, Shuffle, Sparkles } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import type { InternetProfileItem } from '@/features/ui/kubechart';
 import { InteractiveTrafficChart } from '@/features/ui/InteractiveTrafficChart';
 import { getAutoSaveButtonClass } from './internetProfileModalStyles';
 import { DetailSimulationStatus } from './InternetProfileDetailStatus';
+import type { AutoSaveStatus } from './useInternetProfileAutoSave';
 
-const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' | 'saved' }) => {
+const AutoSaveButtonContent = ({ status }: { readonly status: AutoSaveStatus }) => {
   if (status === 'saving') {
     return (
       <>
@@ -27,6 +28,14 @@ const AutoSaveButtonContent = ({ status }: { readonly status: 'idle' | 'saving' 
       </>
     );
   }
+  if (status === 'error') {
+    return (
+      <>
+        <AlertCircle size={14} className="text-rose-400" />
+        <span>Save Failed</span>
+      </>
+    );
+  }
   return (
     <>
       <Save size={14} className="text-blue-400" />
@@ -39,7 +48,7 @@ interface InternetProfileDetailsViewProps {
   readonly detailProfile: InternetProfileItem;
   readonly isApplied: boolean;
   readonly nameError?: string;
-  readonly autoSaveStatus: 'idle' | 'saving' | 'saved';
+  readonly autoSaveStatus: AutoSaveStatus;
   readonly colorMode: string;
   readonly currentHourIndex?: number;
   readonly currentMinuteIndex?: number;
@@ -92,6 +101,15 @@ export const InternetProfileDetailsView = ({
             className="text-[10px] font-bold text-rose-400"
           >
             {nameError}
+          </span>
+        )}
+        {autoSaveStatus === 'error' && (
+          <span
+            data-testid="detail-save-error"
+            role="alert"
+            className="text-[10px] font-bold text-rose-400"
+          >
+            Failed to save profile. Please try again.
           </span>
         )}
         <DetailSimulationStatus
@@ -158,6 +176,7 @@ export const InternetProfileDetailsView = ({
 interface InternetProfileCustomViewProps {
   readonly newProfileName: string;
   readonly nameError?: string;
+  readonly saveError?: string;
   readonly customHourlyValues: Record<string, number>;
   readonly colorMode: string;
   readonly currentHourIndex?: number;
@@ -174,6 +193,7 @@ interface InternetProfileCustomViewProps {
 export const InternetProfileCustomView = ({
   newProfileName,
   nameError,
+  saveError,
   customHourlyValues,
   colorMode,
   currentHourIndex,
@@ -205,6 +225,15 @@ export const InternetProfileCustomView = ({
             className="text-[10px] font-bold text-rose-400"
           >
             {nameError}
+          </span>
+        )}
+        {saveError && (
+          <span
+            data-testid="custom-profile-save-error"
+            role="alert"
+            className="text-[10px] font-bold text-rose-400"
+          >
+            {saveError}
           </span>
         )}
         <button

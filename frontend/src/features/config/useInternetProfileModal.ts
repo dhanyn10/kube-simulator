@@ -41,6 +41,7 @@ export const useInternetProfileModal = (
   const [customHourlyValues, setCustomHourlyValues] = useState<Record<string, number>>(() =>
     generateRandomHourlyValues()
   );
+  const [actionError, setActionError] = useState<string>('');
 
   const prevIsOpenRef = useRef<boolean>(false);
 
@@ -108,6 +109,7 @@ export const useInternetProfileModal = (
       if (!prevIsOpenRef.current) {
         setViewMode('grid');
         setAutoSaveStatus('idle');
+        setActionError('');
       }
     } else {
       clearAutoSaveTimers();
@@ -147,6 +149,8 @@ export const useInternetProfileModal = (
     setCustomHourlyValues,
     prepareDetailTracking,
     cancelPendingAutoSave,
+    setAutoSaveStatus,
+    setActionError,
   });
 
   const activeProfile = profiles.find((p) => p.name === activeProfileName) || null;
@@ -186,6 +190,8 @@ export const useInternetProfileModal = (
     autoSaveStatus,
     isAutoSaveEnabled,
     setIsAutoSaveEnabled,
-    handleManualAutoSave
+    handleManualAutoSave,
+    actionError,
+    setActionError
   };
 };

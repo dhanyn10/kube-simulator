@@ -29,6 +29,7 @@ export const useTrafficWeightModal = (
   const [draft, setDraft] = useState<TrafficWeightProfile | null>(null);
   const [editingSourceName, setEditingSourceName] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const activeProfile: TrafficWeightProfile | undefined = selectedNode?.data?.trafficWeightProfile;
   const activeProfileName = activeProfile?.name || '';
@@ -54,6 +55,7 @@ export const useTrafficWeightModal = (
     if (!isOpen) return;
     setDraft(null);
     setEditingSourceName(null);
+    setSaveError('');
     void fetchProfiles();
   }, [isOpen, fetchProfiles]);
 
@@ -63,17 +65,20 @@ export const useTrafficWeightModal = (
 
   const handleApplyProfile = useCallback((profileName: string) => {
     if (isSimulating) return;
+    setSaveError('');
     const profile = profiles.find((item) => item.name === profileName);
     if (profile) applyProfileObject(profile);
   }, [isSimulating, profiles, applyProfileObject]);
 
   const handleClearProfile = useCallback(() => {
     if (isSimulating) return;
+    setSaveError('');
     performUpdate({ trafficWeightProfile: undefined });
   }, [isSimulating, performUpdate]);
 
   const handleCreateCustom = useCallback(() => {
     if (isSimulating) return;
+    setSaveError('');
     setEditingSourceName(null);
     setDraft(createCustomTrafficWeightProfile());
   }, [isSimulating]);
@@ -82,6 +87,7 @@ export const useTrafficWeightModal = (
     if (isSimulating) return;
     const profile = profiles.find((item) => item.name === profileName);
     if (!profile) return;
+    setSaveError('');
     const copy = cloneTrafficWeightProfile(profile);
     if (PRESET_TRAFFIC_WEIGHT_NAMES.has(profile.name)) {
       copy.name = `${profile.name} Custom`;
@@ -91,32 +97,59 @@ export const useTrafficWeightModal = (
   }, [isSimulating, profiles]);
 
   const handleSaveDraft = useCallback(async (): Promise<boolean> => {
-    if (!draft || isSimulating || isNameConflict) return false;
+    if (!draft || isSimulating || isNameConflict || isSaving) return false;
     const finalName = resolveTrafficWeightProfileName(draft.name);
     const profile = buildTrafficWeightProfile(finalName, draft.entries);
     if (!profile.name || profile.entries.length === 0) return false;
 
     setIsSaving(true);
+    setSaveError('');
     const saveSucceeded = await saveTrafficWeightProfileSafely(profile);
+    if (!saveSucceeded) {
+      setIsSaving(false);
+      setSaveError('Failed to save weight profile. Please try again.');
+      return false;
+    }
+
+    let oldProfileDeleteFailed = false;
     if (
-      saveSucceeded &&
       editingSourceName &&
       editingSourceName !== profile.name &&
       !PRESET_TRAFFIC_WEIGHT_NAMES.has(editingSourceName)
     ) {
-      await deleteTrafficWeightProfileSafely(editingSourceName);
+      const deleteSucceeded = await deleteTrafficWeightProfileSafely(editingSourceName);
+      oldProfileDeleteFailed = !deleteSucceeded;
     }
+
     await fetchProfiles();
     applyProfileObject(profile);
     setDraft(null);
     setEditingSourceName(null);
+    setSaveError(
+      oldProfileDeleteFailed
+        ? `Saved "${profile.name}", but the previous profile could not be removed.`
+        : ''
+    );
     setIsSaving(false);
     return true;
-  }, [draft, isSimulating, isNameConflict, editingSourceName, fetchProfiles, applyProfileObject]);
+  }, [
+    draft,
+    isSimulating,
+    isNameConflict,
+    isSaving,
+    editingSourceName,
+    fetchProfiles,
+    applyProfileObject,
+  ]);
 
   const handleDeleteProfile = useCallback(async (name: string) => {
     if (isSimulating || PRESET_TRAFFIC_WEIGHT_NAMES.has(name)) return;
-    await deleteTrafficWeightProfileSafely(name);
+    setSaveError('');
+    const deleteSucceeded = await deleteTrafficWeightProfileSafely(name);
+    if (!deleteSucceeded) {
+      setSaveError(`Failed to delete weight profile "${name}". Please try again.`);
+      return;
+    }
     await fetchProfiles();
     if (activeProfileName === name) {
       performUpdate({ trafficWeightProfile: undefined });
@@ -129,6 +162,7 @@ export const useTrafficWeightModal = (
     draft,
     setDraft,
     nameError,
+    saveError,
     isSaving,
     isSimulating,
     fetchProfiles,

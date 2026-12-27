@@ -25,6 +25,7 @@ export const InternetProfileWeightPanel = ({
     draft,
     setDraft,
     nameError,
+    saveError,
     isSaving,
     isSimulating,
     handleApplyProfile,
@@ -40,6 +41,7 @@ export const InternetProfileWeightPanel = ({
       <TrafficWeightProfileEditor
         draft={draft}
         nameError={nameError}
+        saveError={saveError}
         colorMode={colorMode}
         isSimulating={isSimulating}
         isSaving={isSaving}
@@ -54,6 +56,7 @@ export const InternetProfileWeightPanel = ({
     <TrafficWeightProfileGallery
       profiles={profiles}
       activeProfileName={activeProfileName}
+      saveError={saveError}
       colorMode={colorMode}
       isSimulating={isSimulating}
       onApplyProfile={handleApplyProfile}

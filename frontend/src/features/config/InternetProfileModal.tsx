@@ -89,7 +89,9 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
     handleRandomizeCustomValues,
     handleUpdateCustomPoint,
     autoSaveStatus,
-    handleManualAutoSave
+    handleManualAutoSave,
+    actionError,
+    setActionError
   } = useInternetProfileModal(isOpen || detached, selectedNode, performUpdate, onClose);
 
   const isDark = colorMode === 'dark';
@@ -130,6 +132,16 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         isDark={isDark}
         isSimulating={isSimulating}
       />
+
+      {viewMode === 'grid' && actionError && (
+        <div
+          data-testid="traffic-profile-action-error"
+          role="alert"
+          className="px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[11px] font-bold text-rose-400"
+        >
+          {actionError}
+        </div>
+      )}
 
       {viewMode === 'grid' && (
         <InternetProfileGallery
@@ -178,12 +190,16 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         <InternetProfileCustomView
           newProfileName={newProfileName}
           nameError={customNameError}
+          saveError={actionError}
           customHourlyValues={customHourlyValues}
           colorMode={colorMode}
           currentHourIndex={currentHourIndex}
           isRed={isRed}
           isSimulating={isSimulating}
-          onBack={() => setViewMode('grid')}
+          onBack={() => {
+            setActionError('');
+            setViewMode('grid');
+          }}
           onRandomize={handleRandomizeCustomValues}
           onSave={handleSaveCustomProfile}
           onUpdatePoint={handleUpdateCustomPoint}

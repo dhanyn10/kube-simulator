@@ -11,7 +11,7 @@ import {
   deleteInternetProfileSafely,
   saveInternetProfileSafely,
 } from './internetProfilePersistence';
-import type { InternetProfileViewMode } from './useInternetProfileAutoSave';
+import type { AutoSaveStatus, InternetProfileViewMode } from './useInternetProfileAutoSave';
 
 interface UseInternetProfileActionsParams {
   readonly profiles: InternetProfileItem[];
@@ -33,6 +33,8 @@ interface UseInternetProfileActionsParams {
   readonly setCustomHourlyValues: Dispatch<SetStateAction<Record<string, number>>>;
   readonly prepareDetailTracking: (detailObj: InternetProfileItem, initialName: string) => void;
   readonly cancelPendingAutoSave: () => void;
+  readonly setAutoSaveStatus: Dispatch<SetStateAction<AutoSaveStatus>>;
+  readonly setActionError: Dispatch<SetStateAction<string>>;
 }
 
 /**
@@ -59,9 +61,12 @@ export const useInternetProfileActions = ({
   setCustomHourlyValues,
   prepareDetailTracking,
   cancelPendingAutoSave,
+  setAutoSaveStatus,
+  setActionError,
 }: UseInternetProfileActionsParams) => {
   const handleStartCustomProfile = () => {
     if (isSimulating) return;
+    setActionError('');
     setNewProfileName(generateCustomProfileKey());
     setCustomHourlyValues(generateRandomHourlyValues());
     setViewMode('custom');
@@ -150,12 +155,17 @@ export const useInternetProfileActions = ({
     if (isSimulating || detailNameConflict || !detailProfile.name.trim()) return;
 
     cancelPendingAutoSave();
+    setAutoSaveStatus('saving');
 
     const profileToSave = buildInternetProfile(detailProfile.name, detailProfile.hourly);
     const saveSucceeded = await saveInternetProfileSafely(profileToSave);
-    if (saveSucceeded) {
-      await cleanupRenamedInternetProfile(detailSourceProfileName, profileToSave.name);
+    if (!saveSucceeded) {
+      setAutoSaveStatus('error');
+      return;
     }
+
+    await cleanupRenamedInternetProfile(detailSourceProfileName, profileToSave.name);
+    setAutoSaveStatus('idle');
     await fetchProfiles();
     handleApplyProfile(profileToSave.name, profileToSave);
     setViewMode('grid');
@@ -164,9 +174,14 @@ export const useInternetProfileActions = ({
   const handleSaveCustomProfile = async () => {
     if (isSimulating || customNameConflict || !newProfileName.trim()) return;
 
+    setActionError('');
     const newProfile = buildInternetProfile(newProfileName, customHourlyValues);
 
-    await saveInternetProfileSafely(newProfile);
+    const saveSucceeded = await saveInternetProfileSafely(newProfile);
+    if (!saveSucceeded) {
+      setActionError('Failed to save profile. Please try again.');
+      return;
+    }
 
     void fetchProfiles();
     handleApplyProfile(newProfile.name, newProfile);
@@ -177,7 +192,12 @@ export const useInternetProfileActions = ({
   const handleDeleteProfile = async (name: string) => {
     if (isSimulating || name === ECOMMERCE_PROFILE.name) return;
 
-    await deleteInternetProfileSafely(name);
+    setActionError('');
+    const deleteSucceeded = await deleteInternetProfileSafely(name);
+    if (!deleteSucceeded) {
+      setActionError('Failed to delete profile. Please try again.');
+      return;
+    }
 
     void fetchProfiles();
     if (activeProfileName === name) {
