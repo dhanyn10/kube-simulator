@@ -38,6 +38,7 @@ const (
 type AutosaveProfileItem = domain.AutosaveProfileItem
 type InternetProfile = domain.InternetProfile
 type TrafficWeightProfile = domain.TrafficWeightProfile
+type CombinedProfile = domain.CombinedProfile
 
 var infraProjectFilters = []application.FileFilter{
 	{DisplayName: "Kube Simulator Project (*.infra)", Pattern: "*.infra"},
@@ -105,6 +106,7 @@ type App struct {
 	autosave             *service.AutosaveService
 	internetProfile      *service.InternetProfileService
 	trafficWeightProfile *service.TrafficWeightProfileService
+	combinedProfile      *service.CombinedProfileService
 	window               *service.WindowService
 	simulation           *service.SimulationService
 	metricsHistory       *service.MetricHistoryService
@@ -120,6 +122,7 @@ func NewApp() *App {
 		autosave:             service.NewAutosaveService(),
 		internetProfile:      service.NewInternetProfileService(),
 		trafficWeightProfile: service.NewTrafficWeightProfileService(),
+		combinedProfile:      service.NewCombinedProfileService(),
 		window:               service.NewWindowService(),
 		simulation:           service.NewSimulationService(),
 		metricsHistory:       service.NewMetricHistoryService(nil),

@@ -302,22 +302,33 @@ describe('DetachedTrafficProfile', () => {
     expect(useFlowStore.getState().nodes[0].data.activeProfileName).toBe(ECOMMERCE_PROFILE.name);
   });
 
-  it('includes the optional weight selector in the detached Traffic tab and broadcasts updates', async () => {
+  it('saves and applies combined profiles from the detached Combine tab and broadcasts updates', async () => {
     await act(async () => {
       render(<DetachedTrafficProfile />);
     });
 
-    const select = screen.getByTestId('traffic-weight-include-select');
+    fireEvent.click(screen.getByTestId('internet-profile-tab-combine'));
+    await screen.findByText('Combine Traffic + Weight');
+
+    fireEvent.change(screen.getByTestId('combined-profile-name-input'), {
+      target: { value: 'Detached Combo' },
+    });
+    fireEvent.change(screen.getByTestId('combined-weight-select'), {
+      target: { value: 'Upload Heavy' },
+    });
     await act(async () => {
-      fireEvent.change(select, { target: { value: 'Upload Heavy' } });
+      fireEvent.click(screen.getByTestId('save-combined-profile-btn'));
     });
 
-    expect(mockBroadcastUpdateNodeData).toHaveBeenCalledWith(
-      'net-1',
-      expect.objectContaining({
-        trafficWeightProfile: expect.objectContaining({ name: 'Upload Heavy' }),
-      })
-    );
+    await vi.waitFor(() => {
+      expect(mockBroadcastUpdateNodeData).toHaveBeenCalledWith(
+        'net-1',
+        expect.objectContaining({
+          activeCombinedProfileName: 'Detached Combo',
+          trafficWeightProfile: expect.objectContaining({ name: 'Upload Heavy' }),
+        })
+      );
+    });
   });
 
   it('is rendered by AppDetachedView in traffic-profile mode', async () => {

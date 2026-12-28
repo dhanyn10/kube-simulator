@@ -1,7 +1,7 @@
-import { Activity, Gauge } from 'lucide-react';
+import { Activity, Gauge, Layers } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 
-export type InternetProfileTab = 'traffic' | 'weight';
+export type InternetProfileTab = 'traffic' | 'weight' | 'combine';
 
 interface InternetProfileSidebarProps {
   readonly activeTab: InternetProfileTab;
@@ -12,6 +12,7 @@ interface InternetProfileSidebarProps {
 const TABS: ReadonlyArray<{ readonly id: InternetProfileTab; readonly label: string; readonly Icon: typeof Activity }> = [
   { id: 'traffic', label: 'Traffic', Icon: Activity },
   { id: 'weight', label: 'Weight', Icon: Gauge },
+  { id: 'combine', label: 'Combine', Icon: Layers },
 ];
 
 const getTabStateClass = (isActive: boolean, isDark: boolean): string => {
@@ -22,7 +23,7 @@ const getTabStateClass = (isActive: boolean, isDark: boolean): string => {
 
 /**
  * Left navigation for the Internet Connection Profile modal. Separates the
- * traffic volume profile from the connection weight/mix profile.
+ * traffic volume profile, connection weight/mix profile and combined profiles.
  */
 export const InternetProfileSidebar = ({
   activeTab,

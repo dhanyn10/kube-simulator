@@ -91,6 +91,9 @@ export const useInternetProfileActions = ({
     const savedTraffic = hadProfile && typeof nodeData.preProfileTraffic === 'number'
       ? nodeData.preProfileTraffic
       : Math.max(1, Number(nodeData.traffic) || 1000);
+    const combinedReset = nodeData.activeCombinedProfileName
+      ? { activeCombinedProfileName: undefined }
+      : {};
 
     // Clicking the active profile again deselects it and restores the exact slider
     // value from before the profile was applied.
@@ -99,7 +102,8 @@ export const useInternetProfileActions = ({
         connectionProfile: undefined,
         activeProfileName: '',
         preProfileTraffic: undefined,
-        traffic: savedTraffic
+        traffic: savedTraffic,
+        ...combinedReset
       });
       return;
     }
@@ -110,7 +114,8 @@ export const useInternetProfileActions = ({
       activeProfileName: profileToApply.name,
       // Switching profile to profile must not overwrite the original manual value.
       preProfileTraffic: hadProfile ? nodeData.preProfileTraffic : savedTraffic,
-      traffic: profileToApply.hourly['00:00'] || 1000
+      traffic: profileToApply.hourly['00:00'] || 1000,
+      ...combinedReset
     });
   };
 

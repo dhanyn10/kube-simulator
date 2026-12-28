@@ -107,6 +107,35 @@ describe('InternetProfileTrafficWeightInclude', () => {
     expect(performUpdate).toHaveBeenCalledWith({ trafficWeightProfile: undefined });
   });
 
+  it('clears an active combined profile when selecting or clearing a weight profile', async () => {
+    const { performUpdate } = renderInclude({
+      selectedNode: {
+        id: 'int-1',
+        type: 'Internet',
+        data: {
+          label: 'Internet',
+          trafficWeightProfile: WEB_MIXED_PROFILE,
+          activeCombinedProfileName: 'Combined Mix',
+        },
+      },
+    });
+
+    const select = screen.getByTestId('traffic-weight-include-select');
+
+    fireEvent.change(select, { target: { value: UPLOAD_HEAVY_PROFILE.name } });
+    expect(performUpdate).toHaveBeenCalledWith({
+      trafficWeightProfile: UPLOAD_HEAVY_PROFILE,
+      activeCombinedProfileName: undefined,
+    });
+
+    performUpdate.mockClear();
+    fireEvent.change(select, { target: { value: '' } });
+    expect(performUpdate).toHaveBeenCalledWith({
+      trafficWeightProfile: undefined,
+      activeCombinedProfileName: undefined,
+    });
+  });
+
   it('keeps an active weight profile available even when it is not in the loaded options', async () => {
     const unsavedActive = {
       name: 'Unsaved Active Mix',

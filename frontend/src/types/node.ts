@@ -89,6 +89,8 @@ export interface K8sNodeData {
   traffic?: number;
   /** Optional weight/mix profile controlling how heavy Internet traffic is delivered to workloads. */
   trafficWeightProfile?: TrafficWeightProfile;
+  /** Name of the combined profile last applied to this Internet node, if still active. */
+  activeCombinedProfileName?: string;
   /** Weight selected for the current simulation tick. */
   currentTrafficWeight?: number;
   /** Effective Internet traffic after applying the selected weight for the current tick. */

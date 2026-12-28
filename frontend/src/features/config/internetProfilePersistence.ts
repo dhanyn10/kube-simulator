@@ -19,6 +19,16 @@ export const normalizeInternetProfile = (p: any): InternetProfileItem => {
   return { name: p.name, hourly, timestamp: p.timestamp };
 };
 
+export const loadInternetProfiles = async (): Promise<InternetProfileItem[]> => {
+  try {
+    const saved = await getBackendGateway().getInternetProfiles();
+    if (!Array.isArray(saved)) return [];
+    return saved.map((profile) => normalizeInternetProfile(profile));
+  } catch {
+    return [];
+  }
+};
+
 export const buildInternetProfile = (
   name: string,
   hourly: Record<string, number>

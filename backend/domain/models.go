@@ -46,6 +46,14 @@ type TrafficWeightProfile struct {
 	Timestamp int64                `json:"timestamp,omitempty"`
 }
 
+// CombinedProfile snapshots a traffic profile paired with a traffic weight profile.
+type CombinedProfile struct {
+	Name           string               `json:"name"`
+	TrafficProfile InternetProfile      `json:"trafficProfile"`
+	WeightProfile  TrafficWeightProfile `json:"weightProfile"`
+	Timestamp      int64                `json:"timestamp,omitempty"`
+}
+
 // MetricHistoryPoint is a persisted per-workload simulation metric sample.
 // Points are deduplicated by (run, workload, tick) using a composite unique index.
 type MetricHistoryPoint struct {

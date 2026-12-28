@@ -1,4 +1,4 @@
-import type { TrafficWeightProfile } from '@/types';
+import type { CombinedProfile, TrafficWeightProfile } from '@/types';
 
 /** A saved project entry returned by the backend. */
 export interface ProjectItem {
@@ -115,6 +115,11 @@ export interface IBackendGateway {
   saveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
   deleteTrafficWeightProfile(name: string): Promise<boolean>;
 
+  // Combined traffic + weight profiles
+  getCombinedProfiles(): Promise<CombinedProfile[]>;
+  saveCombinedProfile(name: string, profileJson: string): Promise<boolean>;
+  deleteCombinedProfile(name: string): Promise<boolean>;
+
   // History & Database operations
   getHistoryLogs(): Promise<HistoryItem[]>;
   getCurrentHistoryIndex(): Promise<number>;
@@ -192,6 +197,7 @@ export interface IBackendGateway {
   OpenTrafficProfileWindow(): Promise<boolean>;
   CloseTrafficProfileWindow(): Promise<boolean>;
   CloseWindow(): Promise<void>;
+  DeleteCombinedProfile(name: string): Promise<boolean>;
   DeleteInternetProfile(name: string): Promise<boolean>;
   DeleteTrafficWeightProfile(name: string): Promise<boolean>;
   DeleteProject(id: number): Promise<boolean>;
@@ -202,6 +208,7 @@ export interface IBackendGateway {
   GetAutosaveProfiles(): Promise<AutosaveItem[]>;
   GetCurrentHistoryIndex(): Promise<number>;
   GetHistoryLogs(): Promise<HistoryItem[]>;
+  GetCombinedProfiles(): Promise<CombinedProfile[]>;
   GetInternetProfiles(): Promise<InternetProfileItem[]>;
   GetTrafficWeightProfiles(): Promise<TrafficWeightProfile[]>;
   GetProjects(): Promise<ProjectItem[]>;
@@ -221,6 +228,7 @@ export interface IBackendGateway {
   OpenSimulationWindow(): Promise<boolean>;
   PushHistory(stateJson: string): Promise<void>;
   Redo(): Promise<string | null>;
+  SaveCombinedProfile(name: string, profileJson: string): Promise<boolean>;
   SaveInternetProfile(name: string, profileJson: string): Promise<boolean>;
   SaveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
   SaveProject(name: string, content: string): Promise<number>;

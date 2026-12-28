@@ -18,7 +18,12 @@ export type {
   ResourceLimitOverrides,
 } from './types/libraryItems';
 export type { K8sNodeData } from './types/node';
-export type { TrafficWeightEntry, TrafficWeightProfile } from './types/traffic';
+export type {
+  CombinedProfile,
+  CombinedTrafficSnapshot,
+  TrafficWeightEntry,
+  TrafficWeightProfile,
+} from './types/traffic';
 export type { K8sManifest, Project, HistoryLog } from './types/project';
 export type { TerminalCommandStatus, CommandHistoryEntry } from './types/terminal';
 export type { SimulationMetricPoint } from './types/simulation';

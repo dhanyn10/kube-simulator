@@ -31,6 +31,7 @@ export const InternetProfileTrafficWeightInclude = ({
   const activeWeightProfile: TrafficWeightProfile | undefined =
     selectedNode?.data?.trafficWeightProfile;
   const activeProfileName = activeWeightProfile?.name || '';
+  const hasActiveCombinedProfile = Boolean(selectedNode?.data?.activeCombinedProfileName);
 
   useEffect(() => {
     let isMounted = true;
@@ -47,16 +48,24 @@ export const InternetProfileTrafficWeightInclude = ({
       ? [...profiles, activeWeightProfile]
       : profiles;
 
+  const applyWeightUpdate = (profile: TrafficWeightProfile | undefined) => {
+    const updates: Record<string, unknown> = { trafficWeightProfile: profile };
+    if (hasActiveCombinedProfile) {
+      updates.activeCombinedProfileName = undefined;
+    }
+    performUpdate(updates);
+  };
+
   const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
     if (isSimulating) return;
     const selectedName = event.target.value;
     if (!selectedName) {
-      performUpdate({ trafficWeightProfile: undefined });
+      applyWeightUpdate(undefined);
       return;
     }
     const profile = options.find((item) => item.name === selectedName);
     if (profile) {
-      performUpdate({ trafficWeightProfile: cloneTrafficWeightProfile(profile) });
+      applyWeightUpdate(cloneTrafficWeightProfile(profile));
     }
   };
 

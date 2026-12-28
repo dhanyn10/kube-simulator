@@ -1,6 +1,6 @@
 import { ProjectItem, AutosaveItem, InternetProfileItem } from './IBackendGateway';
 import type { MockGatewayContext } from './mockGatewayContext';
-import type { TrafficWeightProfile } from '@/types';
+import type { CombinedProfile, TrafficWeightProfile } from '@/types';
 
 function getProjects(ctx: MockGatewayContext): Promise<ProjectItem[]> {
   return Promise.resolve(Array.from(ctx.projects.values()));
@@ -120,6 +120,28 @@ function deleteTrafficWeightProfile(ctx: MockGatewayContext, name: string): Prom
   return Promise.resolve(ctx.trafficWeightProfiles.delete(name));
 }
 
+function getCombinedProfiles(ctx: MockGatewayContext): Promise<CombinedProfile[]> {
+  return Promise.resolve(Array.from(ctx.combinedProfiles.values()));
+}
+
+function saveCombinedProfile(
+  ctx: MockGatewayContext,
+  name: string,
+  profileJson: string
+): Promise<boolean> {
+  try {
+    const parsed = JSON.parse(profileJson);
+    ctx.combinedProfiles.set(name, { ...parsed, name });
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+function deleteCombinedProfile(ctx: MockGatewayContext, name: string): Promise<boolean> {
+  return Promise.resolve(ctx.combinedProfiles.delete(name));
+}
+
 export const mockProjectOps = {
   getProjects,
   saveProject,
@@ -140,4 +162,7 @@ export const mockProjectOps = {
   getTrafficWeightProfiles,
   saveTrafficWeightProfile,
   deleteTrafficWeightProfile,
+  getCombinedProfiles,
+  saveCombinedProfile,
+  deleteCombinedProfile,
 };

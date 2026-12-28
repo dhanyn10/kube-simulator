@@ -11,7 +11,7 @@ import {
   LogStorageInfo,
   LogFields,
 } from './IBackendGateway';
-import type { TrafficWeightProfile } from '@/types';
+import type { CombinedProfile, TrafficWeightProfile } from '@/types';
 import { generateYamlClientSide } from '@/features/manifest/assemble';
 
 /**
@@ -45,6 +45,11 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   abstract getTrafficWeightProfiles(): Promise<TrafficWeightProfile[]>;
   abstract saveTrafficWeightProfile(name: string, profileJson: string): Promise<boolean>;
   abstract deleteTrafficWeightProfile(name: string): Promise<boolean>;
+
+  // Combined traffic + weight profiles
+  abstract getCombinedProfiles(): Promise<CombinedProfile[]>;
+  abstract saveCombinedProfile(name: string, profileJson: string): Promise<boolean>;
+  abstract deleteCombinedProfile(name: string): Promise<boolean>;
 
   // History operations
   abstract getHistoryLogs(): Promise<HistoryItem[]>;
@@ -165,6 +170,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   OpenTrafficProfileWindow() { return this.openTrafficProfileWindow(); }
   CloseTrafficProfileWindow() { return this.closeTrafficProfileWindow(); }
   CloseWindow() { return this.closeWindow(); }
+  DeleteCombinedProfile(n: string) { return this.deleteCombinedProfile(n); }
   DeleteInternetProfile(n: string) { return this.deleteInternetProfile(n); }
   DeleteTrafficWeightProfile(n: string) { return this.deleteTrafficWeightProfile(n); }
   DeleteProject(id: number) { return this.deleteProject(id); }
@@ -175,6 +181,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   GetAutosaveProfiles() { return this.getAutosaveProfiles(); }
   GetCurrentHistoryIndex() { return this.getCurrentHistoryIndex(); }
   GetHistoryLogs() { return this.getHistoryLogs(); }
+  GetCombinedProfiles() { return this.getCombinedProfiles(); }
   GetInternetProfiles() { return this.getInternetProfiles(); }
   GetTrafficWeightProfiles() { return this.getTrafficWeightProfiles(); }
   GetProjects() { return this.getProjects(); }
@@ -195,6 +202,7 @@ export abstract class BaseBackendGateway implements IBackendGateway {
   OpenDevTools() { return this.openDevTools(); }
   PushHistory(s: string) { return this.pushHistory(s); }
   Redo() { return this.redo(); }
+  SaveCombinedProfile(n: string, p: string) { return this.saveCombinedProfile(n, p); }
   SaveInternetProfile(n: string, p: string) { return this.saveInternetProfile(n, p); }
   SaveTrafficWeightProfile(n: string, p: string) { return this.saveTrafficWeightProfile(n, p); }
   SaveProject(n: string, c: string) { return this.saveProject(n, c); }

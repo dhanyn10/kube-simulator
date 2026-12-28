@@ -33,6 +33,12 @@ export const useTrafficWeightModal = (
 
   const activeProfile: TrafficWeightProfile | undefined = selectedNode?.data?.trafficWeightProfile;
   const activeProfileName = activeProfile?.name || '';
+  const hasActiveCombinedProfile = Boolean(selectedNode?.data?.activeCombinedProfileName);
+  const withCombinedReset = useCallback(
+    (updates: Record<string, unknown>) =>
+      hasActiveCombinedProfile ? { ...updates, activeCombinedProfileName: undefined } : updates,
+    [hasActiveCombinedProfile]
+  );
 
   const resolvedDraftName = draft ? resolveTrafficWeightProfileName(draft.name) : '';
   const isNameConflict = Boolean(
@@ -60,8 +66,8 @@ export const useTrafficWeightModal = (
   }, [isOpen, fetchProfiles]);
 
   const applyProfileObject = useCallback((profile: TrafficWeightProfile) => {
-    performUpdate({ trafficWeightProfile: cloneTrafficWeightProfile(profile) });
-  }, [performUpdate]);
+    performUpdate(withCombinedReset({ trafficWeightProfile: cloneTrafficWeightProfile(profile) }));
+  }, [performUpdate, withCombinedReset]);
 
   const handleApplyProfile = useCallback((profileName: string) => {
     if (isSimulating) return;
@@ -73,8 +79,8 @@ export const useTrafficWeightModal = (
   const handleClearProfile = useCallback(() => {
     if (isSimulating) return;
     setSaveError('');
-    performUpdate({ trafficWeightProfile: undefined });
-  }, [isSimulating, performUpdate]);
+    performUpdate(withCombinedReset({ trafficWeightProfile: undefined }));
+  }, [isSimulating, performUpdate, withCombinedReset]);
 
   const handleCreateCustom = useCallback(() => {
     if (isSimulating) return;
@@ -152,9 +158,9 @@ export const useTrafficWeightModal = (
     }
     await fetchProfiles();
     if (activeProfileName === name) {
-      performUpdate({ trafficWeightProfile: undefined });
+      performUpdate(withCombinedReset({ trafficWeightProfile: undefined }));
     }
-  }, [isSimulating, activeProfileName, fetchProfiles, performUpdate]);
+  }, [isSimulating, activeProfileName, fetchProfiles, performUpdate, withCombinedReset]);
 
   return {
     profiles,

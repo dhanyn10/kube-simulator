@@ -16,6 +16,7 @@ import {
 import { InternetProfileSidebar, type InternetProfileTab } from './InternetProfileSidebar';
 import { InternetProfileWeightPanel } from './InternetProfileWeightPanel';
 import { InternetProfileTrafficWeightInclude } from './InternetProfileTrafficWeightInclude';
+import { InternetProfileCombinePanel } from './InternetProfileCombinePanel';
 import { TrafficProfileDetachedActions } from './TrafficProfileDetachedActions';
 
 interface InternetProfileModalProps {
@@ -153,7 +154,6 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
         isDark={isDark}
         isSimulating={isSimulating}
       />
-
       {viewMode === 'grid' && actionError && (
         <div
           data-testid="traffic-profile-action-error"
@@ -248,6 +248,15 @@ export const InternetProfileModal: React.FC<InternetProfileModalProps> = ({
             onDraftChange={handleWeightDraftChange}
           />
         </div>
+        {activeTab === 'combine' && (
+          <div data-testid="internet-profile-combine-section">
+            <InternetProfileCombinePanel
+              isOpen={isOpen || detached}
+              selectedNode={selectedNode}
+              performUpdate={performUpdate}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
