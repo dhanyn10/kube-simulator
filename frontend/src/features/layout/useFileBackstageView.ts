@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorSession';
 import { useFitView } from '@/hooks/useFitView';
+import { useSharedSettingsState } from '@/hooks/useSharedSettingsState';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
 import { sanitizeNodesRuntimeState } from '@/domain/k8s/simulationRuntimeState';
@@ -124,31 +124,9 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
   const edges = useFlowStore((state) => state.edges);
   const currentProject = useFlowStore((state) => state.currentProject);
 
-  const isSidebarVisible = useFlowStore((state) => state.isSidebarVisible);
-  const isRightSidebarVisible = useFlowStore((state) => state.isRightSidebarVisible);
-  const isMonitoringOpen = useFlowStore((state) => state.isMonitoringOpen);
-  const isAutofocusEnabled = useFlowStore((state) => state.isAutofocusEnabled);
+  const sharedSettings = useSharedSettingsState();
   const isAutosaveEnabled = useFlowStore((state) => state.isAutosaveEnabled);
-  const isTerminalAutoOpenOnPlay = useFlowStore((state) => state.isTerminalAutoOpenOnPlay);
-
-  const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
-  const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
-  const toggleAutofocus = useFlowStore((state) => state.toggleAutofocus);
   const toggleAutosave = useFlowStore((state) => state.toggleAutosave);
-  const toggleTerminalAutoOpenOnPlay = useFlowStore((state) => state.toggleTerminalAutoOpenOnPlay);
-
-  const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
-  const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
-  const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
-  const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
-  const canvasControlVisibility = useFlowStore((state) => state.canvasControlVisibility);
-
-  const setCanvasBgVariant = useFlowStore((state) => state.setCanvasBgVariant);
-  const setCanvasBgColor = useFlowStore((state) => state.setCanvasBgColor);
-  const setCanvasBgOpacity = useFlowStore((state) => state.setCanvasBgOpacity);
-  const setCanvasGridSize = useFlowStore((state) => state.setCanvasGridSize);
-  const setCanvasControlVisible = useFlowStore((state) => state.setCanvasControlVisible);
-  const resetCanvasControlsVisibility = useFlowStore((state) => state.resetCanvasControlsVisibility);
 
   const [activeTab, setActiveTab] = useState<BackstageTab>('home');
   const [isSettingsExpanded, setIsSettingsExpanded] = useState<boolean>(true);
@@ -217,31 +195,11 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
   };
 
   return {
+    ...sharedSettings,
     colorMode,
     toggleColorMode,
-    isSidebarVisible,
-    isRightSidebarVisible,
-    isMonitoringOpen,
-    isAutofocusEnabled,
     isAutosaveEnabled,
-    isTerminalAutoOpenOnPlay,
-    setSidebarVisible,
-    setRightSidebarVisible,
-    setMonitoringOpen: setMonitoringOpenWithReset,
-    toggleAutofocus,
     toggleAutosave,
-    toggleTerminalAutoOpenOnPlay,
-    canvasBgVariant,
-    canvasBgColor,
-    canvasBgOpacity,
-    canvasGridSize,
-    canvasControlVisibility,
-    setCanvasBgVariant,
-    setCanvasBgColor,
-    setCanvasBgOpacity,
-    setCanvasGridSize,
-    setCanvasControlVisible,
-    resetCanvasControlsVisibility,
     activeTab,
     setActiveTab,
     isSettingsExpanded,
