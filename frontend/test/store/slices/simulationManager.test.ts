@@ -249,6 +249,14 @@ describe('simulationManager', () => {
       expect('currentCPU' in result[0].data).toBe(false);
       expect('lowCpuTicks' in result[0].data).toBe(false);
     });
+
+    it('resetSimulationNodes preserves non-workload, non-HPA nodes carrying runtime fields', () => {
+      const service: any = { id: 'svc-runtime', type: 'Service', data: { label: 'svc', currentCPU: 55 } };
+
+      const result = resetSimulationNodes([service]);
+
+      expect(result[0]).toBe(service);
+    });
   });
 
   describe('hasMonitorError', () => {
@@ -614,6 +622,7 @@ describe('simulationManager edge branches', () => {
       broadcastMetrics({}, workloads, { isSimulating: true, isPaused: false, speed: 1, force: false });
       nowSpy.mockReturnValue(9_999_999_999_999 + 100);
       broadcastMetrics({}, workloads, { isSimulating: true, isPaused: false, speed: 1, force: false });
+      expect(nowSpy).toHaveBeenCalled();
     } finally {
       nowSpy.mockRestore();
       process.env.NODE_ENV = prevEnv;
