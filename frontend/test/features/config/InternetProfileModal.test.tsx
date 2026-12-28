@@ -164,7 +164,7 @@ describe('InternetProfileModal', () => {
     confirmSpy.mockRestore();
   });
 
-  it('removes the include weight selector from the Traffic tab and keeps weight controls in the Weight tab', async () => {
+  it('shows the optional include weight selector in the Traffic tab and keeps weight controls in the Weight tab', async () => {
     await act(async () => {
       render(
         <InternetProfileModal
@@ -176,9 +176,9 @@ describe('InternetProfileModal', () => {
       );
     });
 
-    expect(screen.queryByTestId('traffic-weight-include')).toBeNull();
-    expect(screen.queryByTestId('traffic-weight-include-select')).toBeNull();
-    expect(screen.queryByText('Include Weight Profile')).toBeNull();
+    expect(screen.getByTestId('traffic-weight-include')).toBeDefined();
+    expect(screen.getByTestId('traffic-weight-include-select')).toBeDefined();
+    expect(screen.getByText('Include Weight Profile')).toBeDefined();
 
     fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
     expect(await screen.findByText('Weight Profiles')).toBeDefined();
