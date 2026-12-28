@@ -858,6 +858,33 @@ describe('useSystemMonitorDashboard simulation state sync', () => {
     expect(result.current.canStart).toBe(true);
   });
 
+  it('keeps explicit playback state when stale metrics updates arrive', () => {
+    const { result } = renderHook(() => useSystemMonitorDashboard());
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', isSimulating: false, isPaused: true, speed: 1 } });
+    });
+    expect(result.current.isSimulating).toBe(false);
+    expect(result.current.isPaused).toBe(true);
+
+    act(() => {
+      onMessage?.({
+        data: {
+          type: 'METRICS_UPDATE',
+          deployments: [{ id: 'dep-1', label: 'web', replicas: 1 }],
+          isSimulating: true,
+          isPaused: false,
+          speed: 5,
+          timestamp: 2000,
+        },
+      });
+    });
+
+    expect(result.current.isSimulating).toBe(false);
+    expect(result.current.isPaused).toBe(true);
+    expect(result.current.simulationSpeed).toBe(1);
+  });
+
   it('updates playback state from broker state and speed events', () => {
     const gw = getBackendGateway();
     const events: Record<string, (arg?: any) => void> = {};
