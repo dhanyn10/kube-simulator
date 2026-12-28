@@ -150,6 +150,35 @@ describe('SystemMonitor Task Manager Architecture', () => {
       expect(ctx.stroke).toHaveBeenCalled();
     });
 
+    it('skips empty area segments before the first gap', () => {
+      const ctx = {
+        clearRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        stroke: vi.fn(),
+        fill: vi.fn(),
+        createLinearGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
+        strokeStyle: '',
+        fillStyle: '',
+        lineWidth: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+      } as unknown as CanvasRenderingContext2D;
+
+      renderCanvasSeries(
+        ctx,
+        500,
+        100,
+        [{ id: 'leading-gap', color: '#3b82f6', data: [NaN, 30], isArea: true }],
+        100,
+        10
+      );
+
+      expect(ctx.fill).toHaveBeenCalledTimes(1);
+    });
+
     it('handles empty data gracefully without throwing', () => {
       const ctx = {
         clearRect: vi.fn(),
@@ -292,6 +321,59 @@ describe('SystemMonitor Task Manager Architecture', () => {
 
       vi.unstubAllGlobals();
       getContextSpy.mockRestore();
+    });
+
+    it('skips resizing when canvas dimensions already match the target size', () => {
+      const mockCtx = {
+        clearRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        stroke: vi.fn(),
+        fill: vi.fn(),
+        createLinearGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
+        save: vi.fn(),
+        scale: vi.fn(),
+        restore: vi.fn(),
+      };
+      const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx as any);
+      const originalDpr = globalThis.devicePixelRatio;
+      (globalThis as any).devicePixelRatio = 1;
+
+      try {
+        const series: CanvasSeriesItem[] = [{ id: 's-1', color: '#3b82f6', data: [10, 20, 30] }];
+        const { rerender, container, unmount } = render(
+          React.createElement(SystemMonitorCanvasRenderer, { series, maxVal: 100, capacity: 10 })
+        );
+        const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+        canvas.getBoundingClientRect = (() => ({
+          width: 500,
+          height: 140,
+          top: 0,
+          left: 0,
+          right: 500,
+          bottom: 140,
+          x: 0,
+          y: 0,
+        })) as DOMRect;
+
+        rerender(
+          React.createElement(SystemMonitorCanvasRenderer, {
+            series: [{ ...series[0] }],
+            maxVal: 100,
+            capacity: 10,
+          })
+        );
+
+        expect(canvas.width).toBe(500);
+        expect(canvas.height).toBe(140);
+        expect(mockCtx.clearRect).toHaveBeenCalled();
+        unmount();
+      } finally {
+        (globalThis as any).devicePixelRatio = originalDpr;
+        getContextSpy.mockRestore();
+      }
     });
 
     it('covers uncovered conditions in SystemMonitorCanvasRenderer (lines 48, 149, 154, 162)', () => {

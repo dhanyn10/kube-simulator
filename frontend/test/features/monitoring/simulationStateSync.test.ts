@@ -24,6 +24,8 @@ describe('simulationStateSync', () => {
       expect(parseSimulationStateEvent(10)).toEqual({ speed: 10 });
       expect(parseSimulationStateEvent('{"isSimulating":true}'))
         .toEqual({ isSimulating: true, isPaused: false });
+      expect(parseSimulationStateEvent({ speed: 5 })).toEqual({ speed: 5 });
+      expect(parseSimulationStateEvent({ isSimulating: false })).toEqual({ isSimulating: false });
     });
 
     it('rejects invalid JSON, unsupported speeds, and empty payloads', () => {
