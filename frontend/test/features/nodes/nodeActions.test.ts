@@ -1543,6 +1543,20 @@ describe('nodeActions', () => {
     useFlowStore.setState({ addActivityLog: initialAddActivityLog });
   });
 
+  it('alignAllNodesToGrid falls back to 24px when gridGap and canvasGridSize are absent', () => {
+    const addActivityLog = vi.fn();
+    useFlowStore.setState({
+      nodes: [],
+      canvasGridSize: undefined as unknown as number,
+      addActivityLog,
+    });
+
+    useFlowStore.getState().alignAllNodesToGrid();
+
+    expect(addActivityLog).toHaveBeenCalledWith('Aligned all nodes to canvas grid (24px)');
+    useFlowStore.setState({ canvasGridSize: 24, addActivityLog: initialAddActivityLog });
+  });
+
 
   it('covers controller pod additions (StatefulSet and ReplicaSet) and others mapping in handleAdditionSync', () => {
     const { addNode } = useFlowStore.getState();

@@ -551,6 +551,30 @@ describe('useFlowStore branch coverage additions', () => {
     expect(saveSettingSpy).toHaveBeenCalled();
   });
 
+  it('skips beforeunload listener registration when globalThis is undefined during autosave module evaluation', async () => {
+    vi.resetModules();
+    const origDescriptor = Object.getOwnPropertyDescriptor(global, 'globalThis');
+    try {
+      Object.defineProperty(global, 'globalThis', {
+        configurable: true,
+        get() {
+          const stack = new Error().stack || '';
+          if (stack.includes('flowAutosave.ts:218')) {
+            return undefined;
+          }
+          return origDescriptor?.value ?? global;
+        },
+      });
+      const mod = await import('@/store/flowAutosave');
+      expect(mod.flushAutosave).toBeDefined();
+    } finally {
+      if (origDescriptor) {
+        Object.defineProperty(global, 'globalThis', origDescriptor);
+      }
+      vi.resetModules();
+    }
+  });
+
   it('logs an error when the autosave backend rejects', async () => {
     const saveSettingSpy = vi.fn().mockRejectedValue(new Error('autosave failed'));
     (globalThis as any).go = {

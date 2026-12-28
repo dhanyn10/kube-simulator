@@ -3,6 +3,7 @@ import yaml from 'js-yaml';
 import { buildYamlRunbook, getStepsByStage } from '@/features/manifest/yamlRunbookBuilder';
 import { analyzeLocalTestReadiness } from '@/features/manifest/yamlReadinessWarnings';
 import { getLocalPodCeiling } from '@/features/manifest/yamlReadinessPolicy';
+import { WORKLOAD_KINDS } from '@/features/manifest/yamlManifestModel';
 import type { YamlRunbookStep } from '@/features/manifest/yamlRunbookModel';
 
 const stepById = (steps: ReturnType<typeof buildYamlRunbook>, id: string) =>
@@ -1126,5 +1127,23 @@ describe('buildYamlRunbook', () => {
     const readiness = analyzeLocalTestReadiness(docs);
 
     expect(readiness.nonHttpImages).toEqual(['postgres:16', 'redis:7']);
+  });
+
+  it('falls back to unnamed defaults for missing workload kind and VPA name', () => {
+    WORKLOAD_KINDS.add('');
+    try {
+      const readiness = analyzeLocalTestReadiness([
+        { spec: { containers: [] } } as any,
+        { kind: 'VerticalPodAutoscaler' } as any,
+      ]);
+      expect(readiness.warnings).toContainEqual(
+        'Workload unnamed-workload has no container image. Set the image on that card, otherwise the pod cannot start and there is nothing to open in the browser.'
+      );
+      expect(readiness.warnings).toContainEqual(
+        'VPA unnamed-vpa has no target workload configured. Connect the VPA card to a Deployment or StatefulSet card.'
+      );
+    } finally {
+      WORKLOAD_KINDS.delete('');
+    }
   });
 });
