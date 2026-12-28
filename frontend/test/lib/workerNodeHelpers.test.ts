@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
+  isWorkerId,
   WORKER_NODES,
   WORKER_NODE_OPTIONS,
   getAssignedWorker,
@@ -30,6 +31,31 @@ describe('workerNodeHelpers', () => {
 
       // Accessing non-worker string returns undefined
       expect(WORKER_NODES['invalid-property']).toBeUndefined();
+    });
+
+    it('covers empty suffix and missing code point guards in worker id parsing', () => {
+      const sliceSpy = vi.spyOn(String.prototype, 'slice');
+      try {
+        let reads = 0;
+        sliceSpy.mockImplementationOnce(function (this: string) {
+          return {
+            get length() {
+              reads += 1;
+              return reads === 1 ? 1 : 0;
+            },
+          } as unknown as string;
+        });
+        expect(isWorkerId('worker-1')).toBe(false);
+      } finally {
+        sliceSpy.mockRestore();
+      }
+
+      const codePointSpy = vi.spyOn(String.prototype, 'codePointAt').mockReturnValueOnce(undefined);
+      try {
+        expect(isWorkerId('worker-1')).toBe(false);
+      } finally {
+        codePointSpy.mockRestore();
+      }
     });
 
     it('supports getWorkerNodeInfo with numbers and string fallback', () => {

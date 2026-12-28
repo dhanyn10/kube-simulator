@@ -225,6 +225,9 @@ describe('chartHelpers', () => {
     const points = buildSvgPoints([0, 50, 100], 100, 200, 100);
     expect(points.split(' ')).toHaveLength(3);
     expect(points).toContain('200,');
+
+    const capacityPoints = buildSvgPoints([0, 50, 100], 100, 200, 100, 5);
+    expect(capacityPoints.split(' ')).toHaveLength(3);
   });
 
   it('converts data values to 2D screen coordinates streaming from right to left', () => {
@@ -496,6 +499,7 @@ describe('chartHelpers', () => {
     expect(buildAreaPath('', 500, 140)).toBe('M0,140 L500,140 Z');
     expect(buildAreaPath('100', 500, 140)).toBe('M0,140 L100 L500,140 Z');
     expect(buildAreaPath(',100', 500, 140)).toBe('M0,140 L,100 L500,140 Z');
+    expect(buildAreaPath('100,50 200,60', 500, 140)).toBe('M100,140 L100,50 200,60 L500,140 Z');
   });
 
   it('covers aggregateMetricSeries unindexed, bucketed, zero metrics and custom iterators', () => {
