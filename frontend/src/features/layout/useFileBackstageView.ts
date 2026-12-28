@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useFlowStore } from '@/store';
-import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorSession';
 import { useFitView } from '@/hooks/useFitView';
+import { useSharedSettingsState } from '@/hooks/useSharedSettingsState';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getBackendGateway } from '@/gateway';
 import { sanitizeNodesRuntimeState } from '@/domain/k8s/simulationRuntimeState';
@@ -24,6 +24,14 @@ interface QuickSaveContext {
   loadRecentFiles: () => Promise<void>;
 }
 
+/**
+ * Attempts to save the canvas into the currently open project record.
+ *
+ * @param ctx - Quick-save context with serialized content and callbacks.
+ * @param currentProject - Active project reference, or null for unsaved canvases.
+ * @param isAutosaveOn - When true, closes without writing to the project record.
+ * @returns True when the existing project was handled, false to fall back to another save path.
+ */
 const tryUpdateExistingProject = async (
   ctx: QuickSaveContext,
   currentProject: { id: number; name: string } | null,
@@ -46,6 +54,13 @@ const tryUpdateExistingProject = async (
   return false;
 };
 
+/**
+ * Creates a new project record with the current canvas content.
+ *
+ * @param ctx - Quick-save context with serialized content and callbacks.
+ * @param saveName - Display name used when creating the project record.
+ * @returns True when the backend returned a valid project id and the UI closed.
+ */
 const trySaveProjectRecord = async (
   ctx: QuickSaveContext,
   saveName: string
@@ -63,6 +78,13 @@ const trySaveProjectRecord = async (
   return false;
 };
 
+/**
+ * Persists the canvas into the autosave session slots.
+ *
+ * @param ctx - Quick-save context with serialized content and callbacks.
+ * @param sessionKey - Current session autosave key.
+ * @returns True when all autosave writes succeeded and the UI closed.
+ */
 const trySaveAutosaveSettings = async (
   ctx: QuickSaveContext,
   sessionKey: string
@@ -79,6 +101,15 @@ const trySaveAutosaveSettings = async (
   return true;
 };
 
+/**
+ * Runs the quick-save fallback chain: existing project, custom project record,
+ * autosave settings, then a final project record write.
+ *
+ * @param ctx - Quick-save context with serialized content and callbacks.
+ * @param currentProject - Active project reference, or null for unsaved canvases.
+ * @param newProjectName - Requested project name from the backstage input.
+ * @param isAutosaveOn - Whether autosave handling is enabled.
+ */
 const executeQuickSave = async (
   ctx: QuickSaveContext,
   currentProject: { id: number; name: string } | null,
@@ -124,31 +155,9 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
   const edges = useFlowStore((state) => state.edges);
   const currentProject = useFlowStore((state) => state.currentProject);
 
-  const isSidebarVisible = useFlowStore((state) => state.isSidebarVisible);
-  const isRightSidebarVisible = useFlowStore((state) => state.isRightSidebarVisible);
-  const isMonitoringOpen = useFlowStore((state) => state.isMonitoringOpen);
-  const isAutofocusEnabled = useFlowStore((state) => state.isAutofocusEnabled);
+  const sharedSettings = useSharedSettingsState();
   const isAutosaveEnabled = useFlowStore((state) => state.isAutosaveEnabled);
-  const isTerminalAutoOpenOnPlay = useFlowStore((state) => state.isTerminalAutoOpenOnPlay);
-
-  const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
-  const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
-  const toggleAutofocus = useFlowStore((state) => state.toggleAutofocus);
   const toggleAutosave = useFlowStore((state) => state.toggleAutosave);
-  const toggleTerminalAutoOpenOnPlay = useFlowStore((state) => state.toggleTerminalAutoOpenOnPlay);
-
-  const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
-  const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
-  const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
-  const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
-  const canvasControlVisibility = useFlowStore((state) => state.canvasControlVisibility);
-
-  const setCanvasBgVariant = useFlowStore((state) => state.setCanvasBgVariant);
-  const setCanvasBgColor = useFlowStore((state) => state.setCanvasBgColor);
-  const setCanvasBgOpacity = useFlowStore((state) => state.setCanvasBgOpacity);
-  const setCanvasGridSize = useFlowStore((state) => state.setCanvasGridSize);
-  const setCanvasControlVisible = useFlowStore((state) => state.setCanvasControlVisible);
-  const resetCanvasControlsVisibility = useFlowStore((state) => state.resetCanvasControlsVisibility);
 
   const [activeTab, setActiveTab] = useState<BackstageTab>('home');
   const [isSettingsExpanded, setIsSettingsExpanded] = useState<boolean>(true);
@@ -188,6 +197,9 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  /**
+   * Serializes the current canvas and runs the quick-save flow.
+   */
   const handleQuickSaveCurrent = async () => {
     const isAutosaveOn = useFlowStore.getState().isAutosaveEnabled;
     const content = JSON.stringify({
@@ -204,44 +216,39 @@ export function useFileBackstageView({ isOpen, onClose }: UseFileBackstageViewPa
     );
   };
 
+  /**
+   * Restores a recent project file into the canvas and fits the view.
+   *
+   * @param item - Recent-file entry selected by the user.
+   */
   const handleRestore = async (item: Parameters<typeof restoreRecentFile>[0]) => {
     await restoreRecentFile(item, onClose, fitView);
   };
 
+  /**
+   * Deletes a recent-file entry and reloads the recent-file list.
+   *
+   * @param item - Recent-file entry selected by the user.
+   */
   const handleDeleteFile = async (item: Parameters<typeof deleteRecentFile>[0]) => {
     await deleteRecentFile(item, loadRecentFiles);
   };
 
+  /**
+   * Opens the folder containing a recent project file.
+   *
+   * @param item - Recent-file entry selected by the user.
+   */
   const handleOpenFolder = async (item: Parameters<typeof openRecentFileFolder>[0]) => {
     await openRecentFileFolder(item);
   };
 
   return {
+    ...sharedSettings,
     colorMode,
     toggleColorMode,
-    isSidebarVisible,
-    isRightSidebarVisible,
-    isMonitoringOpen,
-    isAutofocusEnabled,
     isAutosaveEnabled,
-    isTerminalAutoOpenOnPlay,
-    setSidebarVisible,
-    setRightSidebarVisible,
-    setMonitoringOpen: setMonitoringOpenWithReset,
-    toggleAutofocus,
     toggleAutosave,
-    toggleTerminalAutoOpenOnPlay,
-    canvasBgVariant,
-    canvasBgColor,
-    canvasBgOpacity,
-    canvasGridSize,
-    canvasControlVisibility,
-    setCanvasBgVariant,
-    setCanvasBgColor,
-    setCanvasBgOpacity,
-    setCanvasGridSize,
-    setCanvasControlVisible,
-    resetCanvasControlsVisibility,
     activeTab,
     setActiveTab,
     isSettingsExpanded,

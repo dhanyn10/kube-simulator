@@ -1,27 +1,26 @@
 package service
 
 import (
-	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"build-wails/backend/domain"
-	"build-wails/backend/logger"
 )
 
 // TrafficWeightProfileService persists workload traffic weight/mix profiles.
 type TrafficWeightProfileService struct{}
 
-var readTrafficWeightProfileFile = os.ReadFile
-
 // NewTrafficWeightProfileService constructs a new TrafficWeightProfileService.
+//
+// Returns a stateless service that resolves the weight-profiles directory on demand.
 func NewTrafficWeightProfileService() *TrafficWeightProfileService {
 	return &TrafficWeightProfileService{}
 }
 
 // GetProfilesDir returns the directory where traffic weight profiles are stored.
+//
+// Returns `<user home>/<KubeSimulatorDir>/traffic_weight_profiles`, or an error
+// when the user home directory cannot be resolved.
 func (s *TrafficWeightProfileService) GetProfilesDir() (string, error) {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -31,78 +30,43 @@ func (s *TrafficWeightProfileService) GetProfilesDir() (string, error) {
 }
 
 // GetProfilePath returns the resolved file path for a profile by name.
+//
+// Parameters:
+//   - dir: directory containing traffic weight profiles.
+//   - name: profile name to sanitize and convert to a `.json` filename.
+//
+// Returns the profile file path inside dir.
 func (s *TrafficWeightProfileService) GetProfilePath(dir, name string) string {
-	return filepath.Join(dir, fmt.Sprintf("%s.json", SanitizeProfileFilename(name)))
+	return profileStoragePath(dir, name)
 }
 
 // GetProfiles loads all saved traffic weight profiles from disk.
+//
+// Returns a non-nil slice of profiles whose JSON decoded successfully and have a
+// non-empty name; unreadable or invalid files are skipped.
 func (s *TrafficWeightProfileService) GetProfiles() []domain.TrafficWeightProfile {
-	dir, err := s.GetProfilesDir()
-	if err != nil {
-		return []domain.TrafficWeightProfile{}
-	}
-	_ = os.MkdirAll(dir, 0755)
-
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return []domain.TrafficWeightProfile{}
-	}
-
-	profiles := make([]domain.TrafficWeightProfile, 0)
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
-			continue
-		}
-		filePath := filepath.Join(dir, entry.Name())
-		contentBytes, errRead := readTrafficWeightProfileFile(filePath)
-		if errRead != nil {
-			continue
-		}
-		var profile domain.TrafficWeightProfile
-		if errJSON := json.Unmarshal(contentBytes, &profile); errJSON == nil && profile.Name != "" {
-			profiles = append(profiles, profile)
-		}
-	}
-	return profiles
+	return loadProfilesWithDir(s.GetProfilesDir, func(profile domain.TrafficWeightProfile) bool {
+		return profile.Name != ""
+	})
 }
 
 // SaveProfile writes a traffic weight profile JSON document to disk.
+//
+// Parameters:
+//   - name: profile name used for the sanitized filename.
+//   - profileJSON: serialized traffic-weight-profile payload.
+//
+// Returns true on success and false when inputs are empty or writing fails.
 func (s *TrafficWeightProfileService) SaveProfile(name, profileJSON string) bool {
-	if name == "" || profileJSON == "" {
-		return false
-	}
-	dir, err := s.GetProfilesDir()
-	if err != nil {
-		logger.Error("Failed to resolve user home dir: %v", err)
-		return false
-	}
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		logger.Error("Failed to create traffic weight profiles dir: %v", err)
-		return false
-	}
-
-	filePath := s.GetProfilePath(dir, name)
-	if err := os.WriteFile(filePath, []byte(profileJSON), 0644); err != nil {
-		logger.Error("Error writing traffic weight profile file: %v", err)
-		return false
-	}
-	return true
+	return saveProfileWithDir(s.GetProfilesDir, name, profileJSON, "traffic weight profile")
 }
 
 // DeleteProfile removes a traffic weight profile document from disk.
+//
+// Parameters:
+//   - name: profile name used for the sanitized filename.
+//
+// Returns true when the file was removed or already absent, and false otherwise.
 func (s *TrafficWeightProfileService) DeleteProfile(name string) bool {
-	if name == "" {
-		return false
-	}
-	dir, err := s.GetProfilesDir()
-	if err != nil {
-		return false
-	}
-
-	filePath := s.GetProfilePath(dir, name)
-	if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
-		logger.Error("Error deleting traffic weight profile file: %v", err)
-		return false
-	}
-	return true
+	return deleteProfileWithDir(s.GetProfilesDir, name, "traffic weight profile")
 }

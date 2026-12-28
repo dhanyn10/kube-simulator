@@ -88,15 +88,21 @@ export const useSystemMonitorDashboard = () => {
   const lastProcessedTimestampRef = useRef<number>(0);
   const pendingDataRef = useRef<any>(null);
   const rafIdRef = useRef<number | null>(null);
+  // Once an explicit playback state arrives (SIMULATION_STATE, broker state, or
+  // a local control), metrics payloads must not overwrite it because a queued
+  // pre-pause snapshot can be applied after the pause state.
+  const hasExplicitPlaybackStateRef = useRef<boolean>(false);
 
   const applyData = useCallback((data: any) => {
     if (data.metrics) setMetrics(data.metrics);
     if (data.deployments) setDeployments(data.deployments);
     const nextCanStart = resolveCanStart(data);
     if (nextCanStart !== undefined) setCanStart(nextCanStart);
-    if (typeof data.isSimulating === 'boolean') setIsSimulating(data.isSimulating);
-    if (typeof data.isPaused === 'boolean') setIsPaused(data.isPaused);
-    if (data.speed) setSimulationSpeed(data.speed);
+    if (!hasExplicitPlaybackStateRef.current) {
+      if (typeof data.isSimulating === 'boolean') setIsSimulating(data.isSimulating);
+      if (typeof data.isPaused === 'boolean') setIsPaused(data.isPaused);
+      if (data.speed) setSimulationSpeed(data.speed);
+    }
     if (typeof data.hasHpa === 'boolean') {
       setHasHpa(data.hasHpa);
     } else if (Array.isArray(data.deployments)) {
@@ -138,6 +144,7 @@ export const useSystemMonitorDashboard = () => {
     const channel = new BroadcastChannel('monitoring-data');
     channel.postMessage({ type: 'SIMULATION_CONTROL', action, ...options });
     channel.close();
+    hasExplicitPlaybackStateRef.current = true;
 
     const gw = getBackendGateway();
     if (action === 'start' || action === 'resume') {
@@ -164,6 +171,9 @@ export const useSystemMonitorDashboard = () => {
 
   const applyStateUpdate = useCallback((update: SimulationStateUpdate | null) => {
     if (!update) return;
+    if (update.speed !== undefined || update.isSimulating !== undefined || update.isPaused !== undefined) {
+      hasExplicitPlaybackStateRef.current = true;
+    }
     if (update.speed !== undefined) setSimulationSpeed(update.speed);
     if (update.isSimulating !== undefined) setIsSimulating(update.isSimulating);
     if (update.isPaused !== undefined) setIsPaused(update.isPaused);

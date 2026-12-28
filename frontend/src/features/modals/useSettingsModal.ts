@@ -1,6 +1,6 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useFlowStore } from '@/store';
-import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorSession';
+import { useSharedSettingsState } from '@/hooks/useSharedSettingsState';
 
 export type SettingsTab = 'view' | 'canvas' | 'utilities' | 'logs';
 
@@ -8,11 +8,14 @@ export type SettingsTab = 'view' | 'canvas' | 'utilities' | 'logs';
  * Hook that manages the settings modal tabs and the sidebar, monitoring, autofocus,
  * and canvas background settings stored in the flow store.
  *
+ * @param initialTab - Tab selected when the modal opens; defaults to `'view'`.
  * @returns An object with the active tab and `getTabClass`, the current settings values
- * and their setters/togglers, `resetCanvasBgColor`, `handleOpacityChange`, and the
- * active/inactive button class strings.
+ * and their setters/togglers from `useSharedSettingsState`, synthetic log throttle
+ * controls, `resetCanvasBgColor`, `handleOpacityChange`, and the active/inactive
+ * button class strings.
  * @remarks Reads and writes settings through the flow store so changes apply immediately;
- * `handleOpacityChange` parses the slider value to a float.
+ * the active tab syncs whenever `initialTab` changes, and `handleOpacityChange`
+ * parses the slider value to a float.
  */
 export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
   const colorMode = useFlowStore((state) => state.colorMode);
@@ -22,40 +25,31 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
     setActiveTab(initialTab);
   }, [initialTab]);
 
-  const isSidebarVisible = useFlowStore((state) => state.isSidebarVisible);
-  const isRightSidebarVisible = useFlowStore((state) => state.isRightSidebarVisible);
-  const isMonitoringOpen = useFlowStore((state) => state.isMonitoringOpen);
-  const isAutofocusEnabled = useFlowStore((state) => state.isAutofocusEnabled);
-  const isTerminalAutoOpenOnPlay = useFlowStore((state) => state.isTerminalAutoOpenOnPlay);
-  const toggleTerminalAutoOpenOnPlay = useFlowStore((state) => state.toggleTerminalAutoOpenOnPlay);
+  const sharedSettings = useSharedSettingsState();
+  const { setCanvasBgColor, setCanvasBgOpacity } = sharedSettings;
   const syntheticLogThrottleMs = useFlowStore((state) => state.syntheticLogThrottleMs);
   const setSyntheticLogThrottleMs = useFlowStore((state) => state.setSyntheticLogThrottleMs);
 
-  const setSidebarVisible = useFlowStore((state) => state.setSidebarVisible);
-  const setRightSidebarVisible = useFlowStore((state) => state.setRightSidebarVisible);
-  const toggleAutofocus = useFlowStore((state) => state.toggleAutofocus);
-
-  const canvasBgVariant = useFlowStore((state) => state.canvasBgVariant);
-  const canvasBgColor = useFlowStore((state) => state.canvasBgColor);
-  const canvasBgOpacity = useFlowStore((state) => state.canvasBgOpacity);
-  const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
-  const canvasControlVisibility = useFlowStore((state) => state.canvasControlVisibility);
-
-  const setCanvasBgVariant = useFlowStore((state) => state.setCanvasBgVariant);
-  const setCanvasBgColor = useFlowStore((state) => state.setCanvasBgColor);
-  const setCanvasBgOpacity = useFlowStore((state) => state.setCanvasBgOpacity);
-  const setCanvasGridSize = useFlowStore((state) => state.setCanvasGridSize);
-  const setCanvasControlVisible = useFlowStore((state) => state.setCanvasControlVisible);
-  const resetCanvasControlsVisibility = useFlowStore((state) => state.resetCanvasControlsVisibility);
-
+  /** Resets the canvas background color to its default variant. */
   const resetCanvasBgColor = () => {
     setCanvasBgColor('default');
   };
 
+  /**
+   * Updates the canvas background opacity from the slider input value.
+   *
+   * @param e - Change event from the opacity range input.
+   */
   const handleOpacityChange = (e: ChangeEvent<HTMLInputElement>) => {
     setCanvasBgOpacity(Number.parseFloat(e.target.value));
   };
 
+  /**
+   * Builds the tab button class string for the active color mode.
+   *
+   * @param tab - Settings tab to style.
+   * @returns Class names highlighting the tab when selected.
+   */
   const getTabClass = (tab: SettingsTab) => {
     const isSelected = activeTab === tab;
     if (colorMode === 'dark') {
@@ -76,33 +70,13 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
       : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700';
 
   return {
+    ...sharedSettings,
     colorMode,
     activeTab,
     setActiveTab,
     getTabClass,
-    isSidebarVisible,
-    setSidebarVisible,
-    isRightSidebarVisible,
-    setRightSidebarVisible,
-    isMonitoringOpen,
-    setMonitoringOpen: setMonitoringOpenWithReset,
-    isAutofocusEnabled,
-    toggleAutofocus,
-    isTerminalAutoOpenOnPlay,
-    toggleTerminalAutoOpenOnPlay,
     syntheticLogThrottleMs,
     setSyntheticLogThrottleMs,
-    canvasBgVariant,
-    setCanvasBgVariant,
-    canvasBgColor,
-    setCanvasBgColor,
-    canvasBgOpacity,
-    setCanvasBgOpacity,
-    canvasGridSize,
-    setCanvasGridSize,
-    canvasControlVisibility,
-    setCanvasControlVisible,
-    resetCanvasControlsVisibility,
     resetCanvasBgColor,
     handleOpacityChange,
     activeBtnClass,
