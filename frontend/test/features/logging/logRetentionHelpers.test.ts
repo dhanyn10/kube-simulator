@@ -55,6 +55,7 @@ describe('logRetentionHelpers', () => {
   it('computes usage percent safely and picks bar colours', () => {
     expect(getLogUsagePercent(null)).toBe(0);
     expect(getLogUsagePercent({ retainedBytes: 0, maxTotalBytes: 0, ceilingBytes: 0, retentionDays: 0, logDirectory: '' })).toBe(0);
+    expect(getLogUsagePercent({ retainedBytes: 0, maxTotalBytes: 1024, ceilingBytes: 1024, retentionDays: 14, logDirectory: '' })).toBe(0);
     const half = getLogUsagePercent({ retainedBytes: 512, maxTotalBytes: 1024, ceilingBytes: 1024, retentionDays: 14, logDirectory: '' });
     expect(half).toBeCloseTo(50, 5);
     // Over-cap clamps to 100.

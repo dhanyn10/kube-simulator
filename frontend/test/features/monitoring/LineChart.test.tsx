@@ -31,6 +31,13 @@ describe('LineChart', () => {
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
 
+  it('slices longer series to the 30 most recent points', () => {
+    const manyPoints = Array.from({ length: 35 }, (_, index) => index + 1);
+    const { container } = render(<LineChart data={manyPoints} color="blue" label="CPU Usage" />);
+
+    expect(container.querySelector('polyline')?.getAttribute('points')?.split(' ')).toHaveLength(30);
+  });
+
   it('handles isPercent=false with limitValue', () => {
     render(
       <LineChart
