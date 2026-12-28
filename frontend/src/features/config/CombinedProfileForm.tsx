@@ -62,6 +62,13 @@ export const CombinedProfileForm = ({
     Boolean(selectedTrafficName) &&
     Boolean(selectedWeightName);
 
+  let saveLabel = 'Save & Apply Combined';
+  if (isSaving) {
+    saveLabel = 'Saving...';
+  } else if (editingSourceName) {
+    saveLabel = 'Save Changes & Apply';
+  }
+
   return (
     <div
       data-testid="combined-profile-form"
@@ -191,9 +198,7 @@ export const CombinedProfileForm = ({
           className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={13} />
-          <span>
-            {isSaving ? 'Saving...' : editingSourceName ? 'Save Changes & Apply' : 'Save & Apply Combined'}
-          </span>
+          <span>{saveLabel}</span>
         </button>
       </div>
     </div>
