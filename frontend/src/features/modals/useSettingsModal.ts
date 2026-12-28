@@ -8,11 +8,14 @@ export type SettingsTab = 'view' | 'canvas' | 'utilities' | 'logs';
  * Hook that manages the settings modal tabs and the sidebar, monitoring, autofocus,
  * and canvas background settings stored in the flow store.
  *
+ * @param initialTab - Tab selected when the modal opens; defaults to `'view'`.
  * @returns An object with the active tab and `getTabClass`, the current settings values
- * and their setters/togglers, `resetCanvasBgColor`, `handleOpacityChange`, and the
- * active/inactive button class strings.
+ * and their setters/togglers from `useSharedSettingsState`, synthetic log throttle
+ * controls, `resetCanvasBgColor`, `handleOpacityChange`, and the active/inactive
+ * button class strings.
  * @remarks Reads and writes settings through the flow store so changes apply immediately;
- * `handleOpacityChange` parses the slider value to a float.
+ * the active tab syncs whenever `initialTab` changes, and `handleOpacityChange`
+ * parses the slider value to a float.
  */
 export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
   const colorMode = useFlowStore((state) => state.colorMode);
@@ -27,14 +30,26 @@ export const useSettingsModal = (initialTab: SettingsTab = 'view') => {
   const syntheticLogThrottleMs = useFlowStore((state) => state.syntheticLogThrottleMs);
   const setSyntheticLogThrottleMs = useFlowStore((state) => state.setSyntheticLogThrottleMs);
 
+  /** Resets the canvas background color to its default variant. */
   const resetCanvasBgColor = () => {
     setCanvasBgColor('default');
   };
 
+  /**
+   * Updates the canvas background opacity from the slider input value.
+   *
+   * @param e - Change event from the opacity range input.
+   */
   const handleOpacityChange = (e: ChangeEvent<HTMLInputElement>) => {
     setCanvasBgOpacity(Number.parseFloat(e.target.value));
   };
 
+  /**
+   * Builds the tab button class string for the active color mode.
+   *
+   * @param tab - Settings tab to style.
+   * @returns Class names highlighting the tab when selected.
+   */
   const getTabClass = (tab: SettingsTab) => {
     const isSelected = activeTab === tab;
     if (colorMode === 'dark') {

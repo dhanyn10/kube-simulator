@@ -6,6 +6,11 @@ import { setMonitoringOpenWithReset } from '@/features/monitoring/systemMonitorS
  *
  * Centralizes sidebar, monitoring, autofocus, terminal, and canvas background
  * state so both views stay in sync and avoid duplicated subscription blocks.
+ *
+ * @returns Current values and bound setters/togglers for sidebar visibility,
+ * monitoring, autofocus, terminal auto-open, and canvas background controls.
+ * @remarks Monitoring updates are routed through `setMonitoringOpenWithReset`
+ * so opening the monitor resets its session state consistently.
  */
 export const useSharedSettingsState = () => {
   const isSidebarVisible = useFlowStore((state) => state.isSidebarVisible);
