@@ -409,6 +409,13 @@ describe('manifestGenerator test suite', () => {
     ]);
     expect(excludedIngress.spec.rules[0].host).toBe('shop.example.com');
     expect(excludedIngress.spec.tls).toBeUndefined();
+
+    const cloudWithoutTlsName = getIngress([
+      { ...cloudNode, data: { ...cloudNode.data, ingressTlsSecretName: undefined } },
+      serviceNode,
+    ]);
+    expect(cloudWithoutTlsName.spec.rules[0].host).toBe('shop.example.com');
+    expect(cloudWithoutTlsName.spec.tls).toBeUndefined();
   });
 
   it('stays local by default even when a TLS Secret is present', () => {
