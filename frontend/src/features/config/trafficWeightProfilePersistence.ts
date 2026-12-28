@@ -1,11 +1,13 @@
 import type { TrafficWeightEntry, TrafficWeightProfile } from '@/types';
 import { getBackendGateway } from '@/gateway';
 
+/** Converts a value to a finite number, returning the fallback otherwise. */
 const toFiniteNumber = (value: unknown, fallback: number): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+/** Validates and normalizes one stored weight entry, or returns null if invalid. */
 const normalizeEntry = (raw: any, index: number): TrafficWeightEntry | null => {
   if (!raw || typeof raw !== 'object') return null;
   const label = typeof raw.label === 'string' ? raw.label.trim() : '';
@@ -16,6 +18,7 @@ const normalizeEntry = (raw: any, index: number): TrafficWeightEntry | null => {
   return { id, label, probability: Math.min(1, probability), weight };
 };
 
+/** Validates and normalizes a stored traffic weight profile payload. */
 export const normalizeTrafficWeightProfile = (raw: any): TrafficWeightProfile | null => {
   if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) return null;
   const sourceEntries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -30,6 +33,7 @@ export const normalizeTrafficWeightProfile = (raw: any): TrafficWeightProfile | 
   };
 };
 
+/** Builds a sanitized traffic weight profile with a save timestamp. */
 export const buildTrafficWeightProfile = (
   name: string,
   entries: TrafficWeightEntry[]
@@ -46,6 +50,7 @@ export const buildTrafficWeightProfile = (
   timestamp: Date.now(),
 });
 
+/** Persists a weight profile and returns false instead of throwing on failure. */
 export const saveTrafficWeightProfileSafely = async (profile: TrafficWeightProfile): Promise<boolean> => {
   try {
     return await getBackendGateway().saveTrafficWeightProfile(profile.name, JSON.stringify(profile));
@@ -54,6 +59,7 @@ export const saveTrafficWeightProfileSafely = async (profile: TrafficWeightProfi
   }
 };
 
+/** Deletes a weight profile by name and returns false instead of throwing on failure. */
 export const deleteTrafficWeightProfileSafely = async (name: string): Promise<boolean> => {
   try {
     return await getBackendGateway().deleteTrafficWeightProfile(name);
@@ -62,6 +68,7 @@ export const deleteTrafficWeightProfileSafely = async (name: string): Promise<bo
   }
 };
 
+/** Loads and normalizes saved weight profiles, returning an empty list on failure. */
 export const loadTrafficWeightProfiles = async (): Promise<TrafficWeightProfile[]> => {
   try {
     const saved = await getBackendGateway().getTrafficWeightProfiles();

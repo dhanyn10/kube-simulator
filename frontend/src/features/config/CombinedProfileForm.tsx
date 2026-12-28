@@ -23,6 +23,7 @@ interface CombinedProfileFormProps {
   readonly onSave: () => Promise<boolean>;
 }
 
+/** Returns shared form-field styling for the active color mode. */
 const fieldClass = (isDark: boolean): string =>
   classNames(
     'w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-50',

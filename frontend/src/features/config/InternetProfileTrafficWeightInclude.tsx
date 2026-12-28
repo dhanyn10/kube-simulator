@@ -48,6 +48,7 @@ export const InternetProfileTrafficWeightInclude = ({
       ? [...profiles, activeWeightProfile]
       : profiles;
 
+  /** Applies a weight profile update and clears any active combined profile marker. */
   const applyWeightUpdate = (profile: TrafficWeightProfile | undefined) => {
     const updates: Record<string, unknown> = { trafficWeightProfile: profile };
     if (hasActiveCombinedProfile) {
@@ -56,6 +57,7 @@ export const InternetProfileTrafficWeightInclude = ({
     performUpdate(updates);
   };
 
+  /** Handles selecting a preset/custom weight profile or clearing it to None. */
   const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
     if (isSimulating) return;
     const selectedName = event.target.value;
