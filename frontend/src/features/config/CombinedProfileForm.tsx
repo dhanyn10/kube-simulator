@@ -23,6 +23,7 @@ interface CombinedProfileFormProps {
   readonly onSave: () => Promise<boolean>;
 }
 
+/** Returns shared form-field styling for the active color mode. */
 const fieldClass = (isDark: boolean): string =>
   classNames(
     'w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-50',
@@ -61,6 +62,13 @@ export const CombinedProfileForm = ({
     formName.trim().length > 0 &&
     Boolean(selectedTrafficName) &&
     Boolean(selectedWeightName);
+
+  let saveLabel = 'Save & Apply Combined';
+  if (isSaving) {
+    saveLabel = 'Saving...';
+  } else if (editingSourceName) {
+    saveLabel = 'Save Changes & Apply';
+  }
 
   return (
     <div
@@ -191,9 +199,7 @@ export const CombinedProfileForm = ({
           className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={13} />
-          <span>
-            {isSaving ? 'Saving...' : editingSourceName ? 'Save Changes & Apply' : 'Save & Apply Combined'}
-          </span>
+          <span>{saveLabel}</span>
         </button>
       </div>
     </div>

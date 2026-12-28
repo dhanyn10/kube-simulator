@@ -1,3 +1,4 @@
+/** Zero-pads a numeric date/time component to two digits. */
 const pad2 = (value: number): string => String(value).padStart(2, '0');
 
 /**

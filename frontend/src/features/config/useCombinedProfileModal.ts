@@ -19,6 +19,7 @@ import {
   saveCombinedProfileSafely,
 } from './combinedProfilePersistence';
 
+/** Returns the highest finite hourly traffic value in a profile, or 0 if none. */
 const getPeakHourlyTraffic = (profile: InternetProfileItem | null): number => {
   if (!profile) return 0;
   return Object.values(profile.hourly || {}).reduce((peak, value) => {
@@ -130,6 +131,7 @@ export const useCombinedProfileModal = (
   const peakTraffic = getPeakHourlyTraffic(selectedTraffic);
   const effectivePeakTraffic = Math.round(peakTraffic * expectedWeight);
 
+  /** Applies both snapshots from a combined profile to the selected Internet node. */
   const applyCombinedProfile = (profile: CombinedProfile) => {
     if (isSimulating) return;
     const hadProfile = Boolean(nodeData.connectionProfile || nodeData.activeProfileName);
@@ -155,6 +157,7 @@ export const useCombinedProfileModal = (
     });
   };
 
+  /** Finds and applies a saved combined profile by name. */
   const handleApplyCombined = (name: string) => {
     if (isSimulating) return;
     setError('');
@@ -162,6 +165,7 @@ export const useCombinedProfileModal = (
     if (profile) applyCombinedProfile(profile);
   };
 
+  /** Loads a saved combined profile into the form while keeping its snapshots. */
   const handleEditCombined = (name: string) => {
     if (isSimulating) return;
     const profile = combinedProfiles.find((item) => item.name === name);
@@ -175,6 +179,7 @@ export const useCombinedProfileModal = (
     setSelectedWeightName(profile.weightProfile.name);
   };
 
+  /** Exits edit mode and resets the form to new-profile defaults. */
   const handleCancelEdit = () => {
     setEditingSourceName(null);
     setSourceTrafficSnapshot(null);
@@ -185,6 +190,7 @@ export const useCombinedProfileModal = (
     setSelectedWeightName(TRAFFIC_WEIGHT_PRESETS[0].name);
   };
 
+  /** Saves the current traffic/weight pairing, applies it, and reports success. */
   const handleSaveAndApply = async (): Promise<boolean> => {
     if (isSimulating || isSaving || nameError || !trimmedName) return false;
     if (!selectedTraffic || !selectedWeight) return false;
@@ -219,6 +225,7 @@ export const useCombinedProfileModal = (
     return true;
   };
 
+  /** Deletes a saved combined profile and clears active selection when needed. */
   const handleDeleteCombined = async (name: string) => {
     if (isSimulating) return;
     setError('');

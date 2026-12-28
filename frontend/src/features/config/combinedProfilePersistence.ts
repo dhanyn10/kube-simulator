@@ -7,6 +7,7 @@ import {
 } from './trafficWeightProfilePersistence';
 import { cloneTrafficWeightProfile } from './trafficWeightProfilePresets';
 
+/** Creates a deep-enough copy of a traffic snapshot so saved profiles stay frozen. */
 const cloneTrafficSnapshot = (profile: InternetProfileItem): InternetProfileItem => ({
   name: profile.name.trim(),
   hourly: { ...profile.hourly },
@@ -14,6 +15,10 @@ const cloneTrafficSnapshot = (profile: InternetProfileItem): InternetProfileItem
   ...(typeof profile.timestamp === 'number' ? { timestamp: profile.timestamp } : {}),
 });
 
+/**
+ * Validates and normalizes a raw combined profile payload loaded from storage.
+ * Returns null when the name, traffic snapshot, or weight profile is invalid.
+ */
 export const normalizeCombinedProfile = (raw: any): CombinedProfile | null => {
   if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) return null;
 
@@ -31,6 +36,7 @@ export const normalizeCombinedProfile = (raw: any): CombinedProfile | null => {
   };
 };
 
+/** Builds a new combined profile with cloned snapshots and a save timestamp. */
 export const buildCombinedProfile = (
   name: string,
   trafficProfile: InternetProfileItem,
@@ -42,6 +48,7 @@ export const buildCombinedProfile = (
   timestamp: Date.now(),
 });
 
+/** Loads and normalizes saved combined profiles, returning an empty list on failure. */
 export const loadCombinedProfiles = async (): Promise<CombinedProfile[]> => {
   try {
     const saved = await getBackendGateway().getCombinedProfiles();
@@ -54,6 +61,7 @@ export const loadCombinedProfiles = async (): Promise<CombinedProfile[]> => {
   }
 };
 
+/** Persists a combined profile and returns false instead of throwing on failure. */
 export const saveCombinedProfileSafely = async (profile: CombinedProfile): Promise<boolean> => {
   try {
     return await getBackendGateway().saveCombinedProfile(profile.name, JSON.stringify(profile));
@@ -62,6 +70,7 @@ export const saveCombinedProfileSafely = async (profile: CombinedProfile): Promi
   }
 };
 
+/** Deletes a combined profile by name and returns false instead of throwing on failure. */
 export const deleteCombinedProfileSafely = async (name: string): Promise<boolean> => {
   try {
     return await getBackendGateway().deleteCombinedProfile(name);

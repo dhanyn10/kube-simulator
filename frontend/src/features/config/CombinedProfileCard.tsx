@@ -13,6 +13,7 @@ interface CombinedProfileCardProps {
   readonly onDelete: (name: string) => Promise<void>;
 }
 
+/** Returns the card surface and border styling for the applied/theme state. */
 const getCardClass = (isApplied: boolean, isDark: boolean): string => {
   if (isApplied) {
     return isDark
@@ -22,6 +23,7 @@ const getCardClass = (isApplied: boolean, isDark: boolean): string => {
   return isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-white border-slate-200';
 };
 
+/** Returns the Apply button styling for the applied/theme state. */
 const getApplyButtonClass = (isApplied: boolean, isDark: boolean): string => {
   if (isApplied) return 'border-blue-500 bg-blue-500/15 text-blue-400';
   return isDark

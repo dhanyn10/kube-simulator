@@ -6,6 +6,7 @@ import { ECOMMERCE_PROFILE } from './internetProfileGenerators';
 export const isProtectedInternetProfileName = (name: string): boolean =>
   name === ECOMMERCE_PROFILE.name;
 
+/** Normalizes hourly or legacy daily profile data into an hourly profile. */
 export const normalizeInternetProfile = (p: any): InternetProfileItem => {
   if (p.hourly && Object.keys(p.hourly).length > 0) {
     return p as InternetProfileItem;
@@ -19,6 +20,7 @@ export const normalizeInternetProfile = (p: any): InternetProfileItem => {
   return { name: p.name, hourly, timestamp: p.timestamp };
 };
 
+/** Loads and normalizes saved Internet profiles, returning an empty list on failure. */
 export const loadInternetProfiles = async (): Promise<InternetProfileItem[]> => {
   try {
     const saved = await getBackendGateway().getInternetProfiles();
@@ -29,6 +31,7 @@ export const loadInternetProfiles = async (): Promise<InternetProfileItem[]> => 
   }
 };
 
+/** Builds a trimmed Internet profile with a copied hourly map and timestamp. */
 export const buildInternetProfile = (
   name: string,
   hourly: Record<string, number>
@@ -38,6 +41,7 @@ export const buildInternetProfile = (
   timestamp: Date.now()
 });
 
+/** Persists an Internet profile and returns false instead of throwing on failure. */
 export const saveInternetProfileSafely = async (profile: InternetProfileItem): Promise<boolean> => {
   try {
     return await getBackendGateway().saveInternetProfile(
@@ -49,6 +53,7 @@ export const saveInternetProfileSafely = async (profile: InternetProfileItem): P
   }
 };
 
+/** Deletes an Internet profile by name and returns false instead of throwing on failure. */
 export const deleteInternetProfileSafely = async (name: string): Promise<boolean> => {
   try {
     return await getBackendGateway().deleteInternetProfile(name);

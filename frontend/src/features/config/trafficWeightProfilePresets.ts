@@ -1,9 +1,11 @@
 import type { TrafficWeightEntry, TrafficWeightProfile } from '@/types';
 import { safeRandom } from '@/lib/utils';
 
+/** Generates a unique identifier for a traffic weight entry. */
 export const createTrafficWeightEntryId = (): string =>
   `tw-${Date.now().toString(36)}-${safeRandom().toString(36).slice(2, 8)}`;
 
+/** Creates a new request-mix entry with the provided defaults. */
 export const createTrafficWeightEntry = (
   label = 'New request',
   probability = 0.1,
@@ -53,6 +55,7 @@ export const TRAFFIC_WEIGHT_PRESETS: TrafficWeightProfile[] = [
 export const PRESET_TRAFFIC_WEIGHT_NAMES = new Set(TRAFFIC_WEIGHT_PRESETS.map((profile) => profile.name));
 
 /** Presets are built-in; saving under a preset name creates a suffixed custom copy. */
+/** Resolves a trimmed profile name, suffixing preset names to avoid overwriting them. */
 export const resolveTrafficWeightProfileName = (name: string): string => {
   const trimmed = name.trim();
   return PRESET_TRAFFIC_WEIGHT_NAMES.has(trimmed) ? `${trimmed} Custom` : trimmed;
@@ -64,11 +67,13 @@ export const mergeTrafficWeightProfiles = (saved: TrafficWeightProfile[]): Traff
   return [...TRAFFIC_WEIGHT_PRESETS, ...customProfiles];
 };
 
+/** Creates a deep copy of a weight profile and all of its entries. */
 export const cloneTrafficWeightProfile = (profile: TrafficWeightProfile): TrafficWeightProfile => ({
   ...profile,
   entries: profile.entries.map((entry) => ({ ...entry })),
 });
 
+/** Creates a new randomized custom weight profile draft. */
 export const createCustomTrafficWeightProfile = (): TrafficWeightProfile => ({
   name: `Custom Mix ${Math.floor(safeRandom() * 900 + 100)}`,
   entries: [
