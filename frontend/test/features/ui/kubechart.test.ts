@@ -21,6 +21,7 @@ import {
   getInterpolatedValueForMinute
 } from '@/features/ui';
 import { hydrateSubHourlyPoints } from '@/features/ui/profileChartHydration';
+import { parseMinuteKey } from '@/features/ui/kubechartCore';
 
 describe('kubechart library', () => {
   const dummyProfile = {
@@ -564,6 +565,11 @@ describe('kubechart library', () => {
   });
 
   it('hardens chart math against malformed keys and non-finite dimensions', () => {
+    expect(parseMinuteKey(null as any)).toBeNull();
+    expect(parseMinuteKey('24:01')).toBeNull();
+    expect(calculateDynamicLabelStep(Number.MAX_VALUE, 1 + Number.EPSILON, 50)).toBe(1);
+    expect(calculateMinuteIndexFromX(100, 200, 0, 10, 10, 180)).toBe(0);
+    expect(calculateYValueFromPointer(50, 100, 0, 10, 80, 0, 1000)).toBe(10);
     expect(formatMinuteToHHMM(NaN)).toBe('00:00');
     expect(hasSubHourlyKeys({ 'foo:bar': 10, '12:99': 20, '00:10': 30 })).toBe(true);
     expect(hasSubHourlyKeys({ 'foo:bar': 10, '12:99': 20 })).toBe(false);
