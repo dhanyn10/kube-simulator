@@ -249,6 +249,14 @@ describe('simulationManager', () => {
       expect('currentCPU' in result[0].data).toBe(false);
       expect('lowCpuTicks' in result[0].data).toBe(false);
     });
+
+    it('resetSimulationNodes preserves non-workload, non-HPA nodes carrying runtime fields', () => {
+      const service: any = { id: 'svc-runtime', type: 'Service', data: { label: 'svc', currentCPU: 55 } };
+
+      const result = resetSimulationNodes([service]);
+
+      expect(result[0]).toBe(service);
+    });
   });
 
   describe('hasMonitorError', () => {
@@ -593,5 +601,45 @@ describe('simulationManager edge branches', () => {
     expect(() =>
       broadcastMetrics({}, workloads, { isSimulating: true, speed: 10, force: true })
     ).not.toThrow();
+  });
+
+  it('broadcastMetrics flushes metric history for a paused snapshot', () => {
+    const workloads = [{ id: 'dep-paused', type: 'Deployment', data: { label: 'web', replicas: 1 } }] as any[];
+
+    expect(() =>
+      broadcastMetrics({ 'dep-paused': [] }, workloads, { isSimulating: false, isPaused: true })
+    ).not.toThrow();
+  });
+
+  it('broadcastMetrics evaluates the backend snapshot interval when live without force', () => {
+    const workloads = [{ id: 'dep-live', type: 'Deployment', data: { label: 'web', replicas: 1 } }] as any[];
+    const prevEnv = process.env.NODE_ENV;
+    const nowSpy = vi.spyOn(Date, 'now');
+
+    try {
+      process.env.NODE_ENV = 'production';
+      nowSpy.mockReturnValue(9_999_999_999_999);
+      broadcastMetrics({}, workloads, { isSimulating: true, isPaused: false, speed: 1, force: false });
+      nowSpy.mockReturnValue(9_999_999_999_999 + 100);
+      broadcastMetrics({}, workloads, { isSimulating: true, isPaused: false, speed: 1, force: false });
+      expect(nowSpy).toHaveBeenCalled();
+    } finally {
+      nowSpy.mockRestore();
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  it('getMetricsChannel returns null when BroadcastChannel is unavailable', () => {
+    const originalChannel = getMetricsChannel();
+    const originalBroadcastChannel = (globalThis as any).BroadcastChannel;
+
+    try {
+      setMetricsChannel(undefined as any);
+      (globalThis as any).BroadcastChannel = undefined;
+      expect(getMetricsChannel()).toBeNull();
+    } finally {
+      (globalThis as any).BroadcastChannel = originalBroadcastChannel;
+      setMetricsChannel(originalChannel);
+    }
   });
 });

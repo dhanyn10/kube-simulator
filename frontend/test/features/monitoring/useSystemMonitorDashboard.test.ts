@@ -858,6 +858,32 @@ describe('useSystemMonitorDashboard simulation state sync', () => {
     expect(result.current.canStart).toBe(true);
   });
 
+  it('applies explicit canStart without deployments and handles state updates without speed', () => {
+    const { result } = renderHook(() => useSystemMonitorDashboard());
+
+    act(() => {
+      onMessage?.({ data: { type: 'METRICS_UPDATE', canStart: true } });
+    });
+    expect(result.current.canStart).toBe(true);
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', canStart: false } });
+    });
+    expect(result.current.canStart).toBe(false);
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', isSimulating: true } });
+    });
+    expect(result.current.isSimulating).toBe(true);
+    expect(result.current.isPaused).toBe(false);
+
+    act(() => {
+      onMessage?.({ data: { type: 'SIMULATION_STATE', isPaused: true } });
+    });
+    expect(result.current.isPaused).toBe(true);
+    expect(result.current.isSimulating).toBe(false);
+  });
+
   it('keeps explicit playback state when stale metrics updates arrive', () => {
     const { result } = renderHook(() => useSystemMonitorDashboard());
 

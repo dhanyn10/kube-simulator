@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import React from 'react';
 import { renderHook, act } from '@testing-library/react';
 import {
   useInternetProfileModal,
@@ -1026,6 +1027,18 @@ describe('useInternetProfileModal', () => {
       });
 
       // viewMode should NOT have been reset to 'grid' because prevIsOpenRef.current was true
+      expect(result.current.viewMode).toBe('custom');
+    });
+
+    it('skips the open-transition reset when the effect reruns in StrictMode', () => {
+      const { result } = renderHook(
+        () => useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose),
+        { wrapper: React.StrictMode }
+      );
+
+      act(() => {
+        result.current.setViewMode('custom');
+      });
       expect(result.current.viewMode).toBe('custom');
     });
 

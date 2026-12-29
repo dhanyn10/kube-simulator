@@ -90,6 +90,25 @@ describe('usePersistedMetricHistory', () => {
     expect(result.current.savedHistory?.metrics['dep-old']).toBeUndefined();
   });
 
+  it('falls back to the first page when the tail request returns invalid data', async () => {
+    const gw = getBackendGateway();
+    const total = PERSISTED_HISTORY_PAGE_LIMIT + 100;
+    const querySpy = vi
+      .spyOn(gw, 'querySimulationMetricHistory')
+      .mockResolvedValueOnce(makeResponse({
+        runId: 'run-big',
+        total,
+        hasMore: true,
+      }))
+      .mockResolvedValueOnce('{"error":"invalid metric history query"}');
+
+    const { result } = renderHook(() => usePersistedMetricHistory());
+    await waitFor(() => expect(result.current.isSavedHistoryLoading).toBe(false));
+
+    expect(querySpy).toHaveBeenCalledTimes(2);
+    expect(result.current.savedHistory?.runId).toBe('run-big');
+  });
+
   it('clears saved history when the backend returns invalid data and supports reload', async () => {
     const gw = getBackendGateway();
     const querySpy = vi

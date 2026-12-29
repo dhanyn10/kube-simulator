@@ -469,6 +469,19 @@ describe('NodeConfig', () => {
     expect(mockUpdateNodeData).not.toHaveBeenCalled();
   });
 
+  it('covers attached resource section when only vpas exist on node data', () => {
+    const vpaNode = {
+      id: 'node-vpa',
+      type: 'Deployment',
+      data: {
+        label: 'vpa-dep',
+        vpas: [{ id: 'v1', name: 'my-vpa' }],
+      },
+    };
+    render(<NodeConfig selectedNode={vpaNode} />);
+    expect(mockUpdateNodeData).not.toHaveBeenCalled();
+  });
+
   it('covers ReplicaSet node type and View Logs button click for ReplicaSet', () => {
     const setTerminalOpen = vi.fn();
     const setTerminalActiveTab = vi.fn();

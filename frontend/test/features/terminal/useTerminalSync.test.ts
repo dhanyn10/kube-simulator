@@ -4,6 +4,7 @@ import { useTerminalSync } from '@/features/terminal/useTerminalSync';
 import {
   TERMINAL_CHANNEL_NAME,
   TERMINAL_SYNC_DEBOUNCE_MS,
+  capturePartialState,
   TerminalSyncMessage,
 } from '@/features/terminal/terminalSyncProtocol';
 import { useFlowStore } from '@/store';
@@ -268,6 +269,14 @@ describe('useTerminalSync', () => {
 
     channel.close();
     unmount();
+  });
+
+  it('capturePartialState skips unchanged fields and returns null when nothing changed', () => {
+    useFlowStore.setState({ colorMode: 'dark' });
+    const store = useFlowStore.getState();
+    const lastSerialized = new Map([['colorMode', JSON.stringify(store.colorMode)]]);
+
+    expect(capturePartialState(store, ['colorMode'], lastSerialized as any)).toBeNull();
   });
 
   it('coalesces rapid updates, skips unchanged signatures, and clears a pending timer on unmount', async () => {

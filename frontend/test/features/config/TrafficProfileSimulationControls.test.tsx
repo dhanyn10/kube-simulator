@@ -102,6 +102,22 @@ describe('TrafficProfileSimulationControls', () => {
     }
   });
 
+  it('mirrors detached control state even when BroadcastChannel is unavailable', () => {
+    const originalBroadcastChannel = (globalThis as any).BroadcastChannel;
+    (globalThis as any).BroadcastChannel = undefined;
+
+    try {
+      render(<TrafficProfileSimulationControls detached />);
+
+      fireEvent.click(screen.getByRole('button', { name: /play/i }));
+
+      expect(useFlowStore.getState().isSimulating).toBe(true);
+      expect(useFlowStore.getState().isPaused).toBe(false);
+    } finally {
+      (globalThis as any).BroadcastChannel = originalBroadcastChannel;
+    }
+  });
+
   it('shows idle, simulating, and paused states in detached mode', () => {
     render(<TrafficProfileSimulationControls detached />);
     expect(screen.getByRole('button', { name: /play/i })).toBeInTheDocument();

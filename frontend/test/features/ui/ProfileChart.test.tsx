@@ -446,6 +446,26 @@ describe('ProfileChart', () => {
       expect(screen.getByTestId('interactive-active-traffic-dot')).toBeInTheDocument();
     });
 
+    it('renders live simulation readout with light-theme status styling', () => {
+      useFlowStore.setState({ isSimulating: true, isPaused: false });
+      render(
+        <InteractiveTrafficChart
+          profile={dummyProfile}
+          colorMode="light"
+          isApplied={true}
+          currentMinuteIndex={720}
+          currentTraffic={2500}
+          isRed={false}
+          onUpdatePoint={vi.fn()}
+          onUpdateName={vi.fn()}
+        />
+      );
+
+      const readout = screen.getByTestId('chart-simulation-readout');
+      expect(readout.textContent).toContain('Live');
+      expect(readout.className).toContain('bg-emerald-50');
+    });
+
     it('renders in light mode with pointer down, move, and up dragging', () => {
       useFlowStore.setState({ isSimulating: false });
       const onUpdatePoint = vi.fn();

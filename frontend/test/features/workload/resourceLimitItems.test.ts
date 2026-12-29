@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Node } from '@xyflow/react';
 import {
   clearResourceLimitPatch,
@@ -9,6 +9,7 @@ import {
   mergeEmbeddedResourceLimitItems,
   migrateNodeResourceLimitData,
   normalizeResourceLimitItem,
+  normalizeResourceLimitItems,
   parseCpuQuantity,
   parseMemoryQuantity,
   resolveResourceLimitItem,
@@ -176,5 +177,40 @@ describe('resourceLimitItems', () => {
 
     expect(result.added).toEqual([]);
     expect(result.items).toEqual([]);
+  });
+
+  it('covers missing attached arrays, quantity validation edges, and legacy normalization lists', () => {
+    expect(migrateNodeResourceLimitData({ label: 'plain' })).toBeNull();
+    expect(migrateNodeResourceLimitData({ resourceLimits: [] })).toBeNull();
+    expect(migrateNodeResourceLimitData({ resourceLimits: 'invalid' } as any)).toBeNull();
+
+    const merged = mergeEmbeddedResourceLimitItems(
+      [{ id: 'node-without-limits', data: {} }] as Node[],
+      []
+    );
+    expect(merged.added).toEqual([]);
+    expect(merged.items).toEqual([]);
+
+    expect(normalizeResourceLimitItems([{
+      id: 'legacy-item',
+      name: 'legacy',
+      requestCpu: '100m',
+      limitCpu: '200m',
+      requestMemory: '64Mi',
+      limitMemory: '128Mi',
+    }])[0]).toMatchObject({ cpuRequest: '100m', cpuLimit: '200m' });
+
+    expect(parseCpuQuantity('').error).toBeTruthy();
+    expect(parseCpuQuantity('.5').error).toBeTruthy();
+    expect(parseCpuQuantity('1.').error).toBeTruthy();
+    expect(parseMemoryQuantity('   ').error).toBeTruthy();
+    expect(parseCpuQuantity('9'.repeat(400)).error).toBeTruthy();
+
+    const codePointSpy = vi.spyOn(String.prototype, 'codePointAt').mockReturnValueOnce(undefined);
+    try {
+      expect(parseCpuQuantity('1').error).toBeTruthy();
+    } finally {
+      codePointSpy.mockRestore();
+    }
   });
 });

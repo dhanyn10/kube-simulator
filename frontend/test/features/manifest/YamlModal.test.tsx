@@ -494,6 +494,56 @@ spec:
       const downloadBtn = screen.getByTestId('yaml-download-btn');
       expect(() => fireEvent.click(downloadBtn)).not.toThrow();
     });
+
+    it('skips download when createObjectURL is unavailable', () => {
+      const previousCreateObjectURL = globalThis.URL.createObjectURL;
+      (globalThis.URL as any).createObjectURL = undefined;
+
+      try {
+        render(<YamlModal content={readyYaml} colorMode="dark" onClose={mockOnClose} />);
+        fireEvent.click(screen.getByTestId('yaml-tab-manifest'));
+
+        expect(() => fireEvent.click(screen.getByTestId('yaml-download-btn'))).not.toThrow();
+      } finally {
+        globalThis.URL.createObjectURL = previousCreateObjectURL;
+      }
+    });
+
+    it('keeps the latest copied command highlighted when an earlier copy timeout fires', async () => {
+      vi.useFakeTimers();
+      try {
+        render(<YamlModal content={yamlWithPrereqs} colorMode="dark" onClose={mockOnClose} />);
+
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('yaml-runbook-copy-create-namespaces-0'));
+          await Promise.resolve();
+        });
+        expect(screen.getByTestId('yaml-runbook-copy-create-namespaces-0')).toHaveTextContent('Copied!');
+
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+
+        fireEvent.click(screen.getByTestId('yaml-tab-manifest'));
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('yaml-runbook-copy-apply-manifest-0'));
+          await Promise.resolve();
+        });
+        expect(screen.getByTestId('yaml-runbook-copy-apply-manifest-0')).toHaveTextContent('Copied!');
+
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByTestId('yaml-runbook-copy-apply-manifest-0')).toHaveTextContent('Copied!');
+
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByTestId('yaml-runbook-copy-apply-manifest-0')).toHaveTextContent('Copy');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('clears copy indicators after their timeouts', async () => {

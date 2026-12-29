@@ -55,7 +55,7 @@ export const formatBytes = (bytes: number): string => {
  */
 export const clampRetentionDays = (days: number): number => {
   if (!Number.isFinite(days)) return DEFAULT_LOG_RETENTION_DAYS;
-  return Math.min(MAX_LOG_RETENTION_DAYS, Math.max(MIN_LOG_RETENTION_DAYS || 1, Math.round(days)));
+  return Math.min(MAX_LOG_RETENTION_DAYS, Math.max(MIN_LOG_RETENTION_DAYS, Math.round(days)));
 };
 
 /**
