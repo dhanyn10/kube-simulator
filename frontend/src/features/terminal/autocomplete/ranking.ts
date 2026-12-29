@@ -47,8 +47,7 @@ const trimByFullWords = (item: SuggestionItem, trimmedInput: string): string | n
     const labelWords = splitTokens(item.label);
     const matchCount = countWordMatches(labelWords, splitTokens(trimmedInput));
     if (matchCount > 0 && matchCount < labelWords.length) {
-      const labelRest = labelWords.slice(matchCount).join(' ').trim();
-      if (labelRest) return labelRest;
+      return labelWords.slice(matchCount).join(' ').trim();
     }
     return valRest;
   }
@@ -83,8 +82,7 @@ const trimByPartialWord = (item: SuggestionItem, completedPrefix: string): strin
     const matchCount = countWordMatches(labelWords, compWords, true);
 
     if (matchCount > 0 && matchCount < labelWords.length) {
-      const labelRest = labelWords.slice(matchCount).join(' ').trim();
-      if (labelRest) return labelRest;
+      return labelWords.slice(matchCount).join(' ').trim();
     }
     return valRest;
   }
@@ -133,12 +131,10 @@ const matchesWordPrefixSequence = (text: string, queryTokens: string[]): boolean
 };
 
 const startsAnyWordWith = (text: string, token: string): boolean => {
-  if (!token) return false;
   return splitTokens(text).some(word => word.startsWith(token));
 };
 
 const isSubsequence = (needle: string, haystack: string): boolean => {
-  if (!needle) return false;
   let needleIndex = 0;
   for (const char of haystack) {
     if (needleIndex < needle.length && char === needle[needleIndex]) {
@@ -159,8 +155,7 @@ const rankTextMatch = (
   if (matchesWordPrefixSequence(text, queryTokens)) return 2;
   if (startsAnyWordWith(text, lastToken)) return 3;
   if (isSubsequence(query, text)) return 4;
-  if (text.includes(query)) return 5;
-  if (lastToken && text.includes(lastToken)) return 6;
+  if (text.includes(lastToken)) return 5;
   return null;
 };
 
