@@ -302,6 +302,55 @@ describe('DetachedTrafficProfile', () => {
     expect(useFlowStore.getState().nodes[0].data.activeProfileName).toBe(ECOMMERCE_PROFILE.name);
   });
 
+  it('falls back to the Internet node when no target id is set', async () => {
+    useFlowStore.setState({ internetProfileTargetId: null });
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    expect(screen.getByTestId('traffic-profile-modal-detached')).toBeDefined();
+  });
+
+  it('falls back to the store target id when no internet node is found', async () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'pod-1', type: 'Pod', data: { label: 'pod' } } as any],
+      internetProfileTargetId: 'net-target',
+    });
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    const applyButton = screen.getByRole('button', { name: /Apply Profile|Apply/i });
+    await act(async () => {
+      fireEvent.click(applyButton);
+    });
+
+    expect(mockBroadcastUpdateNodeData).toHaveBeenCalledWith(
+      'net-target',
+      expect.objectContaining({ activeProfileName: ECOMMERCE_PROFILE.name })
+    );
+  });
+
+  it('returns early when neither a selected node nor a target id exists', async () => {
+    useFlowStore.setState({
+      nodes: [],
+      internetProfileTargetId: null,
+    });
+
+    await act(async () => {
+      render(<DetachedTrafficProfile />);
+    });
+
+    const applyButton = screen.getByRole('button', { name: /Apply Profile|Apply/i });
+    await act(async () => {
+      fireEvent.click(applyButton);
+    });
+
+    expect(mockBroadcastUpdateNodeData).not.toHaveBeenCalled();
+  });
+
   it('saves and applies combined profiles from the detached Combine tab and broadcasts updates', async () => {
     await act(async () => {
       render(<DetachedTrafficProfile />);

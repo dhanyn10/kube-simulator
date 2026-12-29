@@ -35,6 +35,73 @@ describe('minimapEdges helpers', () => {
     expect(resolveAbsoluteNodePosition(node, new Map())).toEqual({ x: 5, y: 6 });
   });
 
+  it('defaults missing positions to the origin', () => {
+    expect(resolveAbsoluteNodePosition({ id: 'floating' }, new Map())).toEqual({ x: 0, y: 0 });
+  });
+
+  it('uses explicit top and bottom handle sides', () => {
+    const sourceRect = { x: 0, y: 0, width: 100, height: 40 };
+    const nodes = [
+      { id: 'src', position: { x: 0, y: 0 }, width: 100, height: 40 },
+      { id: 'dst', position: { x: 0, y: 200 }, width: 100, height: 40 },
+    ];
+    const lines = buildMiniMapEdgeLines('src', sourceRect, nodes, [
+      { id: 'e-top-bottom', source: 'src', target: 'dst', sourceHandle: 'top-1', targetHandle: 'bottom-1' },
+    ]);
+
+    expect(lines).toHaveLength(1);
+  });
+
+  it('infers left/right sides when the target is to the left', () => {
+    const sourceRect = { x: 200, y: 0, width: 100, height: 40 };
+    const nodes = [
+      { id: 'src', position: { x: 200, y: 0 }, width: 100, height: 40 },
+      { id: 'dst', position: { x: 0, y: 0 }, width: 100, height: 40 },
+    ];
+    const lines = buildMiniMapEdgeLines('src', sourceRect, nodes, [
+      { id: 'e-left', source: 'src', target: 'dst', sourceHandle: 'weird', targetHandle: 'weird' },
+    ]);
+
+    expect(lines).toHaveLength(1);
+  });
+
+  it('infers top/bottom sides when the target is above', () => {
+    const sourceRect = { x: 0, y: 200, width: 100, height: 40 };
+    const nodes = [
+      { id: 'src', position: { x: 0, y: 200 }, width: 100, height: 40 },
+      { id: 'dst', position: { x: 0, y: 0 }, width: 100, height: 40 },
+    ];
+    const lines = buildMiniMapEdgeLines('src', sourceRect, nodes, [
+      { id: 'e-above', source: 'src', target: 'dst', sourceHandle: 'weird', targetHandle: 'weird' },
+    ]);
+
+    expect(lines).toHaveLength(1);
+  });
+
+  it('falls back to zero size for targets without measured dimensions and supports id fallbacks', () => {
+    const sourceRect = { x: 0, y: 0, width: 100, height: 40 };
+    const nodes = [
+      { id: 'src', position: { x: 0, y: 0 }, width: 100, height: 40 },
+      { id: 'dst' },
+    ];
+    const lines = buildMiniMapEdgeLines('src', sourceRect, nodes, [
+      { source: 'src', target: 'dst', sourceHandle: 'right', targetHandle: 'left' },
+    ]);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0].id).toBe('src-dst');
+  });
+
+  it('skips self-loop edges', () => {
+    const sourceRect = { x: 0, y: 0, width: 100, height: 40 };
+    const nodes = [{ id: 'src', position: { x: 0, y: 0 }, width: 100, height: 40 }];
+    const lines = buildMiniMapEdgeLines('src', sourceRect, nodes, [
+      { id: 'self', source: 'src', target: 'src' },
+    ]);
+
+    expect(lines).toEqual([]);
+  });
+
   it('infers vertical handle sides for edges without handle ids', () => {
     const sourceRect = { x: 0, y: 0, width: 100, height: 40 };
     const targetRect = { x: 0, y: 200, width: 100, height: 40 };
