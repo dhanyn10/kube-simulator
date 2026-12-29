@@ -41,6 +41,15 @@ describe('extractSparkline', () => {
     expect(sparkline).toEqual([10, 20, 40]);
   });
 
+  it('defaults missing deployment replicas to one when weighting sparkline points', () => {
+    const deployments = [{ id: 'dep-1', label: 'api' }] as any;
+    const metrics = {
+      'dep-1': [point(500, 512)],
+    };
+
+    expect(extractSparkline(deployments, metrics, 'cpuPercent')).toEqual([50]);
+  });
+
   it('falls back to raw percentages when limit values are absent', () => {
     const deployments = [{ id: 'dep-1', label: 'api', replicas: 1 }];
     const metrics = {
