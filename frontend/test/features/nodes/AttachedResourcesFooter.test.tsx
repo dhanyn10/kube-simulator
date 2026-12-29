@@ -90,6 +90,17 @@ describe('AttachedResourcesFooter', () => {
     expect(screen.getByLabelText('Inspect Secret Unnamed')).toBeInTheDocument();
   });
 
+  it('renders VPA badges and treats non-empty vpas as attached resources', () => {
+    const data: K8sNodeData = {
+      vpas: [{ id: 'vpa-1', name: 'standalone-vpa', updateMode: 'Auto' } as any],
+    };
+
+    render(<AttachedResourcesFooter data={data} nodeId="node-vpa" />);
+
+    expect(screen.getByTestId('node-attached-footer')).toBeInTheDocument();
+    expect(screen.getByTitle('VPA: standalone-vpa (Mode: Auto)')).toBeInTheDocument();
+  });
+
   it('renders when only hpas are present', () => {
     const data: K8sNodeData = {
       hpas: [{ id: 'h1', name: 'standalone-hpa' }],

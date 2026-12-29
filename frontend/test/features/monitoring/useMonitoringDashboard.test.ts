@@ -80,6 +80,41 @@ describe('useMonitoringDashboardHandler', () => {
     });
   });
 
+  it('falls back to panel width and zero height when viewport dimensions are undefined', () => {
+    const originalInnerWidth = globalThis.innerWidth;
+    const originalInnerHeight = globalThis.innerHeight;
+    Object.defineProperty(globalThis, 'innerWidth', { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'innerHeight', { value: undefined, configurable: true, writable: true });
+
+    try {
+      const { result } = renderHook(() => useMonitoringDashboardHandler());
+
+      act(() => {
+        result.current.handleMouseDown({ clientX: 450, clientY: 150 } as any);
+      });
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 450, clientY: 150 }));
+      });
+
+      expect(result.current.position).toEqual({ x: 0, y: 0 });
+
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mouseup'));
+      });
+    } finally {
+      Object.defineProperty(globalThis, 'innerWidth', {
+        value: originalInnerWidth,
+        configurable: true,
+        writable: true,
+      });
+      Object.defineProperty(globalThis, 'innerHeight', {
+        value: originalInnerHeight,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
+
   it('covers handleMouseMove early return when listener is invoked while isDragging is false', () => {
     let capturedListener: any = null;
     const originalAdd = document.addEventListener.bind(document);

@@ -215,9 +215,7 @@ export const alignAllNodesToGrid = (nodes: Node[], gridGap: number = 24): Node[]
     };
 
     if (node.parentId) {
-      const parentSnapped = snappedAbsolutePositions.get(node.parentId);
-      const parent = nodeMap.get(node.parentId);
-      const parentAbsolute = parentSnapped ?? (parent ? getAbsoluteNodePosition(parent, nodeMap) : { x: 0, y: 0 });
+      const parentAbsolute = snappedAbsolutePositions.get(node.parentId) ?? { x: 0, y: 0 };
       return {
         ...node,
         position: {
