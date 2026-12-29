@@ -73,10 +73,9 @@ export const useTerminalCommandSubmit = (
     const displayCmd = isAwaitingPassword ? '*'.repeat(cmd.length) : cmd;
     const echoLine = `$ ${displayCmd}`;
 
-    // The detached window only forwards; the main window owns logging and history.
-    const record = executeCommand ? undefined : beginSharedCommandRecord(displayCmd);
     setHistoryIndex(-1);
 
+    // The detached window only forwards; the main window owns logging and history.
     if (executeCommand) {
       if (shouldAwaitPasswordLocally(cmd)) {
         useFlowStore.setState({ isAwaitingAdminPassword: true });
@@ -85,11 +84,12 @@ export const useTerminalCommandSubmit = (
       return;
     }
 
+    const record = beginSharedCommandRecord(displayCmd);
     const addActivityLog = useFlowStore.getState().addActivityLog;
     addActivityLog(echoLine);
 
     if (cmd.toLowerCase() === 'clear') {
-      if (record) finishSharedCommandRecord(record);
+      finishSharedCommandRecord(record);
       clearTerminalLogs();
       return;
     }
@@ -113,7 +113,7 @@ export const useTerminalCommandSubmit = (
       setTerminalActiveTab,
       useFlowStore.getState().terminalCommandHistory
     );
-    if (record) finishSharedCommandRecord(record);
+    finishSharedCommandRecord(record);
   }, [
     nodes,
     isSimulating,

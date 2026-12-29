@@ -127,13 +127,13 @@ export const parsePodHashFromLabel = (label?: string, replicaSuffix?: string): s
   const segments = label.split('-').filter(Boolean);
   if (segments.length === 0) return '';
 
-  const lastSegment = segments.at(-1) ?? '';
+  const lastSegment = segments.at(-1)!;
   if (replicaSuffix && lastSegment === replicaSuffix && segments.length >= 2) {
-    return segments.at(-2) ?? '';
+    return segments.at(-2)!;
   }
 
   if (segments.length >= 3) {
-    const hashSegment = segments.at(-2) ?? '';
+    const hashSegment = segments.at(-2)!;
     if (lastSegment.length === POD_HASH_LENGTH && hashSegment.length === POD_HASH_LENGTH) {
       return hashSegment;
     }

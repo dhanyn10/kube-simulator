@@ -968,6 +968,39 @@ describe('InternetProfileModal', () => {
     expect((screen.getByRole('button', { name: /Save & Apply Custom Profile/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('shows custom profile name and save errors in the custom creation view', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Existing Profile', hourly: { '00:00': 900 } }
+    ]);
+
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Add Custom Profile'));
+    });
+
+    const nameInput = screen.getByRole('textbox');
+    fireEvent.change(nameInput, { target: { value: 'Existing Profile' } });
+    expect(screen.getByTestId('custom-profile-name-error').textContent).toContain('Existing Profile');
+
+    fireEvent.change(nameInput, { target: { value: 'Fresh Custom Profile' } });
+    mockSaveInternetProfile.mockRejectedValue(new Error('Save failed'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Save & Apply Custom Profile/i }));
+    });
+
+    expect(screen.getByTestId('custom-profile-save-error').textContent).toContain('Failed to save profile');
+  });
+
   it('shows a name conflict error and disables saving when renaming to an existing profile', async () => {
     mockGetInternetProfiles.mockResolvedValue([
       { name: 'Profile Alpha', hourly: { '00:00': 1000 } },

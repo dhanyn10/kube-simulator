@@ -247,6 +247,27 @@ describe('useInternetProfileModal', () => {
     );
   });
 
+  it('clears activeCombinedProfileName when applying a profile to a combined node', () => {
+    const combinedNode = {
+      ...dummyNode,
+      data: { ...dummyNode.data, activeCombinedProfileName: 'combo-1' }
+    };
+    const { result } = renderHook(() =>
+      useInternetProfileModal(true, combinedNode, mockPerformUpdate, mockOnClose)
+    );
+
+    act(() => {
+      result.current.handleApplyProfile('Another Profile', {
+        name: 'Another Profile',
+        hourly: { '00:00': 900 }
+      });
+    });
+
+    expect(mockPerformUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ activeCombinedProfileName: undefined })
+    );
+  });
+
   it('handles opening details, updating detail point (already custom vs non-custom), updating detail name, and saving detail profile', async () => {
     const { result } = renderHook(() =>
       useInternetProfileModal(true, dummyNode, mockPerformUpdate, mockOnClose)
@@ -1175,13 +1196,20 @@ describe('useInternetProfileModal', () => {
       });
       expect(result.current.viewMode).toBe('grid');
 
+      const initialCustomHourly = result.current.customHourlyValues;
+      const initialDetailProfile = result.current.detailProfile;
       act(() => {
         result.current.handleApplyProfile('Some Profile');
         result.current.handleUpdateDetailPoint('00:00', 9999);
         result.current.handleUpdateDetailName('Renamed');
+        result.current.handleRandomizeCustomValues();
+        result.current.handleUpdateCustomPoint('00:00', 9999);
+        result.current.handleSetDetailProfileObj({ name: 'Ignored', hourly: {} });
       });
       expect(mockPerformUpdate).not.toHaveBeenCalled();
+      expect(result.current.detailProfile).toBe(initialDetailProfile);
       expect(result.current.detailProfile).toEqual(ECOMMERCE_PROFILE);
+      expect(result.current.customHourlyValues).toBe(initialCustomHourly);
 
       await act(async () => {
         await result.current.handleSaveAndApplyDetailProfile();

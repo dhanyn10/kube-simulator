@@ -82,17 +82,13 @@ export const resolveIngressClassName = (value: unknown): string => {
   return candidate && isValidRfc1123Host(candidate) ? candidate : DEFAULT_INGRESS_CLASS_NAME;
 };
 
-const isConfigKeyChar = (ch: string): boolean => {
-  const code = ch.codePointAt(0) ?? -1;
-  return (
-    (code >= 65 && code <= 90) ||
-    (code >= 97 && code <= 122) ||
-    (code >= 48 && code <= 57) ||
-    ch === '_' ||
-    ch === '.' ||
-    ch === '-'
-  );
-};
+const isConfigKeyChar = (ch: string): boolean =>
+  (ch >= 'A' && ch <= 'Z') ||
+  (ch >= 'a' && ch <= 'z') ||
+  (ch >= '0' && ch <= '9') ||
+  ch === '_' ||
+  ch === '.' ||
+  ch === '-';
 
 /**
  * Sanitizes a ConfigMap or Secret key to conform to Kubernetes key naming conventions

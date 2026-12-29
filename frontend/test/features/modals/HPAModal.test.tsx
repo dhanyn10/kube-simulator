@@ -176,6 +176,21 @@ describe('HPAModal', () => {
     expect(screen.getByText('70%')).toBeInTheDocument();
   });
 
+  it('renders a dash for recorded HPA profiles without a target memory value', () => {
+    const profileWithoutMemory: K8sHpaItem = {
+      id: 'hpa-no-memory',
+      name: 'no-memory-hpa',
+      minReplicas: 1,
+      maxReplicas: 4,
+      targetCPU: 80,
+    };
+    useFlowStore.setState({ colorMode: 'dark', savedHpas: [profileWithoutMemory] });
+
+    render(<HPAModal {...defaultProps} initialViewMode="list" />);
+
+    expect(screen.getByText('no-memory-hpa')).toBeInTheDocument();
+  });
+
   it('edits a recorded profile from the list while keeping its id', () => {
     useFlowStore.setState({ colorMode: 'dark', savedHpas: [recordedProfile] });
     render(<HPAModal {...defaultProps} />);

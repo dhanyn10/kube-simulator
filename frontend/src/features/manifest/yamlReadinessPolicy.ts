@@ -22,7 +22,7 @@ const buildRoleWarnings = (documents: ManifestDocument[], warnings: string[]) =>
     const rules = role.rules || [];
     if (rules.length === 0) {
       warnings.push(
-        `${role.kind || 'Role'} ${name} has no permission rules defined. Add at least one rule specifying apiGroups, resources, and verbs.`
+        `${role.kind} ${name} has no permission rules defined. Add at least one rule specifying apiGroups, resources, and verbs.`
       );
     }
   }
@@ -41,13 +41,13 @@ const buildBindingWarnings = (
     const subjects = binding.subjects || [];
     if (subjects.length === 0) {
       warnings.push(
-        `${binding.kind || 'RoleBinding'} ${name} has no subjects assigned. Assign at least one ServiceAccount or user subject.`
+        `${binding.kind} ${name} has no subjects assigned. Assign at least one ServiceAccount or user subject.`
       );
     }
     const roleRefName = binding.roleRef?.name;
     if (roleRefName && !roleNames.has(roleRefName)) {
       warnings.push(
-        `${binding.kind || 'RoleBinding'} ${name} references role "${roleRefName}", but no matching Role or ClusterRole exists in this YAML.`
+        `${binding.kind} ${name} references role "${roleRefName}", but no matching Role or ClusterRole exists in this YAML.`
       );
     }
   }

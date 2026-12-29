@@ -77,10 +77,9 @@ export const extractSparkline = (
       const pointIndex = points.length - maxLen + slot;
       if (pointIndex < 0) continue;
       const point = points[pointIndex];
-      if (!point) continue;
       addPointToAccumulator(acc, point, key, dep.replicas || 1);
     }
-    result.push(acc.denominator > 0 ? Math.round(acc.numerator / acc.denominator) : 0);
+    result.push(Math.round(acc.numerator / acc.denominator));
   }
   return result;
 };

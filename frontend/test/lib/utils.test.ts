@@ -303,6 +303,7 @@ describe('utils', () => {
       expect(parsePodHashFromLabel('my-app-abc12')).toBe('abc12');
       expect(parsePodHashFromLabel('my-app-')).toBe('');
       expect(parsePodHashFromLabel('my-app')).toBe('');
+      expect(parsePodHashFromLabel('---')).toBe('');
     });
 
     it('resolves pod hash for workloads and falls back to a random hash', () => {

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import yaml from 'js-yaml';
 import { buildYamlRunbook, getStepsByStage } from '@/features/manifest/yamlRunbookBuilder';
 import { analyzeLocalTestReadiness } from '@/features/manifest/yamlReadinessWarnings';
+import { buildPortForwardStep } from '@/features/manifest/yamlRunbookLocalSteps';
 import { getLocalPodCeiling } from '@/features/manifest/yamlReadinessPolicy';
 import { WORKLOAD_KINDS } from '@/features/manifest/yamlManifestModel';
 import type { YamlRunbookStep } from '@/features/manifest/yamlRunbookModel';
@@ -39,6 +40,20 @@ describe('buildYamlRunbook', () => {
   it('returns no steps for empty or unparseable content', () => {
     expect(buildYamlRunbook('')).toEqual([]);
     expect(buildYamlRunbook('not: [valid: yaml')).toEqual([]);
+  });
+
+  it('deduplicates ingress notes, ingress URLs, and non-HTTP image notes', () => {
+    const ingressRoute = { host: 'app.example.com', path: '/', tlsSecretName: 'tls' };
+    const step = buildPortForwardStep(
+      [{ serviceName: 'ingress-svc', port: 80 }],
+      ['ingress-svc'],
+      [ingressRoute, { ...ingressRoute }],
+      ['redis:7', 'redis:7']
+    );
+
+    expect(step?.urls).toEqual(['http://app.example.com:80/']);
+    expect(step?.notes?.filter((note) => note.includes('Point DNS'))).toHaveLength(1);
+    expect(step?.notes?.filter((note) => note.includes('not an HTTP server'))).toHaveLength(1);
   });
 
   it('always includes docker-desktop context, save, apply, verify, and port-forward steps', () => {

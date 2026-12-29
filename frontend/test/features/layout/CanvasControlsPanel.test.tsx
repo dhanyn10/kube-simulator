@@ -152,6 +152,43 @@ describe('CanvasControlsPanel', () => {
     });
   });
 
+  it('renders the disabled focus-selection control with dimmed styling when nothing is selected', () => {
+    useFlowStore.setState({
+      nodes: [],
+      canvasControlVisibility: {
+        'zoom-in': true,
+        'zoom-out': true,
+        'fit-view': true,
+        'auto-arrange': false,
+        'focus-selection': true,
+        'reset-view': false,
+        autofocus: true,
+      },
+    });
+
+    render(
+      <ReactFlowProvider>
+        <CanvasControlsPanel />
+      </ReactFlowProvider>
+    );
+
+    const focusBtn = screen.getByTestId('focus-selection-btn');
+    expect(focusBtn).toBeDisabled();
+    expect(focusBtn.className).toContain('opacity-40');
+
+    useFlowStore.setState({
+      canvasControlVisibility: {
+        'zoom-in': true,
+        'zoom-out': true,
+        'fit-view': true,
+        'auto-arrange': false,
+        'focus-selection': false,
+        'reset-view': false,
+        autofocus: true,
+      },
+    });
+  });
+
   it('hides controls according to persisted visibility settings', () => {
     useFlowStore.setState({
       canvasControlVisibility: {

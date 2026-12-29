@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateYamlClientSide, isStatefulSetVolumeClaimTemplate, sanitizeConfigKey } from '@/features/manifest';
+import { resolveServiceClusterIP } from '@/features/manifest/sharedPrimitives';
 import { getResourceLimitPatch } from '@/domain/k8s/resourceLimitItems';
 import yaml from 'js-yaml';
 
@@ -2520,7 +2521,9 @@ describe('manifestGenerator test suite', () => {
       expect(sanitizeConfigKey('DB:URL/PORT')).toBe('DB_URL_PORT');
       expect(sanitizeConfigKey('app.properties')).toBe('app.properties');
       expect(sanitizeConfigKey('my-key-1')).toBe('my-key-1');
+      expect(sanitizeConfigKey('a__b')).toBe('a_b');
       expect(sanitizeConfigKey('')).toBe('');
+      expect(resolveServiceClusterIP('None')).toBe('None');
 
       const nodes = [
         {
