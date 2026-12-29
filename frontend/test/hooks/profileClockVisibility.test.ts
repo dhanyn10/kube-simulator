@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { applyProfileClockWhenVisible } from '@/hooks/profileClockVisibility';
+import { applyProfileClockWhenVisible, flushPendingProfileClock } from '@/hooks/profileClockVisibility';
 import {
   getProfileSimulationClock,
   resetProfileSimulationClock,
@@ -32,6 +32,16 @@ describe('profileClockVisibility', () => {
   it('applies clock updates immediately while the detached window is visible', () => {
     applyProfileClockWhenVisible({ nodeId: 'net-1', currentMinuteIndex: 10 });
     expect(getProfileSimulationClock().currentMinuteIndex).toBe(10);
+  });
+
+  it('ignores flushing when hidden or when no clock is pending', () => {
+    flushPendingProfileClock();
+    expect(getProfileSimulationClock().nodeId).toBeNull();
+
+    setDocumentHidden(true);
+    applyProfileClockWhenVisible({ nodeId: 'net-1', currentMinuteIndex: 30 });
+    flushPendingProfileClock();
+    expect(getProfileSimulationClock().nodeId).toBeNull();
   });
 
   it('queues the latest clock while hidden and flushes on visibilitychange', () => {

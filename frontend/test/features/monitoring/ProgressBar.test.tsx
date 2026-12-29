@@ -29,6 +29,9 @@ describe('ProgressBar', () => {
 
     rerender(<ProgressBar value={-30} max={100} />);
     expect(container.querySelector('.bg-blue-500')).toHaveStyle({ width: '0%' });
+
+    rerender(<ProgressBar value={Number.NaN} max={100} />);
+    expect(container.querySelector('.bg-blue-500')).toHaveStyle({ width: '0%' });
   });
 
   it('applies custom color and height', () => {
