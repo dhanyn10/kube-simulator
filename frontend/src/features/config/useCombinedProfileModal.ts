@@ -18,6 +18,22 @@ import {
   loadCombinedProfiles,
   saveCombinedProfileSafely,
 } from './combinedProfilePersistence';
+import { hasSameProfileStorageKey, sanitizeProfileFilename } from './profileStorageKey';
+
+/**
+ * Option value prefix used only when a frozen edit snapshot shares its name
+ * with a live profile, so both stay selectable in the dropdown.
+ */
+const SNAPSHOT_VALUE_PREFIX = '__snapshot__:';
+
+type CombinedProfileOption = {
+  readonly value: string;
+  readonly label: string;
+};
+
+/** Returns the select value for a snapshot, disambiguated when a live name collides. */
+const getSnapshotValue = (name: string, hasLiveCollision: boolean): string =>
+  hasLiveCollision ? `${SNAPSHOT_VALUE_PREFIX}${name}` : name;
 
 /** Returns the highest finite hourly traffic value in a profile, or 0 if none. */
 const getPeakHourlyTraffic = (profile: InternetProfileItem | null): number => {
@@ -86,46 +102,81 @@ export const useCombinedProfileModal = (
     void fetchProfiles();
   }, [isOpen, fetchProfiles]);
 
-  const trafficOptions = useMemo(() => {
-    if (!sourceTrafficSnapshot) return trafficProfiles;
-    if (trafficProfiles.some((profile) => profile.name === sourceTrafficSnapshot.name)) {
-      return trafficProfiles;
-    }
-    return [...trafficProfiles, sourceTrafficSnapshot];
-  }, [trafficProfiles, sourceTrafficSnapshot]);
+  const trafficHasLiveCollision = Boolean(
+    sourceTrafficSnapshot &&
+      trafficProfiles.some((profile) => profile.name === sourceTrafficSnapshot.name)
+  );
+  const weightHasLiveCollision = Boolean(
+    sourceWeightSnapshot &&
+      weightProfiles.some((profile) => profile.name === sourceWeightSnapshot.name)
+  );
+  const trafficSnapshotValue = sourceTrafficSnapshot
+    ? getSnapshotValue(sourceTrafficSnapshot.name, trafficHasLiveCollision)
+    : '';
+  const weightSnapshotValue = sourceWeightSnapshot
+    ? getSnapshotValue(sourceWeightSnapshot.name, weightHasLiveCollision)
+    : '';
 
-  const weightOptions = useMemo(() => {
-    if (!sourceWeightSnapshot) return weightProfiles;
-    if (weightProfiles.some((profile) => profile.name === sourceWeightSnapshot.name)) {
-      return weightProfiles;
-    }
-    return [...weightProfiles, sourceWeightSnapshot];
-  }, [weightProfiles, sourceWeightSnapshot]);
+  const trafficOptions = useMemo<CombinedProfileOption[]>(() => {
+    const options = trafficProfiles.map((profile) => ({
+      value: profile.name,
+      label: profile.name,
+    }));
+    if (!sourceTrafficSnapshot) return options;
+    return [
+      ...options,
+      {
+        value: trafficSnapshotValue,
+        label: `${sourceTrafficSnapshot.name} (snapshot)`,
+      },
+    ];
+  }, [trafficProfiles, sourceTrafficSnapshot, trafficSnapshotValue]);
+
+  const weightOptions = useMemo<CombinedProfileOption[]>(() => {
+    const options = weightProfiles.map((profile) => ({
+      value: profile.name,
+      label: profile.name,
+    }));
+    if (!sourceWeightSnapshot) return options;
+    return [
+      ...options,
+      {
+        value: weightSnapshotValue,
+        label: `${sourceWeightSnapshot.name} (snapshot)`,
+      },
+    ];
+  }, [weightProfiles, sourceWeightSnapshot, weightSnapshotValue]);
 
   const selectedTraffic = useMemo<InternetProfileItem | null>(() => {
-    if (sourceTrafficSnapshot && selectedTrafficName === sourceTrafficSnapshot.name) {
+    if (sourceTrafficSnapshot && selectedTrafficName === trafficSnapshotValue) {
       return sourceTrafficSnapshot;
     }
     return trafficProfiles.find((profile) => profile.name === selectedTrafficName) || null;
-  }, [trafficProfiles, selectedTrafficName, sourceTrafficSnapshot]);
+  }, [trafficProfiles, selectedTrafficName, sourceTrafficSnapshot, trafficSnapshotValue]);
 
   const selectedWeight = useMemo<TrafficWeightProfile | null>(() => {
-    if (sourceWeightSnapshot && selectedWeightName === sourceWeightSnapshot.name) {
+    if (sourceWeightSnapshot && selectedWeightName === weightSnapshotValue) {
       return sourceWeightSnapshot;
     }
     return weightProfiles.find((profile) => profile.name === selectedWeightName) || null;
-  }, [weightProfiles, selectedWeightName, sourceWeightSnapshot]);
+  }, [weightProfiles, selectedWeightName, sourceWeightSnapshot, weightSnapshotValue]);
 
   const trimmedName = formName.trim();
-  const nameConflict = Boolean(
-    trimmedName &&
-      combinedProfiles.some(
-        (profile) => profile.name === trimmedName && profile.name !== editingSourceName
+  const trimmedKey = trimmedName ? sanitizeProfileFilename(trimmedName) : '';
+  const conflictingProfile = trimmedName
+    ? combinedProfiles.find(
+        (profile) =>
+          profile.name !== editingSourceName &&
+          sanitizeProfileFilename(profile.name) === trimmedKey
       )
-  );
-  const nameError = nameConflict
-    ? `A combined profile named "${trimmedName}" already exists.`
-    : '';
+    : undefined;
+  let nameError = '';
+  if (conflictingProfile) {
+    nameError =
+      conflictingProfile.name === trimmedName
+        ? `A combined profile named "${trimmedName}" already exists.`
+        : `The name "${trimmedName}" conflicts with "${conflictingProfile.name}" because both use the same profile file.`;
+  }
 
   const expectedWeight = calculateExpectedTrafficWeight(selectedWeight);
   const peakTraffic = getPeakHourlyTraffic(selectedTraffic);
@@ -175,8 +226,12 @@ export const useCombinedProfileModal = (
     setSourceTrafficSnapshot(profile.trafficProfile);
     setSourceWeightSnapshot(profile.weightProfile);
     setFormName(profile.name);
-    setSelectedTrafficName(profile.trafficProfile.name);
-    setSelectedWeightName(profile.weightProfile.name);
+    const trafficName = profile.trafficProfile.name;
+    const weightName = profile.weightProfile.name;
+    const trafficHasLive = trafficProfiles.some((item) => item.name === trafficName);
+    const weightHasLive = weightProfiles.some((item) => item.name === weightName);
+    setSelectedTrafficName(getSnapshotValue(trafficName, trafficHasLive));
+    setSelectedWeightName(getSnapshotValue(weightName, weightHasLive));
   };
 
   /** Exits edit mode and resets the form to new-profile defaults. */
@@ -206,8 +261,12 @@ export const useCombinedProfileModal = (
     }
 
     let oldDeleteFailed = false;
-    if (editingSourceName && editingSourceName !== profile.name) {
-      oldDeleteFailed = !(await deleteCombinedProfileSafely(editingSourceName));
+    const previousName = editingSourceName;
+    const isRename = previousName !== null && previousName !== profile.name;
+    const sameStorageFile =
+      previousName !== null && hasSameProfileStorageKey(previousName, profile.name);
+    if (isRename && previousName !== null && !sameStorageFile) {
+      oldDeleteFailed = !(await deleteCombinedProfileSafely(previousName));
     }
 
     await fetchProfiles();

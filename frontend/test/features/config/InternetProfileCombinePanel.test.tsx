@@ -294,4 +294,80 @@ describe('InternetProfileCombinePanel', () => {
       },
     });
   });
+
+  it('blocks names that resolve to the same profile file as an existing profile', async () => {
+    gateway.combinedProfiles.set('Night Upload', makeCombined({ name: 'Night Upload' }));
+
+    await act(async () => {
+      renderPanel();
+    });
+    await screen.findByTestId('combined-profile-card-Night Upload');
+
+    fireEvent.change(screen.getByTestId('combined-profile-name-input'), {
+      target: { value: 'night upload!' },
+    });
+
+    expect(screen.getByTestId('combined-profile-name-error').textContent).toContain('Night Upload');
+    expect((screen.getByTestId('save-combined-profile-btn') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('does not delete the saved profile when renaming to the same storage key', async () => {
+    gateway.combinedProfiles.set('Old Combo', makeCombined({ name: 'Old Combo' }));
+    const deleteSpy = vi.spyOn(gateway, 'deleteCombinedProfile');
+
+    await act(async () => {
+      renderPanel();
+    });
+    await screen.findByTestId('combined-profile-card-Old Combo');
+    fireEvent.click(screen.getByLabelText('Edit Old Combo'));
+
+    fireEvent.change(screen.getByTestId('combined-profile-name-input'), {
+      target: { value: 'old combo' },
+    });
+    fireEvent.click(screen.getByTestId('save-combined-profile-btn'));
+
+    await vi.waitFor(() => {
+      expect(gateway.combinedProfiles.has('old combo')).toBe(true);
+    });
+    expect(deleteSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps edit snapshots separately selectable from same-named live profiles', async () => {
+    const saved = makeCombined({
+      name: 'Collision Combo',
+      trafficProfile: {
+        name: ECOMMERCE_PROFILE.name,
+        hourly: { '00:00': 9999 },
+      },
+      weightProfile: UPLOAD_HEAVY_PROFILE,
+    });
+    gateway.combinedProfiles.set(saved.name, saved);
+
+    await act(async () => {
+      renderPanel();
+    });
+    await screen.findByTestId('combined-profile-card-Collision Combo');
+    fireEvent.click(screen.getByLabelText('Edit Collision Combo'));
+
+    const trafficSelect = screen.getByTestId('combined-traffic-select') as HTMLSelectElement;
+    expect(trafficSelect.value).toBe(`__snapshot__:${ECOMMERCE_PROFILE.name}`);
+    const labels = Array.from(trafficSelect.options).map((option) => option.textContent);
+    expect(labels).toContain(ECOMMERCE_PROFILE.name);
+    expect(labels).toContain(`${ECOMMERCE_PROFILE.name} (snapshot)`);
+    expect(screen.getByTestId('combined-profile-preview').textContent).toContain(
+      (9999).toLocaleString()
+    );
+
+    fireEvent.change(trafficSelect, { target: { value: ECOMMERCE_PROFILE.name } });
+    const livePeak = Math.max(...Object.values(ECOMMERCE_PROFILE.hourly));
+    expect(screen.getByTestId('combined-profile-preview').textContent).toContain(
+      livePeak.toLocaleString()
+    );
+
+    const weightSelect = screen.getByTestId('combined-weight-select') as HTMLSelectElement;
+    expect(weightSelect.value).toBe(`__snapshot__:${UPLOAD_HEAVY_PROFILE.name}`);
+    const weightLabels = Array.from(weightSelect.options).map((option) => option.textContent);
+    expect(weightLabels).toContain(UPLOAD_HEAVY_PROFILE.name);
+    expect(weightLabels).toContain(`${UPLOAD_HEAVY_PROFILE.name} (snapshot)`);
+  });
 });
