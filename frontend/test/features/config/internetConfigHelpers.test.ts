@@ -3,6 +3,7 @@ import {
   formatNumberCompact,
   calculateMaxTrafficRange,
   generateTrafficRulerTicks,
+  getProfileValueRange,
   isInternetConnectionRed
 } from '@/features/config/internetConfigHelpers';
 
@@ -26,6 +27,12 @@ describe('internetConfigHelpers', () => {
     expect(ticks).toHaveLength(5);
     expect(ticks[0].val).toBe(1);
     expect(ticks[4].val).toBe(1000);
+  });
+
+  it('resolves profile value ranges across hourly, daily, and missing sources', () => {
+    expect(getProfileValueRange({ daily: { a: 10, b: 20 } })).toEqual({ min: 10, max: 20 });
+    expect(getProfileValueRange({})).toEqual({ min: 0, max: 0 });
+    expect(getProfileValueRange({ hourly: { a: Number.NaN } })).toEqual({ min: 0, max: 0 });
   });
 
   it('evaluates whether internet node connection is red', () => {

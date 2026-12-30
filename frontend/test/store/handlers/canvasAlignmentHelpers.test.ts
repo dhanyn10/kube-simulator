@@ -216,6 +216,35 @@ describe('canvasAlignmentHelpers', () => {
     expect(parent!.position.y + child!.position.y).toBe(24);
   });
 
+  it('alignAllNodesToGrid snaps nodes without an id using the fallback calculation', () => {
+    const nodes: Node[] = [
+      { id: '', position: { x: 25, y: 50 }, width: 100, height: 100, data: {} },
+    ];
+
+    const result = alignAllNodesToGrid(nodes, 24);
+
+    expect(result).toHaveLength(1);
+    expect(result[0].position).toEqual({ x: 24, y: 48 });
+  });
+
+  it('alignAllNodesToGrid snaps a child whose parent is missing using the zero origin fallback', () => {
+    const nodes: Node[] = [
+      {
+        id: 'orphan-child',
+        type: 'Deployment',
+        parentId: 'missing-parent',
+        position: { x: 25, y: 50 },
+        width: 100,
+        height: 100,
+        data: {},
+      },
+    ];
+
+    const result = alignAllNodesToGrid(nodes, 24);
+
+    expect(result[0].position).toEqual({ x: 24, y: 48 });
+  });
+
   it('calculateAlignmentGuides uses absolute positions for nested peers', () => {
     const parent: Node = {
       id: 'parent',

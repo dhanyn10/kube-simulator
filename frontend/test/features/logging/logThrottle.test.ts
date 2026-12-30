@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
   MAX_SYNTHETIC_LOG_THROTTLE_MS,
@@ -48,6 +48,24 @@ describe('logThrottle', () => {
       const a = normalizeLogSignature('10.0.0.1 - GET /metrics - 200 OK - web');
       const b = normalizeLogSignature('10.0.0.1 - GET /healthz - 200 OK - web');
       expect(a).not.toBe(b);
+    });
+
+    it('keeps malformed IPv4 and trailing parentheticals unchanged', () => {
+      expect(normalizeLogSignature('1.2.ab.4')).toBe('1.2.ab.4');
+      expect(normalizeLogSignature('hello)')).toBe('hello)');
+      expect(normalizeLogSignature('hello (y3)')).toBe('hello (y3)');
+      expect(normalizeLogSignature('hello (xa)')).toBe('hello (xa)');
+      expect(normalizeLogSignature('hello (x)')).toBe('hello (x)');
+    });
+
+    it('falls back to the negative sentinel when codePointAt returns undefined', () => {
+      const spy = vi.spyOn(String.prototype, 'codePointAt').mockReturnValue(undefined);
+      try {
+        expect(normalizeLogSignature('1.2.ab.4')).toBe('1.2.ab.4');
+        expect(normalizeLogSignature('hello (x1a)')).toBe('hello (x1a)');
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 
