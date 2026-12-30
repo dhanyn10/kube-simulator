@@ -1,6 +1,10 @@
-import type { CombinedTrafficSnapshot, TrafficWeightProfile } from '@/types';
 import { classNames } from '@/lib/utils';
 import { Save, Sparkles } from 'lucide-react';
+
+interface ProfileOption {
+  readonly value: string;
+  readonly label: string;
+}
 
 interface CombinedProfileFormProps {
   readonly isDark: boolean;
@@ -8,8 +12,8 @@ interface CombinedProfileFormProps {
   readonly isSaving: boolean;
   readonly formName: string;
   readonly onFormNameChange: (value: string) => void;
-  readonly trafficOptions: CombinedTrafficSnapshot[];
-  readonly weightOptions: TrafficWeightProfile[];
+  readonly trafficOptions: readonly ProfileOption[];
+  readonly weightOptions: readonly ProfileOption[];
   readonly selectedTrafficName: string;
   readonly onTrafficChange: (value: string) => void;
   readonly selectedWeightName: string;
@@ -132,9 +136,9 @@ export const CombinedProfileForm = ({
             onChange={(event) => onTrafficChange(event.target.value)}
             className={fieldClass(isDark)}
           >
-            {trafficOptions.map((profile) => (
-              <option key={profile.name} value={profile.name}>
-                {profile.name}
+            {trafficOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>
@@ -154,9 +158,9 @@ export const CombinedProfileForm = ({
             onChange={(event) => onWeightChange(event.target.value)}
             className={fieldClass(isDark)}
           >
-            {weightOptions.map((profile) => (
-              <option key={profile.name} value={profile.name}>
-                {profile.name}
+            {weightOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>

@@ -1,6 +1,7 @@
 import { HOURS_OF_DAY, type InternetProfileItem } from '@/features/ui/kubechart';
 import { getBackendGateway } from '@/gateway';
 import { ECOMMERCE_PROFILE } from './internetProfileGenerators';
+import { hasSameProfileStorageKey } from './profileStorageKey';
 
 /** Built-in profile names are always rendered from code and must never be deleted. */
 export const isProtectedInternetProfileName = (name: string): boolean =>
@@ -72,5 +73,7 @@ export const cleanupRenamedInternetProfile = async (
 ): Promise<void> => {
   if (!previousName || previousName === newName) return;
   if (isProtectedInternetProfileName(previousName)) return;
+  // Same sanitized filename means the save overwrote the old file already.
+  if (hasSameProfileStorageKey(previousName, newName)) return;
   await deleteInternetProfileSafely(previousName);
 };
