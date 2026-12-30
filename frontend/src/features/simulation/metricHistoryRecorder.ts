@@ -57,7 +57,7 @@ const toRecord = (
   point: SimulationMetricPoint
 ): MetricHistoryRecord => ({
   workloadId,
-  tickIndex: point.tickIndex ?? 0,
+  tickIndex: point.tickIndex!,
   minuteIndex: point.minuteIndex ?? 0,
   timestamp: point.timestamp ?? Date.now(),
   cpuPercent: point.cpuPercent,

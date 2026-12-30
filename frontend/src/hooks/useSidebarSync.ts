@@ -131,7 +131,6 @@ export const useSidebarSync = () => {
     // Profile is open, close the popup and clear the modal state so no
     // orphaned window/state remains.
     const handleMainWindowUnload = () => {
-      if (isDetachedWindow) return;
       const store = useFlowStore.getState();
       if (!store.isInternetProfileModalDetached) return;
       channel.postMessage({ type: 'CLOSE_TRAFFIC_PROFILE_WINDOW' });

@@ -187,6 +187,25 @@ describe('ResourceLimitModal', () => {
     }));
   });
 
+  it('creates a new profile from the list and duplicates a recorded profile', () => {
+    useFlowStore.setState({ colorMode: 'dark', savedResourceLimits: [recordedProfile] });
+    render(
+      <ResourceLimitModal
+        isOpen={true}
+        onClose={mockOnClose}
+        targetNodeId="dep-1"
+        initialViewMode="list"
+        onSave={mockOnSave}
+      />
+    );
+
+    fireEvent.click(screen.getByTitle('Duplicate profile'));
+    expect(duplicateResourceLimitLibraryItem).toHaveBeenCalledWith('rl-shared');
+
+    fireEvent.click(screen.getByText('+ New Resource Limit'));
+    expect(screen.getByPlaceholderText('e.g. app-resource-limit')).toBeDefined();
+  });
+
   it('deletes a recorded profile from the integrated list', () => {
     useFlowStore.setState({ colorMode: 'dark', savedResourceLimits: [recordedProfile] });
     render(

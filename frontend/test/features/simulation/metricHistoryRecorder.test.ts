@@ -121,6 +121,27 @@ describe('metricHistoryRecorder', () => {
     await expect(flushMetricHistory()).resolves.toBe(true);
   });
 
+  it('flushes immediately when the buffer reaches its maximum and defaults missing minuteIndex', () => {
+    const recordSpy = vi.spyOn(gateway, 'recordSimulationMetricBatch');
+    const metrics: Record<string, SimulationMetricPoint[]> = {};
+    for (let i = 0; i < 600; i += 1) {
+      const p = { ...point(i + 1, 10), minuteIndex: undefined };
+      metrics[`workload-${i}`] = [p];
+    }
+
+    captureMetricHistory(metrics);
+
+    expect(recordSpy).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(recordSpy.mock.calls[0][0]);
+    expect(payload.points).toHaveLength(600);
+    expect(payload.points[0]).toMatchObject({ minuteIndex: 0, tickIndex: 1 });
+  });
+
+  it('returns false when the backend queue flush rejects', async () => {
+    vi.spyOn(gateway, 'flushSimulationMetricHistory').mockRejectedValueOnce(new Error('queue flush failed'));
+    await expect(flushSimulationMetricHistory()).resolves.toBe(false);
+  });
+
   it('keeps a two-day (2880 point) ring and replaces the oldest point on overflow', () => {
     const dep = { id: 'dep-cap', position: { x: 0, y: 0 }, data: { image: 'nginx:latest' } } as Node;
     const existing = Array.from({ length: MAX_IN_MEMORY_METRIC_POINTS }, (_, i) => ({
