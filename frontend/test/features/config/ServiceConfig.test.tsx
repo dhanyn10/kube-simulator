@@ -50,6 +50,15 @@ describe('ServiceConfig', () => {
     expect(within(modalContent()).getByTestId('port-input')).toBeInTheDocument();
   });
 
+  it('closes the settings modal through its Done action', () => {
+    render(<ServiceConfig {...mockProps} />);
+    openGeneralSettings();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(screen.queryByTestId('service-settings-modal-content')).not.toBeInTheDocument();
+  });
+
   it('updates serviceType using custom dropdown and conditionally shows NodePort input', () => {
     const { rerender } = render(<ServiceConfig {...mockProps} />);
 

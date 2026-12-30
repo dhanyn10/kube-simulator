@@ -606,6 +606,53 @@ describe('kubechart library', () => {
     expect(hydrateSubHourlyPoints({ '00:00': 100 }, 0).modified).toBe(true);
   });
 
+  it('covers non-finite chart math, bracketing fallbacks, and sparse anchors', () => {
+    const singlePoint = [{ x: 10, y: 5, val: 100, hour: '00:00' }];
+    const nonFinite = calculateMinutePoint(
+      [{ ...singlePoint[0], minuteIdx: 60 }],
+      0,
+      Number.NaN,
+      Number.NaN,
+      Number.NaN,
+      Number.NaN
+    );
+    expect(nonFinite).toEqual({ x: 10, y: 0, val: 100, hour: '00:00' });
+
+    const linearFallback = calculateMinutePoint(singlePoint, 100, 0, 1000, 80, 10);
+    expect(linearFallback.val).toBe(100);
+
+    const noAtArray = [{ ...singlePoint[0] }] as any;
+    noAtArray.at = () => undefined;
+    const atFallback = calculateMinutePoint(noAtArray, 100, 0, 1000, 80, 10);
+    expect(atFallback.val).toBe(100);
+
+    const linearMixed = [
+      { x: 0, y: 0, val: 0, hour: '00:00' },
+      { x: 10, y: 0, val: 50, hour: '00:00', minuteIdx: 50 },
+      { x: 20, y: 0, val: 200, hour: '00:00' },
+    ];
+    const mixedPoint = calculateMinutePoint(linearMixed as any, 100, 0, 1000, 80, 10);
+    expect(mixedPoint.val).toBe(55);
+
+    const binaryMixed = [
+      { x: 0, y: 0, val: 0, hour: '00:00', minuteIdx: 0 },
+      { x: 10, y: 0, val: 100, hour: '00:00' },
+      { x: 20, y: 0, val: 200, hour: '00:00', minuteIdx: 960 },
+      { x: 30, y: 0, val: 300, hour: '00:00', minuteIdx: 1440 },
+    ];
+    const binaryPoint = calculateMinutePoint(binaryMixed as any, 600, 0, 1000, 80, 10);
+    expect(binaryPoint.val).toBe(163);
+
+    const sparseAnchors = [
+      { minute: 0, val: 10 },
+      ,
+      { minute: 300, val: 30 },
+      { minute: 400, val: 40 },
+      { minute: 500, val: 50 },
+    ] as any;
+    expect(getInterpolatedValueForMinute('01:40', 100, {}, sparseAnchors)).toBe(0);
+  });
+
   it('resamples profile to the selected interval and keeps exact anchors', () => {
     const profile = {
       name: 'Mixed Interval',

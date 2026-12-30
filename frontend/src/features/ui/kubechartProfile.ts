@@ -133,8 +133,7 @@ const interpolateProfilePoint = (
 ) => {
   const m1 = pt1.minuteIdx ?? 0;
   const m2 = pt2.minuteIdx ?? PROFILE_SPAN_MINUTES;
-  const span = m2 - m1;
-  const frac = span > 0 ? Math.min(1, Math.max(0, (safeMin - m1) / span)) : 0;
+  const frac = Math.min(1, Math.max(0, (safeMin - m1) / (m2 - m1)));
   const x = pt1.x + frac * (pt2.x - pt1.x);
   const val = Math.round(pt1.val + frac * (pt2.val - pt1.val));
   const y = calculateProfilePointY(val, minVal, maxVal, chartHeight, padTop);
@@ -222,13 +221,6 @@ export function getInterpolatedValueForMinute(
 
   const prev = existingMinuteKeys[low - 1];
   const next = existingMinuteKeys[low];
-  if (!prev || !next) {
-    return 0;
-  }
-  if (prev.minute === next.minute) {
-    return prev.val;
-  }
-
   const frac = (minuteIdx - prev.minute) / (next.minute - prev.minute);
   return Math.round(prev.val + frac * (next.val - prev.val));
 }

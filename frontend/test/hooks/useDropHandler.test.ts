@@ -1044,5 +1044,60 @@ describe('useDropHandler', () => {
         depHook.current.onDragOver(dropEvent('Deployment'));
       });
     });
+
+    it('handles VPA drops onto workloads and standalone empty canvas', () => {
+      const depNode = {
+        id: 'dep-vpa',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        width: 320,
+        height: 160,
+        data: { label: 'VPA Target', isHovered: true },
+      };
+      const addNode = vi.fn();
+      const setHoveredDeploymentId = vi.fn();
+      useFlowStore.setState({
+        nodes: [depNode] as any,
+        addNode,
+        setHoveredDeploymentId,
+      });
+
+      const { result } = renderHook(() => useDropHandler(mockScreenToFlowPosition));
+      const vpaDropEvent = {
+        preventDefault: vi.fn(),
+        clientX: 50,
+        clientY: 50,
+        dataTransfer: { getData: vi.fn().mockReturnValue('VPA') },
+      } as any;
+
+      act(() => {
+        result.current.onDrop(vpaDropEvent);
+      });
+
+      expect(useFlowStore.getState().vpaModalTargetNode).toEqual({
+        id: 'dep-vpa',
+        label: 'VPA Target',
+      });
+      expect(addNode).not.toHaveBeenCalled();
+      expect(setHoveredDeploymentId).toHaveBeenCalledWith(null);
+      expect(useFlowStore.getState().nodes[0].data.isHovered).toBe(false);
+
+      useFlowStore.setState({ nodes: [] });
+      const emptyDropEvent = {
+        preventDefault: vi.fn(),
+        clientX: 200,
+        clientY: 200,
+        dataTransfer: { getData: vi.fn().mockReturnValue('VPA') },
+      } as any;
+
+      act(() => {
+        result.current.onDrop(emptyDropEvent);
+      });
+
+      expect(addNode).toHaveBeenCalledWith('VPA', {
+        x: expect.any(Number),
+        y: expect.any(Number),
+      });
+    });
   });
 });
