@@ -47,7 +47,7 @@ const validateProjectName = (rawName: unknown): string => {
     throw new Error(`Project name exceeds maximum length of ${MAX_INFRA_PROJECT_NAME_LENGTH} characters`);
   }
   for (const char of trimmed) {
-    const codePoint = char.codePointAt(0) ?? 0;
+    const codePoint = char.codePointAt(0)!;
     if (codePoint < 0x20 || codePoint === 0x7f) {
       throw new Error('Project name contains invalid control characters');
     }

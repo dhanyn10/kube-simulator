@@ -54,7 +54,7 @@ export default function App() {
     logger.info('[App] Render mode:', mode || 'canvas');
   }, [mode]);
 
-  if (typeof globalThis !== 'undefined') (globalThis as any).useFlowStore = useFlowStore;
+  (globalThis as any).useFlowStore = useFlowStore;
 
   const nodes = useCanvasNodes();
   const edges = useFlowStore((state) => state.edges);

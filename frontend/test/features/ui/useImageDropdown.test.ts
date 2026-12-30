@@ -55,4 +55,26 @@ describe('useImageDropdown', () => {
     expect(useFlowStore.getState().customImages).toContain('custom-repo/image:v1');
     expect(onChange).toHaveBeenCalledWith('custom-repo/image:v1');
   });
+
+  it('focuses the search input shortly after opening when the input ref is attached', () => {
+    vi.useFakeTimers();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    try {
+      const { result } = renderHook(() => useImageDropdown({ value: '', onChange: vi.fn() }));
+      result.current.inputRef.current = input;
+
+      act(() => {
+        result.current.setIsOpen(true);
+      });
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+
+      expect(document.activeElement).toBe(input);
+    } finally {
+      document.body.removeChild(input);
+      vi.useRealTimers();
+    }
+  });
 });

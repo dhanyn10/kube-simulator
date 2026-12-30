@@ -75,4 +75,17 @@ describe('trafficWeight domain helper', () => {
     expect(selectTrafficWeight(profile, 2)).toBe(6);
     expect(selectTrafficWeight(profile, Number.NaN)).toBe(1);
   });
+
+  it('falls back to the last entry when floating-point cumulative probability stays below the clamped random value', () => {
+    const equalEntries: TrafficWeightProfile = {
+      name: 'Seven Equal',
+      entries: Array.from({ length: 7 }, (_, index) => ({
+        id: `entry-${index}`,
+        label: `Entry ${index}`,
+        probability: 1,
+        weight: index + 1,
+      })),
+    };
+    expect(selectTrafficWeight(equalEntries, 1)).toBe(7);
+  });
 });

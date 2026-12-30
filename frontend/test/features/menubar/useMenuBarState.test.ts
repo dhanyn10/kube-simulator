@@ -63,14 +63,17 @@ describe('useMenuBarState', () => {
     const settingsViewItem = settingsMenu?.items.find((i) => i.label === 'View');
     const settingsCanvasItem = settingsMenu?.items.find((i) => i.label === 'Canvas');
     const settingsUtilitiesItem = settingsMenu?.items.find((i) => i.label === 'Utilities');
+    const settingsLogsItem = settingsMenu?.items.find((i) => i.label === 'Logs');
     act(() => {
       settingsViewItem?.onClick?.();
       settingsCanvasItem?.onClick?.();
       settingsUtilitiesItem?.onClick?.();
+      settingsLogsItem?.onClick?.();
     });
     expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('view');
     expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('canvas');
     expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('utilities');
+    expect(defaultProps.onOpenSettings).toHaveBeenCalledWith('logs');
 
     // Test Resource menu "Save" item for existing project
     let resourceMenu = result.current.menuItems.find((m) => m.label === 'Resource');
