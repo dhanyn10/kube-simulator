@@ -44,6 +44,19 @@ describe('InternetProfileCombinePanel', () => {
     resetBackendGateway();
   });
 
+  it('renders light-theme header and empty-state styles', async () => {
+    useFlowStore.setState({ colorMode: 'light', isSimulating: false });
+
+    await act(async () => {
+      renderPanel();
+    });
+
+    const header = await screen.findByText('Combine Traffic + Weight');
+    expect(header.className).toContain('text-slate-700');
+    expect(screen.getByText('Combined Profiles').className).toContain('text-slate-700');
+    expect(screen.getByTestId('combined-profile-empty').className).toContain('bg-slate-50');
+  });
+
   it('renders the form, preview and empty gallery', async () => {
     await act(async () => {
       renderPanel();
