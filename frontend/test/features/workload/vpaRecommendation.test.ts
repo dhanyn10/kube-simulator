@@ -59,6 +59,26 @@ describe('vpaRecommendation', () => {
     expect(rec.memMiB).toBe(900);
   });
 
+  it('falls back to the largest sample when sample weights are non-finite', () => {
+    const rec = recommendFromSamples([{ t: Number.NaN, cpuMilli: 500, memMiB: 700 }], 10);
+    expect(rec.cpuMilli).toBe(500);
+    expect(rec.memMiB).toBe(700);
+  });
+
+  it('ignores missing, non-array, and empty persisted history entries', () => {
+    hydrateVpaHistory(null);
+    hydrateVpaHistory(undefined);
+    hydrateVpaHistory({
+      invalid: 'not-an-array' as unknown as VpaSample[],
+      empty: [],
+      valid: [sample(1, 100, 128)],
+    });
+
+    expect(getVpaSamples('invalid')).toEqual([]);
+    expect(getVpaSamples('empty')).toEqual([]);
+    expect(getVpaSamples('valid')).toEqual([sample(1, 100, 128)]);
+  });
+
   it('formats Kubernetes quantity strings', () => {
     expect(formatRecommendedCpu(250)).toBe('250m');
     expect(formatRecommendedMemory(256)).toBe('256Mi');

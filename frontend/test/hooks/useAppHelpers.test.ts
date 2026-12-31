@@ -816,6 +816,62 @@ describe('useAppHelpers', () => {
         resourceType: 'Deployment',
       }]);
     });
+
+    it('handleVpaSave returns early, saves cluster profiles, or attaches to a node', () => {
+      const { result } = renderHook(() => useAttachmentHandlers());
+      const vpaItem = { id: 'vpa-1', name: 'my-vpa', updateMode: 'Auto' as const };
+
+      useFlowStore.setState({ vpaModalTargetNode: null });
+
+      act(() => {
+        result.current.handleVpaSave(vpaItem);
+      });
+      expect(useFlowStore.getState().savedVpas).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'vpa-1' })])
+      );
+
+      // Cluster-scoped target saves the reusable profile only.
+      act(() => {
+        result.current.setVpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster VPAs' });
+      });
+      act(() => {
+        result.current.handleVpaSave(vpaItem);
+      });
+      expect(result.current.vpaModalTargetNode).toBeNull();
+      expect(useFlowStore.getState().savedVpas).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'vpa-1', name: 'my-vpa' })])
+      );
+
+      // Non-existent target node returns early without clearing the target.
+      act(() => {
+        result.current.setVpaModalTargetNode({ id: 'missing-node', label: 'Missing' });
+      });
+      act(() => {
+        result.current.handleVpaSave(vpaItem);
+      });
+      expect(result.current.vpaModalTargetNode).toEqual({ id: 'missing-node', label: 'Missing' });
+
+      // Existing target node attaches the VPA and configures the node.
+      act(() => {
+        result.current.setVpaModalTargetNode({ id: 'node-1', label: 'Test Node' });
+      });
+      act(() => {
+        result.current.handleVpaSave(vpaItem);
+      });
+
+      const updatedNodes = useFlowStore.getState().nodes;
+      expect(updatedNodes[0].data.vpas).toEqual([
+        expect.objectContaining({
+          id: 'vpa-1',
+          name: 'my-vpa',
+          profileName: expect.any(String),
+          resourceName: 'Test Node',
+          resourceType: 'Deployment',
+        }),
+      ]);
+      expect(useFlowStore.getState().configuringNodeId).toBe('node-1');
+      expect(result.current.vpaModalTargetNode).toBeNull();
+    });
   });
 
   describe('ConfigMap attachment helpers', () => {
