@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import dagre from 'dagre';
 import { Node, Edge } from '@xyflow/react';
 import { computeAutoLayout } from '@/features/canvas';
 
@@ -133,6 +134,36 @@ describe('computeAutoLayout', () => {
     const nodes = [node('child', { parentId: 'missing-parent', position: { x: 5, y: 6 } })];
     const result = computeAutoLayout(nodes, [], 'LR');
     expect(result).toBe(nodes);
+  });
+
+  it('ignores nodes without ids and orphaned children while building edge anchors', () => {
+    const deployment = node('deployment', {
+      type: 'Deployment',
+      width: 320,
+      height: 160,
+    });
+    const noId = node('', { type: 'Pod' });
+    const orphan = node('orphan', { parentId: 'missing-parent', type: 'Pod' });
+    const edges: Edge[] = [{ id: 'e1', source: 'deployment', target: 'deployment' }];
+
+    const result = computeAutoLayout([deployment, noId, orphan], edges, 'LR');
+
+    expect(result).toHaveLength(3);
+    expect(result.find((item) => item.id === 'deployment')).toBeDefined();
+  });
+
+  it('leaves nodes untouched when dagre produces no finite position', () => {
+    const layoutSpy = vi.spyOn(dagre, 'layout').mockImplementation((graph: any) => {
+      graph.removeNode('solo');
+    });
+    const solo = node('solo', { type: 'Deployment', width: 320, height: 160 });
+
+    try {
+      const result = computeAutoLayout([solo], [], 'LR');
+      expect(result[0]).toBe(solo);
+    } finally {
+      layoutSpy.mockRestore();
+    }
   });
 
   it('uses type-based default dimensions when measured/declared sizes are missing', () => {

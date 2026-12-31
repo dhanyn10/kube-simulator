@@ -155,6 +155,23 @@ describe('InternetProfileWeightPanel', () => {
     expect(performUpdate).not.toHaveBeenCalled();
   });
 
+  it('cancels an active draft and returns to the gallery', async () => {
+    const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };
+
+    await act(async () => {
+      renderPanel(selectedNode, performUpdate);
+    });
+    await screen.findByText('Weight Profiles');
+
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+    expect(screen.getByText('Profile Name')).toBeDefined();
+
+    fireEvent.click(screen.getByText('Back to Weight Profiles'));
+
+    expect(screen.queryByText('Profile Name')).toBeNull();
+    expect(screen.getByText('Weight Profiles')).toBeDefined();
+  });
+
   it('notifies when a draft becomes active and when it is saved', async () => {
     const onDraftChange = vi.fn();
     const selectedNode = { id: 'int-1', type: 'Internet', data: { label: 'Internet' } };

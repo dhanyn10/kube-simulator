@@ -43,6 +43,36 @@ describe('attached VerticalPodAutoscaler manifest', () => {
     expect(manifest?.spec.updatePolicy?.updateMode).toBe('Off');
   });
 
+  it('returns null without a VPA item and includes the workload namespace metadata', () => {
+    expect(
+      buildAttachedVpaManifest(
+        null,
+        { id: 'dep-1', type: 'Deployment', data: { label: 'web' } },
+        new Map()
+      )
+    ).toBeNull();
+
+    const namespaceNode = { id: 'ns-1', type: 'Namespace', data: { label: 'prod' } };
+    const deployment = {
+      id: 'dep-1',
+      type: 'Deployment',
+      parentId: 'ns-1',
+      data: { label: 'web' },
+    };
+    const nodeMap = new Map<string, any>([
+      [namespaceNode.id, namespaceNode],
+      [deployment.id, deployment],
+    ]);
+
+    const manifest = buildAttachedVpaManifest(
+      { id: 'vpa-1', name: 'web-vpa', updateMode: 'Auto' },
+      deployment,
+      nodeMap
+    );
+
+    expect(manifest?.metadata).toEqual({ name: 'web-vpa', namespace: 'prod' });
+  });
+
   it('skips a bare Pod target because a VPA cannot update a Pod directly', () => {
     const pod = {
       id: 'pod-1',

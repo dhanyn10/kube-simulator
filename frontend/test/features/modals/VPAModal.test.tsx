@@ -95,4 +95,20 @@ describe('VPAModal', () => {
     expect(screen.getByDisplayValue('standard-vpa')).toBeDefined();
     expect(screen.getByText('Update VPA')).toBeDefined();
   });
+
+  it('updates the VPA name and update mode from the form controls', () => {
+    const onSave = vi.fn();
+
+    render(
+      <VPAModal isOpen onClose={vi.fn()} targetNodeId="dep-1" initialVpa={standard} onSave={onSave} />
+    );
+
+    fireEvent.change(screen.getByLabelText('VPA Name'), { target: { value: 'custom-vpa' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Auto' }));
+    fireEvent.click(screen.getByText('Update VPA'));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'custom-vpa', updateMode: 'Auto' })
+    );
+  });
 });

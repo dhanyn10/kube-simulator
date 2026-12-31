@@ -4,7 +4,12 @@ import {
   createSettingsSyncSubscriber,
   handleMainWindowMessage,
 } from '@/hooks/sidebarSyncHelpers';
-import { handleDetachedMessage } from '@/hooks/sidebarSimulationSync';
+import {
+  createProfileClockPublisher,
+  createSimulationStateBroadcaster,
+  handleDetachedMessage,
+  resolveProfileClock,
+} from '@/hooks/sidebarSimulationSync';
 import {
   getProfileSimulationClock,
   resetProfileSimulationClock,
@@ -31,6 +36,87 @@ describe('sidebar simulation sync', () => {
         } as any,
       ],
     });
+  });
+
+  it('falls back to the first Internet node when resolving the profile clock target', () => {
+    const state = {
+      ...useFlowStore.getState(),
+      internetProfileTargetId: null,
+      nodes: [
+        { id: 'pod-1', type: 'Pod', data: {} },
+        { id: 'net-fallback', type: 'Internet', data: {} },
+      ],
+    } as any;
+
+    expect(resolveProfileClock(state)).toEqual({ nodeId: 'net-fallback' });
+    expect(resolveProfileClock({ ...state, nodes: [] })).toBeNull();
+  });
+
+  it('throttles clock publishing and clears pending timers on immediate publishes', () => {
+    vi.useFakeTimers();
+
+    try {
+      const publish = createProfileClockPublisher();
+
+      publish(null);
+      publish({ nodeId: 'clock-a' }, true);
+      expect(getProfileSimulationClock().nodeId).toBe('clock-a');
+
+      publish({ nodeId: 'clock-b' }, false);
+      publish({ nodeId: 'clock-c' }, false);
+      publish({ nodeId: 'clock-d' }, true);
+
+      expect(getProfileSimulationClock().nodeId).toBe('clock-d');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('throttles simulation broadcasts and handles detached toggling and missing payloads', () => {
+    vi.useFakeTimers();
+
+    try {
+      const postMessage = vi.fn();
+      const channel = { postMessage } as any;
+      const base = useFlowStore.getState();
+      const makeState = (detached: boolean) =>
+        ({
+          ...base,
+          isInternetProfileModalDetached: detached,
+          nodes: [{ id: 'net-1', type: 'Internet', data: { currentTraffic: 100 } }],
+        }) as any;
+      let currentState = makeState(true);
+      const broadcast = createSimulationStateBroadcaster(channel, () => currentState);
+
+      const attachedState = makeState(false);
+      broadcast(attachedState, resolveProfileClock(attachedState), true);
+      expect(postMessage).not.toHaveBeenCalled();
+
+      broadcast(currentState, null, true);
+      expect(postMessage).toHaveBeenCalledTimes(1);
+
+      broadcast(currentState, null, false);
+      broadcast(currentState, null, false);
+      broadcast(currentState, null, true);
+      expect(postMessage).toHaveBeenCalledTimes(2);
+
+      broadcast(currentState, null, false);
+      currentState = makeState(false);
+      vi.advanceTimersByTime(50);
+      expect(postMessage).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('handles missing simulation payloads and applies saved resource limit updates', () => {
+    handleDetachedMessage({ type: 'SIMULATION_STATE' }, useFlowStore.getState());
+    handleDetachedMessage(
+      { type: 'STATE_UPDATE', state: { savedResourceLimits: [{ id: 'limit-1' }] } },
+      useFlowStore.getState()
+    );
+
+    expect(useFlowStore.getState().savedResourceLimits).toEqual([{ id: 'limit-1' }]);
   });
 
   it('applies SIMULATION_CONTROL messages from the detached window to the main store', () => {
