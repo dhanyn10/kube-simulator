@@ -53,6 +53,22 @@ describe('trafficWeightProfilePersistence edge cases', () => {
     expect(typeof built.timestamp).toBe('number');
   });
 
+  it('normalizes profiles with non-string labels and non-array entries', () => {
+    expect(normalizeTrafficWeightProfile({ name: 'No Entries', entries: 'invalid' })).toEqual({
+      name: 'No Entries',
+      entries: [],
+    });
+    expect(
+      normalizeTrafficWeightProfile({
+        name: 'Bad Label',
+        entries: [{ label: 42, probability: 0.5, weight: 1 }],
+      })
+    ).toEqual({
+      name: 'Bad Label',
+      entries: [],
+    });
+  });
+
   it('returns safe fallbacks when load, save, or delete fails', async () => {
     const profile: TrafficWeightProfile = {
       name: 'Broken Weight',

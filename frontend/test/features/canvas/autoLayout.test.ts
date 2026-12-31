@@ -179,4 +179,50 @@ describe('computeAutoLayout', () => {
     expect(Number.isFinite(layoutSvc.position.x)).toBe(true);
     expect(layoutSvc.position.x - layoutDep.position.x).toBeGreaterThan(320 / 2 + 180 / 2);
   });
+
+  it('falls back to zero positions and keeps bounds when grouped nodes are contained', () => {
+    const noPosition = node('no-position', {
+      position: undefined as any,
+      width: 100,
+      height: 80,
+    });
+    const groupedOuter = node('group-outer', {
+      position: { x: 100, y: 100 },
+      width: 200,
+      height: 200,
+      data: { groupId: 'contained-group' },
+    });
+    const groupedInner = node('group-inner', {
+      position: { x: 150, y: 150 },
+      width: 10,
+      height: 10,
+      data: { groupId: 'contained-group' },
+    });
+
+    const result = computeAutoLayout([noPosition, groupedOuter, groupedInner], [], 'LR');
+    const layoutOuter = result.find((item) => item.id === 'group-outer')!;
+    const layoutInner = result.find((item) => item.id === 'group-inner')!;
+
+    expect(result.find((item) => item.id === 'no-position')?.position).toEqual(
+      expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) })
+    );
+    expect(layoutInner.position.x - layoutOuter.position.x).toBe(50);
+    expect(layoutInner.position.y - layoutOuter.position.y).toBe(50);
+  });
+
+  it('ignores cyclic parent nodes that do not map to a top-level layout entity', () => {
+    const topLevel = node('top-level', { type: 'Deployment', width: 320, height: 160 });
+    const cyclic = node('cyclic', {
+      parentId: 'cyclic',
+      position: { x: 5, y: 6 },
+      width: 120,
+      height: 80,
+    });
+    const edges: Edge[] = [{ id: 'e1', source: 'top-level', target: 'cyclic' }];
+
+    const result = computeAutoLayout([topLevel, cyclic], edges, 'LR');
+
+    expect(result.find((item) => item.id === 'cyclic')?.position).toEqual({ x: 5, y: 6 });
+    expect(Number.isFinite(result.find((item) => item.id === 'top-level')!.position.x)).toBe(true);
+  });
 });
