@@ -138,7 +138,6 @@ const computeEntityPositions = (entities: LayoutEntity[], graph: dagre.graphlib.
     const topLeftX = positionedNode.x - entity.width / 2;
     const topLeftY = positionedNode.y - entity.height / 2;
     entity.members.forEach((member) => {
-      if (!member.node.id) return;
       positions.set(member.node.id, {
         x: topLeftX + member.offset.x,
         y: topLeftY + member.offset.y,

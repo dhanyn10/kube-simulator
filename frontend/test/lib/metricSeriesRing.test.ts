@@ -71,6 +71,16 @@ describe('MetricSeriesRing', () => {
     expect(stored.cpuRequest).toBeUndefined();
     expect(stored.tickIndex).toBeUndefined();
     expect(stored.minuteIndex).toBeUndefined();
+    expect(ring.maxCapacity).toBe(4);
+  });
+
+  it('returns undefined for invalid logical indexes', () => {
+    const ring = new MetricSeriesRing(3);
+    ring.appendOrReplace(makePoint(1, 10));
+    expect(ring.getPoint(-1)).toBeUndefined();
+    expect(ring.getPoint(1.5)).toBeUndefined();
+    expect(ring.getPoint(3)).toBeUndefined();
+    expect(ring.getPoint(0)?.tickIndex).toBe(1);
   });
 
   it('seeds from a plain array using only the newest capacity items', () => {

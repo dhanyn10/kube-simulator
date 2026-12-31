@@ -244,6 +244,38 @@ describe('useTerminalCommandSubmit', () => {
       executeTerminalCommandFromStore('kubectl delete pod web-pod');
       expect(useFlowStore.getState().terminalCommandHistory[0].status).toBe('failure');
     });
+
+    it('skips empty input, handles clear, and forwards selection callbacks from the store', () => {
+      const addActivityLog = vi.fn((line: string) => useFlowStore.setState((state) => ({
+        activityLogs: [...state.activityLogs, line],
+      })));
+      const clearTerminalLogs = vi.fn();
+      const setTerminalSelectedResourceId = vi.fn();
+      const setTerminalActiveTab = vi.fn();
+      useFlowStore.setState({
+        addActivityLog,
+        activityLogs: [],
+        clearTerminalLogs,
+        setTerminalSelectedResourceId,
+        setTerminalActiveTab,
+        isAwaitingAdminPassword: false,
+        terminalCommandHistory: [],
+        nodes: [
+          { id: 'pod-1', type: 'Pod', data: { label: 'web-pod', status: 'ready' }, position: { x: 0, y: 0 } },
+          { id: 'svc-1', type: 'Service', data: { label: 'web-svc' }, position: { x: 0, y: 0 } },
+        ] as any,
+      });
+
+      executeTerminalCommandFromStore('   ');
+      expect(addActivityLog).not.toHaveBeenCalled();
+
+      executeTerminalCommandFromStore('clear');
+      expect(clearTerminalLogs).toHaveBeenCalledTimes(1);
+
+      executeTerminalCommandFromStore('kubectl logs web-pod');
+      expect(setTerminalSelectedResourceId).toHaveBeenCalledWith('pod-1');
+      expect(setTerminalActiveTab).toHaveBeenCalledWith('logs');
+    });
   });
 
   describe('useTerminalCommandSubmit hook', () => {

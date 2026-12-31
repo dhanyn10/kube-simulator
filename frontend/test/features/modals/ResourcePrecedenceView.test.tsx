@@ -325,6 +325,33 @@ describe('ResourcePrecedenceView (Secret)', () => {
     expect(screen.getByTestId('sec-id-sec-1')).toBeInTheDocument();
   });
 
+  it('clears drag state when a drag ends without dropping', () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'pod-auth', data: { secrets: [mockSecretItems[0].rawItem, mockSecretItems[1].rawItem] } }],
+      updateNodeData: vi.fn(),
+      savedSecrets: [],
+      setSavedSecrets: vi.fn(),
+      addLog: vi.fn(),
+    });
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    const handle = screen.getByTestId('sec-drag-handle-sec-1');
+    const dt = { setData: vi.fn(), getData: vi.fn().mockReturnValue(''), effectAllowed: 'move', dropEffect: 'none' };
+    fireEvent.dragStart(handle, { dataTransfer: dt });
+    fireEvent.dragEnd(handle);
+    expect(screen.getByTestId('sec-id-sec-1')).toBeInTheDocument();
+  });
+
   it('falls back to dragged index when drop payload cannot be parsed', () => {
     const mockUpdateNodeData = vi.fn();
     useFlowStore.setState({

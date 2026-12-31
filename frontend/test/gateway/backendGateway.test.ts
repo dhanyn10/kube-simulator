@@ -131,6 +131,22 @@ describe('Clean Architecture Backend Gateway', () => {
       expect(await mock.getInternetProfiles()).toHaveLength(0);
     });
 
+    it('handles traffic weight and combined profile invalid JSON and log storage operations', async () => {
+      expect(await mock.saveTrafficWeightProfile('w', '{bad')).toBe(false);
+      expect(await mock.saveTrafficWeightProfile('w', '{"weights":[]}')).toBe(true);
+      expect(await mock.getTrafficWeightProfiles()).toHaveLength(1);
+
+      expect(await mock.saveCombinedProfile('c', '{bad')).toBe(false);
+      expect(await mock.saveCombinedProfile('c', '{"components":[]}')).toBe(true);
+      expect(await mock.getCombinedProfiles()).toHaveLength(1);
+
+      const storage = await mock.getLogStorageInfo();
+      expect(storage.logDirectory).toBe('~/mock/kube-simulator');
+      expect(await mock.setLogRetentionDays(7)).toBe(true);
+      expect(await mock.setLogMaxTotalBytes(2048)).toBe(true);
+      expect(await mock.purgeAllLogs()).toBe(0);
+    });
+
     it('handles window and system diagnostic methods', async () => {
       expect(mock.windowState).toBe('normal');
       await mock.minimizeWindow();

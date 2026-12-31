@@ -1,8 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { VPANode } from '@/features/nodes/VPA';
 import { useFlowStore } from '@/store';
+
+vi.mock('@xyflow/react', async (importOriginal) => {
+  const actual: any = await importOriginal();
+  return {
+    ...actual,
+    Handle: ({ isValidConnection, id }: any) => (
+      <button
+        type="button"
+        data-testid={`handle-${id}`}
+        onClick={() => {
+          if (!isValidConnection) return;
+          (globalThis as any).__vpaConnectionResults = {
+            deployment: isValidConnection({ target: 'dep1' }),
+            statefulSet: isValidConnection({ target: 'sts1' }),
+            replicaSet: isValidConnection({ target: 'rs1' }),
+            pod: isValidConnection({ target: 'pod1' }),
+            missing: isValidConnection({ target: 'missing' }),
+          };
+        }}
+      />
+    ),
+  };
+});
 
 vi.mock('@/features/nodes/BaseNode', () => ({
   BaseNode: ({ children, title }: any) => (
@@ -90,5 +113,52 @@ describe('VPANode', () => {
 
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('0')).toBeDefined();
+  });
+
+  it('defaults update mode, uses the workload id as label, and validates handle connections', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [
+        { id: 'vpa1', type: 'VPA', data: { label: 'My VPA' } } as any,
+        { id: 'dep1', type: 'Deployment', data: {} } as any,
+        { id: 'sts1', type: 'StatefulSet', data: {} } as any,
+        { id: 'rs1', type: 'ReplicaSet', data: {} } as any,
+        { id: 'pod1', type: 'Pod', data: { label: 'Pod' } } as any,
+      ],
+      edges: [{ id: 'e1', source: 'dep1', target: 'vpa1' } as any],
+    });
+
+    render(
+      <ReactFlowProvider>
+        <VPANode {...({ id: 'vpa1', type: 'VPA', data: { label: 'My VPA' } } as any)} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText('Off')).toBeDefined();
+    expect(screen.getByText('dep1')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('handle-bottom-s'));
+    expect((globalThis as any).__vpaConnectionResults).toEqual({
+      deployment: true,
+      statefulSet: true,
+      replicaSet: true,
+      pod: false,
+      missing: false,
+    });
+  });
+
+  it('renders the warning when connected to a non-scalable node', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [
+        makeVpaNode(),
+        { id: 'pod1', type: 'Pod', data: { label: 'Pod' } } as any,
+      ],
+      edges: [{ id: 'e1', source: 'vpa1', target: 'pod1' } as any],
+    });
+
+    renderNode();
+
+    expect(screen.getByText(/Not connected to a workload/)).toBeDefined();
   });
 });

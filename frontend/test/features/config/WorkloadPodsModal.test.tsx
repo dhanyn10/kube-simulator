@@ -385,6 +385,25 @@ describe('WorkloadPodsModal', () => {
     expect(screen.queryByTestId('controller-restart-policy-hint')).toBeNull();
   });
 
+  it('updates workload name and type from the setup tab', () => {
+    const deployment = { id: 'dep-setup', type: 'Deployment', data: { label: 'setup-app' } };
+    const updateNodeData = vi.fn();
+    useFlowStore.setState({ nodes: [deployment] as any, colorMode: 'dark', updateNodeData });
+
+    render(
+      <WorkloadPodsModal isOpen={true} onClose={onClose} selectedNode={deployment} />
+    );
+
+    fireEvent.click(screen.getByTestId('tab-setup'));
+
+    const nameInput = screen.getByPlaceholderText('workload-name');
+    fireEvent.change(nameInput, { target: { value: 'renamed-app' } });
+    expect(updateNodeData).toHaveBeenCalledWith('dep-setup', { label: 'renamed-app' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'StatefulSet' }));
+    expect(updateNodeData).toHaveBeenCalledWith('dep-setup', { workloadType: 'StatefulSet' });
+  });
+
   it('updates node image when selecting an image option', () => {
     const deployment = { id: 'dep-img', type: 'Deployment', data: { label: 'img-app' } };
     const updateNodeData = vi.fn();

@@ -184,7 +184,6 @@ export const useCombinedProfileModal = (
 
   /** Applies both snapshots from a combined profile to the selected Internet node. */
   const applyCombinedProfile = (profile: CombinedProfile) => {
-    if (isSimulating) return;
     const hadProfile = Boolean(nodeData.connectionProfile || nodeData.activeProfileName);
     const savedTraffic =
       hadProfile && typeof nodeData.preProfileTraffic === 'number'

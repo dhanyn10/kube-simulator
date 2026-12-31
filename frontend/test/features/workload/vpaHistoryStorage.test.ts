@@ -85,6 +85,7 @@ describe('vpaHistoryStorage', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     clearVpaHistory();
   });
@@ -109,5 +110,92 @@ describe('vpaHistoryStorage', () => {
     await loadVpaHistory();
     expect(getVpaSamples('dep-1')).toHaveLength(1);
     expect(getVpaSamples('dep-1')[0]).toEqual({ t: 1, cpuMilli: 100, memMiB: 128 });
+  });
+
+  it('resolves without throwing when opening IndexedDB fails', async () => {
+    const makeRequest = () => ({
+      result: undefined as unknown,
+      onsuccess: undefined as (() => void) | undefined,
+      onerror: undefined as (() => void) | undefined,
+      onupgradeneeded: undefined as (() => void) | undefined,
+    });
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const request = makeRequest();
+        queueMicrotask(() => request.onerror?.());
+        return request;
+      },
+    });
+
+    await expect(loadVpaHistory()).resolves.toBeUndefined();
+    await expect(persistVpaHistory()).resolves.toBeUndefined();
+  });
+
+  const createTransactionFaultIdb = (fault: 'onerror' | 'onabort') => {
+    const makeRequest = () => ({
+      result: [] as unknown,
+      onsuccess: undefined as (() => void) | undefined,
+      onerror: undefined as (() => void) | undefined,
+      onupgradeneeded: undefined as (() => void) | undefined,
+    });
+    const store = {
+      getAll: () => {
+        const request = makeRequest();
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+      put: () => makeRequest(),
+      clear: () => makeRequest(),
+    };
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: () => {},
+      transaction: () => {
+        const tx = {
+          oncomplete: undefined as (() => void) | undefined,
+          onerror: undefined as (() => void) | undefined,
+          onabort: undefined as (() => void) | undefined,
+          objectStore: () => store,
+        };
+        setTimeout(() => tx[fault]?.(), 0);
+        return tx;
+      },
+    };
+    return {
+      open: () => {
+        const request = makeRequest();
+        queueMicrotask(() => {
+          request.result = db;
+          request.onupgradeneeded?.();
+          request.onsuccess?.();
+        });
+        return request;
+      },
+    };
+  };
+
+  it.each(['onerror', 'onabort'] as const)(
+    'settles load and persist when the transaction fires %s',
+    async (fault) => {
+      vi.stubGlobal('indexedDB', createTransactionFaultIdb(fault));
+
+      await expect(loadVpaHistory()).resolves.toBeUndefined();
+      await expect(persistVpaHistory()).resolves.toBeUndefined();
+    }
+  );
+
+  it('persists sample history after the debounce delay when scheduled', async () => {
+    vi.useFakeTimers();
+    const idb = createFakeIndexedDb();
+    const openSpy = vi.spyOn(idb, 'open');
+    vi.stubGlobal('indexedDB', idb);
+
+    recordVpaSample('dep-scheduled', { t: 2, cpuMilli: 200, memMiB: 256 });
+    scheduleVpaHistoryPersist();
+    scheduleVpaHistoryPersist();
+
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(openSpy).toHaveBeenCalledTimes(1);
   });
 });

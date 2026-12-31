@@ -38,10 +38,9 @@ export const applySimulationControl = (
 };
 
 const applySimulationStateFields = (
-  source: SidebarSyncMessage['simulation'] | SidebarSyncMessage['state'],
+  source: NonNullable<SidebarSyncMessage['simulation'] | SidebarSyncMessage['state']>,
   updates: DetachedStoreUpdates,
 ) => {
-  if (!source) return;
   if (typeof source.isSimulating === 'boolean') updates.isSimulating = source.isSimulating;
   if (typeof source.isPaused === 'boolean') updates.isPaused = source.isPaused;
   if (source.simulationSpeed === 1 || source.simulationSpeed === 5 || source.simulationSpeed === 10) {
@@ -91,11 +90,12 @@ export const createProfileClockPublisher = () => {
 
   const flush = () => {
     pendingTimer = null;
-    if (!pendingClock) return;
     const nextClock = pendingClock;
     pendingClock = null;
-    setProfileSimulationClock(nextClock);
-    lastPublishAt = Date.now();
+    if (nextClock) {
+      setProfileSimulationClock(nextClock);
+      lastPublishAt = Date.now();
+    }
   };
 
   return (clock: ProfileClock | null, immediate = false) => {

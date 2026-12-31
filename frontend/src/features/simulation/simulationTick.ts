@@ -123,11 +123,9 @@ const syncInPlaceTrafficNodes = (currentNodes: Node[], updatedNodes: Node[]): vo
 
 /** Flattens all internet reachability sets into one active node id set. */
 const collectActiveReachableNodeIds = (
-  internetReachableMap?: Map<string, Set<string>>,
+  internetReachableMap: Map<string, Set<string>>,
 ): Set<string> => {
   const activeIds = new Set<string>();
-  if (!internetReachableMap) return activeIds;
-
   for (const reachableSet of internetReachableMap.values()) {
     for (const id of reachableSet) activeIds.add(id);
   }
@@ -197,6 +195,7 @@ export const runSimulationTick = ({
 
   const { edgeMap, targetEdgeMap } = buildEdgeMaps(currentEdges);
   const { workloads, internetNodes, nodeMap, childPodMap, nodeIndexMap } = classifyNodes(currentNodes);
+  const internetReachableMap = new Map<string, Set<string>>();
 
   const ctx: SimulationContext = {
     nodes: currentNodes,
@@ -215,7 +214,7 @@ export const runSimulationTick = ({
     childPodMap,
     internetNodes,
     nodeIndexMap,
-    internetReachableMap: new Map(),
+    internetReachableMap,
     resourceLimitItems: state.savedResourceLimits,
   };
 
@@ -224,7 +223,7 @@ export const runSimulationTick = ({
   for (const node of internetNodes) {
     if (updateInternetTraffic(node, ctx).hasChanges) hasTrafficChanges = true;
     const reachable = calculateReachability([node], edgeMap, activeEdgesSet, ctx.nodes);
-    ctx.internetReachableMap?.set(node.id, reachable);
+    internetReachableMap.set(node.id, reachable);
   }
 
   for (const workload of workloads) {
@@ -237,7 +236,7 @@ export const runSimulationTick = ({
   simulateAllResourceLogs(updatedNodes, newMetrics, set, {
     ticks,
     hasActiveInternetTraffic: hasActiveInternet,
-    reachableNodeIds: collectActiveReachableNodeIds(ctx.internetReachableMap),
+    reachableNodeIds: collectActiveReachableNodeIds(internetReachableMap),
   });
 
   handleTicksActivityLogs(ticks, workloads, set, state.activeIdentity);

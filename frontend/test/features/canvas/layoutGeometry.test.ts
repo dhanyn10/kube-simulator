@@ -120,6 +120,19 @@ describe('layoutGeometry', () => {
     });
   });
 
+  it('returns null bounds and viewport when absolute positions overflow to non-finite values', () => {
+    const hugeParent: LayoutNodeLike = { id: 'huge-parent', position: { x: 1e308, y: 1e308 } };
+    const hugeChild: LayoutNodeLike = {
+      id: 'huge-child',
+      parentId: 'huge-parent',
+      position: { x: 1e308, y: 1e308 },
+    };
+    const nodes = [hugeParent, hugeChild];
+
+    expect(getAbsoluteNodesBounds(nodes)).toBeNull();
+    expect(calculateFitViewport(nodes, 500, 500)).toBeNull();
+  });
+
   it('calculates a clamped centered viewport for child nodes using absolute positions', () => {
     expect(calculateFitViewport([], 500, 500)).toBeNull();
     expect(calculateFitViewport([{ position: { x: 0, y: 0 }, width: 10, height: 10 }], 0, 500)).toBeNull();

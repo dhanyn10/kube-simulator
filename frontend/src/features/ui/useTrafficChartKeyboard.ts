@@ -22,7 +22,6 @@ const toHoverData = (point: ChartPoint, value = point.val): ProfileHoverData => 
 });
 
 const findNearestPointIndex = (points: ChartPoint[], minuteIdx: number): number => {
-  if (points.length === 0) return -1;
   let nearestIndex = 0;
   let smallestDiff = Infinity;
   for (let index = 0; index < points.length; index++) {

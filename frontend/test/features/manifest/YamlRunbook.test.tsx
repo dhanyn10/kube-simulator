@@ -93,6 +93,65 @@ describe('YamlRunbook', () => {
     expect(screen.queryByText('Before Apply')).toBeNull();
   });
 
+  it('renders alternative steps and requirement lists in dark and light modes', () => {
+    const alternativeDark = makeStep({
+      id: 'alternative-dark',
+      alternative: true,
+      requirements: ['Enable feature flag'],
+      tone: 'info',
+    });
+    const alternativeLight = makeStep({
+      id: 'alternative-light',
+      alternative: true,
+      requirements: ['Install kubectl'],
+      tone: 'info',
+    });
+
+    const { rerender } = render(
+      <YamlRunbook
+        steps={[alternativeDark]}
+        colorMode="dark"
+        copiedCommandId={null}
+        onCopyCommand={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Alternative')).toBeInTheDocument();
+    expect(screen.getByText('Enable feature flag')).toBeInTheDocument();
+    expect(screen.getByText('Before you start')).toBeInTheDocument();
+
+    rerender(
+      <YamlRunbook
+        steps={[alternativeLight]}
+        colorMode="dark"
+        copiedCommandId={null}
+        onCopyCommand={vi.fn()}
+      />
+    );
+
+    rerender(
+      <YamlRunbook
+        steps={[alternativeLight]}
+        colorMode="light"
+        copiedCommandId={null}
+        onCopyCommand={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Install kubectl')).toBeInTheDocument();
+    expect(screen.getByText('Alternative')).toBeInTheDocument();
+  });
+
+  it('skips requirements when the list is empty', () => {
+    const step = makeStep({ id: 'empty-requirements', requirements: [] });
+
+    render(
+      <YamlRunbook steps={[step]} colorMode="dark" copiedCommandId={null} onCopyCommand={vi.fn()} />
+    );
+
+    expect(screen.queryByText('Before you start')).toBeNull();
+  });
+
   it('renders notes and urls for a normal step in light mode', () => {
     const step = makeStep({ notes: ['Light note'], urls: ['http://localhost:3000'] });
 

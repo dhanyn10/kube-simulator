@@ -1550,7 +1550,7 @@ describe('createUiSlice', () => {
   });
 
   it('sets colorMode via setColorMode and sidebarDetached via setSidebarDetached', () => {
-    const { setColorMode, setSidebarDetached } = useFlowStore.getState();
+    const { setColorMode, setSidebarDetached, setRightSidebarDetached } = useFlowStore.getState();
 
     setColorMode('light');
     expect(useFlowStore.getState().colorMode).toBe('light');
@@ -1563,5 +1563,93 @@ describe('createUiSlice', () => {
 
     setSidebarDetached(false);
     expect(useFlowStore.getState().isSidebarDetached).toBe(false);
+
+    setRightSidebarDetached(true);
+    expect(useFlowStore.getState().isRightSidebarDetached).toBe(true);
+    setRightSidebarDetached(false);
+  });
+
+  it('sets and resets canvas grid and control visibility settings', () => {
+    const {
+      setCanvasGridSize,
+      setCanvasControlVisible,
+      resetCanvasControlsVisibility,
+    } = useFlowStore.getState();
+    const saveSetting = (globalThis as any).go.main.App.SaveSetting;
+
+    setCanvasGridSize(40);
+    expect(useFlowStore.getState().canvasGridSize).toBe(40);
+    expect(saveSetting).toHaveBeenCalledWith('app_settings_json', expect.stringContaining('"canvasGridSize":40'));
+
+    const callsBeforeInvalid = saveSetting.mock.calls.length;
+    setCanvasControlVisible('not-a-control' as any, false);
+    expect(saveSetting.mock.calls.length).toBe(callsBeforeInvalid);
+
+    setCanvasControlVisible('zoom-in', false);
+    expect(useFlowStore.getState().canvasControlVisibility['zoom-in']).toBe(false);
+
+    resetCanvasControlsVisibility();
+    expect(useFlowStore.getState().canvasControlVisibility['zoom-in']).toBe(true);
+  });
+
+  it('loads saved libraries, merges embedded node profiles, and invokes hydrated node handlers', async () => {
+    const savedLimit = { id: 'rl-saved', name: 'saved-limit', cpuRequest: '100m', cpuLimit: '200m' };
+    const embeddedLimit = { id: 'rl-embedded', name: 'embedded-limit', cpuRequest: '300m', cpuLimit: '400m' };
+    const embeddedHpa = { id: 'hpa-embedded', name: 'embedded-hpa', minReplicas: 1, maxReplicas: 5, targetCPU: 80 };
+    const embeddedVpa = { id: 'vpa-embedded', name: 'embedded-vpa', updateMode: 'Auto' };
+
+    const mockContent = JSON.stringify({
+      nodes: [
+        {
+          id: 'dep-embedded',
+          type: 'Deployment',
+          position: { x: 0, y: 0 },
+          data: {
+            label: 'embedded-dep',
+            resourceLimits: [embeddedLimit],
+            hpas: [embeddedHpa],
+            vpas: [embeddedVpa],
+          },
+        },
+      ],
+      edges: [],
+    });
+
+    (globalThis as any).go.main.App.GetSetting = vi.fn((key: string) => {
+      if (key === 'kube_resource_limits_data') return Promise.resolve(JSON.stringify([savedLimit]));
+      if (key === 'kube_hpas_data') return Promise.resolve(JSON.stringify([{ id: 'hpa-saved', name: 'saved-hpa' }]));
+      if (key === 'kube_vpas_data') return Promise.resolve(JSON.stringify([{ id: 'vpa-saved', name: 'saved-vpa' }]));
+      if (key === 'auto_saved_profile_content') return Promise.resolve(mockContent);
+      return Promise.resolve('');
+    });
+
+    const { loadSettingsJson } = useFlowStore.getState();
+    await loadSettingsJson();
+    await new Promise((r) => setTimeout(r, 50));
+
+    const state = useFlowStore.getState();
+    expect(state.savedResourceLimits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'rl-saved' }),
+        expect.objectContaining({ id: 'rl-embedded' }),
+      ])
+    );
+    expect(state.savedHpas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'hpa-saved' }),
+        expect.objectContaining({ id: 'hpa-embedded' }),
+      ])
+    );
+    expect(state.savedVpas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'vpa-saved' }),
+        expect.objectContaining({ id: 'vpa-embedded' }),
+      ])
+    );
+    expect(state.nodes[0].id).toBe('dep-embedded');
+
+    // Invoking a hydrated handler exercises the store getter passed to hydrateNodes.
+    state.nodes[0].data.onRename?.('renamed-embedded');
+    expect(useFlowStore.getState().nodes[0].data.label).toBe('renamed-embedded');
   });
 });

@@ -1076,4 +1076,99 @@ describe('InternetProfileModal', () => {
     expect(within(detachedControls).getByRole('button', { name: /resume/i })).toBeDefined();
     expect(within(detachedControls).getByRole('button', { name: /stop/i })).toBeDefined();
   });
+
+  it('declines attach and detach when an unsaved weight draft discard is rejected', async () => {
+    const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(false);
+    const onAttach = vi.fn();
+    const detachedRender = render(
+      <InternetProfileModal
+        isOpen={true}
+        detached
+        selectedNode={dummyNode}
+        performUpdate={mockPerformUpdate}
+        onClose={mockOnClose}
+        onAttach={onAttach}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    await screen.findByText('Weight Profiles');
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+    const detachedNameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(detachedNameInput, { target: { value: 'Draft Attach' } });
+    fireEvent.click(screen.getByTestId('attach-traffic-profile-btn'));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(onAttach).not.toHaveBeenCalled();
+    detachedRender.unmount();
+
+    mockOpenTrafficProfileWindow.mockClear();
+    render(
+      <InternetProfileModal
+        isOpen={true}
+        onClose={mockOnClose}
+        selectedNode={dummyNode}
+        performUpdate={mockPerformUpdate}
+      />
+    );
+    fireEvent.click(screen.getByTestId('internet-profile-tab-weight'));
+    await screen.findByText('Weight Profiles');
+    fireEvent.click(screen.getByTestId('create-traffic-weight-profile-btn'));
+    const attachedNameInput = document.getElementById('traffic-weight-profile-name') as HTMLInputElement;
+    fireEvent.change(attachedNameInput, { target: { value: 'Draft Detach' } });
+    fireEvent.click(screen.getByTestId('traffic-profile-detach-btn'));
+    expect(mockOpenTrafficProfileWindow).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('restores attached modal state when opening the detached window returns false', async () => {
+    mockOpenTrafficProfileWindow.mockResolvedValueOnce(false);
+    const onDetach = vi.fn();
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+          onDetach={onDetach}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('traffic-profile-detach-btn'));
+      await Promise.resolve();
+    });
+
+    expect(onDetach).not.toHaveBeenCalled();
+    const state = useFlowStore.getState();
+    expect(state.isInternetProfileModalDetached).toBe(false);
+    expect(state.isInternetProfileModalOpen).toBe(false);
+    expect(state.internetProfileTargetId).toBeNull();
+  });
+
+  it('restores only the detached flag when opening the window rejects without onDetach', async () => {
+    mockOpenTrafficProfileWindow.mockRejectedValueOnce(new Error('window failed'));
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('traffic-profile-detach-btn'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const state = useFlowStore.getState();
+    expect(state.isInternetProfileModalDetached).toBe(false);
+    expect(state.isInternetProfileModalOpen).toBe(true);
+    expect(state.internetProfileTargetId).toBe('node-internet-1');
+  });
 });

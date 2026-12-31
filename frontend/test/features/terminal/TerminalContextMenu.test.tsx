@@ -93,6 +93,23 @@ describe('TerminalContextMenu', () => {
     expect(authSlot.querySelector('svg')).toBeNull();
   });
 
+  it('detaches the terminal and closes the menu when the detach item is clicked', () => {
+    const onDetachTerminal = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <TerminalContextMenu
+        {...defaultProps}
+        onClose={onClose}
+        onDetachTerminal={onDetachTerminal}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('terminal-context-detach'));
+
+    expect(onDetachTerminal).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('closes on Escape key press', () => {
     render(<TerminalContextMenu {...defaultProps} />);
 
