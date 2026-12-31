@@ -107,4 +107,19 @@ describe('MetricSeriesRing', () => {
     expect(compact.dep.at(-1)?.tickIndex).toBe(3000);
     expect(series).toHaveLength(2880);
   });
+
+  it('ignores empty seeds and exposes JSON serialization on the array proxy', () => {
+    const ring = new MetricSeriesRing(2);
+    ring.seed([]);
+    expect(ring).toHaveLength(0);
+
+    const proxy = createMetricSeriesRing(3);
+    getMetricSeriesRing(proxy)!.appendOrReplace(makePoint(1, 10));
+
+    expect((proxy as SimulationMetricPoint[] & { toJSON: () => SimulationMetricPoint[] }).toJSON())
+      .toEqual([expect.objectContaining({ tickIndex: 1, cpuPercent: 10 })]);
+    expect(getMetricSeriesRing([])).toBeNull();
+    expect(getMetricSeriesRing(null)).toBeNull();
+    expect(getMetricSeriesRing('not-an-object')).toBeNull();
+  });
 });

@@ -111,4 +111,42 @@ describe('VPAModal', () => {
       expect.objectContaining({ name: 'custom-vpa', updateMode: 'Auto' })
     );
   });
+
+  it('renders nothing when closed and shows the target subtitle when provided', () => {
+    const onClose = vi.fn();
+    const onSave = vi.fn();
+    const { rerender } = render(
+      <VPAModal isOpen={false} onClose={onClose} targetNodeId="dep-1" onSave={onSave} />
+    );
+    expect(screen.queryByText('Attach VPA Autoscaling')).toBeNull();
+
+    rerender(
+      <VPAModal
+        isOpen
+        onClose={onClose}
+        targetNodeId="dep-1"
+        targetNodeLabel="web"
+        onSave={onSave}
+      />
+    );
+    expect(screen.getByText('Target card: web')).toBeDefined();
+  });
+
+  it('renders a fallback Off update mode for recorded profiles without one', () => {
+    useFlowStore.setState({
+      savedVpas: [{ id: 'vpa-no-mode', name: 'no-mode' } as any],
+    });
+
+    render(
+      <VPAModal
+        isOpen
+        onClose={vi.fn()}
+        targetNodeId="dep-1"
+        onSave={vi.fn()}
+        initialViewMode="list"
+      />
+    );
+
+    expect(screen.getByText('Off')).toBeDefined();
+  });
 });

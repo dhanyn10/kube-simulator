@@ -173,4 +173,41 @@ describe('IncrementalChartAggregator', () => {
     const actual = aggregator.getChartData(legacyMetrics, deployments, '1h');
     expect(actual).toEqual(buildSystemMonitorChartData(legacyMetrics, deployments, '1h'));
   });
+
+  it('treats a missing minute index on interior points as zero in incremental and rebuild paths', () => {
+    const aggregator = createIncrementalChartAggregator();
+    const withMissingMiddleMinute = (points: SimulationMetricPoint[]) =>
+      points.map((point, index) =>
+        index === 1 ? { ...point, minuteIndex: undefined } : point
+      );
+    const metrics = {
+      'dep-1': withMissingMiddleMinute(makeSeries(1, 4, 0)),
+      'dep-2': withMissingMiddleMinute(makeSeries(1, 4, 17)),
+    };
+
+    expectSameAsLegacy(aggregator, metrics);
+  });
+
+  it('handles deployments with missing or empty metric series', () => {
+    const aggregator = createIncrementalChartAggregator();
+    const missingDep2 = { 'dep-1': makeSeries(1, 3, 0) };
+    expectSameAsLegacy(aggregator, missingDep2);
+
+    const emptyDep2 = { 'dep-1': makeSeries(1, 6, 0), 'dep-2': [] };
+    const actual = aggregator.getChartData(emptyDep2, deployments, '1h');
+    expect(actual).toEqual(buildSystemMonitorChartData(emptyDep2, deployments, '1h'));
+  });
+
+  it('falls back to the legacy builder when minute indexes exist but tick indexes are missing', () => {
+    const aggregator = createIncrementalChartAggregator();
+    const metrics = {
+      'dep-1': makeSeries(1, 3, 0).map((point, index) =>
+        index === 0 ? { ...point, tickIndex: undefined as unknown as number } : point
+      ),
+      'dep-2': makeSeries(1, 3, 17),
+    };
+
+    const actual = aggregator.getChartData(metrics, deployments, '1h');
+    expect(actual).toEqual(buildSystemMonitorChartData(metrics, deployments, '1h'));
+  });
 });
