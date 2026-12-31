@@ -367,6 +367,53 @@ describe('terminalCommands', () => {
       expect(handleSetResourcesCommand('kubectl set image deployment/my-dep app=nginx:1.25', mockCtx)).toBe(false);
     });
 
+    it('covers scale and set-image parser early returns and pod image fallback', () => {
+      expect(handleScaleCommand('kubectl scale invalid-target --replicas=2', mockCtx)).toBe(false);
+      expect(handleScaleCommand('kubectl scale service/my-svc --replicas=2', mockCtx)).toBe(false);
+      expect(handleScaleCommand('kubectl scale deployment/my-dep --foo=2', mockCtx)).toBe(false);
+      expect(handleScaleCommand('kubectl scale deployment/my-dep --replicas=abc', mockCtx)).toBe(false);
+
+      expect(handleSetImageCommand('kubectl set image invalid-target app=nginx:1', mockCtx)).toBe(false);
+      expect(handleSetImageCommand('kubectl set image service/my-svc app=nginx:1', mockCtx)).toBe(false);
+      expect(handleSetImageCommand('kubectl set image deployment/my-dep app=', mockCtx)).toBe(true);
+      expect(handleSetImageCommand('kubectl set image deployment/my-dep bad$=nginx:1', mockCtx)).toBe(true);
+
+      mockCtx.nodes.push({
+        id: 'pod-no-image',
+        type: 'Pod',
+        data: { label: 'pod-no-img' },
+        position: { x: 0, y: 0 },
+      } as any);
+      mockCtx.overridePrevImage = undefined;
+      activityLogs = [];
+      expect(handleSetImageCommand('kubectl set image pod/pod-no-img app=redis:7', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('replacing nginx:latest with redis:7'))).toBe(true);
+    });
+
+    it('covers resource override parser edge cases and workload targets', () => {
+      expect(handleSetResourcesCommand('kubectl set resources invalid-target --limits=cpu=1', mockCtx)).toBe(false);
+
+      activityLogs = [];
+      const handled = handleSetResourcesCommand(
+        'kubectl set resources deployment/my-dep --limits=cpu=,memory=256Mi,invalid,storage=1Gi --unknown=x extra',
+        mockCtx
+      );
+      expect(handled).toBe(true);
+      expect(mockCtx.updateNodeData).toHaveBeenCalledWith('deploy-1', { memoryLimit: '256Mi' });
+
+      activityLogs = [];
+      expect(handleSetResourcesCommand('kubectl set resources deployment/my-dep --limits=storage=1Gi', mockCtx)).toBe(true);
+      expect(activityLogs.some(l => l.includes('at least one of --limits or --requests is required'))).toBe(true);
+
+      mockCtx.nodes.push(
+        { id: 'rs-1', type: 'ReplicaSet', data: { label: 'my-rs' }, position: { x: 0, y: 0 } } as any,
+        { id: 'sts-1', type: 'StatefulSet', data: { label: 'my-sts' }, position: { x: 0, y: 0 } } as any
+      );
+      expect(handleSetResourcesCommand('kubectl set resources rs/my-rs --requests=memory=128Mi', mockCtx)).toBe(true);
+      expect(handleSetResourcesCommand('kubectl set resources statefulset/my-sts --limits=cpu=1', mockCtx)).toBe(true);
+      expect(handleSetResourcesCommand('kubectl set resources rs/missing-rs --limits=cpu=1', mockCtx)).toBe(true);
+    });
+
     it('handleRolloutStatusCommand checks rollout status or missing deployment', () => {
       let handled = handleRolloutStatusCommand('kubectl rollout status deployment/my-dep', mockCtx);
       expect(handled).toBe(true);

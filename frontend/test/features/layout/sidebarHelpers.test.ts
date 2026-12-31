@@ -146,6 +146,20 @@ describe('sidebarHelpers', () => {
       initialViewMode: 'list',
     });
     expect(onAddNode).not.toHaveBeenCalled();
+
+    const setWorkerBudgetModalOpen = vi.fn();
+    executeSidebarAddNode('Worker', onAddNode, { ...mockContext, setWorkerBudgetModalOpen });
+    expect(setWorkerBudgetModalOpen).toHaveBeenCalledWith(true);
+    expect(onAddNode).not.toHaveBeenCalled();
+
+    const setVpaModalTargetNode = vi.fn();
+    executeSidebarAddNode('VPA', onAddNode, { ...mockContext, setVpaModalTargetNode });
+    expect(setVpaModalTargetNode).toHaveBeenCalledWith({
+      id: 'cluster-scaling',
+      label: 'Cluster VPAs',
+      initialViewMode: 'list',
+    });
+    expect(onAddNode).not.toHaveBeenCalled();
   });
 
   it('executes executeSidebarAddNode with setConfigMapModalTargetNode and setSecretModalTargetNode opening list mode', () => {

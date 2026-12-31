@@ -487,5 +487,28 @@ describe('useFileSystem branch coverage additions', () => {
       },
       'Canvas exceeds maximum of 5000 nodes'
     );
+    expectFailure(
+      {
+        name: 'TooManyEdges',
+        canvas: JSON.stringify({ edges: Array.from({ length: 10001 }, (_, i) => ({ source: `a${i}`, target: `b${i}` })) }),
+      },
+      'Canvas exceeds maximum of 10000 edges'
+    );
+  });
+
+  it('derives edge ids, initializes store getter callbacks, and invokes hydrated handlers', () => {
+    useFlowStore.setState({ logs: [], isLogModalOpen: false });
+    const canvas = JSON.stringify({
+      nodes: [{ id: 7, type: 'Pod', data: { label: 'Pod 7' }, position: { x: 0, y: 0 } }],
+      edges: [{ source: 7, target: 7 }],
+    });
+    expect(parseAndHydrateProject(JSON.stringify({ name: 'Derived', canvas }))).toBe(true);
+
+    const state = useFlowStore.getState();
+    expect(state.edges[0].id).toBe('7-7');
+    expect(state.nodes[0].data.onRename).toBeTypeOf('function');
+
+    state.nodes[0].data.onRename?.('renamed-pod');
+    expect(useFlowStore.getState().nodes[0].data.label).toContain('renamed-pod');
   });
 });

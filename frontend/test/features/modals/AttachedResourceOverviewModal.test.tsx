@@ -511,4 +511,48 @@ describe('AttachedResourceOverviewModal', () => {
     expect(screen.getByText('PORT:')).toBeInTheDocument();
     expect(screen.getByText('3000')).toBeInTheDocument();
   });
+
+  it('covers saved VPA overview edit, delete, add, and cluster ResourceLimit deletion paths', () => {
+    const onClose = vi.fn();
+    const setVpaModalTargetNode = vi.fn();
+    const deleteSavedVpa = vi.fn();
+    const deleteSavedResourceLimit = vi.fn();
+    const addLog = vi.fn();
+
+    useFlowStore.setState({
+      nodes: [],
+      savedVpas: [{ id: 'vpa-saved', name: 'saved-vpa', updateMode: 'Auto' }],
+      savedResourceLimits: [{ id: 'rl-saved', name: 'saved-limits' }],
+      deleteSavedVpa,
+      deleteSavedResourceLimit,
+      setVpaModalTargetNode,
+      addLog,
+    } as any);
+
+    const { unmount } = render(<AttachedResourceOverviewModal type="VPA" onClose={onClose} />);
+    expect(screen.getByText('saved-vpa')).toBeInTheDocument();
+    expect(screen.getByText(/Update mode: Auto/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Edit VPA saved-vpa'));
+    expect(onClose).toHaveBeenCalled();
+    expect(setVpaModalTargetNode).toHaveBeenCalledWith({
+      id: 'cluster-storage',
+      label: 'Cluster (Local Storage)',
+      initialItem: expect.objectContaining({ id: 'vpa-saved', name: 'saved-vpa' }),
+    });
+
+    fireEvent.click(screen.getByTitle('Delete VPA saved-vpa'));
+    expect(deleteSavedVpa).toHaveBeenCalledWith('vpa-saved');
+
+    fireEvent.click(screen.getByTestId('overview-add-vpa-btn'));
+    expect(setVpaModalTargetNode).toHaveBeenCalledWith({
+      id: 'cluster-storage',
+      label: 'Cluster VPA Profile',
+    });
+    unmount();
+
+    render(<AttachedResourceOverviewModal type="ResourceLimit" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTitle('Delete Resource Limit saved-limits'));
+    expect(deleteSavedResourceLimit).toHaveBeenCalledWith('rl-saved');
+  });
 });

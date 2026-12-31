@@ -45,6 +45,27 @@ describe('useFlowStore - Terminal Slice', () => {
     expect(useFlowStore.getState().terminalSelectedResourceId).toBe('node-1');
   });
 
+  it('tracks quick-connect target and safely updates empty command history', () => {
+    useFlowStore.getState().setQuickConnectTargetNodeId('pod-quick');
+    expect(useFlowStore.getState().quickConnectTargetNodeId).toBe('pod-quick');
+
+    useFlowStore.setState({ terminalCommandHistory: [] });
+    const before = useFlowStore.getState().terminalCommandHistory;
+    useFlowStore.getState().setLatestTerminalCommandStatus('success');
+    expect(useFlowStore.getState().terminalCommandHistory).toBe(before);
+  });
+
+  it('keeps terminal logs when the audit write rejects', async () => {
+    const write = vi.spyOn(gateway, 'writeLogFields').mockRejectedValue(new Error('audit offline'));
+
+    useFlowStore.getState().addTerminalLog('pod-reject', 'line kept in memory');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(useFlowStore.getState().terminalLogs['pod-reject']).toEqual(['line kept in memory']);
+  });
+
   it('adds activity logs and caps length', () => {
     expect(useFlowStore.getState().activityLogs).toEqual([]);
 

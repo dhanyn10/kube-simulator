@@ -427,4 +427,28 @@ describe('useTerminalSync', () => {
     channel.close();
     unmount();
   });
+
+  it('clears pending fields and skips broadcast when a debounced change returns to the last serialized value', async () => {
+    setLocationSearch('');
+    const { channel, received } = createObserver();
+    useFlowStore.setState({ isTerminalDetached: true, activityLogs: [] });
+    const { unmount } = renderHook(() => useTerminalSync());
+
+    await act(async () => {
+      useFlowStore.setState({ activityLogs: ['sent'] });
+      await waitForMessages();
+    });
+    const countAfterBaseline = received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE').length;
+
+    await act(async () => {
+      useFlowStore.setState({ activityLogs: ['temporary'] });
+      useFlowStore.setState({ activityLogs: ['sent'] });
+      await waitForMessages();
+    });
+
+    expect(received.filter((message) => message.type === 'TERMINAL_STATE_UPDATE')).toHaveLength(countAfterBaseline);
+
+    channel.close();
+    unmount();
+  });
 });

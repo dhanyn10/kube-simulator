@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAttachedResourceSettings } from '@/features/config/useAttachedResourceSettings';
 import { useFlowStore } from '@/store';
@@ -195,5 +195,42 @@ describe('useAttachedResourceSettings', () => {
     );
 
     expect(result.current.items).toEqual([]);
+  });
+
+  it('delegates saves to the custom onSaveItem callback and closes the editor', () => {
+    const onSaveItem = vi.fn();
+    const updateNodeData = vi.fn();
+    useFlowStore.setState({
+      updateNodeData,
+      nodes: [
+        {
+          id: 'node-custom-save',
+          data: {
+            label: 'Custom Save Node',
+            secrets: [{ id: 'sec-1', name: 'my-secret' }],
+          },
+        },
+      ],
+    });
+
+    const data = useFlowStore.getState().nodes[0].data;
+    const { result } = renderHook(() =>
+      useAttachedResourceSettings(
+        data,
+        'node-custom-save',
+        'secrets',
+        'Secret',
+        undefined,
+        onSaveItem
+      )
+    );
+
+    act(() => {
+      result.current.handleSaveItem({ id: 'sec-2', name: 'saved-secret' });
+    });
+
+    expect(onSaveItem).toHaveBeenCalledWith({ id: 'sec-2', name: 'saved-secret' });
+    expect(result.current.isEditModalOpen).toBe(false);
+    expect(updateNodeData).not.toHaveBeenCalled();
   });
 });

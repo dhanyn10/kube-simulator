@@ -221,6 +221,67 @@ describe('useTerminalScroll', () => {
     expect(result.current.isAutoscroll).toBe(true);
   });
 
+  it('cancels a pending trailing timer when the throttle window elapses and ignores duplicate timers inside it', () => {
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    const { result, rerender } = renderHook(
+      ({ logs }: { logs: string[] }) => useTerminalScroll(true, 'activity', 1, 1, logs),
+      { initialProps: { logs: ['a'] } }
+    );
+
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'scrollHeight', { value: 500, configurable: true });
+    const scrollTo = vi.fn();
+    el.scrollTo = scrollTo;
+    (result.current.contentAreaRef as any).current = el;
+
+    act(() => {
+      result.current.handleToggleAutoscroll(true);
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    rerender({ logs: ['a', 'b'] });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    rerender({ logs: ['a', 'b', 'c'] });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.setSystemTime(Date.now() + 80);
+    });
+    rerender({ logs: ['a', 'b', 'c', 'd'] });
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not update the last scroll timestamp when a trailing scroll has no scrollable element', () => {
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    const { result, rerender } = renderHook(
+      ({ logs }: { logs: string[] }) => useTerminalScroll(true, 'activity', 1, 1, logs),
+      { initialProps: { logs: ['a'] } }
+    );
+
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'scrollHeight', { value: 500, configurable: true });
+    el.scrollTo = vi.fn();
+    (result.current.contentAreaRef as any).current = el;
+
+    act(() => {
+      result.current.handleToggleAutoscroll(true);
+    });
+    el.scrollTo.mockClear();
+    rerender({ logs: ['a', 'b'] });
+    (result.current.contentAreaRef as any).current = null;
+
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(el.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('throttles and coalesces live autoscroll bursts with instant scrolling and cleans up timers', () => {
     const { result, rerender, unmount } = renderHook(
       ({ logs }: { logs: string[] }) => useTerminalScroll(true, 'activity', 1, 1, logs),

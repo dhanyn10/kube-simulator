@@ -113,8 +113,6 @@ const openAttachModal = (type: K8sResourceType, target: Node): void => {
     case 'HPA':
       useFlowStore.setState({ hpaModalTargetNode: payload });
       break;
-    default:
-      break;
   }
 };
 

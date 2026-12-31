@@ -41,6 +41,11 @@ describe('stringParsingHelpers', () => {
     it('keeps labels with shorter trailing segments', () => {
       expect(stripPodHashSuffix('myapp-k98z-m1aa')).toBe('myapp-k98z-m1aa');
     });
+
+    it('keeps labels whose 5-character trailing segment has disallowed characters', () => {
+      expect(stripPodHashSuffix('myapp-ab!de')).toBe('myapp-ab!de');
+      expect(stripPodHashSuffix('myapp-ABCDE')).toBe('myapp-ABCDE');
+    });
   });
 
   describe('replaceWhitespaceWithDash', () => {

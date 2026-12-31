@@ -8,6 +8,7 @@ import {
 } from '@/hooks/useSidebarSync';
 import { useFlowStore } from '@/store';
 import { getBackendGateway, setBackendGateway, resetBackendGateway, MockBackendGateway } from '@/gateway';
+import { logger } from '@/features/logging/logger';
 
 describe('useSidebarSync', () => {
   let originalLocation: Location;
@@ -81,6 +82,7 @@ describe('useSidebarSync', () => {
         result.current.broadcastAttachSidebar('left');
         result.current.broadcastAttachInternetProfileModal();
         result.current.broadcastCloseInternetProfileModal();
+        result.current.broadcastTrafficProfileDetachedClosed();
         result.current.broadcastModalRequest('KUBE_IAM', 'node-1');
         result.current.broadcastModalRequest('WORKER_BUDGET');
         result.current.broadcastUpdateNodeData('node-1', { label: 'updated-node' });
@@ -93,6 +95,7 @@ describe('useSidebarSync', () => {
           { type: 'ATTACH_SIDEBAR', side: 'left' },
           { type: 'ATTACH_INTERNET_PROFILE_MODAL' },
           { type: 'CLOSE_INTERNET_PROFILE_MODAL' },
+          { type: 'TRAFFIC_PROFILE_DETACHED_CLOSED' },
           { type: 'MODAL_REQUEST', modalId: 'KUBE_IAM', nodeId: 'node-1' },
           { type: 'MODAL_REQUEST', modalId: 'WORKER_BUDGET', nodeId: undefined },
           { type: 'UPDATE_NODE_DATA', nodeId: 'node-1', data: { label: 'updated-node' } },
@@ -610,6 +613,55 @@ describe('useSidebarSync', () => {
       unmount();
     });
 
+    it('ignores detached-closed events when modal is already attached and skips unload cleanup when not detached', async () => {
+      setLocationSearch('');
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-keep',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: false,
+      });
+      const gw = getBackendGateway();
+      const closeSpy = vi.spyOn(gw, 'closeTrafficProfileWindow');
+      const { unmount } = renderHook(() => useSidebarSync());
+
+      await act(async () => {
+        globalThis.dispatchEvent(new Event('pagehide'));
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(closeSpy).not.toHaveBeenCalled();
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(true);
+      expect(useFlowStore.getState().internetProfileTargetId).toBe('net-keep');
+      unmount();
+    });
+
+    it('logs and resets state when closing the detached Traffic Profile window rejects during unload', async () => {
+      setLocationSearch('');
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-reject',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      const gw = getBackendGateway();
+      vi.spyOn(gw, 'closeTrafficProfileWindow').mockRejectedValue(new Error('close failed'));
+      const warnSpy = vi.spyOn(logger, 'warn');
+      const { unmount } = renderHook(() => useSidebarSync());
+
+      await act(async () => {
+        globalThis.dispatchEvent(new Event('beforeunload'));
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[sidebarSync] Failed to close Traffic Profile window on unload:',
+        expect.any(Error)
+      );
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(false);
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(false);
+      warnSpy.mockRestore();
+      unmount();
+    });
+
     it('closes detached Traffic Profile and resets state when main window unloads', async () => {
       setLocationSearch('');
       useFlowStore.setState({
@@ -812,6 +864,29 @@ describe('useSidebarSync', () => {
 
       expect(useFlowStore.getState().isKubeIamModalOpen).toBe(false);
 
+      unmount();
+    });
+
+    it('ignores traffic profile backend events inside detached windows', async () => {
+      setLocationSearch('?mode=sidebar-left');
+      useFlowStore.setState({
+        internetProfileTargetId: 'net-detached',
+        isInternetProfileModalOpen: true,
+        isInternetProfileModalDetached: true,
+      });
+      const { unmount } = renderHook(() => useSidebarSync());
+      const gw = getBackendGateway();
+
+      await act(async () => {
+        gw.emitEvent('traffic-profile-attach-request');
+        gw.emitEvent('traffic-profile-close-request');
+        gw.emitEvent('traffic-profile-detached-closed');
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      expect(useFlowStore.getState().isInternetProfileModalOpen).toBe(true);
+      expect(useFlowStore.getState().isInternetProfileModalDetached).toBe(true);
+      expect(useFlowStore.getState().internetProfileTargetId).toBe('net-detached');
       unmount();
     });
 

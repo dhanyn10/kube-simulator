@@ -812,6 +812,20 @@ describe('App Component', () => {
       fireEvent.keyDown(globalThis, { key: 'Escape' });
     });
 
+    // 1b. File -> Open Project... opens the same save/projects modal
+    await act(async () => {
+      fireEvent.click(screen.getByText('File'));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Open Project...'));
+    });
+    expect(await screen.findByText('Save Architecture & Recent Files')).toBeInTheDocument();
+
+    // Close Save modal
+    await act(async () => {
+      fireEvent.keyDown(globalThis, { key: 'Escape' });
+    });
+
     // 2. Resource -> Scenarios
     await act(async () => {
       fireEvent.click(screen.getByText('Resource'));

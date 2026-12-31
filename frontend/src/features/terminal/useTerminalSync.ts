@@ -34,8 +34,6 @@ export const useTerminalSync = () => {
   const channelRef = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
-    if (typeof globalThis === 'undefined') return;
-
     const channel = new BroadcastChannel(TERMINAL_CHANNEL_NAME);
     channelRef.current = channel;
     const gw = getBackendGateway();
@@ -51,12 +49,7 @@ export const useTerminalSync = () => {
       : null;
 
     const flushPendingFields = () => {
-      if (pendingFields.size === 0) return;
       const store = useFlowStore.getState();
-      if (!store.isTerminalDetached) {
-        pendingFields.clear();
-        return;
-      }
       const result = capturePartialState(store, pendingFields, lastSerialized);
       pendingFields.clear();
       if (!result) return;
