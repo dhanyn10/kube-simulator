@@ -325,6 +325,36 @@ describe('ResourcePrecedenceView (Secret)', () => {
     expect(screen.getByTestId('sec-id-sec-1')).toBeInTheDocument();
   });
 
+  it('ignores repeated dragOver events on the same row', () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'pod-auth', data: { secrets: [mockSecretItems[0].rawItem, mockSecretItems[1].rawItem] } }],
+      updateNodeData: vi.fn(),
+      savedSecrets: [],
+      setSavedSecrets: vi.fn(),
+      addLog: vi.fn(),
+    });
+
+    render(
+      <ResourcePrecedenceView
+        resourceType="Secret"
+        profileName="prod-session"
+        items={mockSecretItems}
+        isDark={true}
+        onEditItem={mockOnEditItem}
+        onDeleteItem={mockOnDeleteItem}
+      />
+    );
+
+    const firstHandle = screen.getByTestId('sec-drag-handle-sec-1');
+    const secondRow = screen.getByTestId('sec-id-sec-2').closest('tr')!;
+    const dt = { setData: vi.fn(), getData: vi.fn().mockReturnValue(''), effectAllowed: 'move', dropEffect: 'none' };
+    fireEvent.dragStart(firstHandle, { dataTransfer: dt });
+    fireEvent.dragOver(secondRow, { dataTransfer: dt });
+    fireEvent.dragOver(secondRow, { dataTransfer: dt });
+
+    expect(screen.getByTestId('sec-id-sec-2')).toBeInTheDocument();
+  });
+
   it('clears drag state when a drag ends without dropping', () => {
     useFlowStore.setState({
       nodes: [{ id: 'pod-auth', data: { secrets: [mockSecretItems[0].rawItem, mockSecretItems[1].rawItem] } }],

@@ -1399,6 +1399,23 @@ describe('TerminalPanel', () => {
     });
   });
 
+  it('hides the detach action in the context menu of a detached terminal', () => {
+    act(() => {
+      useFlowStore.setState({ isTerminalOpen: true });
+    });
+    const syncActions = {
+      broadcastTerminalCommand: vi.fn(),
+      broadcastTerminalClear: vi.fn(),
+      broadcastAttachTerminal: vi.fn(),
+    };
+
+    render(<TerminalPanel isDetached syncActions={syncActions} />);
+    fireEvent.contextMenu(screen.getByTestId('terminal-container'), { clientX: 20, clientY: 30 });
+
+    expect(screen.getByTestId('terminal-context-menu')).toBeInTheDocument();
+    expect(screen.queryByTestId('terminal-context-detach')).not.toBeInTheDocument();
+  });
+
   it('broadcasts clear instead of clearing locally in the detached window', () => {
     act(() => {
       useFlowStore.setState({ isTerminalOpen: true });

@@ -64,7 +64,6 @@ const processSingleDeploymentRollout = (
   if (oldPods.length > 0) {
     const firstOldPod = oldPods[0];
     const podIndex = updatedNodes.findIndex((node) => node.id === firstOldPod.id);
-    if (podIndex === -1) return false;
 
     updatedNodes[podIndex] = {
       ...updatedNodes[podIndex],
