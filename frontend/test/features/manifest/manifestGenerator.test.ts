@@ -2685,6 +2685,24 @@ describe('manifestGenerator test suite', () => {
       expect(svcDoc.spec.selector).toEqual({ app: 'backend-deployment' });
     });
 
+    it('derives Service targetPort from a child Pod when the workload has no port', () => {
+      const nodes = [
+        { id: 'svc-child-port', type: 'Service', data: { label: 'worker-svc', port: 80 } },
+        { id: 'dep-child-port', type: 'Deployment', data: { label: 'worker-dep', replicas: 2 } },
+        {
+          id: 'pod-child-port',
+          type: 'Pod',
+          parentId: 'dep-child-port',
+          data: { label: 'worker-pod', port: 9100 },
+        },
+      ];
+      const edges = [{ id: 'e1', source: 'svc-child-port', target: 'dep-child-port' }];
+
+      const docs = yaml.loadAll(generateYamlClientSide(nodes, edges)) as any[];
+      const svcDoc = docs.find((d) => d.kind === 'Service');
+      expect(svcDoc.spec.ports[0].targetPort).toBe(9100);
+    });
+
     it('ensures ServiceAccount subjects in RoleBinding have namespace defined', () => {
       const nodes = [
         {

@@ -414,6 +414,18 @@ describe('App Component', () => {
     });
     expect(useFlowStore.getState().hpaModalTargetNode).toBeNull();
 
+    // 3b. VPAModal close
+    useFlowStore.setState({
+      vpaModalTargetNode: { id: 'n1', label: 'my-dep' },
+    });
+    await act(async () => {
+      rerenderFn(<App />);
+    });
+    await act(async () => {
+      fireEvent.keyDown(globalThis, { key: 'Escape' });
+    });
+    expect(useFlowStore.getState().vpaModalTargetNode).toBeNull();
+
     // 4. ResourceLimitModal close
     useFlowStore.setState({
       resourceLimitModalTargetNode: { id: 'n1', label: 'my-dep' },

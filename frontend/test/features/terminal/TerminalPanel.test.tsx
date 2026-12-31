@@ -1,6 +1,7 @@
 ﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { TerminalPanel } from '@/features/terminal/TerminalPanel';
+import { TerminalPanelContent } from '@/features/terminal/TerminalPanelContent';
 import * as terminalLogFormatting from '@/features/terminal/log/logFormatting';
 import * as terminalKeyDown from '@/features/terminal/terminalKeyDown';
 import {
@@ -1415,6 +1416,11 @@ describe('TerminalPanel', () => {
     expect(syncActions.broadcastTerminalClear).toHaveBeenCalled();
     expect(clearSpy).not.toHaveBeenCalled();
     clearSpy.mockRestore();
+  });
+
+  it('renders null directly when closed and not detached', () => {
+    const { container } = render(<TerminalPanelContent />);
+    expect(container.firstChild).toBeNull();
   });
 
   it('clears terminal logs locally in the main window', () => {

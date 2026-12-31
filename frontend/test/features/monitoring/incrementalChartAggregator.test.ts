@@ -102,6 +102,17 @@ describe('IncrementalChartAggregator', () => {
     ], '1h'));
   });
 
+  it('detects workload id replacements of the same size and prunes stale buckets', () => {
+    const aggregator = createIncrementalChartAggregator();
+    const initial = { 'dep-1': makeSeries(1, 30, 0) };
+    expect(aggregator.getChartData(initial, [deployments[0]], '1h'))
+      .toEqual(buildSystemMonitorChartData(initial, [deployments[0]], '1h'));
+
+    const replaced = { 'dep-2': makeSeries(31, 60, 17) };
+    expect(aggregator.getChartData(replaced, [deployments[1]], '1h'))
+      .toEqual(buildSystemMonitorChartData(replaced, [deployments[1]], '1h'));
+  });
+
   it('resets buckets when switching time ranges and matches legacy output', () => {
     const aggregator = createIncrementalChartAggregator();
     const metrics = buildMetrics(1, 900);
