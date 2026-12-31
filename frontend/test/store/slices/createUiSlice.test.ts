@@ -1583,7 +1583,7 @@ describe('createUiSlice', () => {
 
     const callsBeforeInvalid = saveSetting.mock.calls.length;
     setCanvasControlVisible('not-a-control' as any, false);
-    expect(saveSetting.mock.calls.length).toBe(callsBeforeInvalid);
+    expect(saveSetting.mock.calls).toHaveLength(callsBeforeInvalid);
 
     setCanvasControlVisible('zoom-in', false);
     expect(useFlowStore.getState().canvasControlVisibility['zoom-in']).toBe(false);

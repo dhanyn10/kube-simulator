@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  buildCombinedProfile,
   deleteCombinedProfileSafely,
   loadCombinedProfiles,
   saveCombinedProfileSafely,
@@ -42,5 +43,29 @@ describe('combinedProfilePersistence failure fallbacks', () => {
 
     await expect(saveCombinedProfileSafely(profile)).resolves.toBe(false);
     await expect(deleteCombinedProfileSafely(profile.name)).resolves.toBe(false);
+  });
+
+  it('preserves daily traffic snapshots and numeric timestamps when building combined profiles', () => {
+    const built = buildCombinedProfile(
+      '  Combo  ',
+      {
+        name: 'Traffic',
+        hourly: { '00:00': 100 },
+        daily: { '00:00': 50 },
+        timestamp: 123,
+      },
+      {
+        name: 'Weight',
+        entries: [{ id: 'tw-1', label: 'Read', probability: 1, weight: 1 }],
+      }
+    );
+
+    expect(built.name).toBe('Combo');
+    expect(built.trafficProfile).toEqual({
+      name: 'Traffic',
+      hourly: { '00:00': 100 },
+      daily: { '00:00': 50 },
+      timestamp: 123,
+    });
   });
 });

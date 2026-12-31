@@ -13,6 +13,48 @@ import {
 type StoreMap = Map<string, unknown>;
 
 /** Minimal in-memory IndexedDB fake covering only what vpaHistoryStorage uses. */
+const createReadResultIndexedDb = (getAllResult: unknown) => {
+  const makeRequest = () => ({
+    result: undefined as unknown,
+    onsuccess: undefined as (() => void) | undefined,
+    onerror: undefined as (() => void) | undefined,
+    onupgradeneeded: undefined as (() => void) | undefined,
+  });
+  const db = {
+    objectStoreNames: { contains: () => true },
+    close: () => {},
+    transaction: () => {
+      const store = {
+        getAll: () => {
+          const request = makeRequest();
+          request.result = getAllResult;
+          queueMicrotask(() => request.onsuccess?.());
+          return request;
+        },
+      };
+      const tx = {
+        oncomplete: undefined as (() => void) | undefined,
+        onerror: undefined as (() => void) | undefined,
+        onabort: undefined as (() => void) | undefined,
+        objectStore: () => store,
+      };
+      setTimeout(() => tx.oncomplete?.(), 0);
+      return tx;
+    },
+  };
+  return {
+    open: () => {
+      const request = makeRequest();
+      queueMicrotask(() => {
+        request.result = db;
+        request.onupgradeneeded?.();
+        request.onsuccess?.();
+      });
+      return request;
+    },
+  };
+};
+
 const createFakeIndexedDb = () => {
   const stores = new Map<string, StoreMap>();
   const ensureStore = (name: string) => {
@@ -197,5 +239,19 @@ describe('vpaHistoryStorage', () => {
     await vi.advanceTimersByTimeAsync(2000);
 
     expect(openSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads safely when getAll has no result and ignores malformed records', async () => {
+    vi.stubGlobal('indexedDB', createReadResultIndexedDb(undefined));
+    await expect(loadVpaHistory()).resolves.toBeUndefined();
+
+    vi.stubGlobal('indexedDB', createReadResultIndexedDb([
+      null,
+      { workloadId: 'bad-samples', samples: null },
+      { workloadId: 'dep-valid', samples: [{ t: 5, cpuMilli: 300, memMiB: 256 }] },
+    ]));
+    await expect(loadVpaHistory()).resolves.toBeUndefined();
+
+    expect(getVpaSamples('dep-valid')).toEqual([{ t: 5, cpuMilli: 300, memMiB: 256 }]);
   });
 });

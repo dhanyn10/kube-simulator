@@ -161,6 +161,49 @@ describe('sidebar simulation sync', () => {
     expect(useFlowStore.getState().simulationSpeed).toBe(10);
   });
 
+  it('skips store updates for simulation messages without recognized fields and applies clocks only', () => {
+    handleDetachedMessage(
+      {
+        type: 'SIMULATION_STATE',
+        simulation: {
+          clock: {
+            nodeId: 'net-1',
+            currentHourIndex: 3,
+            currentMinuteIndex: 140,
+            currentTraffic: 200,
+          },
+        },
+      },
+      useFlowStore.getState()
+    );
+
+    expect(getProfileSimulationClock()).toMatchObject({
+      nodeId: 'net-1',
+      currentHourIndex: 3,
+      currentMinuteIndex: 140,
+      currentTraffic: 200,
+    });
+  });
+
+  it('ignores late timer flushes after the pending clock was already published immediately', () => {
+    vi.useFakeTimers();
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout').mockImplementation(() => {});
+
+    try {
+      const publish = createProfileClockPublisher();
+      publish({ nodeId: 'clock-initial' }, true);
+      publish({ nodeId: 'clock-queued' }, false);
+      publish({ nodeId: 'clock-immediate' }, true);
+
+      vi.advanceTimersByTime(50);
+
+      expect(getProfileSimulationClock().nodeId).toBe('clock-immediate');
+    } finally {
+      clearTimeoutSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('publishes attached profile clock to the local clock store and resets on close', () => {
     useFlowStore.setState({
       internetProfileTargetId: 'net-1',

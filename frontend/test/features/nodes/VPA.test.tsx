@@ -161,4 +161,19 @@ describe('VPANode', () => {
 
     expect(screen.getByText(/Not connected to a workload/)).toBeDefined();
   });
+
+  it('renders the warning when the connected node has no type', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [
+        makeVpaNode(),
+        { id: 'untyped', data: { label: 'Untyped' } } as any,
+      ],
+      edges: [{ id: 'e1', source: 'vpa1', target: 'untyped' } as any],
+    });
+
+    renderNode();
+
+    expect(screen.getByText(/Not connected to a workload/)).toBeDefined();
+  });
 });

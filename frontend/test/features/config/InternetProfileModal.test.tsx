@@ -1171,4 +1171,54 @@ describe('InternetProfileModal', () => {
     expect(state.isInternetProfileModalOpen).toBe(true);
     expect(state.internetProfileTargetId).toBe('node-internet-1');
   });
+
+  it('detaches without setting a target id and shows grid delete failures', async () => {
+    mockGetInternetProfiles.mockResolvedValue([
+      { name: 'Delete Fails', hourly: { '00:00': 100 } },
+    ]);
+    mockDeleteInternetProfile.mockRejectedValueOnce(new Error('delete failed'));
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={true}
+          onClose={mockOnClose}
+          selectedNode={{ data: {} }}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTitle('Delete Template'));
+    });
+    expect((await screen.findByTestId('traffic-profile-action-error')).textContent).toContain(
+      'Failed to delete profile'
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('traffic-profile-detach-btn'));
+      await Promise.resolve();
+    });
+
+    expect(mockOpenTrafficProfileWindow).toHaveBeenCalled();
+    expect(useFlowStore.getState().internetProfileTargetId).toBeNull();
+  });
+
+  it('keeps combine panel active in detached mode when isOpen is false', async () => {
+    await act(async () => {
+      render(
+        <InternetProfileModal
+          isOpen={false}
+          detached
+          onClose={mockOnClose}
+          selectedNode={dummyNode}
+          performUpdate={mockPerformUpdate}
+        />
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('internet-profile-tab-combine'));
+    expect(await screen.findByText('Combine Traffic + Weight')).toBeDefined();
+    expect(screen.getByTestId('internet-profile-combine-section')).toBeDefined();
+  });
 });

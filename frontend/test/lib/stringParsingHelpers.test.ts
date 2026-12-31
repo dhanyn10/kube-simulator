@@ -71,4 +71,12 @@ describe('stringParsingHelpers', () => {
       expect(escapeRegExpMeta('abc')).toBe('abc');
     });
   });
+
+  it('handles empty input and all supported whitespace characters', () => {
+    expect(replaceWhitespaceWithDash('a\tb\nc\rd')).toBe('a-b-c-d');
+    expect(splitTokens('\ta\nb\r c')).toEqual(['a', 'b', 'c']);
+    expect(stripTrailingNumberSuffix('')).toBe('');
+    expect(stripPodHashSuffix('')).toBe('');
+    expect(escapeRegExpMeta('')).toBe('');
+  });
 });

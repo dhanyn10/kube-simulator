@@ -61,4 +61,38 @@ describe('sidebarSyncHelpers traffic profile window handling', () => {
       expect.any(Error)
     );
   });
+
+  it('does not decrement the pending close marker below zero', async () => {
+    let resolveClose: (closed: boolean) => void = () => {};
+    const gw = {
+      closeTrafficProfileWindow: vi.fn(
+        () => new Promise<boolean>((resolve) => { resolveClose = resolve; })
+      ),
+    } as any;
+
+    const pendingClose = closeTrafficProfileWindowProgrammatically(gw);
+    expect(consumeProgrammaticTrafficProfileClose()).toBe(true);
+    resolveClose(false);
+
+    await expect(pendingClose).resolves.toBe(false);
+    expect(consumeProgrammaticTrafficProfileClose()).toBe(false);
+  });
+
+  it('attaches the internet profile modal without reopening it when no target is selected', async () => {
+    const store = {
+      internetProfileTargetId: null,
+      setInternetProfileModalDetached: vi.fn(),
+      setInternetProfileModalOpen: vi.fn(),
+    } as any;
+    const gw = {
+      closeTrafficProfileWindow: vi.fn().mockResolvedValue(false),
+    } as any;
+
+    attachInternetProfileModalToMainWindow(store, gw);
+    await flushMicrotasks();
+
+    expect(store.setInternetProfileModalDetached).toHaveBeenCalledWith(false);
+    expect(store.setInternetProfileModalOpen).not.toHaveBeenCalled();
+    expect(gw.closeTrafficProfileWindow).toHaveBeenCalledTimes(1);
+  });
 });

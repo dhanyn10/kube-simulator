@@ -65,6 +65,30 @@ describe('vpaRecommendation', () => {
     expect(rec.memMiB).toBe(700);
   });
 
+  it('uses zero fallback when non-finite weights leave no sampled value to return', () => {
+    const nonFiniteWeightSample = {
+      t: Number.NaN,
+      cpuMilli: undefined,
+      memMiB: undefined,
+    } as unknown as VpaSample;
+    expect(recommendFromSamples([nonFiniteWeightSample], 10)).toEqual({
+      cpuMilli: 1,
+      memMiB: 1,
+      samples: 1,
+    });
+
+    const underflowWeightSample = {
+      t: Number.NEGATIVE_INFINITY,
+      cpuMilli: undefined,
+      memMiB: undefined,
+    } as unknown as VpaSample;
+    expect(recommendFromSamples([underflowWeightSample], 10)).toEqual({
+      cpuMilli: 1,
+      memMiB: 1,
+      samples: 1,
+    });
+  });
+
   it('ignores missing, non-array, and empty persisted history entries', () => {
     hydrateVpaHistory(null);
     hydrateVpaHistory(undefined);

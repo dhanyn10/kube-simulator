@@ -247,4 +247,42 @@ describe('useTrafficWeightModal', () => {
     expect(result.current.saveError).toContain('Failed to delete weight profile "Missing Custom"');
     expect(performUpdate).not.toHaveBeenCalled();
   });
+
+  it('saves a new profile without deleting a previous one and deletes inactive profiles quietly', async () => {
+    const inactiveProfile = {
+      name: 'Inactive Custom',
+      entries: [{ id: 'inactive-1', label: 'Read', probability: 1, weight: 1 }],
+    };
+    gateway.trafficWeightProfiles.set(inactiveProfile.name, inactiveProfile);
+    const performUpdate = vi.fn();
+    const { result } = renderHook(() =>
+      useTrafficWeightModal(true, { id: 'int-1', data: {} }, performUpdate)
+    );
+    await waitFor(() =>
+      expect(result.current.profiles.some((profile) => profile.name === inactiveProfile.name)).toBe(true)
+    );
+
+    const deleteSpy = vi.spyOn(gateway, 'deleteTrafficWeightProfile');
+    act(() => {
+      result.current.setDraft({
+        name: 'Fresh Custom',
+        entries: [{ id: 'fresh-1', label: 'Write', probability: 0.5, weight: 2 }],
+      });
+    });
+    await act(async () => {
+      expect(await result.current.handleSaveDraft()).toBe(true);
+    });
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(result.current.saveError).toBe('');
+    expect(performUpdate).toHaveBeenCalledWith({
+      trafficWeightProfile: expect.objectContaining({ name: 'Fresh Custom' }),
+    });
+
+    performUpdate.mockClear();
+    await act(async () => {
+      await result.current.handleDeleteProfile(inactiveProfile.name);
+    });
+    expect(gateway.trafficWeightProfiles.has(inactiveProfile.name)).toBe(false);
+    expect(performUpdate).not.toHaveBeenCalled();
+  });
 });

@@ -110,6 +110,18 @@ describe('TerminalContextMenu', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('styles the detach action for light mode', () => {
+    render(
+      <TerminalContextMenu
+        {...defaultProps}
+        colorMode="light"
+        onDetachTerminal={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('terminal-context-detach')).toHaveClass('text-slate-700');
+  });
+
   it('closes on Escape key press', () => {
     render(<TerminalContextMenu {...defaultProps} />);
 

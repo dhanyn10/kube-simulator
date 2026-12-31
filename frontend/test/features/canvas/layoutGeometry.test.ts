@@ -238,4 +238,22 @@ describe('layoutGeometry', () => {
       zoom: 1,
     });
   });
+
+  it('handles parented nodes without ids and rejects overflowing fit scales', () => {
+    const parent: LayoutNodeLike = { id: 'parent', position: { x: 100, y: 200 } };
+    const anonymousChild: LayoutNodeLike = {
+      parentId: 'parent',
+      position: { x: 5, y: 7 },
+    };
+
+    expect(getAbsoluteNodePosition(anonymousChild, createNodeMap([parent, anonymousChild])))
+      .toEqual({ x: 105, y: 207 });
+
+    const microscopicNode: LayoutNodeLike = {
+      position: { x: 0, y: 0 },
+      width: Number.MIN_VALUE,
+      height: Number.MIN_VALUE,
+    };
+    expect(calculateFitViewport([microscopicNode], Number.MAX_VALUE, Number.MAX_VALUE)).toBeNull();
+  });
 });

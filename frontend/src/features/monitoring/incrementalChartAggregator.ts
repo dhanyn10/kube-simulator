@@ -48,10 +48,9 @@ const findFirstIndexAfterTick = (points: SimulationMetricPoint[], tick: number):
 };
 
 const isSameMetricPoint = (
-  left: SimulationMetricPoint | undefined,
-  right: SimulationMetricPoint | undefined
+  left: SimulationMetricPoint,
+  right: SimulationMetricPoint
 ): boolean => {
-  if (!left || !right) return false;
   return (
     left.tickIndex === right.tickIndex &&
     left.minuteIndex === right.minuteIndex &&
@@ -202,8 +201,7 @@ export class IncrementalChartAggregator {
       reset = true;
     } else if (lastTick > state.lastTick) {
       startIndex = findFirstIndexAfterTick(points, state.lastTick);
-      if (startIndex >= points.length) reset = true;
-    } else if (lastTick === state.lastTick && !isSameMetricPoint(last, state.lastPointSnapshot)) {
+    } else if (lastTick === state.lastTick && !isSameMetricPoint(last, state.lastPointSnapshot!)) {
       // The last point was replaced (for example its values changed without a
       // new tick); rebuild this workload so outputs match a full rebuild.
       reset = true;
@@ -221,9 +219,7 @@ export class IncrementalChartAggregator {
       state.lastTick = lastTick;
       this.pruneWorkloadState(state);
     }
-    if (points.length > 0) {
-      state.lastPointSnapshot = { ...points.at(-1)! };
-    }
+    state.lastPointSnapshot = { ...points.at(-1)! };
     return { reset, contributions };
   }
 
