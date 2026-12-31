@@ -223,4 +223,64 @@ describe('uiModalsSlice actions', () => {
     expect(state.nodes[1].data.resourceLimitItemId).toBeUndefined();
     expect(state.nodes[2].data.resourceLimitItemId).toBeUndefined();
   });
+
+  it('tolerates missing saved-resource arrays during add, update, and delete', () => {
+    useFlowStore.setState({
+      nodes: [],
+      savedConfigMaps: undefined,
+      savedSecrets: undefined,
+      savedHpas: undefined,
+      savedVpas: undefined,
+      savedResourceLimits: undefined,
+    } as any);
+
+    useFlowStore.getState().addOrUpdateSavedConfigMap({ id: 'cm1', name: 'CM' } as any);
+    useFlowStore.setState({ savedConfigMaps: undefined as any });
+    useFlowStore.getState().deleteSavedConfigMap('cm1');
+    expect(useFlowStore.getState().savedConfigMaps).toEqual([]);
+
+    useFlowStore.setState({ savedSecrets: undefined as any });
+    useFlowStore.getState().addOrUpdateSavedSecret({ id: 'sec1', name: 'Secret' } as any);
+    useFlowStore.setState({ savedSecrets: undefined as any });
+    useFlowStore.getState().deleteSavedSecret('sec1');
+    expect(useFlowStore.getState().savedSecrets).toEqual([]);
+
+    useFlowStore.setState({ savedHpas: undefined as any });
+    useFlowStore.getState().addOrUpdateSavedHpa({ id: 'h1', name: 'HPA' } as any);
+    useFlowStore.setState({ savedHpas: undefined as any });
+    useFlowStore.getState().deleteSavedHpa('h1');
+    expect(useFlowStore.getState().savedHpas).toEqual([]);
+
+    useFlowStore.setState({ savedVpas: undefined as any });
+    useFlowStore.getState().addOrUpdateSavedVpa({ id: 'v1', name: 'VPA' } as any);
+    useFlowStore.setState({ savedVpas: undefined as any });
+    useFlowStore.getState().deleteSavedVpa('v1');
+    expect(useFlowStore.getState().savedVpas).toEqual([]);
+
+    useFlowStore.setState({ savedResourceLimits: undefined as any });
+    useFlowStore.getState().addOrUpdateSavedResourceLimit({ id: 'rl1', name: 'Limit' } as any);
+    useFlowStore.setState({ savedResourceLimits: undefined as any });
+    useFlowStore.getState().deleteSavedResourceLimit('rl1');
+    expect(useFlowStore.getState().savedResourceLimits).toEqual([]);
+  });
+
+  it('preserves sibling entries when updating one saved item in multi-item libraries', () => {
+    const hpa1 = { id: 'h1', name: 'HPA One', maxReplicas: 3 } as any;
+    const hpa2 = { id: 'h2', name: 'HPA Two', maxReplicas: 4 } as any;
+    useFlowStore.setState({ savedHpas: [hpa1, hpa2], nodes: [] });
+    useFlowStore.getState().addOrUpdateSavedHpa({ ...hpa1, maxReplicas: 9 });
+    expect(useFlowStore.getState().savedHpas[1].id).toBe('h2');
+
+    const vpa1 = { id: 'v1', name: 'VPA One', maxReplicas: 3 } as any;
+    const vpa2 = { id: 'v2', name: 'VPA Two', maxReplicas: 4 } as any;
+    useFlowStore.setState({ savedVpas: [vpa1, vpa2], nodes: [] });
+    useFlowStore.getState().addOrUpdateSavedVpa({ ...vpa1, maxReplicas: 11 });
+    expect(useFlowStore.getState().savedVpas[1].id).toBe('v2');
+
+    const rl1 = { id: 'rl1', name: 'Limit One', cpuLimit: '500m' } as any;
+    const rl2 = { id: 'rl2', name: 'Limit Two', cpuLimit: '800m' } as any;
+    useFlowStore.setState({ savedResourceLimits: [rl1, rl2], nodes: [] });
+    useFlowStore.getState().addOrUpdateSavedResourceLimit({ ...rl1, cpuRequest: '300m' });
+    expect(useFlowStore.getState().savedResourceLimits[1].id).toBe('rl2');
+  });
 });

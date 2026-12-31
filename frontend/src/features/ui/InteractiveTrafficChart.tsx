@@ -174,7 +174,6 @@ export const InteractiveTrafficChart: React.FC<InteractiveTrafficChartProps> = (
   };
 
   const flushPendingDrag = () => {
-    if (isSimulating) return;
     const pending = pendingDragRef.current;
     if (!pending) return;
     const key = `${pending.hour}:${pending.val}`;
