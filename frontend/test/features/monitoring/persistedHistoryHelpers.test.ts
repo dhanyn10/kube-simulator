@@ -58,4 +58,16 @@ describe('parsePersistedHistoryResult', () => {
     expect(parsePersistedHistoryResult('{"runId":"run-1","points":[]}')).toBeNull();
     expect(parsePersistedHistoryResult('{"runId":"run-1","points":[{"tickIndex":1}]}')).toBeNull();
   });
+
+  it('orders same-tick points by timestamp', () => {
+    const parsed = parsePersistedHistoryResult(JSON.stringify({
+      runId: 'run-tie',
+      points: [
+        { workloadId: 'dep-1', tickIndex: 4, timestamp: 300, replicas: 1 },
+        { workloadId: 'dep-1', tickIndex: 4, timestamp: 100, replicas: 2 },
+      ],
+    }));
+
+    expect(parsed?.metrics['dep-1'].map((point) => point.timestamp)).toEqual([100, 300]);
+  });
 });
