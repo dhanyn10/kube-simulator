@@ -650,6 +650,16 @@
   animation: crash-blink 0.4s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow,
+  .animate-crash-blink,
+  .react-flow__node .animate-pulse,
+  .react-flow__node .animate-bounce,
+  .react-flow__node .animate-ping {
+    animation: none;
+  }
+}
+
 /* Normal card density: raise the minimum canvas card text size to 10px. */
 [data-card-density="normal"] .react-flow__node [class~="text-[7px]"],
 [data-card-density="normal"] .react-flow__node [class~="text-[8px]"],
