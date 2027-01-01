@@ -4,6 +4,7 @@ import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIc
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { NodeMetricRow } from './NodeMetricRow';
 import { NodeWarningBanner } from './NodeWarningBanner';
@@ -18,34 +19,45 @@ const resolveConnectedNodeId = (
   return edge.source === nodeId ? edge.target : edge.source;
 };
 
+const findConnectedWorkload = (nodes: any[], edges: any[], nodeId: string) => {
+  const connectedEdge = edges.find((e) => e.source === nodeId || e.target === nodeId);
+  const connectedId = resolveConnectedNodeId(connectedEdge, nodeId);
+  const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
+  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
+};
+
 /**
  * VPA node card: shows the configured update mode and whether it is connected
  * to a workload it can vertically scale.
  */
 export const VPANode = memo((props: NodeProps) => {
-  const nodes = useFlowStore((state) => state.nodes);
-  const edges = useFlowStore((state) => state.edges);
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-
-  const connectedEdge = edges.find((e) => e.source === props.id || e.target === props.id);
-  const connectedId = resolveConnectedNodeId(connectedEdge, props.id);
-  const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
-  const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
+  const { targetLabel, recommendedCpu, recommendedMemory, sampleCount } = useFlowStore(
+    useShallow((state) => {
+      const targetWorkload = findConnectedWorkload(state.nodes, state.edges, props.id);
+      const targetData = targetWorkload?.data as K8sNodeData | undefined;
+      return {
+        targetLabel: targetWorkload
+          ? String(targetWorkload.data?.label || targetWorkload.id)
+          : null,
+        recommendedCpu: targetData?.vpaRecommendedCpu || '—',
+        recommendedMemory: targetData?.vpaRecommendedMemory || '—',
+        sampleCount: targetData?.vpaSampleCount ?? 0,
+      };
+    })
+  );
 
   const isValidConnection = useCallback(
     (connection: any) => {
-      const target = nodes.find((n: any) => n.id === connection.target);
+      const target = useFlowStore.getState().nodes.find((n: any) => n.id === connection.target);
       return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type));
     },
-    [nodes]
+    []
   );
 
   const updateMode = data.updateMode || 'Off';
-  const targetData = targetWorkload?.data as K8sNodeData | undefined;
-  const targetLabel = targetWorkload
-    ? String(targetWorkload.data?.label || targetWorkload.id)
-    : null;
+  const isConnected = targetLabel !== null;
 
   return (
     <SimpleResourceNode
@@ -55,7 +67,7 @@ export const VPANode = memo((props: NodeProps) => {
       color="emerald"
       hideDefaultHandles
     >
-      {!targetWorkload && (
+      {!isConnected && (
         <NodeWarningBanner>Not connected to a workload</NodeWarningBanner>
       )}
 
@@ -76,28 +88,28 @@ export const VPANode = memo((props: NodeProps) => {
         </NodeMetricRow>
       </div>
 
-      {targetWorkload && (
+      {isConnected && (
         <div className="mt-1 pt-1 border-t border-slate-700/30 space-y-1">
           <NodeMetricRow
             label="rec CPU:"
             labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
             valueClassName="text-emerald-500 font-bold"
           >
-            {targetData?.vpaRecommendedCpu || '—'}
+            {recommendedCpu}
           </NodeMetricRow>
           <NodeMetricRow
             label="rec Mem:"
             labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
             valueClassName="text-emerald-500 font-bold"
           >
-            {targetData?.vpaRecommendedMemory || '—'}
+            {recommendedMemory}
           </NodeMetricRow>
           <NodeMetricRow
             label="samples:"
             labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
             valueClassName="text-slate-400 font-bold"
           >
-            {targetData?.vpaSampleCount ?? 0}
+            {sampleCount}
           </NodeMetricRow>
         </div>
       )}

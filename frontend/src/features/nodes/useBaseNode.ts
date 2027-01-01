@@ -4,6 +4,7 @@
  */
 
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
 import { useNodeRename } from '@/hooks/useNodeEditor';
 import { useNodeStatus, useNodeContainerStyles, getNodeBorderColorHex } from '@/hooks/useNodeStatusStyles';
@@ -48,24 +49,26 @@ export const useBaseNodeHandler = ({
 
   const isRoleDragging = isAttachSidebarItem(draggingSidebarItem);
 
-  const currentNode = useFlowStore((state) => findNodeById(state.nodes, id));
-  const parentNode = useFlowStore((state) => {
-    const parentId = currentNode?.parentId;
-    return parentId ? findNodeById(state.nodes, parentId) : undefined;
-  });
-  const grandParentNode = useFlowStore((state) => {
-    const grandParentId = parentNode?.parentId;
-    return grandParentId ? findNodeById(state.nodes, grandParentId) : undefined;
-  });
-  const isInsideNamespace = currentNode?.parentId
-    ? (parentNode?.type === 'Namespace' || grandParentNode?.type === 'Namespace')
-    : false;
+  const { parentId, isInsideNamespace } = useFlowStore(
+    useShallow((state) => {
+      const currentNode = findNodeById(state.nodes, id);
+      const currentParentId = currentNode?.parentId;
+      const parentNode = currentParentId ? findNodeById(state.nodes, currentParentId) : undefined;
+      const grandParentNode = parentNode?.parentId ? findNodeById(state.nodes, parentNode.parentId) : undefined;
+      return {
+        parentId: currentParentId || undefined,
+        isInsideNamespace: Boolean(
+          currentParentId && (parentNode?.type === 'Namespace' || grandParentNode?.type === 'Namespace')
+        ),
+      };
+    })
+  );
 
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, isDuplicate, errorMessage } =
     useNodeRename(podBaseName, data.onRename, {
       nodeId: id,
       type: data.type,
-      parentId: currentNode?.parentId || data.parentId,
+      parentId: parentId || data.parentId,
     });
 
   const { isPending, isReady, isCrashing, statusIconColor, statusTextColor, statusDotColor } =

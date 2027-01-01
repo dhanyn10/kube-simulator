@@ -4,6 +4,7 @@ import { Network } from 'lucide-react';
 import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { NodeMetricRow } from './NodeMetricRow';
 
@@ -62,12 +63,13 @@ const resolveValidServiceSelectorDisplay = (
 export const ServiceNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-  const nodes = useFlowStore((state) => state.nodes);
 
   const serviceType = data.serviceType || 'ClusterIP';
   const showNodePort = (serviceType === 'NodePort' || serviceType === 'LoadBalancer') && Boolean(data.nodePort);
 
-  const { isSelectorValid, selectorText, isIngressTarget } = resolveValidServiceSelectorDisplay(data, serviceType, nodes);
+  const { isSelectorValid, selectorText, isIngressTarget } = useFlowStore(
+    useShallow((state) => resolveValidServiceSelectorDisplay(data, serviceType, state.nodes))
+  );
 
   return (
     <BaseNode {...props} data={data} title="Service" icon={Network} color="amber" id={props.id} type={props.type}>

@@ -4,6 +4,7 @@ import { ArrowsFromAxisHorizontalIcon } from '@/features/ui/icons/ArrowsFromAxis
 import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation/simulationTraffic';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
@@ -14,40 +15,48 @@ import { NodeWarningBanner } from './NodeWarningBanner';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
+const findConnectedWorkload = (nodes: any[], edges: any[], nodeId: string) => {
+  const connectedEdge = edges.find((edge) => edge.source === nodeId);
+  const targetNode = connectedEdge ? nodes.find((node) => node.id === connectedEdge.target) : null;
+  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type) ? targetNode : null;
+};
+
 /**
  * HPA node card: displays autoscaler target CPU, min/max replicas, connection status.
  */
 export const HPANode = memo((props: NodeProps) => {
-  const nodes = useFlowStore((state) => state.nodes);
-  const edges = useFlowStore((state) => state.edges);
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
-  const hasWorkload = nodes.some((n: any) => SCALE_WORKLOAD_TYPES.has(n.type));
-
-  const connectedEdge = edges.find((e) => e.source === props.id);
-  const targetNode = connectedEdge ? nodes.find((n) => n.id === connectedEdge.target) : null;
-  const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type) ? targetNode : null;
-
-  const targetData = targetWorkload?.data as K8sNodeData | undefined;
-  // Must match validateHpaTargets(): only requests for configured metrics are required.
-  const hasLimits = getHpaResourceStatus(
-    targetData,
-    savedResourceLimits,
-    [data as { targetCPU?: number; targetMemory?: number }]
-  ).valid;
-  // Only a real scaleable workload can trigger the limits warning.
-  const showWarning = Boolean(targetWorkload && !hasLimits);
+  const { hasWorkload, showWarning, stabilizationTicks } = useFlowStore(
+    useShallow((state) => {
+      const workloadExists = state.nodes.some((n: any) => SCALE_WORKLOAD_TYPES.has(n.type));
+      const targetWorkload = findConnectedWorkload(state.nodes, state.edges, props.id);
+      const targetData = targetWorkload?.data as K8sNodeData | undefined;
+      // Must match validateHpaTargets(): only requests for configured metrics are required.
+      const hasLimits = targetWorkload
+        ? getHpaResourceStatus(
+          targetData,
+          state.savedResourceLimits,
+          [data as { targetCPU?: number; targetMemory?: number }]
+        ).valid
+        : true;
+      return {
+        hasWorkload: workloadExists,
+        // Only a real scaleable workload can trigger the limits warning.
+        showWarning: Boolean(targetWorkload && !hasLimits),
+        stabilizationTicks: Number(targetData?.lowCpuTicks) || 0,
+      };
+    })
+  );
 
   const isValidConnection = useCallback(
     (connection: any) => {
-      const target = nodes.find((n: any) => n.id === connection.target);
+      const target = useFlowStore.getState().nodes.find((n: any) => n.id === connection.target);
       return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type));
     },
-    [nodes]
+    []
   );
 
-  const stabilizationTicks = Number(targetData?.lowCpuTicks) || 0;
   const isStabilizing = stabilizationTicks > 0 && stabilizationTicks < HPA_SCALE_DOWN_STABILIZATION_TICKS;
 
   const currentCPU = data.currentCPU || 0;

@@ -8,17 +8,18 @@ import { validateResourceLimits } from '@/lib/utils';
  * Custom hook providing business logic, QoS validation, and connection validation for ResourceLimitNode.
  */
 export const useResourceLimitNode = (props: NodeProps) => {
-  const nodes = useFlowStore((state) => state.nodes);
   const colorMode = useFlowStore((state) => state.colorMode);
   const data = props.data as unknown as K8sNodeData;
-  const hasWorkload = nodes.some((node: any) => node.type === 'Deployment' || node.type === 'Pod');
+  const hasWorkload = useFlowStore((state) =>
+    state.nodes.some((node: any) => node.type === 'Deployment' || node.type === 'Pod')
+  );
 
   const isValidConnection = useCallback(
     (connection: any) => {
-      const target = nodes.find((node: any) => node.id === connection.target);
+      const target = useFlowStore.getState().nodes.find((node: any) => node.id === connection.target);
       return target?.type === 'Deployment' || target?.type === 'Pod';
     },
-    [nodes]
+    []
   );
 
   const resourceValidation = validateResourceLimits(data);

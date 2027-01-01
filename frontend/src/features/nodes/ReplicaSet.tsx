@@ -3,6 +3,7 @@ import { NodeProps, NodeResizer, Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { useReplicaSetNodeHandler } from './useReplicaSetNode';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import {
   getContainerChildren,
   getContainerFloorSize,
@@ -22,14 +23,19 @@ import { NodeHandles } from './NodeHandles';
 export const ReplicaSetNode = memo(({ selected, data, id }: NodeProps<Node<K8sNodeData>>) => {
   const { containerClass, badgeClass, colorMode } = useReplicaSetNodeHandler(selected);
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
-  const nodes = useFlowStore((state) => state.nodes);
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(id, 'ReplicaSet');
 
   // Keep the same child-aware stop limit as Deployment cards.
-  const childPods = getContainerChildren(nodes, id);
-  const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
-  const minResizeWidth = Math.max(180, Math.ceil(resizeFloor.width));
-  const minResizeHeight = Math.max(100, Math.ceil(resizeFloor.height));
+  const { minResizeWidth, minResizeHeight } = useFlowStore(
+    useShallow((state) => {
+      const childPods = getContainerChildren(state.nodes, id);
+      const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
+      return {
+        minResizeWidth: Math.max(180, Math.ceil(resizeFloor.width)),
+        minResizeHeight: Math.max(100, Math.ceil(resizeFloor.height)),
+      };
+    })
+  );
 
   return (
     <div className={classNames(

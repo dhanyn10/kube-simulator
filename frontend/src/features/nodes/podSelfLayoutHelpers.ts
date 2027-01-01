@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Node } from '@xyflow/react';
+import { useShallow } from 'zustand/react/shallow';
 import { useFlowStore } from '@/store';
 import { isChildPodOf, syncDeployment } from '@/store/nodeHelpers';
 import { getPodMinimumSize } from '@/features/canvas/podSizing';
@@ -137,19 +138,27 @@ export const autoAdjustWorkloadPodLayout = (
  * @param podId - Canvas node ID of the Pod
  */
 export const usePodOverlapAutoCorrection = (podId: string) => {
-  const nodes = useFlowStore((state) => state.nodes);
   const draggedNodeId = useFlowStore((state) => state.draggedNodeId);
+  const { hasOverlap, parentId } = useFlowStore(
+    useShallow((state) => {
+      const overlap = checkPodOverlapWithSiblings(podId, state.nodes);
+      return {
+        hasOverlap: overlap.hasOverlap,
+        parentId: overlap.parentNode?.id ?? null,
+      };
+    })
+  );
 
   useEffect(() => {
-    if (draggedNodeId) return;
+    if (draggedNodeId || !hasOverlap || !parentId) return;
 
-    const { hasOverlap, parentNode } = checkPodOverlapWithSiblings(podId, nodes);
-    if (hasOverlap && parentNode) {
+    const parentNode = useFlowStore.getState().nodes.find((node) => node.id === parentId);
+    if (parentNode) {
       autoAdjustWorkloadPodLayout(
         parentNode,
         () => useFlowStore.getState(),
         (patch) => useFlowStore.setState(patch)
       );
     }
-  }, [podId, nodes, draggedNodeId]);
+  }, [podId, hasOverlap, parentId, draggedNodeId]);
 };

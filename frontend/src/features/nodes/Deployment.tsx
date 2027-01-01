@@ -4,6 +4,7 @@ import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import {
   getContainerChildren,
   getContainerFloorSize,
@@ -42,12 +43,11 @@ export const DeploymentNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
   const draggingSidebarItem = useFlowStore((state) => state.draggingSidebarItem);
-  const edges = useFlowStore((state) => state.edges);
-  const nodes = useFlowStore((state) => state.nodes);
-  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
   const { transitionClasses } = useNodeStyles(props.id);
 
-  const showHPAWarning = checkShowHPAWarning(props.id, data, edges, nodes, savedResourceLimits);
+  const showHPAWarning = useFlowStore((state) =>
+    checkShowHPAWarning(props.id, data, state.edges, state.nodes, state.savedResourceLimits)
+  );
   const roleDragClass = getRoleDragClass(isAttachSidebarItem(draggingSidebarItem), props.type || 'Deployment', data.isHovered);
 
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, errorMessage } =
@@ -56,10 +56,16 @@ export const DeploymentNode = memo((props: NodeProps) => {
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(props.id, props.type);
 
   // React Flow enforces this during the drag, so the handle stops at the child-aware floor.
-  const childPods = getContainerChildren(nodes, props.id);
-  const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
-  const minResizeWidth = Math.max(218, Math.ceil(resizeFloor.width));
-  const minResizeHeight = Math.max(152, Math.ceil(resizeFloor.height));
+  const { minResizeWidth, minResizeHeight } = useFlowStore(
+    useShallow((state) => {
+      const childPods = getContainerChildren(state.nodes, props.id);
+      const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
+      return {
+        minResizeWidth: Math.max(218, Math.ceil(resizeFloor.width)),
+        minResizeHeight: Math.max(152, Math.ceil(resizeFloor.height)),
+      };
+    })
+  );
 
   const borderClass = getDeploymentBorderClass(props.selected, colorMode);
   const badgeColor = getBadgeColor(data);

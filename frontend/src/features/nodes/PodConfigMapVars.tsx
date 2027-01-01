@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Settings } from 'lucide-react';
 import { K8sNodeData, K8sConfigMapItem } from '@/types';
 import { useFlowStore } from '@/store';
@@ -40,17 +41,25 @@ const getFlattenedConfigMapVars = (
 
 export const PodConfigMapVars: React.FC<PodConfigMapVarsProps> = memo(({ data, nodeId }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
-  const nodes = useFlowStore((state) => state.nodes);
   const setConfigMapModalTargetNode = useFlowStore((state) => state.setConfigMapModalTargetNode);
+  const { parentDisplaySettings, parentConfigMaps } = useFlowStore(
+    useShallow((state) => {
+      const parent = data.parentId ? state.nodes.find((n) => n.id === data.parentId) : null;
+      const parentData = parent?.data as K8sNodeData | undefined;
+      return {
+        parentDisplaySettings: parentData?.displaySettings,
+        parentConfigMaps: parentData?.configMaps,
+      };
+    })
+  );
 
-  const parent = data.parentId ? nodes.find((n) => n.id === data.parentId) : null;
-  const effectiveDisplaySettings = data.displaySettings ?? (parent?.data as K8sNodeData | undefined)?.displaySettings;
+  const effectiveDisplaySettings = data.displaySettings ?? parentDisplaySettings;
   if (effectiveDisplaySettings?.configMapVars === false) return null;
 
   const directCMs = data.configMaps;
   let effectiveCMs = directCMs;
-  if ((!effectiveCMs || effectiveCMs.length === 0) && parent?.data?.configMaps) {
-    effectiveCMs = (parent.data as K8sNodeData).configMaps;
+  if ((!effectiveCMs || effectiveCMs.length === 0) && parentConfigMaps) {
+    effectiveCMs = parentConfigMaps;
   }
 
   const entries = getFlattenedConfigMapVars(effectiveCMs);
