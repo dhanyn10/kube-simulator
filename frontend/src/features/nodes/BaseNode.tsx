@@ -36,6 +36,8 @@ export const BaseNode = memo(({
   copies,
   headerActions,
   resizer,
+  renameInputClassName,
+  renameButtonClassName,
 }: {
   children?: React.ReactNode;
   data: K8sNodeData;
@@ -58,6 +60,10 @@ export const BaseNode = memo(({
   headerActions?: React.ReactNode;
   /** Optional React Flow resizer rendered inside the card container. */
   resizer?: React.ReactNode;
+  /** Styling for the inline rename input on the workload overlay header. */
+  renameInputClassName?: string;
+  /** Styling for the inline rename button text on the workload overlay header. */
+  renameButtonClassName?: string;
 }) => {
   const {
     colorMode,
@@ -90,10 +96,29 @@ export const BaseNode = memo(({
   const isChildPod = Boolean(data.parentId);
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
   const resolvedType = data.type || type;
+  const isWorkloadVariant = variant === 'workload';
   const effectiveReplicas = copies ?? replicas;
-  const hasWorkloadCopies = variant === 'workload' && copies !== undefined;
-  const showCopiesStack = isStackedCard || (hasWorkloadCopies && effectiveReplicas > 3);
-  const showProgress = showDashedProgress || (hasWorkloadCopies && effectiveReplicas > 0);
+  // Replica stacked borders and progress bars belong to Pod cards only; workload
+  // container cards must not duplicate them for their replica count.
+  const showCopiesStack = !isWorkloadVariant && isStackedCard;
+  const showProgress = !isWorkloadVariant && showDashedProgress;
+  const renameInput = (
+    <NodeRenameInput
+      isEditing={isEditing} setIsEditing={setIsEditing} editValue={editValue} setEditValue={setEditValue}
+      inputRef={inputRef} handleRename={handleRename} onKeyDown={onKeyDown} colorMode={colorMode}
+      label={displayLabel}
+      className={isWorkloadVariant ? 'text-sm' : 'w-full min-w-0 max-w-full'}
+      inputClassName={isWorkloadVariant ? renameInputClassName : undefined}
+      buttonClassName={isWorkloadVariant ? renameButtonClassName : undefined}
+      errorMessage={errorMessage}
+    />
+  );
+  const statusIcons = (
+    <>
+      {isPending && <AlertCircle size={10} className="text-red-500" />}
+      {isReady && <CheckCircle2 size={10} className="text-emerald-500" />}
+    </>
+  );
 
   return (
     <div className={classNames(
@@ -128,39 +153,51 @@ export const BaseNode = memo(({
       {resizer}
       {!isChildPod && <QuickConnectArrows nodeId={id} color={color} />}
 
-      <NodeHeader
-        className="mb-2"
-        icon={Icon}
-        iconClassName={statusIconColor}
-        title={isCrashing ? 'Crashing' : (title || data.type)}
-        titleClassName={statusTextColor}
-        actions={(
-          <>
+      {isWorkloadVariant ? (
+        <>
+          {/* Namespace-style overlay header: badge/tag and rename title on the top border. */}
+          <div className="absolute -top-3 left-8 flex items-center gap-2 z-10 min-w-0">
+            {isCrashing ? 'Crashing' : (title || data.type)}
+            {renameInput}
+          </div>
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5">
+            <NodeStatusIndicator type={resolvedType} statusDotColor={statusDotColor} />
             {headerActions}
-            {isPending && <AlertCircle size={10} className="text-red-500" />}
-            {isReady && <CheckCircle2 size={10} className="text-emerald-500" />}
+            {statusIcons}
             <NodeActionButtons id={id} onDelete={data.onDelete} colorMode={colorMode} hideSettings={hideSettings} />
-          </>
-        )}
-      >
-        <NodeStatusIndicator type={resolvedType} statusDotColor={statusDotColor} />
-        {showCopiesStack && (
-          <span className={classNames("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
-            x{effectiveReplicas}
-          </span>
-        )}
-      </NodeHeader>
+          </div>
+        </>
+      ) : (
+        <NodeHeader
+          className="mb-2"
+          icon={Icon}
+          iconClassName={statusIconColor}
+          title={isCrashing ? 'Crashing' : (title || data.type)}
+          titleClassName={statusTextColor}
+          actions={(
+            <>
+              {headerActions}
+              {statusIcons}
+              <NodeActionButtons id={id} onDelete={data.onDelete} colorMode={colorMode} hideSettings={hideSettings} />
+            </>
+          )}
+        >
+          <NodeStatusIndicator type={resolvedType} statusDotColor={statusDotColor} />
+          {showCopiesStack && (
+            <span className={classNames("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
+              x{effectiveReplicas}
+            </span>
+          )}
+        </NodeHeader>
+      )}
 
       <div className="flex-1 flex flex-col gap-2 min-h-0 min-w-0">
         <div className="flex flex-col gap-1.5 min-w-0">
-          <NodeRenameInput
-            isEditing={isEditing} setIsEditing={setIsEditing} editValue={editValue} setEditValue={setEditValue}
-            inputRef={inputRef} handleRename={handleRename} onKeyDown={onKeyDown} colorMode={colorMode}
-            label={displayLabel} className="w-full min-w-0 max-w-full"
-            errorMessage={errorMessage}
-          />
+          {!isWorkloadVariant && renameInput}
 
-          <ReplicaProgress id={id} replicas={effectiveReplicas} parentReplicas={data.parentReplicas} showDashedProgress={showProgress} colorMode={colorMode} progressEmptyBgClass={progressEmptyBgClass} isAutocompleteHovered={isAutocompleteHovered} hoveredPodIndex={hoveredPodIndex} isPending={isPending} isCrashing={isCrashing} isReady={isReady} />
+          {!isWorkloadVariant && (
+            <ReplicaProgress id={id} replicas={effectiveReplicas} parentReplicas={data.parentReplicas} showDashedProgress={showProgress} colorMode={colorMode} progressEmptyBgClass={progressEmptyBgClass} isAutocompleteHovered={isAutocompleteHovered} hoveredPodIndex={hoveredPodIndex} isPending={isPending} isCrashing={isCrashing} isReady={isReady} />
+          )}
           <NodePodBadges data={data} nodeId={id} />
         </div>
         <div className="flex-1 flex flex-col gap-1.5 shrink-0 min-w-0">{children}</div>
