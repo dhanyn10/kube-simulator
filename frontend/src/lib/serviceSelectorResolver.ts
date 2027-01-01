@@ -25,7 +25,7 @@ type EdgeLike = {
   target: string;
 };
 
-type NodeLookup = Map<string, NodeLike>;
+type NodeLookup = ReadonlyMap<string, NodeLike>;
 
 const sanitize = (value: unknown): string =>
   typeof value === 'string' ? sanitizeSlug(value) : '';

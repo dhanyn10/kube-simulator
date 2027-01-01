@@ -233,12 +233,23 @@ const matchesSelector = (node: EndpointCandidate, selector: string): boolean => 
   return data.label === selector || data.baseName === selector || data.labels?.app === selector;
 };
 
-const getChildPods = (workload: EndpointCandidate, nodes: EndpointCandidate[]): EndpointCandidate[] =>
-  nodes.filter(
-    (childNode) =>
-      childNode.type === 'Pod' &&
-      (String(childNode.parentId) === String(workload.id) || String(childNode.data?.parentId) === String(workload.id))
-  );
+const groupChildPodsByParent = (nodes: EndpointCandidate[]): Map<string, EndpointCandidate[]> => {
+  const childPodsByParent = new Map<string, EndpointCandidate[]>();
+  for (const node of nodes) {
+    if (node.type !== 'Pod') continue;
+    const parentKeys = new Set<string>();
+    if (node.parentId !== undefined && node.parentId !== null) parentKeys.add(String(node.parentId));
+    if (node.data?.parentId !== undefined && node.data?.parentId !== null) {
+      parentKeys.add(String(node.data.parentId));
+    }
+    for (const key of parentKeys) {
+      const bucket = childPodsByParent.get(key);
+      if (bucket) bucket.push(node);
+      else childPodsByParent.set(key, [node]);
+    }
+  }
+  return childPodsByParent;
+};
 
 /**
  * Resolves concrete Pod endpoints behind a Service selector, expanding workload controllers into child pods.
@@ -249,13 +260,16 @@ export const resolveServiceEndpointPods = (
 ): EndpointCandidate[] => {
   if (!selector) return [];
   const endpoints: EndpointCandidate[] = [];
+  let childPodsByParent: Map<string, EndpointCandidate[]> | undefined;
+
   for (const node of nodes) {
     if (!WORKLOAD_ENDPOINT_TYPES.has(String(node.type)) || !matchesSelector(node, selector)) continue;
     if (node.type === 'Pod') {
       endpoints.push(node);
       continue;
     }
-    const children = getChildPods(node, nodes);
+    childPodsByParent ??= groupChildPodsByParent(nodes);
+    const children = childPodsByParent.get(String(node.id)) || [];
     endpoints.push(...(children.length > 0 ? children : [node]));
   }
   return endpoints;

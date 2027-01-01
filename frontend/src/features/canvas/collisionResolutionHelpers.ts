@@ -72,25 +72,24 @@ const resolvePairOverlap = (nodeA: Node, nodeB: Node, fixedNodeId?: string, padd
   return true;
 };
 
-// Helper to group nodes by their parent ID
+// Helper to group nodes by their parent ID, storing node references directly
 const groupNodesByParent = (nodes: Node[]) => {
-  const groups = new Map<string | undefined, string[]>();
-  nodes.forEach((node) => {
+  const groups = new Map<string | undefined, Node[]>();
+  for (const node of nodes) {
     const parentId = node.parentId;
-    if (!groups.has(parentId)) groups.set(parentId, []);
-    groups.get(parentId)!.push(node.id);
-  });
+    const group = groups.get(parentId);
+    if (group) group.push(node);
+    else groups.set(parentId, [node]);
+  }
   return groups;
 };
 
 // Helper to resolve collisions between siblings within a single group
-const resolveCollisionsInGroup = (siblingIds: string[], nextNodes: Node[], padding: number, fixedNodeId?: string): boolean => {
+const resolveCollisionsInGroup = (siblings: Node[], padding: number, fixedNodeId?: string): boolean => {
   let detected = false;
-  for (let firstIndex = 0; firstIndex < siblingIds.length; firstIndex++) {
-    for (let secondIndex = firstIndex + 1; secondIndex < siblingIds.length; secondIndex++) {
-      const nodeA = nextNodes.find((node) => node.id === siblingIds[firstIndex])!;
-      const nodeB = nextNodes.find((node) => node.id === siblingIds[secondIndex])!;
-      if (resolvePairOverlap(nodeA, nodeB, fixedNodeId, padding)) {
+  for (let firstIndex = 0; firstIndex < siblings.length; firstIndex++) {
+    for (let secondIndex = firstIndex + 1; secondIndex < siblings.length; secondIndex++) {
+      if (resolvePairOverlap(siblings[firstIndex], siblings[secondIndex], fixedNodeId, padding)) {
         detected = true;
       }
     }
@@ -102,13 +101,18 @@ const resolveCollisionsInGroup = (siblingIds: string[], nextNodes: Node[], paddi
 const performCollisionIteration = (nextNodes: Node[], padding: number, fixedNodeId?: string): boolean => {
   let anyCollision = false;
   const groups = groupNodesByParent(nextNodes);
+  let nodeById: Map<string, Node> | undefined;
 
-  for (const [parentId, siblingIds] of groups.entries()) {
-    const parentNode = parentId ? nextNodes.find((node) => node.id === parentId) : null;
-    // Skip containers that manage their own internal layout (Pods in Deployments)
-    if (parentNode?.type === 'Deployment' || parentNode?.type === 'StatefulSet' || parentNode?.type === 'ReplicaSet' || parentNode?.type === 'PodGroup') continue;
+  for (const [parentId, siblingNodes] of groups.entries()) {
+    if (siblingNodes.length < 2) continue;
+    if (parentId) {
+      nodeById ??= new Map(nextNodes.map((node) => [node.id, node]));
+      const parentNode = nodeById.get(parentId);
+      // Skip containers that manage their own internal layout (Pods in Deployments)
+      if (parentNode?.type === 'Deployment' || parentNode?.type === 'StatefulSet' || parentNode?.type === 'ReplicaSet' || parentNode?.type === 'PodGroup') continue;
+    }
 
-    if (resolveCollisionsInGroup(siblingIds, nextNodes, padding, fixedNodeId)) {
+    if (resolveCollisionsInGroup(siblingNodes, padding, fixedNodeId)) {
       anyCollision = true;
     }
   }

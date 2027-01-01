@@ -37,6 +37,8 @@ export interface SimulationContext {
   childPodMap?: Map<string, Node[]>;
   internetNodes?: Node[];
   internetReachableMap?: Map<string, Set<string>>;
+  /** Per-tick cache of reachable workload counts keyed by internet node id. */
+  reachableWorkloadCount?: Map<string, number>;
   nodeIndexMap?: Map<string, number>;
   /** Reusable resource limit library used to resolve effective node values. */
   resourceLimitItems?: K8sResourceLimitItem[];

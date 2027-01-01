@@ -7,6 +7,7 @@ import {
   resolveWorkloadHpaConfigs,
   type ResolvedHpaConfig,
 } from '@/domain/k8s/hpaConfig';
+import { getEdgeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 /** Consecutive low-CPU ticks required before HPA removes a replica (~5 simulated minutes). */
 export const HPA_SCALE_DOWN_STABILIZATION_TICKS = 5;
@@ -69,10 +70,12 @@ const resolveHpaConfigs = (dep: Node, ctx: SimulationContext): {
   const nodes = ctx.nodes ?? ctx.updatedNodes ?? [];
   let edges = ctx.edges ?? [];
   // Keep legacy callers that only populate targetEdgeMap working: merge any
-  // incoming edge that is not yet present in the full edge list.
+  // incoming edge that is not yet present in the full edge list. Only the
+  // workload's own incoming edges need checking, using the cached edge index.
   const incoming = ctx.targetEdgeMap?.get(dep.id) ?? [];
   if (incoming.length > 0) {
-    const known = new Set(edges.map((edge) => `${edge.source}->${edge.target}`));
+    const existingTargetEdges = getEdgeGraphIndex(edges).getByTarget(dep.id);
+    const known = new Set(existingTargetEdges.map((edge) => `${edge.source}->${edge.target}`));
     const missing = incoming.filter((edge) => !known.has(`${edge.source}->${edge.target}`));
     if (missing.length > 0) edges = [...edges, ...missing];
   }
