@@ -24,6 +24,9 @@ export interface UiSlice extends UiSimulationSlice {
   colorMode: 'dark' | 'light';
   cardDensity: CardDensity;
   setCardDensity: (density: CardDensity) => void;
+  /** Global canvas Secret card toggle; when false secret values are masked. */
+  showSecretValues: boolean;
+  setShowSecretValues: (show: boolean) => void;
   minimapPosition: MiniMapPosition;
   setMinimapPosition: (position: MiniMapPosition) => void;
   roleModalTargetNode: { id: string; label: string; initialItem?: any } | null;

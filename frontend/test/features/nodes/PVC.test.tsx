@@ -139,4 +139,51 @@ describe('PVCNode', () => {
     const storageClassContainer = container.querySelector('.border-slate-100');
     expect(storageClassContainer).not.toBeNull();
   });
+
+  it('supports ReadWriteOncePod access mode label', () => {
+    const props = {
+      id: 'pvc-rwop',
+      type: 'PVC',
+      data: {
+        label: 'Single Pod PVC',
+        accessMode: 'ReadWriteOncePod',
+        pvcStatus: 'Bound',
+      },
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <PVCNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText('RWOP')).toBeDefined();
+    expect(screen.getByTitle('ReadWriteOncePod')).toBeDefined();
+  });
+
+  it('honors displaySettings toggles for status, capacity, access and storage class', () => {
+    const props = {
+      id: 'pvc-hidden',
+      type: 'PVC',
+      data: {
+        label: 'Hidden Fields PVC',
+        storageCapacity: '5Gi',
+        storageClass: 'ssd',
+        accessMode: 'ReadWriteOnce',
+        pvcStatus: 'Bound',
+        displaySettings: { status: false, capacity: false, access: false, storageClass: false },
+      },
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <PVCNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.queryByText('Bound')).toBeNull();
+    expect(screen.queryByText('capacity:')).toBeNull();
+    expect(screen.queryByText('access:')).toBeNull();
+    expect(screen.queryByText('Storage Class')).toBeNull();
+  });
 });

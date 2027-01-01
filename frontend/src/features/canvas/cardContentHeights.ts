@@ -58,6 +58,9 @@ const calculateSecretContentHeight = (data: Partial<K8sNodeData>): number => {
 
 const calculatePvcContentHeight = (data: Partial<K8sNodeData>): number => {
   let height = 58;
+  if (data.displaySettings?.status === false) height -= 22;
+  if (data.displaySettings?.capacity === false) height -= 18;
+  if (data.displaySettings?.access === false) height -= 18;
   if (data.displaySettings?.storageClass !== false && data.storageClass) {
     height += 28;
   }
@@ -77,11 +80,13 @@ const calculateServiceContentHeight = (data: Partial<K8sNodeData>): number => {
 };
 
 const calculateIngressContentHeight = (data: Partial<K8sNodeData>): number => {
-  const ingressPathCount =
+  const totalPaths =
     data.displaySettings?.path !== false && Array.isArray(data.ingressPaths)
       ? data.ingressPaths.length
       : 0;
-  return ingressPathCount > 1 ? (ingressPathCount - 1) * 16 : 0;
+  if (totalPaths <= 1) return 0;
+  const visibleRows = Math.min(totalPaths, 3) + (totalPaths > 3 ? 1 : 0);
+  return (visibleRows - 1) * 16;
 };
 
 /**

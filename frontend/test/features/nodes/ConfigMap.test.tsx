@@ -75,4 +75,17 @@ describe('ConfigMapNode', () => {
     render(<ConfigMapNode {...props} />);
     expect(screen.queryByText('Data (2)')).not.toBeInTheDocument();
   });
+
+  it('uses light colorMode tokens in light mode', async () => {
+    const { useFlowStore } = await import('@/store');
+    useFlowStore.setState({ colorMode: 'light' });
+
+    render(<ConfigMapNode {...defaultProps} />);
+
+    expect(screen.getByText('Data (2)')).toHaveClass('text-teal-600');
+    const valueRow = screen.getByText('val1').closest('div');
+    expect(valueRow).toHaveClass('text-slate-600');
+    expect(screen.getByText('key1:')).toHaveClass('text-teal-600/90');
+    useFlowStore.setState({ colorMode: 'dark' });
+  });
 });

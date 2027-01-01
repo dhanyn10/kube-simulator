@@ -49,7 +49,8 @@ export const checkWorkloadConnectedPvc = (
 
   const pvcNode = nodes.find((n) => pvcNodeIds.has(n.id));
   const accessMode = (pvcNode?.data?.accessMode as string) || 'ReadWriteOnce';
-  const isMultiReplicaRwoPvc = accessMode === 'ReadWriteOnce' && replicas > 1;
+  const isMultiReplicaRwoPvc =
+    (accessMode === 'ReadWriteOnce' || accessMode === 'ReadWriteOncePod') && replicas > 1;
 
   return {
     isConnectedToPvc: true,

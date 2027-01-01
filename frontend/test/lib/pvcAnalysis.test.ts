@@ -909,5 +909,37 @@ describe('pvcConfigHelpers test suite', () => {
       );
       expect(Array.from(analysisNonWorker.distinctWorkerNodes)).toEqual(['worker-1', 'worker-2']);
     });
+
+    it('flags ReadWriteOncePod multi-attach only when more than one pod is connected', () => {
+      const pvcNode: Node = {
+        id: 'pvc-rwop',
+        type: 'PVC',
+        data: { label: 'rwop-vol', accessMode: 'ReadWriteOncePod', pvcStatus: 'Bound' },
+        position: { x: 0, y: 0 },
+      };
+      const singlePod: Node = {
+        id: 'pod-single',
+        type: 'Pod',
+        data: { assignedNode: 'worker-1' },
+        position: { x: 0, y: 0 },
+      };
+      const singleEdges: Edge[] = [{ id: 'e1', source: 'pod-single', target: 'pvc-rwop' }];
+      expect(evaluatePvcRealtimeStatus(pvcNode, [pvcNode, singlePod], singleEdges)).toBe('Bound');
+      expect(getPvcValidationErrorMsg(pvcNode, analyzePvcWorkloadConnections(pvcNode, [pvcNode, singlePod], singleEdges))).toBeUndefined();
+
+      const sameNodeDeploy: Node = {
+        id: 'dep-same-node',
+        type: 'Deployment',
+        data: { replicas: 2, assignedNode: 'worker-1' },
+        position: { x: 0, y: 0 },
+      };
+      const multiEdges: Edge[] = [{ id: 'e2', source: 'dep-same-node', target: 'pvc-rwop' }];
+      const multiNodes = [pvcNode, sameNodeDeploy];
+      expect(evaluatePvcRealtimeStatus(pvcNode, multiNodes, multiEdges)).toBe('Multi-Attach Error');
+      const msg = getPvcValidationErrorMsg(pvcNode, analyzePvcWorkloadConnections(pvcNode, multiNodes, multiEdges));
+      expect(msg).toContain('ReadWriteOncePod');
+      const synced = handlePvcRwoAccessMode(pvcNode, multiNodes, multiEdges);
+      expect(synced.nodes.find((n) => n.id === 'pvc-rwop')?.data?.pvcStatus).toBe('Multi-Attach Error');
+    });
   });
 });

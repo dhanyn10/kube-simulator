@@ -46,6 +46,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
     canvasGridSize,
     canvasControlVisibility,
     cardDensity,
+    showSecretValues,
     setCanvasBgVariant,
     setCanvasBgColor,
     setCanvasBgOpacity,
@@ -53,6 +54,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
     setCanvasControlVisible,
     resetCanvasControlsVisibility,
     setCardDensity,
+    setShowSecretValues,
     activeTab,
     setActiveTab,
     isSettingsExpanded,
@@ -150,6 +152,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
               canvasGridSize={canvasGridSize}
               canvasControlVisibility={canvasControlVisibility}
               cardDensity={cardDensity}
+              showSecretValues={showSecretValues}
               setSidebarVisible={setSidebarVisible}
               setRightSidebarVisible={setRightSidebarVisible}
               setMonitoringOpen={setMonitoringOpen}
@@ -162,6 +165,7 @@ export const FileBackstageView: React.FC<FileBackstageViewProps> = ({
               setCanvasControlVisible={setCanvasControlVisible}
               resetCanvasControlsVisibility={resetCanvasControlsVisibility}
               setCardDensity={setCardDensity}
+              setShowSecretValues={setShowSecretValues}
             />
           )}
 

@@ -30,13 +30,17 @@ export const useBaseNodeHandler = ({
   data,
   selected,
   color,
-  statusOverride
+  statusOverride,
+  nodeType,
+  variant = 'default',
 }: {
   id: string;
   data: K8sNodeData;
   selected?: boolean;
   color: string;
   statusOverride?: 'pending' | 'ready' | 'crashing';
+  nodeType?: string;
+  variant?: 'default' | 'workload';
 }) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const draggingSidebarItem = useFlowStore((state) => state.draggingSidebarItem);
@@ -48,6 +52,7 @@ export const useBaseNodeHandler = ({
   const { transitionClasses } = useNodeStyles(id);
 
   const isRoleDragging = isAttachSidebarItem(draggingSidebarItem);
+  const effectiveNodeType = data.type || nodeType;
 
   const { parentId, isInsideNamespace } = useFlowStore(
     useShallow((state) => {
@@ -65,10 +70,11 @@ export const useBaseNodeHandler = ({
     })
   );
 
+  const renameSeed = data.label || data.baseName ? podBaseName : id;
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, isDuplicate, errorMessage } =
-    useNodeRename(podBaseName, data.onRename, {
+    useNodeRename(renameSeed, data.onRename, {
       nodeId: id,
-      type: data.type,
+      type: effectiveNodeType,
       parentId: parentId || data.parentId,
     });
 
@@ -86,11 +92,13 @@ export const useBaseNodeHandler = ({
       color,
       colorMode,
       isRoleDragging,
-      nodeType: data.type,
+      nodeType: effectiveNodeType,
       isInsideNamespace,
       isHovered: data.isHovered,
+      isDetaching: data.isDetaching,
       isAutocompleteHovered,
-      borderColorHex
+      borderColorHex,
+      variant,
     });
 
   const {
@@ -101,7 +109,7 @@ export const useBaseNodeHandler = ({
     isMegaPod,
     showDashedProgress,
   } = getPodReplicaInfo(data);
-  const displayLabel = formatDisplayLabel(data, podBaseName, isStackedPod);
+  const displayLabel = formatDisplayLabel(data, podBaseName, isStackedPod) || id;
 
   return {
     colorMode,

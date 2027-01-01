@@ -146,6 +146,21 @@ describe('HPANode', () => {
     handle.click();
   });
 
+  it('detects target workload when edge is drawn workload -> HPA', () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'd1', type: 'Deployment', data: { label: 'My Dep' } }],
+      edges: [{ id: 'e-reverse', source: 'd1', target: 'h1' }],
+    } as any);
+
+    render(
+      <ReactFlowProvider>
+        <HPANode {...({ id: 'h1', type: 'HPA', data: { label: 'My HPA' } } as any)} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText(/Missing Resource Requests on Target/)).toBeDefined();
+  });
+
   it('shows warning when connected to deployment without resource limits', () => {
     const deploymentNode = {
         id: 'd1',

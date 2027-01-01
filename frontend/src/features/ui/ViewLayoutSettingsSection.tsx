@@ -8,12 +8,14 @@ export interface ViewLayoutSettingsSectionProps {
   readonly isAutofocusEnabled: boolean;
   readonly isTerminalAutoOpenOnPlay?: boolean;
   readonly cardDensity?: 'compact' | 'normal';
+  readonly showSecretValues?: boolean;
   readonly setSidebarVisible: (val: boolean) => void;
   readonly setRightSidebarVisible: (val: boolean) => void;
   readonly setMonitoringOpen: (val: boolean) => void;
   readonly toggleAutofocus: () => void;
   readonly toggleTerminalAutoOpenOnPlay?: () => void;
   readonly setCardDensity?: (density: 'compact' | 'normal') => void;
+  readonly setShowSecretValues?: (show: boolean) => void;
 }
 
 const getSettingLabelClass = (isDark: boolean) =>
@@ -30,12 +32,14 @@ export const ViewLayoutSettingsSection: React.FC<ViewLayoutSettingsSectionProps>
   isAutofocusEnabled,
   isTerminalAutoOpenOnPlay,
   cardDensity,
+  showSecretValues,
   setSidebarVisible,
   setRightSidebarVisible,
   setMonitoringOpen,
   toggleAutofocus,
   toggleTerminalAutoOpenOnPlay,
   setCardDensity,
+  setShowSecretValues,
 }) => {
   const isDark = colorMode === 'dark';
   const labelClass = getSettingLabelClass(isDark);
@@ -129,6 +133,23 @@ export const ViewLayoutSettingsSection: React.FC<ViewLayoutSettingsSectionProps>
             aria-label="Normal Card Density"
             checked={cardDensity === 'normal'}
             onChange={() => setCardDensity(cardDensity === 'normal' ? 'compact' : 'normal')}
+            className="settings-checkbox"
+          />
+        </label>
+      )}
+
+      {showSecretValues !== undefined && setShowSecretValues && (
+        <label htmlFor="setting-show-secret-values" className={labelClass}>
+          <div className="flex flex-col">
+            <span className="text-sm font-bold">Show Secret Values</span>
+            <span className="text-xs opacity-60">Display Secret values in plaintext on canvas cards</span>
+          </div>
+          <input
+            id="setting-show-secret-values"
+            type="checkbox"
+            aria-label="Show Secret Values"
+            checked={showSecretValues}
+            onChange={() => setShowSecretValues(!showSecretValues)}
             className="settings-checkbox"
           />
         </label>

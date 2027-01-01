@@ -6,58 +6,9 @@ import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
-import { getNodeGraphIndex, type NodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
+import { resolveValidServiceSelectorDisplay } from '@/domain/k8s/serviceSelectorDisplay';
 import { NodeMetricRow } from './NodeMetricRow';
-
-const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: string): boolean => {
-  if (serviceType === 'LoadBalancer' && n.type === 'Ingress') {
-    const label = (n.data?.label as string) || n.id;
-    return label === selector;
-  }
-  if (n.type === 'Deployment' || n.type === 'StatefulSet' || n.type === 'ReplicaSet') {
-    const label = (n.data?.label as string) || (n.data?.baseName as string) || n.id;
-    return label === selector;
-  }
-  if (n.type === 'Pod' && !n.parentId && !n.data?.parentId) {
-    const label = (n.data?.label as string) || (n.data?.baseName as string) || n.id;
-    return label === selector;
-  }
-  return false;
-};
-
-const resolveValidServiceSelectorDisplay = (
-  data: K8sNodeData,
-  serviceType: string,
-  nodeIndex: NodeGraphIndex
-): { isSelectorValid: boolean; selectorText: string; isIngressTarget: boolean } => {
-  const ingressNodes = nodeIndex.getByType('Ingress');
-  if (serviceType === 'LoadBalancer' && Array.isArray(data.ingressTargets) && data.ingressTargets.length > 0) {
-    const validTargets = data.ingressTargets.filter((targetLabel) =>
-      ingressNodes.some((n) => ((n.data?.label as string) || n.id) === targetLabel)
-    );
-    if (validTargets.length > 0) {
-      return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
-    }
-  }
-
-  const isIngress = Boolean(
-    serviceType === 'LoadBalancer' &&
-    data.selector &&
-    ingressNodes.some((n) => (((n.data?.label as string) || n.id) === data.selector))
-  );
-
-  const selector = data.selector ? String(data.selector) : '';
-  const isSingleValid = Boolean(
-    selector &&
-    nodeIndex.getNodesByLabel(selector).some((n) => isMatchingServiceSelectorNode(n, serviceType, selector))
-  );
-
-  return {
-    isSelectorValid: isSingleValid,
-    selectorText: isSingleValid ? selector : '---',
-    isIngressTarget: isIngress,
-  };
-};
 
 /**
  * Service node card: shows service type, node port (when NodePort/LoadBalancer),

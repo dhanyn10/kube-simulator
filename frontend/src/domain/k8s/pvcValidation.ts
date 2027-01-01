@@ -20,6 +20,13 @@ export const getPvcValidationErrorMsg = (
     return `Volume Claim Template Conflict: PVC "${pvcLabel}" is claimed as a StatefulSet volumeClaimTemplate by "${analysis.templateConflict.statefulSetLabel}" and cannot be shared with "${analysis.templateConflict.otherWorkloadLabel}"`;
   }
 
+  if (accessMode === 'ReadWriteOncePod') {
+    if (analysis.totalReplicas > 1) {
+      return `Multi-Attach Error: Volume "${pvcLabel}" (ReadWriteOncePod) can only be mounted by a single pod`;
+    }
+    return undefined;
+  }
+
   if (accessMode === 'ReadWriteOnce') {
     if (analysis.workerNodeConflict && analysis.workerNodeConflict.workerNodes.length > 1) {
       const workerList = analysis.workerNodeConflict.workerNodes.join(', ');
@@ -68,6 +75,10 @@ export const evaluatePvcRealtimeStatus = (
   const accessMode = pvcNode.data?.accessMode || 'ReadWriteOnce';
 
   if (analysis.namespaceConflict || analysis.templateConflict) {
+    return 'Multi-Attach Error';
+  }
+
+  if (accessMode === 'ReadWriteOncePod' && analysis.totalReplicas > 1) {
     return 'Multi-Attach Error';
   }
 

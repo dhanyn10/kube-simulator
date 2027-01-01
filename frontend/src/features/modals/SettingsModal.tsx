@@ -34,6 +34,8 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
     toggleTerminalAutoOpenOnPlay,
     cardDensity,
     setCardDensity,
+    showSecretValues,
+    setShowSecretValues,
     syntheticLogThrottleMs,
     setSyntheticLogThrottleMs,
     canvasBgVariant,
@@ -142,6 +144,8 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
                 toggleTerminalAutoOpenOnPlay={toggleTerminalAutoOpenOnPlay}
                 cardDensity={cardDensity}
                 setCardDensity={setCardDensity}
+                showSecretValues={showSecretValues}
+                setShowSecretValues={setShowSecretValues}
               />
             </div>
           )}
