@@ -8,15 +8,13 @@ import { PodConfigMapVars } from './PodConfigMapVars';
 import { getAssignedWorker, WORKER_NODES } from '@/domain/k8s/workerNodeHelpers';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 import { classNames } from '@/lib/utils';
-import { usePodOverlapAutoCorrection } from './podSelfLayoutHelpers';
+import { NodeMetricRow } from './NodeMetricRow';
 
 /**
  * Pod node card: shows worker node assignment (when not stacked), image, restart policy,
  * CPU/memory resource rows (when limits set), and attached configmap vars.
  */
 export const PodNode = memo((props: NodeProps) => {
-  usePodOverlapAutoCorrection(props.id);
-
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
   const { isStackedPod } = getPodReplicaInfo({
@@ -64,16 +62,22 @@ export const PodNode = memo((props: NodeProps) => {
         {showResources && (
           <>
             {data.cpuLimit && (
-              <div className="node-metric-row">
-                <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>cpu:</span>
-                <span className="font-bold text-mat-cyan">{data.cpuLimit}</span>
-              </div>
+              <NodeMetricRow
+                label="cpu:"
+                labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+                valueClassName="font-bold text-mat-cyan"
+              >
+                {data.cpuLimit}
+              </NodeMetricRow>
             )}
             {data.memoryLimit && (
-              <div className="node-metric-row">
-                <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>mem:</span>
-                <span className="font-bold text-mat-cyan">{data.memoryLimit}</span>
-              </div>
+              <NodeMetricRow
+                label="mem:"
+                labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+                valueClassName="font-bold text-mat-cyan"
+              >
+                {data.memoryLimit}
+              </NodeMetricRow>
             )}
           </>
         )}

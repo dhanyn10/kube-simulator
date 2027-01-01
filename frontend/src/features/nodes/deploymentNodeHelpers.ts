@@ -1,5 +1,6 @@
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
 import { getHpaResourceStatus, getWorkloadHpaConfigs } from '@/domain/k8s/resourceLimitHelpers';
+import { getEdgeGraphIndex, getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 /**
  * Checks whether an HPA warning banner should be rendered above a Deployment card
@@ -20,9 +21,10 @@ export const checkShowHPAWarning = (
   savedResourceLimits: K8sResourceLimitItem[] = []
 ): boolean => {
   const hasAttachedHpa = Array.isArray(data.hpas) && data.hpas.length > 0;
-  const hasConnectedHpa = edges.some(
-    (edge) => edge.target === nodeId && nodes.find((node) => node.id === edge.source)?.type === 'HPA'
-  );
+  const nodeIndex = getNodeGraphIndex(nodes);
+  const hasConnectedHpa = getEdgeGraphIndex(edges)
+    .getByTarget(nodeId)
+    .some((edge) => nodeIndex.getById(edge.source)?.type === 'HPA');
 
   if (!hasAttachedHpa && !hasConnectedHpa) return false;
 

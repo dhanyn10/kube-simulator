@@ -23,6 +23,7 @@ describe('SettingsModal', () => {
       canvasBgVariant: 'dots',
       canvasBgColor: 'default',
       canvasBgOpacity: 0.6,
+      cardDensity: 'compact',
     });
 
     // Mock globalThis.go for backend calls
@@ -88,6 +89,19 @@ describe('SettingsModal', () => {
     const autoOpenCheckbox = screen.getByLabelText('Auto-open Terminal on Play');
     fireEvent.click(autoOpenCheckbox);
     expect(useFlowStore.getState().isTerminalAutoOpenOnPlay).toBe(true);
+  });
+
+  it('toggles card density between compact and normal', () => {
+    render(<SettingsModal isOpen={true} onClose={() => {}} />);
+
+    const densityCheckbox = screen.getByLabelText('Normal Card Density') as HTMLInputElement;
+    expect(densityCheckbox.checked).toBe(false);
+
+    fireEvent.click(densityCheckbox);
+    expect(useFlowStore.getState().cardDensity).toBe('normal');
+
+    fireEvent.click(densityCheckbox);
+    expect(useFlowStore.getState().cardDensity).toBe('compact');
   });
 
   it('updates canvas background variants on Canvas tab', () => {

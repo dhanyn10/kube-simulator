@@ -41,7 +41,7 @@ const fallbackToLegacySettings = (set: Setter) => {
 };
 
 type Picked = Pick<UiSlice,
-  'colorMode'|'toggleColorMode'|'setColorMode'|
+  'colorMode'|'toggleColorMode'|'setColorMode'|'cardDensity'|'setCardDensity'|
   'globalEdgeColor'|'globalEdgeErrorColor'|'setGlobalEdgeColors'|
   'draggingSidebarItem'|'setDraggingSidebarItem'|
   'isAutosaveEnabled'|'toggleAutosave'|
@@ -62,6 +62,7 @@ type Picked = Pick<UiSlice,
 /** Creates theme, layout, persistence, and history settings state. */
 export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (set, get) => ({
   colorMode: 'dark',
+  cardDensity: 'compact',
   globalEdgeColor: 'var(--color-mat-indigo)', globalEdgeErrorColor: 'var(--color-mat-red)',
   draggingSidebarItem: null, isAutosaveEnabled: true, isAutofocusEnabled: false, isTerminalAutoOpenOnPlay: false,
   syntheticLogThrottleMs: DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
@@ -90,7 +91,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
       isTerminalAutoOpenOnPlay: state.isTerminalAutoOpenOnPlay, canvasBgVariant: state.canvasBgVariant,
       canvasBgColor: state.canvasBgColor, canvasBgOpacity: state.canvasBgOpacity,
       canvasGridSize: state.canvasGridSize, canvasControlVisibility: state.canvasControlVisibility,
-      syntheticLogThrottleMs: state.syntheticLogThrottleMs,
+      syntheticLogThrottleMs: state.syntheticLogThrottleMs, cardDensity: state.cardDensity,
     }));
   },
   loadSettingsJson: () => {
@@ -177,6 +178,10 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
     set({ colorMode: mode }); saveSettingIfAvailable('color_mode', mode);
     getMetricsChannel()?.postMessage({ type: 'THEME_SYNC', colorMode: mode });
     getRuntime()?.EventsEmit?.('theme-sync', mode);
+  },
+  setCardDensity: (density) => {
+    set({ cardDensity: density });
+    get().saveSettingsJson();
   },
   setGlobalEdgeColors: (color, errorColor) => { set({ globalEdgeColor: color, globalEdgeErrorColor: errorColor }); saveSettingIfAvailable('globalEdgeColor', color); saveSettingIfAvailable('globalEdgeErrorColor', errorColor); },
   setDraggingSidebarItem: (item) => { set({ draggingSidebarItem: item }); if (!item) set((state) => ({ nodes: state.nodes.map((n) => (n.data?.isHovered ? { ...n, data: { ...n.data, isHovered: false } } : n)) })); },

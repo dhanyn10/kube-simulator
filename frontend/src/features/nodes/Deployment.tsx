@@ -4,6 +4,7 @@ import { AttachedResourcesFooter } from './AttachedResourcesFooter';
 import { K8sNodeData } from '@/types';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import {
   getContainerChildren,
   getContainerFloorSize,
@@ -18,13 +19,8 @@ import { NodeActionButtons } from './NodeActionButtons';
 import { NodeRenameInput } from './NodeRenameInput';
 import { WorkloadPodLayoutToggle } from './WorkloadPodLayoutToggle';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
-
-const getRoleDragClass = (isRoleDragging: boolean, nodeType: string, isHovered?: boolean): string => {
-  if (!isRoleDragging) return '';
-  const isCompatible = ['Pod', 'Deployment', 'StatefulSet', 'Service', 'Namespace', 'Ingress', 'HPA', 'PVC'].includes(nodeType);
-  if (!isCompatible) return 'role-drag-outside-ns';
-  return isHovered ? 'role-drag-inside-ns' : '';
-};
+import { NodeWarningBanner } from './NodeWarningBanner';
+import { getRoleDragClass, isAttachSidebarItem } from './attachDragHelpers';
 
 const getDeploymentBorderClass = (selected: boolean | undefined, colorMode: 'dark' | 'light'): string => {
   if (!selected) return 'hover:border-slate-700';
@@ -47,13 +43,12 @@ export const DeploymentNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
   const draggingSidebarItem = useFlowStore((state) => state.draggingSidebarItem);
-  const edges = useFlowStore((state) => state.edges);
-  const nodes = useFlowStore((state) => state.nodes);
-  const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
   const { transitionClasses } = useNodeStyles(props.id);
 
-  const showHPAWarning = checkShowHPAWarning(props.id, data, edges, nodes, savedResourceLimits);
-  const roleDragClass = getRoleDragClass(draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA', props.type || 'Deployment', data.isHovered);
+  const showHPAWarning = useFlowStore((state) =>
+    checkShowHPAWarning(props.id, data, state.edges, state.nodes, state.savedResourceLimits)
+  );
+  const roleDragClass = getRoleDragClass(isAttachSidebarItem(draggingSidebarItem), props.type || 'Deployment', data.isHovered);
 
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, errorMessage } =
     useNodeRename(data.label, data.onRename, { nodeId: props.id, type: props.type || 'Deployment' });
@@ -61,10 +56,16 @@ export const DeploymentNode = memo((props: NodeProps) => {
   const { handleNodeResize, handleNodeResizeStop } = useNodeResize(props.id, props.type);
 
   // React Flow enforces this during the drag, so the handle stops at the child-aware floor.
-  const childPods = getContainerChildren(nodes, props.id);
-  const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
-  const minResizeWidth = Math.max(218, Math.ceil(resizeFloor.width));
-  const minResizeHeight = Math.max(152, Math.ceil(resizeFloor.height));
+  const { minResizeWidth, minResizeHeight } = useFlowStore(
+    useShallow((state) => {
+      const childPods = getContainerChildren(state.nodes, props.id);
+      const resizeFloor = getContainerFloorSize(childPods, data, getPodLayoutMode(data));
+      return {
+        minResizeWidth: Math.max(218, Math.ceil(resizeFloor.width)),
+        minResizeHeight: Math.max(152, Math.ceil(resizeFloor.height)),
+      };
+    })
+  );
 
   const borderClass = getDeploymentBorderClass(props.selected, colorMode);
   const badgeColor = getBadgeColor(data);
@@ -138,11 +139,9 @@ export const DeploymentNode = memo((props: NodeProps) => {
       </div>
 
       {showHPAWarning && (
-        <div className="absolute -top-10 left-0 right-0 animate-pulse flex justify-center z-[1]">
-          <div className="bg-amber-500 text-white text-[8px] font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1">
-            <span className="text-xs">⚠️</span> HPA ACTIVE: REQUESTS REQUIRED
-          </div>
-        </div>
+        <NodeWarningBanner className="animate-pulse">
+          HPA ACTIVE: REQUESTS REQUIRED
+        </NodeWarningBanner>
       )}
 
       <div className="pointer-events-none text-[9px] uppercase tracking-[0.2em] font-black text-center italic opacity-40 mb-1 mt-auto shrink-0 pb-1">

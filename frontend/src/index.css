@@ -631,6 +631,53 @@
   }
 }
 
+/* Card status animations (hoisted from BaseNode inline <style>). */
+@keyframes pulse-slow {
+  0%, 100% { opacity: 1; border-color: rgba(239, 68, 68, 0.5); }
+  50% { opacity: 0.8; border-color: rgba(239, 68, 68, 1); }
+}
+
+@keyframes crash-blink {
+  0%, 100% { opacity: 1; transform: scale(1); background-color: rgba(220, 38, 38, 0.1); }
+  50% { opacity: 0.5; transform: scale(0.98); background-color: rgba(220, 38, 38, 0.4); }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-crash-blink {
+  animation: crash-blink 0.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow,
+  .animate-crash-blink,
+  .react-flow__node .animate-pulse,
+  .react-flow__node .animate-bounce,
+  .react-flow__node .animate-ping {
+    animation: none;
+  }
+}
+
+/* Normal card density: raise the minimum canvas card text size to 10px. */
+[data-card-density="normal"] .react-flow__node [class~="text-[7px]"],
+[data-card-density="normal"] .react-flow__node [class~="text-[8px]"],
+[data-card-density="normal"] .react-flow__node [class~="text-[8.5px]"],
+[data-card-density="normal"] .react-flow__node [class~="text-[9px]"] {
+  font-size: 10px !important;
+  line-height: 1.25;
+}
+
+[data-card-density="normal"] .react-flow__node .node-metric-row {
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+[data-card-density="normal"] .react-flow__node .node-attached-count-badge {
+  font-size: 10px;
+}
+
 
 /* Shepherd.js Theme Customization */
 body .shepherd-element {

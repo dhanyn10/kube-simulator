@@ -16,9 +16,14 @@ import type { UiSimulationSlice } from './uiSimulationSliceTypes';
 /** Supported minimap anchor positions. */
 export type MiniMapPosition = 'bottom-right' | 'bottom-left' | 'top-right';
 
+/** Canvas card text density mode. */
+export type CardDensity = 'compact' | 'normal';
+
 /** Public UI state and actions exposed through the flow store. */
 export interface UiSlice extends UiSimulationSlice {
   colorMode: 'dark' | 'light';
+  cardDensity: CardDensity;
+  setCardDensity: (density: CardDensity) => void;
   minimapPosition: MiniMapPosition;
   setMinimapPosition: (position: MiniMapPosition) => void;
   roleModalTargetNode: { id: string; label: string; initialItem?: any } | null;

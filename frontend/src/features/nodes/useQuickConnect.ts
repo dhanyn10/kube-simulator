@@ -1,8 +1,10 @@
 import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
 import { isNodeAccessForbidden } from '@/features/iam/rbacNodeHelpers';
 import { QuickConnectDirection } from '@/features/canvas/quickConnectHelpers';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 /**
  * Quick-connect affordance for a canvas node.
@@ -18,13 +20,15 @@ import { QuickConnectDirection } from '@/features/canvas/quickConnectHelpers';
 export function useQuickConnect(nodeId: string, color: string = 'blue') {
   const onQuickConnect = useFlowStore((state) => state.onQuickConnect);
   const colorMode = useFlowStore((state) => state.colorMode);
-  const nodes = useFlowStore((state) => state.nodes);
-  const node = nodes?.find((n) => n.id === nodeId);
-  const activeIdentity = useFlowStore((state) => state.activeIdentity);
-  const iamUsers = useFlowStore((state) => state.iamUsers);
-
-  const isForbidden = isNodeAccessForbidden(activeIdentity, iamUsers || [], node?.type, node?.data, nodes);
-  const isChildPod = Boolean(node?.parentId || node?.data?.parentId);
+  const { isForbidden, isChildPod } = useFlowStore(
+    useShallow((state) => {
+      const node = getNodeGraphIndex(state.nodes).getById(nodeId);
+      return {
+        isForbidden: isNodeAccessForbidden(state.activeIdentity, state.iamUsers || [], node?.type, node?.data, state.nodes),
+        isChildPod: Boolean(node?.parentId || node?.data?.parentId),
+      };
+    })
+  );
 
   let colorClasses = `bg-${color}-500/10 hover:bg-${color}-500/20 text-${color}-600 focus:ring-${color}-500/30`;
   if (colorMode === 'dark') {

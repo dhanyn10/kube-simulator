@@ -4,17 +4,19 @@
  */
 
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import { useNodeStyles } from '@/hooks/useNodeStyles';
 import { useNodeRename } from '@/hooks/useNodeEditor';
 import { useNodeStatus, useNodeContainerStyles, getNodeBorderColorHex } from '@/hooks/useNodeStatusStyles';
 import { K8sNodeData } from '@/types';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
-import { findNodeById } from '@/features/nodes/nodeLookup';
 import {
   evaluateAutocompleteHover,
   formatDisplayLabel,
 } from './baseNodeHelpers';
 import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
+import { isAttachSidebarItem } from './attachDragHelpers';
 
 /**
  * Custom hook encapsulating business logic, status styles, display label formatting,
@@ -45,26 +47,29 @@ export const useBaseNodeHandler = ({
 
   const { transitionClasses } = useNodeStyles(id);
 
-  const isRoleDragging = draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'VPA';
+  const isRoleDragging = isAttachSidebarItem(draggingSidebarItem);
 
-  const currentNode = useFlowStore((state) => findNodeById(state.nodes, id));
-  const parentNode = useFlowStore((state) => {
-    const parentId = currentNode?.parentId;
-    return parentId ? findNodeById(state.nodes, parentId) : undefined;
-  });
-  const grandParentNode = useFlowStore((state) => {
-    const grandParentId = parentNode?.parentId;
-    return grandParentId ? findNodeById(state.nodes, grandParentId) : undefined;
-  });
-  const isInsideNamespace = currentNode?.parentId
-    ? (parentNode?.type === 'Namespace' || grandParentNode?.type === 'Namespace')
-    : false;
+  const { parentId, isInsideNamespace } = useFlowStore(
+    useShallow((state) => {
+      const nodeIndex = getNodeGraphIndex(state.nodes);
+      const currentNode = nodeIndex.getById(id);
+      const currentParentId = currentNode?.parentId;
+      const parentNode = currentParentId ? nodeIndex.getById(currentParentId) : undefined;
+      const grandParentNode = parentNode?.parentId ? nodeIndex.getById(parentNode.parentId) : undefined;
+      return {
+        parentId: currentParentId || undefined,
+        isInsideNamespace: Boolean(
+          currentParentId && (parentNode?.type === 'Namespace' || grandParentNode?.type === 'Namespace')
+        ),
+      };
+    })
+  );
 
   const { isEditing, setIsEditing, editValue, setEditValue, inputRef, handleRename, onKeyDown, isDuplicate, errorMessage } =
     useNodeRename(podBaseName, data.onRename, {
       nodeId: id,
       type: data.type,
-      parentId: currentNode?.parentId || data.parentId,
+      parentId: parentId || data.parentId,
     });
 
   const { isPending, isReady, isCrashing, statusIconColor, statusTextColor, statusDotColor } =

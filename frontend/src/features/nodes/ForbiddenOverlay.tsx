@@ -10,11 +10,10 @@ import { K8sNodeData } from '@/types';
  */
 export const ForbiddenOverlay = ({ nodeType, data }: { readonly nodeType?: string; readonly data?: K8sNodeData }) => {
   const activeIdentity = useFlowStore((state) => state.activeIdentity);
-  const iamUsers = useFlowStore((state) => state.iamUsers);
-  const nodes = useFlowStore((state) => state.nodes);
   const colorMode = useFlowStore((state) => state.colorMode);
-
-  const isForbidden = isNodeAccessForbidden(activeIdentity, iamUsers, nodeType, data, nodes);
+  const isForbidden = useFlowStore((state) =>
+    isNodeAccessForbidden(state.activeIdentity, state.iamUsers, nodeType, data, state.nodes)
+  );
 
   if (!isForbidden) return null;
 

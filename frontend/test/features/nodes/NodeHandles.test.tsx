@@ -51,6 +51,29 @@ describe('NodeHandles', () => {
     expect(rightSource.style.transform).toBe('translate(50%, -50%)');
   });
 
+  it('applies the accent color via the --node-accent CSS variable instead of runtime class names', () => {
+    const { container } = render(
+      <ReactFlowProvider>
+        <NodeHandles color="cyan" />
+      </ReactFlowProvider>
+    );
+
+    const topTarget = container.querySelector('[data-handleid="top-t"]') as HTMLElement;
+    expect(topTarget.style.getPropertyValue('--node-accent')).toBe('#06b6d4');
+    expect(topTarget.className).toContain('bg-[var(--node-accent)]');
+  });
+
+  it('falls back to the blue accent for unknown colors', () => {
+    const { container } = render(
+      <ReactFlowProvider>
+        <NodeHandles color="not-a-color" />
+      </ReactFlowProvider>
+    );
+
+    const bottomSource = container.querySelector('[data-handleid="bottom-s"]') as HTMLElement;
+    expect(bottomSource.style.getPropertyValue('--node-accent')).toBe('#3b82f6');
+  });
+
   it('supports custom bottomSourceClassName and rightSourceClassName', () => {
     const { container } = render(
       <ReactFlowProvider>

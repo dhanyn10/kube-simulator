@@ -70,6 +70,7 @@ export default function App() {
   const onNodeDrag = useFlowStore((state) => state.onNodeDrag);
   const onNodeDragStop = useFlowStore((state) => state.onNodeDragStop);
   const colorMode = useFlowStore((state) => state.colorMode);
+  const cardDensity = useFlowStore((state) => state.cardDensity);
   const isSidebarVisible = useFlowStore((state) => state.isSidebarVisible);
   const isRightSidebarVisible = useFlowStore((state) => state.isRightSidebarVisible);
   const isSidebarDetached = useFlowStore((state) => state.isSidebarDetached);
@@ -199,7 +200,7 @@ export default function App() {
           <Sidebar onAddNode={addNode} />
         )}
 
-        <main id="canvas-main" className="flex-1 relative">
+        <main id="canvas-main" className="flex-1 relative" data-card-density={cardDensity}>
           <AppFlowCanvas
             nodes={nodes}
             edges={edges}

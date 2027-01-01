@@ -1,6 +1,7 @@
 import { Node } from '@xyflow/react';
 import { K8sNodeData, PodLayoutMode } from '@/types';
 import { getPodMinimumSize, POD_MIN_DIMENSIONS } from '@/features/canvas/podSizing';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 /** Horizontal gap preserved between a container card and its child Pod cards. */
 export const CONTAINER_HORIZONTAL_PADDING = 24;
@@ -13,9 +14,8 @@ export const getPodLayoutMode = (data: K8sNodeData = {} as K8sNodeData): PodLayo
   data.podLayoutMode === 'grid' ? 'grid' : 'vertical';
 
 /** Returns direct children of a container, accepting either `parentId` storage form. */
-export const getContainerChildren = (nodes: Node[], containerId: string) => nodes.filter(node =>
-  (node.parentId ?? (node.data as any)?.parentId) === containerId
-);
+export const getContainerChildren = (nodes: Node[], containerId: string): Node[] =>
+  [...getNodeGraphIndex(nodes).getChildren(containerId)];
 
 /**
  * Resolves the rendered width of a Pod, including any manual resize override.

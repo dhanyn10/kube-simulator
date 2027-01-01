@@ -1,5 +1,6 @@
 import { Edge, Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
+import { getEdgeGraphIndex, getNodeGraphIndex } from './nodeGraphIndex';
 
 /** Creation defaults for a newly attached HPA. Editing never re-applies these. */
 export const HPA_DEFAULT_MIN_REPLICAS = 1;
@@ -109,12 +110,13 @@ const findConnectedHpaNode = (
   nodes: readonly HpaNodeView[],
   edges: readonly HpaEdgeView[]
 ): Node | undefined => {
-  const edge = edges.find(
-    (candidate) =>
-      candidate.target === workloadId &&
-      nodes.find((node) => node.id === candidate.source)?.type === 'HPA'
-  );
-  return edge ? nodes.find((node) => node.id === edge.source) as Node | undefined : undefined;
+  const nodeIndex = getNodeGraphIndex(nodes);
+  const edgeIndex = getEdgeGraphIndex(edges);
+  for (const edge of edgeIndex.getByTarget(workloadId)) {
+    const sourceNode = nodeIndex.getById(edge.source);
+    if (sourceNode?.type === 'HPA') return sourceNode as Node;
+  }
+  return undefined;
 };
 
 /**

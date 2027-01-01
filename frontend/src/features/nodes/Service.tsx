@@ -4,7 +4,10 @@ import { Network } from 'lucide-react';
 import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
+import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
+import { getNodeGraphIndex, type NodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
+import { NodeMetricRow } from './NodeMetricRow';
 
 const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: string): boolean => {
   if (serviceType === 'LoadBalancer' && n.type === 'Ingress') {
@@ -25,11 +28,12 @@ const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: st
 const resolveValidServiceSelectorDisplay = (
   data: K8sNodeData,
   serviceType: string,
-  nodes: any[]
+  nodeIndex: NodeGraphIndex
 ): { isSelectorValid: boolean; selectorText: string; isIngressTarget: boolean } => {
+  const ingressNodes = nodeIndex.getByType('Ingress');
   if (serviceType === 'LoadBalancer' && Array.isArray(data.ingressTargets) && data.ingressTargets.length > 0) {
     const validTargets = data.ingressTargets.filter((targetLabel) =>
-      nodes.some((n) => n.type === 'Ingress' && ((n.data?.label as string) || n.id) === targetLabel)
+      ingressNodes.some((n) => ((n.data?.label as string) || n.id) === targetLabel)
     );
     if (validTargets.length > 0) {
       return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
@@ -39,17 +43,18 @@ const resolveValidServiceSelectorDisplay = (
   const isIngress = Boolean(
     serviceType === 'LoadBalancer' &&
     data.selector &&
-    nodes.some((n) => n.type === 'Ingress' && (((n.data?.label as string) || n.id) === data.selector))
+    ingressNodes.some((n) => (((n.data?.label as string) || n.id) === data.selector))
   );
 
+  const selector = data.selector ? String(data.selector) : '';
   const isSingleValid = Boolean(
-    data.selector &&
-    nodes.some((n) => isMatchingServiceSelectorNode(n, serviceType, data.selector!))
+    selector &&
+    nodeIndex.getNodesByLabel(selector).some((n) => isMatchingServiceSelectorNode(n, serviceType, selector))
   );
 
   return {
     isSelectorValid: isSingleValid,
-    selectorText: isSingleValid ? String(data.selector) : '---',
+    selectorText: isSingleValid ? selector : '---',
     isIngressTarget: isIngress,
   };
 };
@@ -61,39 +66,52 @@ const resolveValidServiceSelectorDisplay = (
 export const ServiceNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-  const nodes = useFlowStore((state) => state.nodes);
 
   const serviceType = data.serviceType || 'ClusterIP';
   const showNodePort = (serviceType === 'NodePort' || serviceType === 'LoadBalancer') && Boolean(data.nodePort);
 
-  const { isSelectorValid, selectorText, isIngressTarget } = resolveValidServiceSelectorDisplay(data, serviceType, nodes);
+  const { isSelectorValid, selectorText, isIngressTarget } = useFlowStore(
+    useShallow((state) => resolveValidServiceSelectorDisplay(data, serviceType, getNodeGraphIndex(state.nodes)))
+  );
 
   return (
     <BaseNode {...props} data={data} title="Service" icon={Network} color="amber" id={props.id} type={props.type}>
       <div className="space-y-1.5 mt-1">
         {data.displaySettings?.serviceType !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>type:</span>
-            <span className="font-bold text-mat-amber">{serviceType}</span>
-          </div>
+          <NodeMetricRow
+            label="type:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {serviceType}
+          </NodeMetricRow>
         )}
         {data.displaySettings?.port !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>port:</span>
-            <span className="font-bold text-mat-amber">{data.port || 80}</span>
-          </div>
+          <NodeMetricRow
+            label="port:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {data.port || 80}
+          </NodeMetricRow>
         )}
         {data.displaySettings?.targetPort !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>targetPort:</span>
-            <span className="font-bold text-mat-amber">{data.targetPort || 80}</span>
-          </div>
+          <NodeMetricRow
+            label="targetPort:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {data.targetPort || 80}
+          </NodeMetricRow>
         )}
         {showNodePort && data.displaySettings?.nodePort !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>nodePort:</span>
-            <span className="font-bold text-mat-amber">{data.nodePort}</span>
-          </div>
+          <NodeMetricRow
+            label="nodePort:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {data.nodePort}
+          </NodeMetricRow>
         )}
       </div>
 
