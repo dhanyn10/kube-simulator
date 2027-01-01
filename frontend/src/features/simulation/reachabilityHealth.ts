@@ -21,6 +21,31 @@ const appendToBucket = <T,>(map: Map<string, T[]>, key: string, value: T): void 
   else map.set(key, [value]);
 };
 
+const getPodParentKeys = (node: Node): string[] => {
+  const primaryParent = node.parentId ? String(node.parentId) : undefined;
+  const dataParent = node.data?.parentId ? String(node.data.parentId) : undefined;
+  if (!primaryParent) return dataParent ? [dataParent] : [];
+  if (dataParent && dataParent !== primaryParent) return [primaryParent, dataParent];
+  return [primaryParent];
+};
+
+const indexChildPod = (node: Node, childPodsByParent: Map<string, Node[]>): void => {
+  if (node.type !== 'Pod') return;
+  for (const key of getPodParentKeys(node)) {
+    appendToBucket(childPodsByParent, key, node);
+  }
+};
+
+const indexIncomingEdges = (
+  edgeMap: Map<string, Edge[]> | undefined,
+  incomingByTarget: Map<string, Edge[]>
+): void => {
+  if (!edgeMap) return;
+  for (const edges of edgeMap.values()) {
+    for (const edge of edges) appendToBucket(incomingByTarget, String(edge.target), edge);
+  }
+};
+
 const buildHealthPrepared = (
   nodes: Node[],
   edgeMap?: Map<string, Edge[]>
@@ -35,19 +60,9 @@ const buildHealthPrepared = (
     nodeMap.set(String(node.id), node);
     if (WORKLOAD_ATTACHMENT_TYPES.has(node.type || '')) workloadCandidates.push(node);
     if (node.type === 'Ingress') hasIngress = true;
-    if (node.type === 'Pod') {
-      const parentKeys = new Set<string>();
-      if (node.parentId) parentKeys.add(String(node.parentId));
-      if (node.data?.parentId) parentKeys.add(String(node.data.parentId));
-      for (const key of parentKeys) appendToBucket(childPodsByParent, key, node);
-    }
+    indexChildPod(node, childPodsByParent);
   }
-
-  if (edgeMap) {
-    for (const edges of edgeMap.values()) {
-      for (const edge of edges) appendToBucket(incomingByTarget, String(edge.target), edge);
-    }
-  }
+  indexIncomingEdges(edgeMap, incomingByTarget);
 
   return { nodeMap, incomingByTarget, childPodsByParent, workloadCandidates, hasIngress };
 };

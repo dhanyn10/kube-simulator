@@ -24,6 +24,30 @@ const appendToBucket = <K, T>(map: Map<K, T[]>, key: K, value: T): void => {
   else map.set(key, [value]);
 };
 
+const getPodParentKeys = (node: Node): string[] => {
+  const primaryParent = node.parentId ? String(node.parentId) : undefined;
+  const dataParent = node.data?.parentId ? String(node.data.parentId) : undefined;
+  if (!primaryParent) return dataParent ? [dataParent] : [];
+  if (dataParent && dataParent !== primaryParent) return [primaryParent, dataParent];
+  return [primaryParent];
+};
+
+const indexChildPod = (node: Node, childPodsByParent: Map<string, Node[]>): void => {
+  if (node.type !== 'Pod') return;
+  for (const key of getPodParentKeys(node)) {
+    appendToBucket(childPodsByParent, key, node);
+  }
+};
+
+const indexIncomingEdges = (
+  edgeMap: Map<string, Edge[]>,
+  incomingByTarget: Map<string, Edge[]>
+): void => {
+  for (const edges of edgeMap.values()) {
+    for (const edge of edges) appendToBucket(incomingByTarget, String(edge.target), edge);
+  }
+};
+
 /** Builds node/edge lookup tables once for the whole reachability traversal. */
 const buildPreparedGraph = (nodes: Node[], edgeMap: Map<string, Edge[]>): PreparedGraph => {
   const nodeMap = new Map<string, Node>();
@@ -36,18 +60,9 @@ const buildPreparedGraph = (nodes: Node[], edgeMap: Map<string, Edge[]>): Prepar
     nodeMap.set(String(node.id), node);
     if (WORKLOAD_ATTACHMENT_TYPES.has(node.type || '')) workloadCandidates.push(node);
     if (node.type === 'Service') serviceCandidates.push(node);
-
-    if (node.type === 'Pod') {
-      const parentKeys = new Set<string>();
-      if (node.parentId) parentKeys.add(String(node.parentId));
-      if (node.data?.parentId) parentKeys.add(String(node.data.parentId));
-      for (const key of parentKeys) appendToBucket(childPodsByParent, key, node);
-    }
+    indexChildPod(node, childPodsByParent);
   }
-
-  for (const edges of edgeMap.values()) {
-    for (const edge of edges) appendToBucket(incomingByTarget, String(edge.target), edge);
-  }
+  indexIncomingEdges(edgeMap, incomingByTarget);
 
   return { nodeMap, incomingByTarget, childPodsByParent, workloadCandidates, serviceCandidates };
 };

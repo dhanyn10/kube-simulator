@@ -4,7 +4,7 @@ import { Layers } from 'lucide-react';
 import { K8sNodeData } from '@/types';
 import { useReplicaSetNodeHandler } from './useReplicaSetNode';
 import { useFlowStore } from '@/store';
-import { useNodeRename } from '@/hooks/useNodeEditor';
+import { useNodeRename, useNodeResize } from '@/hooks/useNodeEditor';
 import { NodeRenameInput } from './NodeRenameInput';
 import { NodeActionButtons } from './NodeActionButtons';
 import { useShallow } from 'zustand/react/shallow';
@@ -13,7 +13,6 @@ import {
   getContainerFloorSize,
   getPodLayoutMode,
 } from '@/features/canvas/deploymentYogaLayout';
-import { useNodeResize } from '@/hooks/useNodeEditor';
 import { classNames } from '@/lib/utils';
 import { WorkloadPodLayoutToggle } from './WorkloadPodLayoutToggle';
 import { AttachedResourcesFooter } from './AttachedResourcesFooter';
