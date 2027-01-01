@@ -5,6 +5,7 @@ import { BaseNode } from './BaseNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
+import { NodeMetricRow } from './NodeMetricRow';
 
 const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: string): boolean => {
   if (serviceType === 'LoadBalancer' && n.type === 'Ingress') {
@@ -72,28 +73,40 @@ export const ServiceNode = memo((props: NodeProps) => {
     <BaseNode {...props} data={data} title="Service" icon={Network} color="amber" id={props.id} type={props.type}>
       <div className="space-y-1.5 mt-1">
         {data.displaySettings?.serviceType !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>type:</span>
-            <span className="font-bold text-mat-amber">{serviceType}</span>
-          </div>
+          <NodeMetricRow
+            label="type:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {serviceType}
+          </NodeMetricRow>
         )}
         {data.displaySettings?.port !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>port:</span>
-            <span className="font-bold text-mat-amber">{data.port || 80}</span>
-          </div>
+          <NodeMetricRow
+            label="port:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {data.port || 80}
+          </NodeMetricRow>
         )}
         {data.displaySettings?.targetPort !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>targetPort:</span>
-            <span className="font-bold text-mat-amber">{data.targetPort || 80}</span>
-          </div>
+          <NodeMetricRow
+            label="targetPort:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {data.targetPort || 80}
+          </NodeMetricRow>
         )}
         {showNodePort && data.displaySettings?.nodePort !== false && (
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>nodePort:</span>
-            <span className="font-bold text-mat-amber">{data.nodePort}</span>
-          </div>
+          <NodeMetricRow
+            label="nodePort:"
+            labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+            valueClassName="font-bold text-mat-amber"
+          >
+            {data.nodePort}
+          </NodeMetricRow>
         )}
       </div>
 

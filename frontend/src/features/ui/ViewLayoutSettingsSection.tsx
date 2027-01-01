@@ -7,11 +7,13 @@ export interface ViewLayoutSettingsSectionProps {
   readonly isMonitoringOpen: boolean;
   readonly isAutofocusEnabled: boolean;
   readonly isTerminalAutoOpenOnPlay?: boolean;
+  readonly cardDensity?: 'compact' | 'normal';
   readonly setSidebarVisible: (val: boolean) => void;
   readonly setRightSidebarVisible: (val: boolean) => void;
   readonly setMonitoringOpen: (val: boolean) => void;
   readonly toggleAutofocus: () => void;
   readonly toggleTerminalAutoOpenOnPlay?: () => void;
+  readonly setCardDensity?: (density: 'compact' | 'normal') => void;
 }
 
 const getSettingLabelClass = (isDark: boolean) =>
@@ -27,11 +29,13 @@ export const ViewLayoutSettingsSection: React.FC<ViewLayoutSettingsSectionProps>
   isMonitoringOpen,
   isAutofocusEnabled,
   isTerminalAutoOpenOnPlay,
+  cardDensity,
   setSidebarVisible,
   setRightSidebarVisible,
   setMonitoringOpen,
   toggleAutofocus,
   toggleTerminalAutoOpenOnPlay,
+  setCardDensity,
 }) => {
   const isDark = colorMode === 'dark';
   const labelClass = getSettingLabelClass(isDark);
@@ -112,6 +116,23 @@ export const ViewLayoutSettingsSection: React.FC<ViewLayoutSettingsSectionProps>
           className="settings-checkbox"
         />
       </label>
+
+      {cardDensity !== undefined && setCardDensity && (
+        <label htmlFor="setting-card-density" className={labelClass}>
+          <div className="flex flex-col">
+            <span className="text-sm font-bold">Normal Card Density</span>
+            <span className="text-xs opacity-60">Use at least 10px text on canvas cards</span>
+          </div>
+          <input
+            id="setting-card-density"
+            type="checkbox"
+            aria-label="Normal Card Density"
+            checked={cardDensity === 'normal'}
+            onChange={() => setCardDensity(cardDensity === 'normal' ? 'compact' : 'normal')}
+            className="settings-checkbox"
+          />
+        </label>
+      )}
     </div>
   );
 };

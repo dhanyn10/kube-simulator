@@ -1,4 +1,8 @@
 import { K8sNodeData } from '@/types';
+import {
+  ROLE_DRAG_COMPATIBLE_TYPES,
+  getRoleDragClass,
+} from '@/features/nodes/attachDragHelpers';
 
 /**
  * Hook to calculate status-related colors and flags for nodes.
@@ -110,15 +114,11 @@ const getReadyClasses = (isReady: boolean, isDark: boolean): string => {
 };
 
 /** Node types that accept attached resources. */
-export const COMPATIBLE_ATTACHMENT_TARGETS = ['Pod', 'Deployment', 'Service', 'Namespace', 'Ingress', 'HPA', 'PVC'];
+export const COMPATIBLE_ATTACHMENT_TARGETS = [...ROLE_DRAG_COMPATIBLE_TYPES];
 
 /** Returns drag classes for role-related nodes. */
-export const getRoleDragClasses = (isRoleDragging?: boolean, nodeType?: string, isHovered?: boolean): string => {
-  if (!isRoleDragging) return "";
-  const isCompatible = nodeType ? COMPATIBLE_ATTACHMENT_TARGETS.includes(nodeType) : true;
-  if (!isCompatible) return "role-drag-outside-ns";
-  return isHovered ? "role-drag-inside-ns" : "";
-};
+export const getRoleDragClasses = (isRoleDragging?: boolean, nodeType?: string, isHovered?: boolean): string =>
+  getRoleDragClass(Boolean(isRoleDragging), nodeType, isHovered);
 
 /**
  * Hook to calculate container styling classes.

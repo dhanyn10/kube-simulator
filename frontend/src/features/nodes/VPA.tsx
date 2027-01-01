@@ -5,6 +5,8 @@ import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
+import { NodeMetricRow } from './NodeMetricRow';
+import { NodeWarningBanner } from './NodeWarningBanner';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
@@ -54,40 +56,49 @@ export const VPANode = memo((props: NodeProps) => {
       hideDefaultHandles
     >
       {!targetWorkload && (
-        <div className="absolute -top-10 left-0 right-0 flex justify-center z-[1]">
-          <div className="bg-amber-500 text-white text-[8px] font-bold px-2 py-1 rounded shadow-lg whitespace-nowrap">
-            ⚠️ Not connected to a workload
-          </div>
-        </div>
+        <NodeWarningBanner>Not connected to a workload</NodeWarningBanner>
       )}
 
       <div className="space-y-1 mt-1">
-        <div className="node-metric-row">
-          <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>mode:</span>
-          <span className="text-emerald-500 font-bold">{updateMode}</span>
-        </div>
-        <div className="node-metric-row">
-          <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>target:</span>
-          <span className={classNames('font-bold truncate', targetLabel ? 'text-emerald-500' : 'text-slate-500')}>
-            {targetLabel || '—'}
-          </span>
-        </div>
+        <NodeMetricRow
+          label="mode:"
+          labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+          valueClassName="text-emerald-500 font-bold"
+        >
+          {updateMode}
+        </NodeMetricRow>
+        <NodeMetricRow
+          label="target:"
+          labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+          valueClassName={classNames('font-bold truncate', targetLabel ? 'text-emerald-500' : 'text-slate-500')}
+        >
+          {targetLabel || '—'}
+        </NodeMetricRow>
       </div>
 
       {targetWorkload && (
         <div className="mt-1 pt-1 border-t border-slate-700/30 space-y-1">
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>rec CPU:</span>
-            <span className="text-emerald-500 font-bold">{targetData?.vpaRecommendedCpu || '—'}</span>
-          </div>
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>rec Mem:</span>
-            <span className="text-emerald-500 font-bold">{targetData?.vpaRecommendedMemory || '—'}</span>
-          </div>
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>samples:</span>
-            <span className="text-slate-400 font-bold">{targetData?.vpaSampleCount ?? 0}</span>
-          </div>
+          <NodeMetricRow
+            label="rec CPU:"
+            labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+            valueClassName="text-emerald-500 font-bold"
+          >
+            {targetData?.vpaRecommendedCpu || '—'}
+          </NodeMetricRow>
+          <NodeMetricRow
+            label="rec Mem:"
+            labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+            valueClassName="text-emerald-500 font-bold"
+          >
+            {targetData?.vpaRecommendedMemory || '—'}
+          </NodeMetricRow>
+          <NodeMetricRow
+            label="samples:"
+            labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+            valueClassName="text-slate-400 font-bold"
+          >
+            {targetData?.vpaSampleCount ?? 0}
+          </NodeMetricRow>
         </div>
       )}
 

@@ -32,6 +32,8 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
     toggleAutofocus,
     isTerminalAutoOpenOnPlay,
     toggleTerminalAutoOpenOnPlay,
+    cardDensity,
+    setCardDensity,
     syntheticLogThrottleMs,
     setSyntheticLogThrottleMs,
     canvasBgVariant,
@@ -138,6 +140,8 @@ export const SettingsModal = ({ isOpen, onClose, initialTab = 'view' }: Settings
                 setMonitoringOpen={setMonitoringOpen}
                 toggleAutofocus={toggleAutofocus}
                 toggleTerminalAutoOpenOnPlay={toggleTerminalAutoOpenOnPlay}
+                cardDensity={cardDensity}
+                setCardDensity={setCardDensity}
               />
             </div>
           )}

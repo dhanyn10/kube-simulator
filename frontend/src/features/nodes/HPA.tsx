@@ -9,6 +9,8 @@ import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation/simula
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { getHpaResourceStatus } from '@/domain/k8s/resourceLimitHelpers';
 import { ProgressBar } from '@/features/monitoring/ProgressBar';
+import { NodeMetricRow } from './NodeMetricRow';
+import { NodeWarningBanner } from './NodeWarningBanner';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
@@ -65,23 +67,27 @@ export const HPANode = memo((props: NodeProps) => {
       hideDefaultHandles
     >
       {showWarning && (
-        <div className="absolute -top-10 left-0 right-0 animate-bounce flex justify-center z-[1]">
-          <div className="bg-amber-500 text-white text-[8px] font-bold px-2 py-1 rounded shadow-lg flex items-center gap-1 whitespace-nowrap">
-            <span className="text-xs">âš ï¸</span> Missing Resource Requests on Target
-          </div>
-        </div>
+        <NodeWarningBanner className="animate-bounce">
+          Missing Resource Requests on Target
+        </NodeWarningBanner>
       )}
 
       {data.displaySettings?.replicas !== false && (
         <div className="space-y-1 mt-1">
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>min:</span>
-            <span className="text-fuchsia-500 font-bold">{data.minReplicas || HPA_DEFAULT_MIN_REPLICAS}</span>
-          </div>
-          <div className="node-metric-row">
-            <span className={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}>max:</span>
-            <span className="text-fuchsia-500 font-bold">{data.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS}</span>
-          </div>
+          <NodeMetricRow
+            label="min:"
+            labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+            valueClassName="text-fuchsia-500 font-bold"
+          >
+            {data.minReplicas || HPA_DEFAULT_MIN_REPLICAS}
+          </NodeMetricRow>
+          <NodeMetricRow
+            label="max:"
+            labelClassName={colorMode === 'dark' ? 'text-slate-500' : 'text-slate-400'}
+            valueClassName="text-fuchsia-500 font-bold"
+          >
+            {data.maxReplicas ?? HPA_DEFAULT_MAX_REPLICAS}
+          </NodeMetricRow>
         </div>
       )}
 

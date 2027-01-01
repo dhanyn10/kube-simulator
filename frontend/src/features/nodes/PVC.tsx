@@ -5,6 +5,7 @@ import { SimpleResourceNode } from './SimpleResourceNode';
 import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
+import { NodeMetricRow } from './NodeMetricRow';
 
 /**
  * PersistentVolumeClaim node card: shows storage request, access mode text (RWO/ROX/RWX),
@@ -41,23 +42,25 @@ export const PVCNode = memo((props: NodeProps) => {
         </div>
       </div>
       <div className="space-y-1.5 mt-1">
-        <div className="node-metric-row">
-          <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>capacity:</span>
-          <span className="text-orange-500 font-bold">{data.storageCapacity || '1Gi'}</span>
-        </div>
-        <div className="node-metric-row">
-          <span className={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}>access:</span>
-          <span
-            className={classNames(
-              "font-bold flex items-center gap-1",
-              isMultiAttachError ? "text-red-500 animate-pulse" : "text-orange-500"
-            )}
-            title={data.accessMode || 'ReadWriteOnce'}
-          >
-            {accessText}
-            {isMultiAttachError && <AlertTriangle size={10} className="text-red-500 shrink-0" />}
-          </span>
-        </div>
+        <NodeMetricRow
+          label="capacity:"
+          labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+          valueClassName="text-orange-500 font-bold"
+        >
+          {data.storageCapacity || '1Gi'}
+        </NodeMetricRow>
+        <NodeMetricRow
+          label="access:"
+          labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
+          valueClassName={classNames(
+            "font-bold flex items-center gap-1",
+            isMultiAttachError ? "text-red-500 animate-pulse" : "text-orange-500"
+          )}
+          valueTitle={data.accessMode || 'ReadWriteOnce'}
+        >
+          {accessText}
+          {isMultiAttachError && <AlertTriangle size={10} className="text-red-500 shrink-0" />}
+        </NodeMetricRow>
       </div>
 
       {data.displaySettings?.storageClass !== false && data.storageClass && (

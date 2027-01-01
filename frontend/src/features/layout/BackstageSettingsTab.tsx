@@ -18,6 +18,7 @@ export interface BackstageSettingsTabProps {
   readonly canvasBgOpacity: number;
   readonly canvasGridSize?: number;
   readonly canvasControlVisibility?: Record<string, boolean>;
+  readonly cardDensity?: 'compact' | 'normal';
   readonly setSidebarVisible: (val: boolean) => void;
   readonly setRightSidebarVisible: (val: boolean) => void;
   readonly setMonitoringOpen: (val: boolean) => void;
@@ -29,6 +30,7 @@ export interface BackstageSettingsTabProps {
   readonly setCanvasGridSize?: (val: number) => void;
   readonly setCanvasControlVisible?: (id: string, visible: boolean) => void;
   readonly resetCanvasControlsVisibility?: () => void;
+  readonly setCardDensity?: (density: 'compact' | 'normal') => void;
 }
 
 /**
@@ -47,6 +49,7 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
   canvasBgOpacity,
   canvasGridSize,
   canvasControlVisibility,
+  cardDensity,
   setSidebarVisible,
   setRightSidebarVisible,
   setMonitoringOpen,
@@ -58,6 +61,7 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
   setCanvasGridSize,
   setCanvasControlVisible,
   resetCanvasControlsVisibility,
+  setCardDensity,
 }) => {
   if (activeTab === 'settings-view') {
     return (
@@ -84,6 +88,8 @@ export const BackstageSettingsTab: React.FC<BackstageSettingsTabProps> = ({
           setMonitoringOpen={setMonitoringOpen}
           toggleAutofocus={toggleAutofocus}
           toggleTerminalAutoOpenOnPlay={toggleTerminalAutoOpenOnPlay}
+          cardDensity={cardDensity}
+          setCardDensity={setCardDensity}
         />
 
         {canvasControlVisibility && setCanvasControlVisible && resetCanvasControlsVisibility && (

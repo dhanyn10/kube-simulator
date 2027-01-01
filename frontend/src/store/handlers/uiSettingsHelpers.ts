@@ -28,6 +28,9 @@ export const applyParsedSettings = (val: string, set: (state: Partial<FlowState>
       ...(typeof settings.syntheticLogThrottleMs === 'number'
         ? { syntheticLogThrottleMs: clampThrottleWindowMs(settings.syntheticLogThrottleMs) }
         : {}),
+      ...(settings.cardDensity === 'compact' || settings.cardDensity === 'normal'
+        ? { cardDensity: settings.cardDensity }
+        : {}),
     });
   } catch {
     // Handled silently

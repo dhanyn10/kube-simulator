@@ -12,6 +12,7 @@ import { NodePodBadges } from './NodePodBadges';
 import { ForbiddenOverlay } from './ForbiddenOverlay';
 import { useBaseNodeHandler } from './useBaseNode';
 import { NodeStatusIndicator, ReplicaProgress } from './BaseNodeIndicators';
+import { NodeHeader } from './NodeHeader';
 
 /**
  * Generic canvas node wrapper: renders title + icon + settings button, handles hover/detaching
@@ -106,33 +107,29 @@ export const BaseNode = memo(({
         <div className={classNames("absolute -right-1.5 -top-1.5 w-full h-full border-2 rounded-lg -z-10", colorMode === 'dark' ? "bg-slate-800/50 border-slate-700" : "bg-slate-50 border-slate-300")} />
       )}
 
-      <style>{`
-        @keyframes pulse-slow { 0%, 100% { opacity: 1; border-color: rgba(239, 68, 68, 0.5); } 50% { opacity: 0.8; border-color: rgba(239, 68, 68, 1); } }
-        @keyframes crash-blink { 0%, 100% { opacity: 1; transform: scale(1); background-color: rgba(220, 38, 38, 0.1); } 50% { opacity: 0.5; transform: scale(0.98); background-color: rgba(220, 38, 38, 0.4); } }
-        .animate-pulse-slow { animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-        .animate-crash-blink { animation: crash-blink 0.4s ease-in-out infinite; }
-      `}</style>
       {!isChildPod && <QuickConnectArrows nodeId={id} color={color} />}
 
-      <div className="flex items-center justify-between gap-2 mb-2 shrink-0 min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          {Icon && <Icon size={12} className={classNames(statusIconColor)} />}
-          <span className={classNames("text-[8px] font-bold tracking-widest uppercase shrink-0", statusTextColor)}>
-            {isCrashing ? 'Crashing' : title || data.type}
+      <NodeHeader
+        className="mb-2"
+        icon={Icon}
+        iconClassName={statusIconColor}
+        title={isCrashing ? 'Crashing' : (title || data.type)}
+        titleClassName={statusTextColor}
+        actions={(
+          <>
+            {isPending && <AlertCircle size={10} className="text-red-500" />}
+            {isReady && <CheckCircle2 size={10} className="text-emerald-500" />}
+            <NodeActionButtons id={id} onDelete={data.onDelete} colorMode={colorMode} hideSettings={hideSettings} />
+          </>
+        )}
+      >
+        <NodeStatusIndicator type={data.type} statusDotColor={statusDotColor} />
+        {isStackedCard && (
+          <span className={classNames("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
+            x{replicas}
           </span>
-          <NodeStatusIndicator type={data.type} statusDotColor={statusDotColor} />
-          {isStackedCard && (
-            <span className={classNames("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
-              x{replicas}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {isPending && <AlertCircle size={10} className="text-red-500" />}
-          {isReady && <CheckCircle2 size={10} className="text-emerald-500" />}
-          <NodeActionButtons id={id} onDelete={data.onDelete} colorMode={colorMode} hideSettings={hideSettings} />
-        </div>
-      </div>
+        )}
+      </NodeHeader>
 
       <div className="flex-1 flex flex-col gap-2 min-h-0 min-w-0">
         <div className="flex flex-col gap-1.5 min-w-0">

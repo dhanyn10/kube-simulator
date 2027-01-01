@@ -15,6 +15,7 @@ import {
   formatDisplayLabel,
 } from './baseNodeHelpers';
 import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
+import { isAttachSidebarItem } from './attachDragHelpers';
 
 /**
  * Custom hook encapsulating business logic, status styles, display label formatting,
@@ -45,7 +46,7 @@ export const useBaseNodeHandler = ({
 
   const { transitionClasses } = useNodeStyles(id);
 
-  const isRoleDragging = draggingSidebarItem === 'Role' || draggingSidebarItem === 'ConfigMap' || draggingSidebarItem === 'HPA' || draggingSidebarItem === 'VPA';
+  const isRoleDragging = isAttachSidebarItem(draggingSidebarItem);
 
   const currentNode = useFlowStore((state) => findNodeById(state.nodes, id));
   const parentNode = useFlowStore((state) => {
