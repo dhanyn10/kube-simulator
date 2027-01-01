@@ -5,21 +5,12 @@ import { classNames } from '@/lib/utils';
 import { K8sNodeData, VpaUpdateMode } from '@/types';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
+import { findConnectedScaleWorkloadFromArrays } from '@/domain/k8s/autoscalerWorkloadHelpers';
 
 interface VPAConfigProps {
   selectedNode: any;
   performUpdate: (updates: any) => void;
 }
-
-const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
-
-const resolveConnectedNodeId = (
-  edge: { source: string; target: string } | undefined,
-  nodeId: string
-): string | null => {
-  if (!edge) return null;
-  return edge.source === nodeId ? edge.target : edge.source;
-};
 
 const UPDATE_MODE_OPTIONS: Array<{ label: string; value: VpaUpdateMode }> = [
   { label: 'Off', value: 'Off' },
@@ -39,10 +30,7 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
   const edges = useFlowStore((state) => state.edges);
   const data = selectedNode.data as K8sNodeData;
 
-  const connectedEdge = edges.find((e) => e.source === selectedNode.id || e.target === selectedNode.id);
-  const connectedId = resolveConnectedNodeId(connectedEdge, selectedNode.id);
-  const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
-  const targetWorkload = targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
+  const targetWorkload = findConnectedScaleWorkloadFromArrays(nodes, edges, selectedNode.id) || null;
   const targetData = targetWorkload?.data as K8sNodeData | undefined;
 
   const status = targetWorkload

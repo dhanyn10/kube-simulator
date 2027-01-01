@@ -101,7 +101,7 @@ export interface K8sNodeData {
 
   // PVC specific fields
   storageCapacity?: string;
-  accessMode?: 'ReadWriteOnce' | 'ReadOnlyMany' | 'ReadWriteMany';
+  accessMode?: 'ReadWriteOnce' | 'ReadWriteOncePod' | 'ReadOnlyMany' | 'ReadWriteMany';
   storageClass?: string;
   pvcStatus?: 'Pending' | 'Bound' | 'Multi-Attach Error';
 

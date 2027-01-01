@@ -95,8 +95,11 @@ export interface NodeContainerStylesOptions {
   nodeType?: string;
   isInsideNamespace?: boolean;
   isHovered?: boolean;
+  isDetaching?: boolean;
   isAutocompleteHovered?: boolean;
   borderColorHex?: string;
+  /** `workload` uses the dashed p-6 container chrome for Deployment cards. */
+  variant?: 'default' | 'workload';
 }
 
 const getSelectionClasses = (selected: boolean | undefined, color: string, isDark: boolean): string => {
@@ -120,6 +123,33 @@ export const COMPATIBLE_ATTACHMENT_TARGETS = [...ROLE_DRAG_COMPATIBLE_TYPES];
 export const getRoleDragClasses = (isRoleDragging?: boolean, nodeType?: string, isHovered?: boolean): string =>
   getRoleDragClass(Boolean(isRoleDragging), nodeType, isHovered);
 
+const getWorkloadSelectionClasses = (selected: boolean | undefined, isDark: boolean): string => {
+  if (!selected) return "hover:border-violet-500/60";
+  return isDark
+    ? "border-violet-500 ring-4 ring-violet-500/10"
+    : "border-violet-400 ring-4 ring-violet-400/10";
+};
+
+const getWorkloadContainerClasses = (
+  options: NodeContainerStylesOptions,
+  isDark: boolean,
+  statusClasses: string,
+  roleDragClasses: string
+): string => {
+  const { selected, isHovered, isDetaching, isAutocompleteHovered } = options;
+  const baseClasses = isDark
+    ? "bg-violet-600/5 border-slate-800"
+    : "bg-violet-50/30 border-slate-300";
+  let selectionClasses = getWorkloadSelectionClasses(selected, isDark);
+  if (isAutocompleteHovered) selectionClasses = "border-transparent";
+  const stateClasses = [
+    isHovered && "border-solid border-violet-400 bg-violet-500/20 ring-8 ring-violet-500/30 shadow-[0_0_30px_rgba(139,92,246,0.4)]",
+    isDetaching && "border-solid border-red-500 bg-red-500/20 ring-8 ring-red-500/30 shadow-[0_0_30px_rgba(239,68,68,0.4)]",
+  ].filter(Boolean).join(' ');
+
+  return `group relative border-2 border-dashed rounded-xl p-6 cursor-grab w-full h-full flex flex-col min-h-[140px] ${baseClasses} ${selectionClasses} ${statusClasses} ${stateClasses} ${roleDragClasses}`;
+};
+
 /**
  * Hook to calculate container styling classes.
  */
@@ -137,6 +167,21 @@ export const useNodeContainerStyles = (options: NodeContainerStylesOptions) => {
   } = options;
 
   const isDark = colorMode === 'dark';
+
+  const statusClasses = [
+    isPending && "border-red-500/50 ring-4 ring-red-500/10 animate-pulse-slow shadow-[0_0_20px_rgba(239,68,68,0.2)]",
+    isCrashing && "border-red-600 ring-8 ring-red-600/30 animate-crash-blink shadow-[0_0_30px_rgba(220,38,38,0.6)]"
+  ].filter(Boolean).join(' ');
+
+  const roleDragClasses = getRoleDragClasses(isRoleDragging, options.nodeType, isHovered);
+
+  if (options.variant === 'workload') {
+    return {
+      containerClasses: getWorkloadContainerClasses(options, isDark, statusClasses, roleDragClasses),
+      progressEmptyBgClass: isDark ? "bg-slate-700" : "bg-slate-200"
+    };
+  }
+
   let containerBaseClasses = isDark ? "bg-slate-800 border-slate-600 shadow-xl" : "bg-white border-slate-200 shadow-md";
   let selectionClasses = getSelectionClasses(selected, color, isDark);
   let readyClasses = getReadyClasses(isReady, isDark);
@@ -146,13 +191,6 @@ export const useNodeContainerStyles = (options: NodeContainerStylesOptions) => {
     selectionClasses = "";
     readyClasses = "";
   }
-
-  const statusClasses = [
-    isPending && "border-red-500/50 ring-4 ring-red-500/10 animate-pulse-slow shadow-[0_0_20px_rgba(239,68,68,0.2)]",
-    isCrashing && "border-red-600 ring-8 ring-red-600/30 animate-crash-blink shadow-[0_0_30px_rgba(220,38,38,0.6)]"
-  ].filter(Boolean).join(' ');
-
-  const roleDragClasses = getRoleDragClasses(isRoleDragging, options.nodeType, isHovered);
 
   return {
     containerClasses: `group relative border-2 rounded-lg p-3 cursor-grab w-auto min-w-[140px] h-auto flex flex-col min-w-0 ${containerBaseClasses} ${selectionClasses} ${readyClasses} ${statusClasses} ${roleDragClasses}`,

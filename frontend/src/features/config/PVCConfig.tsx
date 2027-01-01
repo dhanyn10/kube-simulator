@@ -34,6 +34,7 @@ export const PVCConfig = ({
 
   const accessModes = [
     { value: 'ReadWriteOnce', label: 'RWO', desc: 'ReadWriteOnce: Single Node (multi-pod on same node allowed)' },
+    { value: 'ReadWriteOncePod', label: 'RWOP', desc: 'ReadWriteOncePod: Single Pod only (cluster-wide)' },
     { value: 'ReadOnlyMany', label: 'ROX', desc: 'ReadOnlyMany: Multiple Pods can read-only' },
     { value: 'ReadWriteMany', label: 'RWX', desc: 'ReadWriteMany: Multiple Pods can Read/Write' },
   ];
@@ -41,7 +42,14 @@ export const PVCConfig = ({
   return (
     <div className="space-y-4">
       {/* Storage Capacity Section */}
-      <ConfigSection title="Storage Capacity" icon={HardDrive}>
+      <ConfigSection
+        title="Storage Capacity"
+        icon={HardDrive}
+        isVisible={data.displaySettings?.capacity}
+        onToggle={() => toggleVisibility('capacity')}
+        isYamlEnabled={data.yamlSettings?.capacity}
+        onYamlToggle={() => toggleYaml('capacity')}
+      >
         <div className="space-y-2">
           <SelectorGroup
             options={[
@@ -65,7 +73,14 @@ export const PVCConfig = ({
       </ConfigSection>
 
       {/* Access Mode Selection */}
-      <ConfigSection title="Access Mode" icon={ShieldCheck}>
+      <ConfigSection
+        title="Access Mode"
+        icon={ShieldCheck}
+        isVisible={data.displaySettings?.access}
+        onToggle={() => toggleVisibility('access')}
+        isYamlEnabled={data.yamlSettings?.access}
+        onYamlToggle={() => toggleYaml('access')}
+      >
         <div className="flex flex-col gap-2">
           {accessModes.map((mode) => {
             const isActive = data.accessMode === mode.value;
@@ -126,6 +141,21 @@ export const PVCConfig = ({
 
       {/* Advanced PVC Settings */}
       <AdvancedSection colorMode={colorMode}>
+        <ConfigSection
+          title="Status"
+          icon={AlertTriangle}
+          isVisible={data.displaySettings?.status}
+          onToggle={() => toggleVisibility('status')}
+          isYamlEnabled={data.yamlSettings?.status}
+          onYamlToggle={() => toggleYaml('status')}
+        >
+          <div className={classNames(
+            "text-[10px] p-2 rounded border",
+            colorMode === 'dark' ? "bg-slate-800/60 border-slate-700 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-700"
+          )}>
+            {data.pvcStatus || 'Pending'}
+          </div>
+        </ConfigSection>
         <ConfigSection
           title="Storage Class"
           icon={HardDrive}

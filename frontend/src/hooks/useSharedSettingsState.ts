@@ -30,6 +30,7 @@ export const useSharedSettingsState = () => {
   const canvasGridSize = useFlowStore((state) => state.canvasGridSize);
   const canvasControlVisibility = useFlowStore((state) => state.canvasControlVisibility);
   const cardDensity = useFlowStore((state) => state.cardDensity);
+  const showSecretValues = useFlowStore((state) => state.showSecretValues);
 
   const setCanvasBgVariant = useFlowStore((state) => state.setCanvasBgVariant);
   const setCanvasBgColor = useFlowStore((state) => state.setCanvasBgColor);
@@ -38,6 +39,7 @@ export const useSharedSettingsState = () => {
   const setCanvasControlVisible = useFlowStore((state) => state.setCanvasControlVisible);
   const resetCanvasControlsVisibility = useFlowStore((state) => state.resetCanvasControlsVisibility);
   const setCardDensity = useFlowStore((state) => state.setCardDensity);
+  const setShowSecretValues = useFlowStore((state) => state.setShowSecretValues);
 
   return {
     isSidebarVisible,
@@ -56,6 +58,8 @@ export const useSharedSettingsState = () => {
     canvasGridSize,
     canvasControlVisibility,
     cardDensity,
+    showSecretValues,
+    setShowSecretValues,
     setCanvasBgVariant,
     setCanvasBgColor,
     setCanvasBgOpacity,

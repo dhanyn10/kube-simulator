@@ -104,6 +104,16 @@ describe('SettingsModal', () => {
     expect(useFlowStore.getState().cardDensity).toBe('compact');
   });
 
+  it('toggles global secret value visibility from display settings', () => {
+    render(<SettingsModal isOpen={true} onClose={() => {}} />);
+
+    const secretToggle = screen.getByLabelText('Show Secret Values') as HTMLInputElement;
+    expect(secretToggle.checked).toBe(true);
+
+    fireEvent.click(secretToggle);
+    expect(useFlowStore.getState().showSecretValues).toBe(false);
+  });
+
   it('updates canvas background variants on Canvas tab', () => {
     render(<SettingsModal isOpen={true} onClose={() => {}} />);
 

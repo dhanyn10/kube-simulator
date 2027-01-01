@@ -31,6 +31,9 @@ export const applyParsedSettings = (val: string, set: (state: Partial<FlowState>
       ...(settings.cardDensity === 'compact' || settings.cardDensity === 'normal'
         ? { cardDensity: settings.cardDensity }
         : {}),
+      ...(typeof settings.showSecretValues === 'boolean'
+        ? { showSecretValues: settings.showSecretValues }
+        : {}),
     });
   } catch {
     // Handled silently

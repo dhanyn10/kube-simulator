@@ -141,6 +141,49 @@ describe('PVCConfig', () => {
     expect(performUpdate).toHaveBeenCalledWith({ storageClass: 'ssd' });
   });
 
+  it('offers and selects ReadWriteOncePod access mode', () => {
+    render(
+      <PVCConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    const rwopBtn = screen.getByText('RWOP');
+    fireEvent.click(rwopBtn);
+    expect(performUpdate).toHaveBeenCalledWith({ accessMode: 'ReadWriteOncePod' });
+  });
+
+  it('exposes display toggles for capacity, access and status fields', () => {
+    render(
+      <PVCConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    const capacityTitle = screen.getByText('Storage Capacity');
+    const capacityButtons = capacityTitle.closest('div.flex')?.querySelectorAll('button') || [];
+    capacityButtons.forEach((btn) => fireEvent.click(btn));
+
+    const accessTitle = screen.getByText('Access Mode');
+    const accessButtons = accessTitle.closest('div.flex')?.querySelectorAll('button') || [];
+    accessButtons.forEach((btn) => fireEvent.click(btn));
+
+    fireEvent.click(screen.getByText('Advanced Options'));
+    const statusTitle = screen.getByText('Status');
+    const statusButtons = statusTitle.closest('div.flex')?.querySelectorAll('button') || [];
+    statusButtons.forEach((btn) => fireEvent.click(btn));
+
+    expect(toggleVisibility).toHaveBeenCalledWith('capacity');
+    expect(toggleVisibility).toHaveBeenCalledWith('access');
+    expect(toggleVisibility).toHaveBeenCalledWith('status');
+  });
+
   it('triggers toggleVisibility and toggleYaml on Storage Class ConfigSection', () => {
     const activeSelectedNode = {
       ...selectedNode,

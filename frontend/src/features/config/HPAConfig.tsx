@@ -12,6 +12,7 @@ import {
 } from './hpaConfigHelpers';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/domain/k8s/hpaConfig';
 import { getHpaResourceStatus } from '@/domain/k8s/resourceLimitHelpers';
+import { findConnectedScaleWorkloadFromArrays } from '@/domain/k8s/autoscalerWorkloadHelpers';
 import { ConfigSection, NumberStepper, RangeInput, AdvancedSection } from '@/features/ui/ConfigSectionControls';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
@@ -35,11 +36,8 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
   const savedResourceLimits = useFlowStore((state) => state.savedResourceLimits);
   const data = selectedNode.data;
 
-  // Find connected scale workload (Deployment, StatefulSet, ReplicaSet)
-  const connectedEdge = edges.find(e => e.source === selectedNode.id);
-  const targetNode = connectedEdge ? nodes.find(n => n.id === connectedEdge.target) : null;
-  const isScaleWorkload = targetNode && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(targetNode.type || '');
-  const targetWorkload = isScaleWorkload ? targetNode : null;
+  // Find connected scale workload (Deployment, StatefulSet, ReplicaSet), accepting either edge direction.
+  const targetWorkload = findConnectedScaleWorkloadFromArrays(nodes, edges, selectedNode.id);
 
   const workloadData = targetWorkload ? (targetWorkload.data as K8sNodeData) : undefined;
   // Keep in sync with validateHpaTargets(): the HPA needs requests for the
@@ -50,7 +48,7 @@ export const HPAConfig = ({ selectedNode, performUpdate, toggleVisibility, toggl
   const hasLimits = resourceStatus.valid;
 
   const getStatusInfo = () => {
-    if (!connectedEdge || !targetWorkload) {
+    if (!targetWorkload) {
       return {
         container: "bg-slate-500/10 border-slate-500/30 text-slate-500",
         dot: "bg-slate-500",

@@ -15,24 +15,12 @@ import { NodeWarningBanner } from './NodeWarningBanner';
 import {
   getEdgeGraphIndex,
   getNodeGraphIndex,
-  type EdgeGraphIndex,
-  type NodeGraphIndex,
 } from '@/domain/k8s/nodeGraphIndex';
-
-const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
-
-const hasScaleWorkload = (nodeIndex: NodeGraphIndex): boolean =>
-  nodeIndex.hasType('Deployment') || nodeIndex.hasType('StatefulSet') || nodeIndex.hasType('ReplicaSet');
-
-const findConnectedWorkload = (
-  nodeIndex: NodeGraphIndex,
-  edgeIndex: EdgeGraphIndex,
-  nodeId: string
-) => {
-  const connectedEdge = edgeIndex.getFirstBySource(nodeId);
-  const targetNode = connectedEdge ? nodeIndex.getById(connectedEdge.target) : undefined;
-  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : undefined;
-};
+import {
+  findConnectedScaleWorkload,
+  hasScaleWorkloadNode,
+  isValidScaleWorkloadConnectionTarget,
+} from '@/domain/k8s/autoscalerWorkloadHelpers';
 
 /**
  * HPA node card: displays autoscaler target CPU, min/max replicas, connection status.
@@ -44,8 +32,8 @@ export const HPANode = memo((props: NodeProps) => {
     useShallow((state) => {
       const nodeIndex = getNodeGraphIndex(state.nodes);
       const edgeIndex = getEdgeGraphIndex(state.edges);
-      const workloadExists = hasScaleWorkload(nodeIndex);
-      const targetWorkload = findConnectedWorkload(nodeIndex, edgeIndex, props.id);
+      const workloadExists = hasScaleWorkloadNode(nodeIndex);
+      const targetWorkload = findConnectedScaleWorkload(nodeIndex, edgeIndex, props.id);
       const targetData = targetWorkload?.data as K8sNodeData | undefined;
       // Must match validateHpaTargets(): only requests for configured metrics are required.
       const hasLimits = targetWorkload
@@ -65,10 +53,8 @@ export const HPANode = memo((props: NodeProps) => {
   );
 
   const isValidConnection = useCallback(
-    (connection: any) => {
-      const target = getNodeGraphIndex(useFlowStore.getState().nodes).getById(connection.target);
-      return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type || ''));
-    },
+    (connection: any) =>
+      isValidScaleWorkloadConnectionTarget(useFlowStore.getState().nodes, connection?.target),
     []
   );
 

@@ -151,4 +151,48 @@ describe('SecretNode', () => {
     expect(screen.getByText('API_KEY:')).toBeDefined();
     expect(screen.getByText('secret-val')).toBeDefined();
   });
+
+  it('masks values when showSecretValues is disabled and marks configData fallback', () => {
+    useFlowStore.setState({ colorMode: 'dark', showSecretValues: false });
+    const props = {
+      id: 's-mask',
+      type: 'Secret',
+      data: {
+        label: 'Masked Secret',
+        configData: [{ key: 'TOKEN', value: 'super-secret' }],
+      },
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <SecretNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText('••••••')).toBeDefined();
+    expect(screen.queryByText('super-secret')).toBeNull();
+    expect(screen.getByTestId('secret-legacy-source')).toBeDefined();
+
+    useFlowStore.setState({ showSecretValues: true });
+  });
+
+  it('does not show the legacy source badge for native secretData', () => {
+    useFlowStore.setState({ colorMode: 'dark', showSecretValues: true });
+    const props = {
+      id: 's-native',
+      type: 'Secret',
+      data: {
+        label: 'Native Secret',
+        secretData: [{ key: 'API_KEY', value: 'secret-val' }],
+      },
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <SecretNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.queryByTestId('secret-legacy-source')).toBeNull();
+  });
 });

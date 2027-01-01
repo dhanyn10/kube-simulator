@@ -102,7 +102,7 @@ describe('NodeConfig UI Integration Tests', () => {
     render(<NodeConfig selectedNode={pvcNode} />);
 
     // With 3 replicas connected, RWO option should be disabled
-    const rwoBtn = screen.getByRole('button', { name: /RWO/ });
+    const rwoBtn = screen.getByText('RWO').closest('button');
     expect(rwoBtn).toBeDefined();
     expect(rwoBtn.getAttribute('disabled')).not.toBeNull();
 

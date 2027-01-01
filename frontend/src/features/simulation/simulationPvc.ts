@@ -178,7 +178,8 @@ const evaluateSingleConnectedPvc = (
   const isConflict = Boolean(
     namespaceConflict ||
       templateConflict ||
-      (accessMode === 'ReadWriteOnce' && workerNodes.size > 1)
+      (accessMode === 'ReadWriteOnce' && workerNodes.size > 1) ||
+      (accessMode === 'ReadWriteOncePod' && totalReplicas > 1)
   );
 
   const podsToUpdate = Array.from(new Set([...childPods, ...connectedPods]));

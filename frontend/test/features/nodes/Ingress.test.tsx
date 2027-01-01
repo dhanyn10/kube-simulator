@@ -228,4 +228,59 @@ describe('IngressNode', () => {
     expect(screen.getByText('/v1')).toBeDefined();
     expect(screen.getByText('/v2')).toBeDefined();
   });
+
+  it('limits the path preview to 3 items and shows remaining count', () => {
+    const props = {
+      id: 'i-many',
+      type: 'Ingress',
+      data: {
+        label: 'Many Paths',
+        displaySettings: { path: true },
+        ingressPaths: [
+          { id: 'p1', path: '/one', serviceName: 'svc-1' },
+          { id: 'p2', path: '/two', serviceName: 'svc-2' },
+          { id: 'p3', path: '/three', serviceName: 'svc-3' },
+          { id: 'p4', path: '/four', serviceName: 'svc-4' },
+          { id: 'p5', path: '/five', serviceName: 'svc-5' },
+        ],
+      },
+    } as any;
+
+    render(
+      <ReactFlowProvider>
+        <IngressNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getByText('Paths (5)')).toBeDefined();
+    expect(screen.getByText('/one')).toBeDefined();
+    expect(screen.getByText('/two')).toBeDefined();
+    expect(screen.getByText('/three')).toBeDefined();
+    expect(screen.queryByText('/four')).toBeNull();
+    expect(screen.getByText('+ 2 more...')).toBeDefined();
+  });
+
+  it('renders duplicate paths with different backends as distinct entries', () => {
+    const props = {
+      id: 'i-dup',
+      type: 'Ingress',
+      data: {
+        label: 'Dup Paths',
+        displaySettings: { path: true },
+        ingressPaths: [
+          { path: '/same', serviceName: 'svc-a' },
+          { path: '/same', serviceName: 'svc-b' },
+        ],
+      },
+    } as any;
+
+    const { container } = render(
+      <ReactFlowProvider>
+        <IngressNode {...props} />
+      </ReactFlowProvider>
+    );
+
+    expect(screen.getAllByText('/same')).toHaveLength(2);
+    expect(container.querySelectorAll('.text-rose-500').length).toBeGreaterThanOrEqual(2);
+  });
 });

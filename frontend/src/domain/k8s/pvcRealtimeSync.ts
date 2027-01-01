@@ -88,11 +88,13 @@ export const handlePvcRwoAccessMode = (
   const analysis = analyzePvcWorkloadConnections(pvcNode, nodes, edges);
   const accessMode = pvcNode.data?.accessMode || 'ReadWriteOnce';
   const isRWO = accessMode === 'ReadWriteOnce';
+  const isReadWriteOncePod = accessMode === 'ReadWriteOncePod';
 
   const isConflict = Boolean(
     analysis.namespaceConflict ||
       analysis.templateConflict ||
-      (isRWO && Boolean(analysis.workerNodeConflict))
+      (isRWO && Boolean(analysis.workerNodeConflict)) ||
+      (isReadWriteOncePod && analysis.totalReplicas > 1)
   );
 
   let nodesChanged = false;

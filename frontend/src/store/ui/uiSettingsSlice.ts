@@ -41,7 +41,7 @@ const fallbackToLegacySettings = (set: Setter) => {
 };
 
 type Picked = Pick<UiSlice,
-  'colorMode'|'toggleColorMode'|'setColorMode'|'cardDensity'|'setCardDensity'|
+  'colorMode'|'toggleColorMode'|'setColorMode'|'cardDensity'|'setCardDensity'|'showSecretValues'|'setShowSecretValues'|
   'globalEdgeColor'|'globalEdgeErrorColor'|'setGlobalEdgeColors'|
   'draggingSidebarItem'|'setDraggingSidebarItem'|
   'isAutosaveEnabled'|'toggleAutosave'|
@@ -63,6 +63,7 @@ type Picked = Pick<UiSlice,
 export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (set, get) => ({
   colorMode: 'dark',
   cardDensity: 'compact',
+  showSecretValues: true,
   globalEdgeColor: 'var(--color-mat-indigo)', globalEdgeErrorColor: 'var(--color-mat-red)',
   draggingSidebarItem: null, isAutosaveEnabled: true, isAutofocusEnabled: false, isTerminalAutoOpenOnPlay: false,
   syntheticLogThrottleMs: DEFAULT_SYNTHETIC_LOG_THROTTLE_MS,
@@ -92,6 +93,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
       canvasBgColor: state.canvasBgColor, canvasBgOpacity: state.canvasBgOpacity,
       canvasGridSize: state.canvasGridSize, canvasControlVisibility: state.canvasControlVisibility,
       syntheticLogThrottleMs: state.syntheticLogThrottleMs, cardDensity: state.cardDensity,
+      showSecretValues: state.showSecretValues,
     }));
   },
   loadSettingsJson: () => {
@@ -181,6 +183,10 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
   },
   setCardDensity: (density) => {
     set({ cardDensity: density });
+    get().saveSettingsJson();
+  },
+  setShowSecretValues: (show) => {
+    set({ showSecretValues: show });
     get().saveSettingsJson();
   },
   setGlobalEdgeColors: (color, errorColor) => { set({ globalEdgeColor: color, globalEdgeErrorColor: errorColor }); saveSettingIfAvailable('globalEdgeColor', color); saveSettingIfAvailable('globalEdgeErrorColor', errorColor); },

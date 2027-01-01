@@ -26,16 +26,21 @@ export const BaseNode = memo(({
   icon: Icon,
   color,
   id,
+  type,
   hideSettings,
   statusOverride,
   bottomSourceClassName,
   rightSourceClassName,
   hideDefaultHandles,
+  variant = 'default',
+  copies,
+  headerActions,
+  resizer,
 }: {
   children?: React.ReactNode;
   data: K8sNodeData;
   selected?: boolean;
-  title: string;
+  title: React.ReactNode;
   icon: any;
   color: string;
   id: string;
@@ -45,6 +50,14 @@ export const BaseNode = memo(({
   bottomSourceClassName?: string;
   rightSourceClassName?: string;
   hideDefaultHandles?: boolean;
+  /** `workload` swaps in the dashed p-6 container used by Deployment/StatefulSet cards. */
+  variant?: 'default' | 'workload';
+  /** Explicit replica copy count for workload cards (drives stacked badge/progress). */
+  copies?: number;
+  /** Extra controls rendered in the header action row before the default actions. */
+  headerActions?: React.ReactNode;
+  /** Optional React Flow resizer rendered inside the card container. */
+  resizer?: React.ReactNode;
 }) => {
   const {
     colorMode,
@@ -72,10 +85,15 @@ export const BaseNode = memo(({
     hoveredPodIndex,
     borderColorHex,
     displayLabel,
-  } = useBaseNodeHandler({ id, data, selected, color, statusOverride });
+  } = useBaseNodeHandler({ id, data, selected, color, statusOverride, nodeType: type, variant });
 
   const isChildPod = Boolean(data.parentId);
   const isQuickConnectTarget = useFlowStore((state) => state.quickConnectTargetNodeId === id);
+  const resolvedType = data.type || type;
+  const effectiveReplicas = copies ?? replicas;
+  const hasWorkloadCopies = variant === 'workload' && copies !== undefined;
+  const showCopiesStack = isStackedCard || (hasWorkloadCopies && effectiveReplicas > 3);
+  const showProgress = showDashedProgress || (hasWorkloadCopies && effectiveReplicas > 0);
 
   return (
     <div className={classNames(
@@ -84,7 +102,7 @@ export const BaseNode = memo(({
       "transition-[border-color,background-color,box-shadow] duration-200 relative",
       isQuickConnectTarget && "ring-4 ring-emerald-400/80 shadow-[0_0_24px_rgba(52,211,153,0.6)] animate-pulse"
     )}>
-      <ForbiddenOverlay nodeType={data.type || title} data={data} />
+      <ForbiddenOverlay nodeType={resolvedType || (typeof title === 'string' ? title : undefined)} data={data} />
       {isAutocompleteHovered && (
         <svg
           aria-hidden="true"
@@ -103,10 +121,11 @@ export const BaseNode = memo(({
           />
         </svg>
       )}
-      {isStackedCard && (
+      {showCopiesStack && (
         <div className={classNames("absolute -right-1.5 -top-1.5 w-full h-full border-2 rounded-lg -z-10", colorMode === 'dark' ? "bg-slate-800/50 border-slate-700" : "bg-slate-50 border-slate-300")} />
       )}
 
+      {resizer}
       {!isChildPod && <QuickConnectArrows nodeId={id} color={color} />}
 
       <NodeHeader
@@ -117,16 +136,17 @@ export const BaseNode = memo(({
         titleClassName={statusTextColor}
         actions={(
           <>
+            {headerActions}
             {isPending && <AlertCircle size={10} className="text-red-500" />}
             {isReady && <CheckCircle2 size={10} className="text-emerald-500" />}
             <NodeActionButtons id={id} onDelete={data.onDelete} colorMode={colorMode} hideSettings={hideSettings} />
           </>
         )}
       >
-        <NodeStatusIndicator type={data.type} statusDotColor={statusDotColor} />
-        {isStackedCard && (
+        <NodeStatusIndicator type={resolvedType} statusDotColor={statusDotColor} />
+        {showCopiesStack && (
           <span className={classNames("text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0", colorMode === 'dark' ? "bg-blue-500/20 text-blue-400" : "bg-blue-500 text-white")}>
-            x{replicas}
+            x{effectiveReplicas}
           </span>
         )}
       </NodeHeader>
@@ -140,7 +160,7 @@ export const BaseNode = memo(({
             errorMessage={errorMessage}
           />
 
-          <ReplicaProgress id={id} replicas={replicas} parentReplicas={data.parentReplicas} showDashedProgress={showDashedProgress} colorMode={colorMode} progressEmptyBgClass={progressEmptyBgClass} isAutocompleteHovered={isAutocompleteHovered} hoveredPodIndex={hoveredPodIndex} isPending={isPending} isCrashing={isCrashing} isReady={isReady} />
+          <ReplicaProgress id={id} replicas={effectiveReplicas} parentReplicas={data.parentReplicas} showDashedProgress={showProgress} colorMode={colorMode} progressEmptyBgClass={progressEmptyBgClass} isAutocompleteHovered={isAutocompleteHovered} hoveredPodIndex={hoveredPodIndex} isPending={isPending} isCrashing={isCrashing} isReady={isReady} />
           <NodePodBadges data={data} nodeId={id} />
         </div>
         <div className="flex-1 flex flex-col gap-1.5 shrink-0 min-w-0">{children}</div>
