@@ -123,6 +123,13 @@ export const COMPATIBLE_ATTACHMENT_TARGETS = [...ROLE_DRAG_COMPATIBLE_TYPES];
 export const getRoleDragClasses = (isRoleDragging?: boolean, nodeType?: string, isHovered?: boolean): string =>
   getRoleDragClass(Boolean(isRoleDragging), nodeType, isHovered);
 
+const getWorkloadSelectionClasses = (selected: boolean | undefined, isDark: boolean): string => {
+  if (!selected) return "hover:border-violet-500/60";
+  return isDark
+    ? "border-violet-500 ring-4 ring-violet-500/10"
+    : "border-violet-400 ring-4 ring-violet-400/10";
+};
+
 const getWorkloadContainerClasses = (
   options: NodeContainerStylesOptions,
   isDark: boolean,
@@ -133,11 +140,7 @@ const getWorkloadContainerClasses = (
   const baseClasses = isDark
     ? "bg-violet-600/5 border-slate-800"
     : "bg-violet-50/30 border-slate-300";
-  let selectionClasses = selected
-    ? (isDark
-      ? "border-violet-500 ring-4 ring-violet-500/10"
-      : "border-violet-400 ring-4 ring-violet-400/10")
-    : "hover:border-violet-500/60";
+  let selectionClasses = getWorkloadSelectionClasses(selected, isDark);
   if (isAutocompleteHovered) selectionClasses = "border-transparent";
   const stateClasses = [
     isHovered && "border-solid border-violet-400 bg-violet-500/20 ring-8 ring-violet-500/30 shadow-[0_0_30px_rgba(139,92,246,0.4)]",
