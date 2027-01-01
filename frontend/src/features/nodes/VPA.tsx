@@ -8,6 +8,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { NodeMetricRow } from './NodeMetricRow';
 import { NodeWarningBanner } from './NodeWarningBanner';
+import {
+  getEdgeGraphIndex,
+  getNodeGraphIndex,
+  type EdgeGraphIndex,
+  type NodeGraphIndex,
+} from '@/domain/k8s/nodeGraphIndex';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
@@ -19,11 +25,15 @@ const resolveConnectedNodeId = (
   return edge.source === nodeId ? edge.target : edge.source;
 };
 
-const findConnectedWorkload = (nodes: any[], edges: any[], nodeId: string) => {
-  const connectedEdge = edges.find((e) => e.source === nodeId || e.target === nodeId);
+const findConnectedWorkload = (
+  nodeIndex: NodeGraphIndex,
+  edgeIndex: EdgeGraphIndex,
+  nodeId: string
+) => {
+  const connectedEdge = edgeIndex.getFirstByNode(nodeId);
   const connectedId = resolveConnectedNodeId(connectedEdge, nodeId);
-  const targetNode = connectedId ? nodes.find((n) => n.id === connectedId) : null;
-  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : null;
+  const targetNode = connectedId ? nodeIndex.getById(connectedId) : undefined;
+  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : undefined;
 };
 
 /**
@@ -35,7 +45,9 @@ export const VPANode = memo((props: NodeProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const { targetLabel, recommendedCpu, recommendedMemory, sampleCount } = useFlowStore(
     useShallow((state) => {
-      const targetWorkload = findConnectedWorkload(state.nodes, state.edges, props.id);
+      const nodeIndex = getNodeGraphIndex(state.nodes);
+      const edgeIndex = getEdgeGraphIndex(state.edges);
+      const targetWorkload = findConnectedWorkload(nodeIndex, edgeIndex, props.id);
       const targetData = targetWorkload?.data as K8sNodeData | undefined;
       return {
         targetLabel: targetWorkload
@@ -50,8 +62,8 @@ export const VPANode = memo((props: NodeProps) => {
 
   const isValidConnection = useCallback(
     (connection: any) => {
-      const target = useFlowStore.getState().nodes.find((n: any) => n.id === connection.target);
-      return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type));
+      const target = getNodeGraphIndex(useFlowStore.getState().nodes).getById(connection.target);
+      return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type || ''));
     },
     []
   );

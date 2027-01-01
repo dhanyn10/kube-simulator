@@ -6,6 +6,7 @@ import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
+import { getNodeGraphIndex, type NodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 import { NodeMetricRow } from './NodeMetricRow';
 
 const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: string): boolean => {
@@ -27,11 +28,12 @@ const isMatchingServiceSelectorNode = (n: any, serviceType: string, selector: st
 const resolveValidServiceSelectorDisplay = (
   data: K8sNodeData,
   serviceType: string,
-  nodes: any[]
+  nodeIndex: NodeGraphIndex
 ): { isSelectorValid: boolean; selectorText: string; isIngressTarget: boolean } => {
+  const ingressNodes = nodeIndex.getByType('Ingress');
   if (serviceType === 'LoadBalancer' && Array.isArray(data.ingressTargets) && data.ingressTargets.length > 0) {
     const validTargets = data.ingressTargets.filter((targetLabel) =>
-      nodes.some((n) => n.type === 'Ingress' && ((n.data?.label as string) || n.id) === targetLabel)
+      ingressNodes.some((n) => ((n.data?.label as string) || n.id) === targetLabel)
     );
     if (validTargets.length > 0) {
       return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
@@ -41,17 +43,18 @@ const resolveValidServiceSelectorDisplay = (
   const isIngress = Boolean(
     serviceType === 'LoadBalancer' &&
     data.selector &&
-    nodes.some((n) => n.type === 'Ingress' && (((n.data?.label as string) || n.id) === data.selector))
+    ingressNodes.some((n) => (((n.data?.label as string) || n.id) === data.selector))
   );
 
+  const selector = data.selector ? String(data.selector) : '';
   const isSingleValid = Boolean(
-    data.selector &&
-    nodes.some((n) => isMatchingServiceSelectorNode(n, serviceType, data.selector!))
+    selector &&
+    nodeIndex.getNodesByLabel(selector).some((n) => isMatchingServiceSelectorNode(n, serviceType, selector))
   );
 
   return {
     isSelectorValid: isSingleValid,
-    selectorText: isSingleValid ? String(data.selector) : '---',
+    selectorText: isSingleValid ? selector : '---',
     isIngressTarget: isIngress,
   };
 };
@@ -68,7 +71,7 @@ export const ServiceNode = memo((props: NodeProps) => {
   const showNodePort = (serviceType === 'NodePort' || serviceType === 'LoadBalancer') && Boolean(data.nodePort);
 
   const { isSelectorValid, selectorText, isIngressTarget } = useFlowStore(
-    useShallow((state) => resolveValidServiceSelectorDisplay(data, serviceType, state.nodes))
+    useShallow((state) => resolveValidServiceSelectorDisplay(data, serviceType, getNodeGraphIndex(state.nodes)))
   );
 
   return (

@@ -7,6 +7,8 @@ import {
   isPodOverlappingWithSibling,
   checkPodOverlapWithSiblings,
   autoAdjustWorkloadPodLayout,
+  findOverlappingWorkloadParentIds,
+  useCanvasPodOverlapAutoCorrection,
   usePodOverlapAutoCorrection,
 } from '@/features/nodes/podSelfLayoutHelpers';
 
@@ -352,6 +354,74 @@ describe('podSelfLayoutHelpers', () => {
         (patch) => useFlowStore.setState(patch)
       );
       expect(adjusted).toBe(true);
+    });
+  });
+
+  describe('useCanvasPodOverlapAutoCorrection (canvas-level effect)', () => {
+    it('finds overlapping controllers and corrects them from one canvas hook', async () => {
+      const deployment: Node = {
+        id: 'dep-canvas',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        data: { replicas: 2, label: 'canvas-app' },
+      };
+      const pod1: Node = {
+        id: 'canvas-p1',
+        type: 'Pod',
+        parentId: 'dep-canvas',
+        position: { x: 25, y: 80 },
+        data: {},
+      };
+      const pod2: Node = {
+        id: 'canvas-p2',
+        type: 'Pod',
+        parentId: 'dep-canvas',
+        position: { x: 25, y: 80 },
+        data: {},
+      };
+
+      useFlowStore.setState({ nodes: [deployment, pod1, pod2] });
+      await new Promise((r) => setTimeout(r, 60));
+      expect(findOverlappingWorkloadParentIds(useFlowStore.getState().nodes)).toEqual(['dep-canvas']);
+
+      renderHook(() => useCanvasPodOverlapAutoCorrection());
+
+      const nodesAfter = useFlowStore.getState().nodes;
+      const p1After = nodesAfter.find((n) => n.id === 'canvas-p1');
+      const p2After = nodesAfter.find((n) => n.id === 'canvas-p2');
+      expect(p2After!.position.y).toBeGreaterThan(p1After!.position.y);
+      expect(findOverlappingWorkloadParentIds(nodesAfter)).toEqual([]);
+    });
+
+    it('returns no conflicts for spaced pods and does nothing while dragging', () => {
+      const deployment: Node = {
+        id: 'dep-spaced',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        data: { replicas: 2 },
+      };
+      const pod1: Node = {
+        id: 'spaced-p1',
+        type: 'Pod',
+        parentId: 'dep-spaced',
+        position: { x: 0, y: 0 },
+        data: {},
+      };
+      const pod2: Node = {
+        id: 'spaced-p2',
+        type: 'Pod',
+        parentId: 'dep-spaced',
+        position: { x: 400, y: 400 },
+        data: {},
+      };
+
+      useFlowStore.setState({ nodes: [deployment, pod1, pod2], draggedNodeId: null });
+      expect(findOverlappingWorkloadParentIds(useFlowStore.getState().nodes)).toEqual([]);
+
+      useFlowStore.setState({ nodes: [deployment, pod1, { ...pod2, position: { x: 25, y: 80 } }], draggedNodeId: 'spaced-p1' });
+      const before = useFlowStore.getState().nodes;
+      renderHook(() => useCanvasPodOverlapAutoCorrection());
+      expect(useFlowStore.getState().nodes).toBe(before);
     });
   });
 

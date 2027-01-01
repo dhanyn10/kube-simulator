@@ -1,4 +1,5 @@
 import { KubeIAMUser } from '@/types';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 /**
  * Normalizes node resource category name based on node type.
@@ -96,9 +97,7 @@ const checkNodeAttachedRoles = (roles: readonly any[], activeUser: string, targe
 /**
  * Evaluates whether canvas standalone role cards permit target user and resource.
  */
-const checkCanvasStandaloneRoles = (allNodes: readonly any[], activeUser: string, targetRes: string): boolean => {
-  if (!Array.isArray(allNodes)) return false;
-  const roleNodes = allNodes.filter((n) => n.type === 'Role');
+const checkCanvasStandaloneRoles = (roleNodes: readonly any[], activeUser: string, targetRes: string): boolean => {
   return roleNodes.some((roleNode) => {
     const roleData = roleNode.data;
     if (!roleData || !Array.isArray(roleData.assignedUsers) || !roleData.assignedUsers.includes(activeUser)) {
@@ -125,7 +124,9 @@ export const isResourceAllowedByCanvasRoles = (
   const targetRes = (resource || '').toLowerCase();
   const allowedByAttached = checkNodeAttachedRoles(nodeData?.roles, activeUser, targetRes);
   if (allowedByAttached) return true;
-  return checkCanvasStandaloneRoles(allNodes || [], activeUser, targetRes);
+  if (!Array.isArray(allNodes)) return false;
+  const roleNodes = getNodeGraphIndex(allNodes).getByType('Role');
+  return checkCanvasStandaloneRoles(roleNodes, activeUser, targetRes);
 };
 
 /**

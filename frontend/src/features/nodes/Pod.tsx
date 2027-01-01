@@ -8,7 +8,6 @@ import { PodConfigMapVars } from './PodConfigMapVars';
 import { getAssignedWorker, WORKER_NODES } from '@/domain/k8s/workerNodeHelpers';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
 import { classNames } from '@/lib/utils';
-import { usePodOverlapAutoCorrection } from './podSelfLayoutHelpers';
 import { NodeMetricRow } from './NodeMetricRow';
 
 /**
@@ -16,8 +15,6 @@ import { NodeMetricRow } from './NodeMetricRow';
  * CPU/memory resource rows (when limits set), and attached configmap vars.
  */
 export const PodNode = memo((props: NodeProps) => {
-  usePodOverlapAutoCorrection(props.id);
-
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
   const { isStackedPod } = getPodReplicaInfo({

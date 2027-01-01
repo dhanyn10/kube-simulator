@@ -12,13 +12,26 @@ import { getHpaResourceStatus } from '@/domain/k8s/resourceLimitHelpers';
 import { ProgressBar } from '@/features/monitoring/ProgressBar';
 import { NodeMetricRow } from './NodeMetricRow';
 import { NodeWarningBanner } from './NodeWarningBanner';
+import {
+  getEdgeGraphIndex,
+  getNodeGraphIndex,
+  type EdgeGraphIndex,
+  type NodeGraphIndex,
+} from '@/domain/k8s/nodeGraphIndex';
 
 const SCALE_WORKLOAD_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 
-const findConnectedWorkload = (nodes: any[], edges: any[], nodeId: string) => {
-  const connectedEdge = edges.find((edge) => edge.source === nodeId);
-  const targetNode = connectedEdge ? nodes.find((node) => node.id === connectedEdge.target) : null;
-  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type) ? targetNode : null;
+const hasScaleWorkload = (nodeIndex: NodeGraphIndex): boolean =>
+  nodeIndex.hasType('Deployment') || nodeIndex.hasType('StatefulSet') || nodeIndex.hasType('ReplicaSet');
+
+const findConnectedWorkload = (
+  nodeIndex: NodeGraphIndex,
+  edgeIndex: EdgeGraphIndex,
+  nodeId: string
+) => {
+  const connectedEdge = edgeIndex.getFirstBySource(nodeId);
+  const targetNode = connectedEdge ? nodeIndex.getById(connectedEdge.target) : undefined;
+  return targetNode && SCALE_WORKLOAD_TYPES.has(targetNode.type || '') ? targetNode : undefined;
 };
 
 /**
@@ -29,8 +42,10 @@ export const HPANode = memo((props: NodeProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
   const { hasWorkload, showWarning, stabilizationTicks } = useFlowStore(
     useShallow((state) => {
-      const workloadExists = state.nodes.some((n: any) => SCALE_WORKLOAD_TYPES.has(n.type));
-      const targetWorkload = findConnectedWorkload(state.nodes, state.edges, props.id);
+      const nodeIndex = getNodeGraphIndex(state.nodes);
+      const edgeIndex = getEdgeGraphIndex(state.edges);
+      const workloadExists = hasScaleWorkload(nodeIndex);
+      const targetWorkload = findConnectedWorkload(nodeIndex, edgeIndex, props.id);
       const targetData = targetWorkload?.data as K8sNodeData | undefined;
       // Must match validateHpaTargets(): only requests for configured metrics are required.
       const hasLimits = targetWorkload
@@ -51,8 +66,8 @@ export const HPANode = memo((props: NodeProps) => {
 
   const isValidConnection = useCallback(
     (connection: any) => {
-      const target = useFlowStore.getState().nodes.find((n: any) => n.id === connection.target);
-      return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type));
+      const target = getNodeGraphIndex(useFlowStore.getState().nodes).getById(connection.target);
+      return Boolean(target && SCALE_WORKLOAD_TYPES.has(target.type || ''));
     },
     []
   );

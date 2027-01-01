@@ -10,12 +10,12 @@ import { useNodeRename } from '@/hooks/useNodeEditor';
 import { useNodeStatus, useNodeContainerStyles, getNodeBorderColorHex } from '@/hooks/useNodeStatusStyles';
 import { K8sNodeData } from '@/types';
 import { getPodReplicaInfo } from '@/features/canvas/podReplicaHelpers';
-import { findNodeById } from '@/features/nodes/nodeLookup';
 import {
   evaluateAutocompleteHover,
   formatDisplayLabel,
 } from './baseNodeHelpers';
 import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 import { isAttachSidebarItem } from './attachDragHelpers';
 
 /**
@@ -51,10 +51,11 @@ export const useBaseNodeHandler = ({
 
   const { parentId, isInsideNamespace } = useFlowStore(
     useShallow((state) => {
-      const currentNode = findNodeById(state.nodes, id);
+      const nodeIndex = getNodeGraphIndex(state.nodes);
+      const currentNode = nodeIndex.getById(id);
       const currentParentId = currentNode?.parentId;
-      const parentNode = currentParentId ? findNodeById(state.nodes, currentParentId) : undefined;
-      const grandParentNode = parentNode?.parentId ? findNodeById(state.nodes, parentNode.parentId) : undefined;
+      const parentNode = currentParentId ? nodeIndex.getById(currentParentId) : undefined;
+      const grandParentNode = parentNode?.parentId ? nodeIndex.getById(parentNode.parentId) : undefined;
       return {
         parentId: currentParentId || undefined,
         isInsideNamespace: Boolean(

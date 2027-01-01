@@ -4,6 +4,7 @@ import { Settings } from 'lucide-react';
 import { K8sNodeData, K8sConfigMapItem } from '@/types';
 import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 interface PodConfigMapVarsProps {
   readonly data: K8sNodeData;
@@ -44,7 +45,7 @@ export const PodConfigMapVars: React.FC<PodConfigMapVarsProps> = memo(({ data, n
   const setConfigMapModalTargetNode = useFlowStore((state) => state.setConfigMapModalTargetNode);
   const { parentDisplaySettings, parentConfigMaps } = useFlowStore(
     useShallow((state) => {
-      const parent = data.parentId ? state.nodes.find((n) => n.id === data.parentId) : null;
+      const parent = data.parentId ? getNodeGraphIndex(state.nodes).getById(data.parentId) : undefined;
       const parentData = parent?.data as K8sNodeData | undefined;
       return {
         parentDisplaySettings: parentData?.displaySettings,

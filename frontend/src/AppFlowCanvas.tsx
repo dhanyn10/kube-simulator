@@ -12,6 +12,7 @@ import {
   getCanvasBackgroundVariant,
   getCanvasBackgroundSize,
 } from './AppCanvasConfig';
+import { useCanvasPodOverlapAutoCorrection } from '@/features/nodes/podSelfLayoutHelpers';
 
 interface AppFlowCanvasProps {
   nodes: any[];
@@ -66,6 +67,7 @@ export function AppFlowCanvas({
   canvasBgOpacity,
   canvasGridSize,
 }: Readonly<AppFlowCanvasProps>) {
+  useCanvasPodOverlapAutoCorrection();
   const finalCanvasBgColor = getFinalCanvasBgColor(canvasBgColor, colorMode);
 
   return (

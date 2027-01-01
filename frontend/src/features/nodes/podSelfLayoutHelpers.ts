@@ -3,6 +3,7 @@ import { Node } from '@xyflow/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useFlowStore } from '@/store';
 import { isChildPodOf, syncDeployment } from '@/store/nodeHelpers';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 import { getPodMinimumSize } from '@/features/canvas/podSizing';
 import { K8sNodeData } from '@/types';
 import type { FlowState } from '@/store/types';
@@ -67,7 +68,8 @@ export const checkPodOverlapWithSiblings = (
   podId: string,
   allNodes: Node[]
 ): { hasOverlap: boolean; parentNode: Node | null } => {
-  const currentPod = allNodes.find((n) => n.id === podId);
+  const nodeIndex = getNodeGraphIndex(allNodes);
+  const currentPod = nodeIndex.getById(podId);
   if (currentPod?.type !== 'Pod') {
     return { hasOverlap: false, parentNode: null };
   }
@@ -77,15 +79,17 @@ export const checkPodOverlapWithSiblings = (
     return { hasOverlap: false, parentNode: null };
   }
 
-  const parentNode = allNodes.find((n) => n.id === parentId);
+  const parentNode = nodeIndex.getById(String(parentId));
   if (!WORKLOAD_CONTROLLERS.has(parentNode?.type ?? '')) {
     return { hasOverlap: false, parentNode: null };
   }
 
-  const siblingPods = allNodes.filter((n) => n.id !== podId && isChildPodOf(n, parentId));
+  const siblingPods = nodeIndex
+    .getChildren(String(parentId))
+    .filter((n) => n.id !== podId && n.type === 'Pod');
   const hasOverlap = siblingPods.some((sibling) => isPodOverlappingWithSibling(currentPod, sibling));
 
-  return { hasOverlap, parentNode };
+  return { hasOverlap, parentNode: parentNode ?? null };
 };
 
 /**
@@ -131,9 +135,65 @@ export const autoAdjustWorkloadPodLayout = (
   return true;
 };
 
+const WORKLOAD_CONTROLLER_TYPES = ['Deployment', 'StatefulSet', 'ReplicaSet'] as const;
+const OVERLAP_PARENT_DELIMITER = '\u0000';
+
+/** Returns true when any pair of sibling Pods overlaps inside the same controller. */
+const hasOverlappingSiblingPods = (pods: readonly Node[]): boolean => {
+  for (let i = 0; i < pods.length; i++) {
+    for (let j = i + 1; j < pods.length; j++) {
+      if (isPodOverlappingWithSibling(pods[i], pods[j])) return true;
+    }
+  }
+  return false;
+};
+
+/** Lists workload controller IDs that currently have overlapping child Pods. */
+export const findOverlappingWorkloadParentIds = (nodes: Node[]): string[] => {
+  const nodeIndex = getNodeGraphIndex(nodes);
+  const parentIds: string[] = [];
+  for (const controllerType of WORKLOAD_CONTROLLER_TYPES) {
+    for (const controller of nodeIndex.getByType(controllerType)) {
+      const childPods = nodeIndex.getChildren(controller.id).filter((node) => node.type === 'Pod');
+      if (childPods.length > 1 && hasOverlappingSiblingPods(childPods)) {
+        parentIds.push(controller.id);
+      }
+    }
+  }
+  return parentIds;
+};
+
 /**
- * React hook attached to each Pod node to perform self-checking inside workload controllers
- * and automatically adjust itself and sibling pods when overlapping or stacking is detected.
+ * Canvas-level overlap auto-correction: one effect for all workload controllers
+ * instead of one effect per Pod card.
+ */
+export const useCanvasPodOverlapAutoCorrection = () => {
+  const overlappingParentKey = useFlowStore((state) => {
+    if (state.draggedNodeId) return '';
+    return findOverlappingWorkloadParentIds(state.nodes).join(OVERLAP_PARENT_DELIMITER);
+  });
+
+  useEffect(() => {
+    if (!overlappingParentKey) return;
+    const parentIds = overlappingParentKey.split(OVERLAP_PARENT_DELIMITER);
+    for (const parentId of parentIds) {
+      const state = useFlowStore.getState();
+      if (state.draggedNodeId) return;
+      const parentNode = getNodeGraphIndex(state.nodes).getById(parentId);
+      if (parentNode) {
+        autoAdjustWorkloadPodLayout(
+          parentNode,
+          () => useFlowStore.getState(),
+          (patch) => useFlowStore.setState(patch)
+        );
+      }
+    }
+  }, [overlappingParentKey]);
+};
+
+/**
+ * Legacy per-Pod overlap hook. Prefer `useCanvasPodOverlapAutoCorrection` at canvas
+ * level so only one effect handles every workload controller.
  *
  * @param podId - Canvas node ID of the Pod
  */
@@ -152,7 +212,7 @@ export const usePodOverlapAutoCorrection = (podId: string) => {
   useEffect(() => {
     if (draggedNodeId || !hasOverlap || !parentId) return;
 
-    const parentNode = useFlowStore.getState().nodes.find((node) => node.id === parentId);
+    const parentNode = getNodeGraphIndex(useFlowStore.getState().nodes).getById(parentId);
     if (parentNode) {
       autoAdjustWorkloadPodLayout(
         parentNode,
