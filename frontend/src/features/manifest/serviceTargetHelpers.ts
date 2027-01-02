@@ -4,15 +4,20 @@
 
 import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
 import {
+  findNodeInEdgesByType,
+  matchesNodeReference,
+  resolveServiceTargetPort,
+} from '@/lib/serviceTargetPortResolver';
+import {
   sanitizeName,
   normalizeServiceType,
   isHeadlessServiceType,
   resolveServiceClusterIP,
-  isValidPort,
   VALID_EXTERNAL_TRAFFIC_POLICIES,
-  WORKLOAD_TYPES,
   type NormalizedServiceType,
 } from './sharedPrimitives';
+
+export { findNodeInEdgesByType, matchesNodeReference, resolveServiceTargetPort };
 
 /** Returns a valid NodePort when the Service is externally accessible and exposes one. */
 export const determineServiceNodePort = (nodeData: any): number | undefined => {
@@ -135,107 +140,6 @@ export const isServiceTargetingStatefulSet = (
       isStatefulWorkloadNode(candidate, nodeMap) &&
       matchesStatefulSelector(candidate, selector, sanitizedSelector)
   );
-};
-
-/** Matches a node by id, label, or sanitized label against a reference string. */
-export const matchesNodeReference = (
-  candidate: any,
-  reference: string,
-  sanitizedReference: string
-): boolean =>
-  candidate.id === reference ||
-  candidate.data?.label === reference ||
-  sanitizeName(candidate.data?.label || '') === sanitizedReference;
-
-/** Returns the first edge endpoint whose node type is in the supplied set. */
-export const findNodeInEdgesByType = (
-  edges: any[],
-  nodeMap: Map<string, any>,
-  endpoint: 'source' | 'target',
-  types: Set<string>
-): any => {
-  for (const edge of edges) {
-    const candidate = nodeMap.get(edge[endpoint]);
-    if (candidate && types.has(candidate.type)) {
-      return candidate;
-    }
-  }
-  return null;
-};
-
-/** Finds the workload connected to or selected by a Service. */
-const findConnectedWorkloadForService = (
-  node: any,
-  nodeMap: Map<string, any>,
-  sourceEdgeMap: Map<string, any[]>,
-  targetEdgeMap?: Map<string, any[]>
-): any => {
-  const outgoingWorkload = findNodeInEdgesByType(
-    sourceEdgeMap.get(node.id) || [],
-    nodeMap,
-    'target',
-    WORKLOAD_TYPES
-  );
-  if (outgoingWorkload) return outgoingWorkload;
-
-  if (targetEdgeMap) {
-    const incomingWorkload = findNodeInEdgesByType(
-      targetEdgeMap.get(node.id) || [],
-      nodeMap,
-      'source',
-      WORKLOAD_TYPES
-    );
-    if (incomingWorkload) return incomingWorkload;
-  }
-
-  const selector = node.data?.selector;
-  if (!selector) return null;
-
-  const sanitizedSelector = sanitizeName(selector);
-  return (
-    Array.from(nodeMap.values()).find(
-      (candidate) =>
-        WORKLOAD_TYPES.has(candidate.type) &&
-        matchesNodeReference(candidate, selector, sanitizedSelector)
-    ) ?? null
-  );
-};
-
-/** Resolves a workload port from the workload or one of its child pods. */
-const resolveWorkloadPort = (workload: any, nodeMap: Map<string, any>): number | undefined => {
-  if (!workload) return undefined;
-  if (workload.data?.port && !Number.isNaN(Number(workload.data.port))) {
-    return Number(workload.data.port);
-  }
-  for (const n of nodeMap.values()) {
-    if (n.parentId === workload.id && n.type === 'Pod' && n.data?.port) {
-      const p = Number(n.data.port);
-      if (!Number.isNaN(p)) return p;
-    }
-  }
-  return undefined;
-};
-
-/** Resolves an explicit or workload-derived targetPort for a Service. */
-export const resolveServiceTargetPort = (
-  node: any,
-  servicePort: number,
-  nodeMap: Map<string, any>,
-  sourceEdgeMap: Map<string, any[]>,
-  targetEdgeMap?: Map<string, any[]>
-): number | undefined => {
-  if (node.data.yamlSettings?.targetPort === false) return undefined;
-
-  if (node.data.targetPort !== undefined && node.data.targetPort !== '') {
-    const explicitTargetPort = Number(node.data.targetPort);
-    if (isValidPort(explicitTargetPort)) return explicitTargetPort;
-  }
-
-  const connectedWorkload = findConnectedWorkloadForService(node, nodeMap, sourceEdgeMap, targetEdgeMap);
-  const workloadPort = resolveWorkloadPort(connectedWorkload, nodeMap);
-  return workloadPort !== undefined && isValidPort(workloadPort) && workloadPort !== servicePort
-    ? workloadPort
-    : undefined;
 };
 
 /** Resolves the effective Service type and ClusterIP, including headless Services. */

@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 import { resolveValidServiceSelectorDisplay } from '@/domain/k8s/serviceSelectorDisplay';
+import { resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
 import { NodeMetricRow } from './NodeMetricRow';
 
 /**
@@ -21,8 +22,17 @@ export const ServiceNode = memo((props: NodeProps) => {
   const serviceType = data.serviceType || 'ClusterIP';
   const showNodePort = (serviceType === 'NodePort' || serviceType === 'LoadBalancer') && Boolean(data.nodePort);
 
-  const { isSelectorValid, selectorText, isIngressTarget } = useFlowStore(
-    useShallow((state) => resolveValidServiceSelectorDisplay(data, serviceType, getNodeGraphIndex(state.nodes)))
+  const {
+    isSelectorValid,
+    selectorText,
+    isIngressTarget,
+    port: displayPort,
+    targetPort: displayTargetPort,
+  } = useFlowStore(
+    useShallow((state) => ({
+      ...resolveValidServiceSelectorDisplay(data, serviceType, getNodeGraphIndex(state.nodes)),
+      ...resolveServiceCardPorts(props.id, data, state.nodes, state.edges),
+    }))
   );
 
   return (
@@ -43,7 +53,7 @@ export const ServiceNode = memo((props: NodeProps) => {
             labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
             valueClassName="font-bold text-mat-amber"
           >
-            {data.port || 80}
+            {displayPort}
           </NodeMetricRow>
         )}
         {data.displaySettings?.targetPort !== false && (
@@ -52,7 +62,7 @@ export const ServiceNode = memo((props: NodeProps) => {
             labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
             valueClassName="font-bold text-mat-amber"
           >
-            {data.targetPort || 80}
+            {displayTargetPort}
           </NodeMetricRow>
         )}
         {showNodePort && data.displaySettings?.nodePort !== false && (
