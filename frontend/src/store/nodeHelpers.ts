@@ -51,13 +51,19 @@ const ORPHAN_ATTACHMENT_KEYS = [
   'resourceLimits',
 ] as const;
 
+const asAttachmentKeyPart = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return '';
+};
+
 const mergeAttachedItems = (existing: unknown, incoming: unknown[]): unknown[] => {
   const result: unknown[] = [];
   const seen = new Set<string>();
   for (const item of [...(Array.isArray(existing) ? existing : []), ...incoming]) {
     if (!item || typeof item !== 'object') continue;
     const record = item as Record<string, unknown>;
-    const key = String(record.id || record.name || '');
+    const key = asAttachmentKeyPart(record.id) || asAttachmentKeyPart(record.name);
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
     result.push(item);
@@ -65,31 +71,47 @@ const mergeAttachedItems = (existing: unknown, incoming: unknown[]): unknown[] =
   return result;
 };
 
+interface OrphanAttachmentResolution {
+  readonly isOrphan: boolean;
+  readonly target: any | null;
+}
+
+const resolveOrphanAttachmentTarget = (
+  node: any,
+  nodeMap: Map<string, any>
+): OrphanAttachmentResolution => {
+  if (!node?.data) return { isOrphan: false, target: null };
+  if (node.type === 'Namespace') return { isOrphan: true, target: null };
+
+  const parentId = node.parentId ? String(node.parentId) : undefined;
+  if (!parentId) return { isOrphan: false, target: null };
+  const parent = nodeMap.get(parentId);
+  if (node.type !== 'Pod' || parent?.type === 'Namespace') return { isOrphan: false, target: null };
+
+  const isController = Boolean(parent && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(parent.type || ''));
+  return { isOrphan: true, target: isController ? parent : null };
+};
+
+const takeNodeAttachmentItems = (node: any, key: string): any[] | null => {
+  const items = node.data?.[key];
+  if (!Array.isArray(items) || items.length === 0) return null;
+  delete node.data[key];
+  return items;
+};
+
 /** Moves/clears legacy attachments that manifest export skips (Namespace and controller child Pods). */
 const cleanupOrphanAttachments = (nodes: any[]): void => {
   const nodeMap = new Map<string, any>(nodes.filter((n) => n?.id !== undefined).map((n) => [String(n.id), n]));
 
   for (const node of nodes) {
-    if (!node?.data) continue;
-    const parentId = node.parentId ? String(node.parentId) : undefined;
-    const parent = parentId ? nodeMap.get(parentId) : undefined;
-    const isNamespace = node.type === 'Namespace';
-    const isChildPod = node.type === 'Pod' && parentId && parent?.type !== 'Namespace';
-    if (!isNamespace && !isChildPod) continue;
-
-    const parentTarget =
-      isChildPod && parent && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(parent.type || '')
-        ? parent
-        : null;
+    const { isOrphan, target } = resolveOrphanAttachmentTarget(node, nodeMap);
+    if (!isOrphan) continue;
 
     for (const key of ORPHAN_ATTACHMENT_KEYS) {
-      const items = node.data[key];
-      if (!Array.isArray(items) || items.length === 0) continue;
-      if (parentTarget) {
-        parentTarget.data = parentTarget.data || {};
-        parentTarget.data[key] = mergeAttachedItems(parentTarget.data[key], items);
-      }
-      delete node.data[key];
+      const items = takeNodeAttachmentItems(node, key);
+      if (!items || !target) continue;
+      target.data = target.data || {};
+      target.data[key] = mergeAttachedItems(target.data[key], items);
     }
   }
 };

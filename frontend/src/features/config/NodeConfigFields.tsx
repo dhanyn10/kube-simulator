@@ -19,9 +19,12 @@ export const resolveNodeConfigFlags = (selectedNode: any, data: any, nodes: any[
   const parentNode = selectedNode.parentId
     ? nodes.find((node: any) => node.id === selectedNode.parentId)
     : undefined;
-  const parentWorkloadKind = parentNode
+  let parentWorkloadKind = parentNode
     ? resolveEffectiveWorkloadKind(parentNode)
-    : (selectedNode.parentId ? data.workloadType : undefined);
+    : undefined;
+  if (!parentNode && selectedNode.parentId) {
+    parentWorkloadKind = data.workloadType;
+  }
   const isChildWorkload = CONTROLLER_NODE_TYPES.has(parentWorkloadKind || '');
   const isStatefulPod = resolveEffectiveWorkloadKind(selectedNode) === 'StatefulSet'
     || parentWorkloadKind === 'StatefulSet';
