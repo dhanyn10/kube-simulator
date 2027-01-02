@@ -63,9 +63,13 @@ export const calculateResourceMetrics = (dep: Node, incomingTraffic: number, ctx
 
   // Kubernetes HPA utilization is measured against the request, while the limit
   // remains the hard ceiling where throttling/OOM occurs. Old projects that only
-  // define a limit keep working because the request falls back to it.
-  const cpuRequestMilli = resolveRequestValue(limit?.cpuRequest, cpuLimitMilli, parseCpuQuantity);
-  const memRequestMiB = resolveRequestValue(limit?.memoryRequest, memLimitMiB, parseMemoryQuantity);
+  // define a limit keep working because the request falls back to it. VPA update
+  // modes may override the effective request at runtime.
+  const runtime = ctx.runtimeStore?.get(dep.id);
+  const effectiveCpuRequest = runtime?.vpaAppliedCpuRequest ?? deploymentData.vpaAppliedCpuRequest ?? limit?.cpuRequest;
+  const effectiveMemRequest = runtime?.vpaAppliedMemoryRequest ?? deploymentData.vpaAppliedMemoryRequest ?? limit?.memoryRequest;
+  const cpuRequestMilli = resolveRequestValue(effectiveCpuRequest, cpuLimitMilli, parseCpuQuantity);
+  const memRequestMiB = resolveRequestValue(effectiveMemRequest, memLimitMiB, parseMemoryQuantity);
 
   const imageName = (deploymentData.image as string) || 'nginx:latest';
   const noiseVal = safeRandom() * 20 - 10;

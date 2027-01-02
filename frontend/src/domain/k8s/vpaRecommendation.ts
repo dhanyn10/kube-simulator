@@ -1,10 +1,10 @@
 /**
- * Recommendation-only VPA model.
+ * VPA recommender model.
  *
- * Mirrors the idea of the real VPA recommender without pretending to apply it:
- * it keeps a short in-memory history of observed usage per workload and derives
- * a target request (weighted percentile with exponential decay). Results are
- * surfaced in the UI; pod requests are never mutated by this module.
+ * Keeps a short in-memory history of observed usage per workload and derives a
+ * target request (weighted percentile with exponential decay). This module only
+ * computes recommendations; applying them according to `updateMode` is handled
+ * by `vpaSimulation.ts`.
  */
 
 /** One observed usage sample for a workload (simulation tick + milli/MiB units). */

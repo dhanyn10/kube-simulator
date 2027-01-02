@@ -20,6 +20,13 @@ const UPDATE_MODE_OPTIONS: Array<{ label: string; value: VpaUpdateMode }> = [
   { label: 'Auto', value: 'Auto' },
 ];
 
+const RECOMMENDATION_HINTS: Record<VpaUpdateMode, string> = {
+  Off: 'Recommendation only — pod requests are not changed.',
+  Initial: 'Applied once to workload requests on initial pod creation.',
+  Recreate: 'Simulation applies recommendations by updating workload requests.',
+  Auto: 'Simulation continuously applies recommendations to workload requests.',
+};
+
 /**
  * Right-sidebar configuration for a standalone VPA node: shows the connected
  * workload, lets the user pick `updateMode`, and reminds that the VPA CRDs must
@@ -82,7 +89,7 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
             <span>Mem: {recommendedMemory || '—'}</span>
           </div>
           <p className="text-[9px] leading-relaxed text-slate-500">
-            Samples: {sampleCount ?? 0}. Recommendation only — pod requests are not changed.
+            Samples: {sampleCount ?? 0}. {RECOMMENDATION_HINTS[updateMode]}
           </p>
         </div>
       )}

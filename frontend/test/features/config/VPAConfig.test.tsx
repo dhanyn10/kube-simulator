@@ -55,6 +55,19 @@ describe('VPAConfig', () => {
     expect(screen.getByText('CPU: 250m')).toBeDefined();
     expect(screen.getByText('Mem: 256Mi')).toBeDefined();
     expect(screen.getByText(/Samples: 12/)).toBeDefined();
+    expect(screen.getByText(/Recommendation only — pod requests are not changed/)).toBeDefined();
+  });
+
+  it('shows the update-mode hint for Auto mode', () => {
+    const autoNode = { id: 'vpa1', type: 'VPA', data: { label: 'My VPA', updateMode: 'Auto' } };
+    const dep = { id: 'dep1', type: 'Deployment', data: { label: 'My Dep' } };
+    useFlowStore.setState({
+      nodes: [autoNode, dep],
+      edges: [{ id: 'e1', source: 'vpa1', target: 'dep1' }],
+    });
+
+    render(<VPAConfig selectedNode={autoNode} performUpdate={performUpdate} />);
+    expect(screen.getByText(/Simulation continuously applies recommendations/)).toBeDefined();
   });
 
   it('falls back to em dashes when the workload has no recommendation yet', () => {

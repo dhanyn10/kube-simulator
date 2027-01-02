@@ -13,6 +13,8 @@ export const SIMULATION_RUNTIME_FIELDS = [
   'lowCpuTicks',
   'vpaRecommendedCpu',
   'vpaRecommendedMemory',
+  'vpaAppliedCpuRequest',
+  'vpaAppliedMemoryRequest',
   'vpaSampleCount',
 ] as const;
 
@@ -24,6 +26,8 @@ export const SIMULATION_RUNTIME_DEFAULTS: Record<SimulationRuntimeField, unknown
   lowCpuTicks: 0,
   vpaRecommendedCpu: '',
   vpaRecommendedMemory: '',
+  vpaAppliedCpuRequest: '',
+  vpaAppliedMemoryRequest: '',
   vpaSampleCount: 0,
 };
 

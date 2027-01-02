@@ -17,6 +17,8 @@ export interface NodeRuntimeMetrics {
   lowCpuTicks?: number;
   vpaRecommendedCpu?: string;
   vpaRecommendedMemory?: string;
+  vpaAppliedCpuRequest?: string;
+  vpaAppliedMemoryRequest?: string;
   vpaSampleCount?: number;
 }
 

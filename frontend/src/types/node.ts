@@ -70,9 +70,11 @@ export interface K8sNodeData {
   currentCPU?: number;
   /** Consecutive low-CPU ticks used by scale-down stabilization. */
   lowCpuTicks?: number;
-  /** VPA recommendation-only output (written while simulating; never applied to pods). */
+  /** VPA simulation output: latest recommendation and applied runtime request override. */
   vpaRecommendedCpu?: string;
   vpaRecommendedMemory?: string;
+  vpaAppliedCpuRequest?: string;
+  vpaAppliedMemoryRequest?: string;
   vpaSampleCount?: number;
 
   // Ingress specific fields
