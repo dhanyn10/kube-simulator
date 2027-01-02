@@ -41,6 +41,59 @@ const migrateLegacySecrets = (nodes: any[]) => {
   });
 };
 
+const ORPHAN_ATTACHMENT_KEYS = [
+  'roles',
+  'roleBindings',
+  'configMaps',
+  'secrets',
+  'hpas',
+  'vpas',
+  'resourceLimits',
+] as const;
+
+const mergeAttachedItems = (existing: unknown, incoming: unknown[]): unknown[] => {
+  const result: unknown[] = [];
+  const seen = new Set<string>();
+  for (const item of [...(Array.isArray(existing) ? existing : []), ...incoming]) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+    const key = String(record.id || record.name || '');
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    result.push(item);
+  }
+  return result;
+};
+
+/** Moves/clears legacy attachments that manifest export skips (Namespace and controller child Pods). */
+const cleanupOrphanAttachments = (nodes: any[]): void => {
+  const nodeMap = new Map<string, any>(nodes.filter((n) => n?.id !== undefined).map((n) => [String(n.id), n]));
+
+  for (const node of nodes) {
+    if (!node?.data) continue;
+    const parentId = node.parentId ? String(node.parentId) : undefined;
+    const parent = parentId ? nodeMap.get(parentId) : undefined;
+    const isNamespace = node.type === 'Namespace';
+    const isChildPod = node.type === 'Pod' && parentId && parent?.type !== 'Namespace';
+    if (!isNamespace && !isChildPod) continue;
+
+    const parentTarget =
+      isChildPod && parent && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(parent.type || '')
+        ? parent
+        : null;
+
+    for (const key of ORPHAN_ATTACHMENT_KEYS) {
+      const items = node.data[key];
+      if (!Array.isArray(items) || items.length === 0) continue;
+      if (parentTarget) {
+        parentTarget.data = parentTarget.data || {};
+        parentTarget.data[key] = mergeAttachedItems(parentTarget.data[key], items);
+      }
+      delete node.data[key];
+    }
+  }
+};
+
 const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => {
   const workloads = nodes.filter(n => n.type === 'Deployment' || n.type === 'StatefulSet' || n.type === 'ReplicaSet');
   if (workloads.length === 0) return nodes;
@@ -141,6 +194,7 @@ const normalizeHydratedNodeNames = (nodes: any[]): any[] => {
 export const hydrateNodes = (nodes: any[], get: () => FlowState): any[] => {
   const preparedNodes = normalizeHydratedNodeNames(nodes.map(n => ({ ...n, data: { ...n.data } })));
   migrateLegacySecrets(preparedNodes);
+  cleanupOrphanAttachments(preparedNodes);
 
   const hydrated = preparedNodes.map(node => {
     const handlers = attachHandlers(node.id, get);

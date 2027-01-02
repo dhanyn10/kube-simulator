@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@xyflow/react';
 import type { K8sNodeData } from '@/types';
+import { sanitizeSlug } from '@/lib/utils';
 import { ensureUniqueResourceName } from './nodeUtils';
 import { WORKLOAD_CONTROLLERS } from './nodeUpdateSyncHelpers';
 import {
@@ -77,6 +78,73 @@ export const propagateWorkloadPortToServices = (
         targetPort: nextPort,
       },
     };
+  });
+};
+
+const matchesServiceReference = (
+  value: unknown,
+  serviceId: string,
+  serviceLabels: readonly string[]
+): boolean => {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  const candidate = value.trim();
+  if (candidate === serviceId || serviceLabels.includes(candidate)) return true;
+  const candidateSlug = sanitizeSlug(candidate);
+  return serviceLabels.some((label) => sanitizeSlug(label) === candidateSlug);
+};
+
+/** Keeps Ingress backend/path ports in sync when a Service node's port changes. */
+export const propagateServicePortToIngresses = (
+  target: Node,
+  targetData: K8sNodeData,
+  newData: Partial<K8sNodeData>,
+  updatedData: K8sNodeData,
+  nodes: Node[],
+  edges: Edge[]
+): Node[] => {
+  if (target.type !== 'Service' || newData.port === undefined) return nodes;
+
+  const nextPort = Number(newData.port) || 80;
+  const serviceId = String(target.id);
+  const serviceLabels = [
+    targetData.label,
+    targetData.baseName,
+    updatedData.label,
+    updatedData.baseName,
+  ]
+    .filter((label): label is string => typeof label === 'string' && label.length > 0);
+
+  return nodes.map((node) => {
+    if (node.type !== 'Ingress' || !node.data) return node;
+    const data = node.data as Record<string, any>;
+    const paths = Array.isArray(data.ingressPaths) ? data.ingressPaths : undefined;
+    let pathsChanged = false;
+    const nextPaths = paths?.map((rule: any) => {
+      if (!matchesServiceReference(rule?.serviceName, serviceId, serviceLabels)) return rule;
+      if (Number(rule.servicePort) === nextPort) return rule;
+      pathsChanged = true;
+      return { ...rule, servicePort: nextPort };
+    });
+
+    const connectedViaEdge = edges.some(
+      (edge) =>
+        (edge.source === node.id && edge.target === serviceId) ||
+        (edge.source === serviceId && edge.target === node.id)
+    );
+    const backendMatches =
+      matchesServiceReference(data.backendServiceName, serviceId, serviceLabels) ||
+      (!data.backendServiceName && connectedViaEdge);
+    const firstPathMatches =
+      Boolean(paths?.[0]) && matchesServiceReference(paths?.[0]?.serviceName, serviceId, serviceLabels);
+    const updateTopLevelPort =
+      (backendMatches || firstPathMatches) && Number(data.servicePort) !== nextPort;
+
+    if (!pathsChanged && !updateTopLevelPort) return node;
+
+    const nextData: Record<string, any> = { ...data };
+    if (pathsChanged) nextData.ingressPaths = nextPaths;
+    if (updateTopLevelPort) nextData.servicePort = nextPort;
+    return { ...node, data: nextData as K8sNodeData };
   });
 };
 
