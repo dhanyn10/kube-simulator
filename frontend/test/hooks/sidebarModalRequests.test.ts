@@ -98,6 +98,12 @@ describe('openModalRequest', () => {
       id: 'cluster-scaling',
       initialViewMode: 'list',
     });
+
+    openModalRequest('ROLE_LIST');
+    expect(useFlowStore.getState().roleModalTargetNode).toMatchObject({
+      id: 'cluster-rbac',
+      initialViewMode: 'list',
+    });
   });
 
   it('ignores unknown modal ids', () => {

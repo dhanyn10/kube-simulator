@@ -77,7 +77,7 @@ export const NodeConfig = ({ selectedNode }: NodeConfigProps) => {
       case 'Secret':
         return <DataResourceConfig {...props} />;
       case 'Role':
-        return <RoleConfig data={data} nodeId={selectedNode.id} />;
+        return <RoleConfig data={data} nodeId={selectedNode.id} performUpdate={performUpdate} />;
       default:
         return null;
     }

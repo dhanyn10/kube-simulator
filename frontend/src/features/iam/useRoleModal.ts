@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { K8sRoleItem, K8sRoleRule } from '@/types';
 import { useFlowStore } from '@/store';
 import { sanitizeSlug } from '@/lib/utils';
+import { hasNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   DEFAULT_VERBS,
   deriveApiGroupsFromResources,
@@ -60,6 +61,8 @@ export function useRoleModal({
   const setKubeIamModalOpen = useFlowStore((state) => state.setKubeIamModalOpen);
 
   const [roleName, setRoleName] = useState<string>('app-reader-role');
+  const [roleKind, setRoleKind] = useState<'Role' | 'ClusterRole'>('ClusterRole');
+  const [editingItemId, setEditingItemId] = useState<string | undefined>(undefined);
   const [assignedUsers, setAssignedUsers] = useState<string[]>([]);
   const [userSearchQuery, setUserSearchQuery] = useState<string>('');
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState<boolean>(false);
@@ -74,20 +77,26 @@ export function useRoleModal({
 
   const targetNode = nodes.find((n) => n.id === targetNodeId);
 
-  useEffect(() => {
+  const loadRole = useCallback((role: K8sRoleItem | null | undefined) => {
     const fullAccessUsernames = iamUsers
       .filter(isUserFullAccess)
       .map((u) => u.username);
 
-    if (initialRole) {
-      setRoleName(initialRole.name || 'app-reader-role');
-      const initialUsers = initialRole.assignedUsers || [];
+    const defaultRoleKind: 'Role' | 'ClusterRole' = hasNodeNamespace(targetNode, nodes) ? 'Role' : 'ClusterRole';
+
+    if (role) {
+      setEditingItemId(role.id);
+      setRoleName(role.name || 'app-reader-role');
+      setRoleKind(role.roleKind || defaultRoleKind);
+      const initialUsers = role.assignedUsers || [];
       const combined = Array.from(new Set([...initialUsers, ...fullAccessUsernames]));
       setAssignedUsers(combined);
-      setRules(initialRole.rules && initialRole.rules.length > 0 ? initialRole.rules : [
+      setRules(role.rules && role.rules.length > 0 ? role.rules : [
         { apiGroups: [''], resources: ['pods'], verbs: ['get', 'list'] }
       ]);
     } else {
+      setEditingItemId(undefined);
+      setRoleKind(defaultRoleKind);
       setAssignedUsers(fullAccessUsernames);
       const derivedResources = deriveResourcesFromTargetNode(targetNode, nodes);
       const derivedApiGroups = deriveApiGroupsFromResources(derivedResources);
@@ -102,9 +111,14 @@ export function useRoleModal({
         },
       ]);
     }
+  }, [iamUsers, targetNode, nodes]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    loadRole(initialRole);
     setUserSearchQuery('');
     setIsUserDropdownOpen(false);
-  }, [initialRole, isOpen, targetNodeId, nodes, iamUsers]);
+  }, [initialRole, isOpen, targetNodeId, loadRole]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -176,8 +190,9 @@ export function useRoleModal({
 
   const handleSave = () => {
     const roleItem: K8sRoleItem = {
-      id: initialRole?.id || `role-${Date.now()}-${crypto.randomUUID().split('-')[0]}`,
+      id: editingItemId || initialRole?.id || `role-${Date.now()}-${crypto.randomUUID().split('-')[0]}`,
       name: sanitizeSlug(roleName) || 'unnamed-role',
+      roleKind,
       rules: rules.length > 0 ? rules : [{ apiGroups: [''], resources: ['*'], verbs: ['*'] }],
       assignedUsers,
       createdAt: initialRole?.createdAt || Date.now(),
@@ -190,6 +205,8 @@ export function useRoleModal({
     colorMode,
     roleName,
     setRoleName,
+    roleKind,
+    setRoleKind,
     assignedUsers,
     userSearchQuery,
     setUserSearchQuery,
@@ -205,5 +222,7 @@ export function useRoleModal({
     toggleUserAssignment,
     handleOpenIamModal,
     handleSave,
+    loadRole,
+    editingItemId,
   };
 }

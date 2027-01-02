@@ -4,6 +4,7 @@ import type { OverviewItem } from './attachedResourceOverviewHelpers';
 export type ProfileColorMode = 'dark' | 'light';
 export type ProfileAccent = 'purple' | 'fuchsia' | 'emerald';
 
+
 /** One resource-specific table column rendered after the shared location columns. */
 export interface ProfileDetailColumn {
   readonly key: string;

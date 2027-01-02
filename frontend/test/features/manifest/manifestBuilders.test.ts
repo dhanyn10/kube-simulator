@@ -228,6 +228,34 @@ describe('manifest workloads', () => {
     expect(manifest.metadata.labels).toEqual({ team: 'frontend', app: 'web' });
   });
 
+  it('exports a standalone Pod with replicas > 1 as a ReplicaSet to match UI auto-transform', () => {
+    const podScaled = {
+      id: 'pod-1',
+      type: 'Pod',
+      data: { label: 'web', image: 'nginx', replicas: 3 },
+    };
+    const manifest = buildPodOrDeploymentManifest(
+      podScaled,
+      { name: 'web' },
+      'web',
+      new Map(),
+      new Map(),
+      new Map([[podScaled.id, podScaled]])
+    );
+    expect(manifest.kind).toBe('ReplicaSet');
+
+    const singlePod = { ...podScaled, data: { ...podScaled.data, replicas: 1 } };
+    const podManifest = buildPodOrDeploymentManifest(
+      singlePod,
+      { name: 'web' },
+      'web',
+      new Map(),
+      new Map(),
+      new Map([[singlePod.id, singlePod]])
+    );
+    expect(podManifest.kind).toBe('Pod');
+  });
+
   it('honors the workloadType selector over the original controller node type', () => {
     const statefulSet = {
       id: 'sts-1',

@@ -8,9 +8,11 @@ import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { loadResourceLimitsFromLocal, saveResourceLimitsToLocal } from '@/storage/resourceLimitStorage';
 import { loadHpasFromLocal, saveHpasToLocal } from '@/storage/hpaStorage';
 import { loadVpasFromLocal, saveVpasToLocal } from '@/storage/vpaStorage';
+import { loadRolesFromLocal, saveRolesToLocal } from '@/storage/roleStorage';
 import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/domain/k8s/resourceLimitItems';
 import { mergeEmbeddedHpaItems } from '@/domain/k8s/hpaItems';
 import { mergeEmbeddedVpaItems } from '@/domain/k8s/vpaItems';
+import { mergeEmbeddedRoleItems } from '@/domain/k8s/roleItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/features/logging/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -30,6 +32,16 @@ import { saveSettingIfAvailable } from './uiSliceShared';
 
 const getRuntime = () => typeof globalThis !== 'undefined' ? (globalThis as any).runtime : undefined;
 type Setter = (partial: Partial<FlowState> | ((state: FlowState) => Partial<FlowState>)) => void;
+const parseIamUsersSetting = (val: string): FlowState['iamUsers'] | null => {
+  if (!val) return null;
+  try {
+    const parsed = JSON.parse(val);
+    return Array.isArray(parsed) ? (parsed as FlowState['iamUsers']) : null;
+  } catch (error) {
+    logger.error('Failed to parse kube_iam_users settings json', error);
+    return null;
+  }
+};
 const fallbackToLegacySettings = (set: Setter) => {
   const gw = getBackendGateway();
   void Promise.all([gw.getSetting('isSidebarVisible'), gw.getSetting('isRightSidebarVisible')]).then(([sidebar, rightSidebar]) => {
@@ -38,6 +50,54 @@ const fallbackToLegacySettings = (set: Setter) => {
       ...(rightSidebar !== '' ? { isRightSidebarVisible: rightSidebar === 'true' } : {}),
     });
   }).catch(() => {});
+};
+
+interface AutosavedLibraries {
+  resourceLimits: Awaited<ReturnType<typeof loadResourceLimitsFromLocal>>;
+  hpas: Awaited<ReturnType<typeof loadHpasFromLocal>>;
+  vpas: Awaited<ReturnType<typeof loadVpasFromLocal>>;
+  roles: Awaited<ReturnType<typeof loadRolesFromLocal>>;
+}
+
+const restoreAutosavedProfile = (
+  set: Setter,
+  get: () => FlowState,
+  libraries: AutosavedLibraries,
+  content: string,
+): void => {
+  if (!content) return;
+  try {
+    const parsed = JSON.parse(content);
+    if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges) || parsed.nodes.length === 0) return;
+    const nodesWithStrings = parsed.nodes.map((n: any) => ({ ...n, id: String(n.id), parentId: n.parentId ? String(n.parentId) : undefined }));
+    const hydrated = hydrateNodes(nodesWithStrings, () => get());
+    const mergedLimits = mergeEmbeddedResourceLimitItems(hydrated, libraries.resourceLimits);
+    if (mergedLimits.added.length > 0) {
+      libraries.resourceLimits = mergedLimits.items;
+      set({ savedResourceLimits: libraries.resourceLimits });
+      void saveResourceLimitsToLocal(libraries.resourceLimits);
+    }
+    const mergedHpas = mergeEmbeddedHpaItems(hydrated, libraries.hpas);
+    if (mergedHpas.added.length > 0) {
+      libraries.hpas = mergedHpas.items;
+      set({ savedHpas: libraries.hpas });
+      void saveHpasToLocal(libraries.hpas);
+    }
+    const mergedVpas = mergeEmbeddedVpaItems(hydrated, libraries.vpas);
+    if (mergedVpas.added.length > 0) {
+      libraries.vpas = mergedVpas.items;
+      set({ savedVpas: libraries.vpas });
+      void saveVpasToLocal(libraries.vpas);
+    }
+    const mergedRoles = mergeEmbeddedRoleItems(hydrated, libraries.roles);
+    if (mergedRoles.added.length > 0) {
+      libraries.roles = mergedRoles.items;
+      set({ savedRoles: libraries.roles });
+      void saveRolesToLocal(libraries.roles);
+    }
+    set({ nodes: hydrated, edges: parsed.edges });
+    logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');
+  } catch (error) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', error); }
 };
 
 type Picked = Pick<UiSlice,
@@ -104,42 +164,18 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
       loadResourceLimitsFromLocal(),
       loadHpasFromLocal(),
       loadVpasFromLocal(),
+      loadRolesFromLocal(),
       gw.getSetting('auto_saved_profile_content'),
-    ]).then(([savedLimits, savedHpas, savedVpas, content]) => {
-      let library = normalizeResourceLimitItems(savedLimits ?? []);
-      let hpaLibrary = savedHpas ?? [];
-      let vpaLibrary = savedVpas ?? [];
-      if (library.length) set({ savedResourceLimits: library });
-      if (hpaLibrary.length) set({ savedHpas: hpaLibrary });
-      if (vpaLibrary.length) set({ savedVpas: vpaLibrary });
-      if (!content) return;
-      try {
-        const parsed = JSON.parse(content);
-        if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges) && parsed.nodes.length > 0) {
-          const nodesWithStrings = parsed.nodes.map((n: any) => ({ ...n, id: String(n.id), parentId: n.parentId ? String(n.parentId) : undefined }));
-          const hydrated = hydrateNodes(nodesWithStrings, () => get());
-          const merged = mergeEmbeddedResourceLimitItems(hydrated, library);
-          if (merged.added.length > 0) {
-            library = merged.items;
-            set({ savedResourceLimits: library });
-            void saveResourceLimitsToLocal(library);
-          }
-          const mergedHpas = mergeEmbeddedHpaItems(hydrated, hpaLibrary);
-          if (mergedHpas.added.length > 0) {
-            hpaLibrary = mergedHpas.items;
-            set({ savedHpas: hpaLibrary });
-            void saveHpasToLocal(hpaLibrary);
-          }
-          const mergedVpas = mergeEmbeddedVpaItems(hydrated, vpaLibrary);
-          if (mergedVpas.added.length > 0) {
-            vpaLibrary = mergedVpas.items;
-            set({ savedVpas: vpaLibrary });
-            void saveVpasToLocal(vpaLibrary);
-          }
-          set({ nodes: hydrated, edges: parsed.edges });
-          logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');
-        }
-      } catch (error) { logger.error('[Autosave] Failed to parse auto_saved_profile_content', error); }
+    ]).then(([savedLimits, savedHpas, savedVpas, savedRoles, content]) => {
+      const resourceLimits = normalizeResourceLimitItems(savedLimits ?? []);
+      const hpas = savedHpas ?? [];
+      const vpas = savedVpas ?? [];
+      const roles = savedRoles ?? [];
+      if (resourceLimits.length) set({ savedResourceLimits: resourceLimits });
+      if (hpas.length) set({ savedHpas: hpas });
+      if (vpas.length) set({ savedVpas: vpas });
+      if (roles.length) set({ savedRoles: roles });
+      restoreAutosavedProfile(set, get, { resourceLimits, hpas, vpas, roles }, content);
     });
     void gw.getSetting('app_settings_json').then((val: string) => {
       if (val) applyParsedSettings(val, set);
@@ -150,9 +186,8 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
     void gw.getSetting('active_identity').then((val: string) => { if (val) set({ activeIdentity: val }); });
     void gw.getSetting('minimap_position').then((val: string) => { if (val === 'bottom-left' || val === 'bottom-right' || val === 'top-right') set({ minimapPosition: val }); });
     void gw.getSetting('kube_iam_users').then((val: string) => {
-      if (!val) return;
-      try { const parsedUsers = JSON.parse(val); if (Array.isArray(parsedUsers)) set({ iamUsers: parsedUsers }); }
-      catch (error) { logger.error('Failed to parse kube_iam_users settings json', error); }
+      const parsedUsers = parseIamUsersSetting(val);
+      if (parsedUsers) set({ iamUsers: parsedUsers });
     });
   },
   setCanvasBgVariant: (variant) => { set({ canvasBgVariant: variant }); get().saveSettingsJson(); },

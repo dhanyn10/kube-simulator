@@ -85,7 +85,7 @@ interface SidebarAddNodeContext {
   setKubeIamModalOpen?: (open: boolean) => void;
   setWorkerBudgetModalOpen?: (open: boolean) => void;
   setActiveOverviewModal?: (type: K8sResourceType | null) => void;
-  setRoleModalTargetNode?: (target: { id: string; label: string } | null) => void;
+  setRoleModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
   setConfigMapModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
   setResourceLimitModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
   setHpaModalTargetNode?: (target: { id: string; label: string; initialViewMode?: 'form' | 'list' } | null) => void;
@@ -94,20 +94,16 @@ interface SidebarAddNodeContext {
   addLog?: (type: 'info' | 'warn' | 'error', msg: string, category?: string) => void;
 }
 
-function handleRoleAdd(
-  targetNode: any,
-  context: SidebarAddNodeContext
-): void {
-  if (targetNode) {
-    const label = targetNode.data?.label || targetNode.id;
-    context.setRoleModalTargetNode?.({ id: targetNode.id, label });
+function handleRoleAdd(context: SidebarAddNodeContext): void {
+  if (context.setRoleModalTargetNode) {
+    context.setRoleModalTargetNode({
+      id: 'cluster-rbac',
+      label: 'Cluster Roles',
+      initialViewMode: 'list',
+    });
     return;
   }
-  context.addLog?.(
-    'warn',
-    "[Sidebar Action] 'Role' is an attached resource. Drag it onto a target card (e.g. Pod, Deployment, Service) or select a card first.",
-    'UI'
-  );
+  context.setActiveOverviewModal?.('Role');
 }
 
 function handleConfigMapAdd(
@@ -163,7 +159,7 @@ export function executeSidebarAddNode(
   const targetNode = context.nodes?.find((n) => n.selected || n.id === context.configuringNodeId);
 
   if (type === 'Role') {
-    handleRoleAdd(targetNode, context);
+    handleRoleAdd(context);
     return;
   }
 

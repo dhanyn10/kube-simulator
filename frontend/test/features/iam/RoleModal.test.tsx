@@ -37,6 +37,63 @@ describe('RoleModal component', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('hides New Role when no relevant canvas element is selected in list mode', () => {
+    useFlowStore.setState({
+      savedRoles: [
+        { id: 'role-lib', name: 'library-role', roleKind: 'ClusterRole', rules: [], assignedUsers: [] },
+      ],
+      nodes: [{ id: 'ns-1', type: 'Namespace', selected: true, data: { label: 'prod' } } as any],
+      colorMode: 'dark',
+    });
+    render(
+      <RoleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        targetNodeId="cluster-rbac"
+        targetNodeLabel="Cluster Roles"
+        onSave={vi.fn()}
+        initialViewMode="list"
+      />
+    );
+
+    expect(screen.getByText('Role List')).toBeInTheDocument();
+    expect(screen.getByText('library-role')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /New Role/i })).not.toBeInTheDocument();
+  });
+
+  it('opens in list mode with a selected target and starts a new role form', () => {
+    useFlowStore.setState({
+      savedRoles: [
+        { id: 'role-lib', name: 'library-role', roleKind: 'ClusterRole', rules: [], assignedUsers: [] },
+      ],
+      nodes: [
+        { id: 'dep-1', type: 'Deployment', selected: true, data: { label: 'web-app', replicas: 2 } } as any,
+      ],
+      colorMode: 'dark',
+    });
+    const onSaveMock = vi.fn();
+    render(
+      <RoleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        targetNodeId="cluster-rbac"
+        targetNodeLabel="Cluster Roles"
+        onSave={onSaveMock}
+        initialViewMode="list"
+      />
+    );
+
+    expect(screen.getByText('Role List')).toBeInTheDocument();
+    expect(screen.getByText('library-role')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /New Role/i }));
+    expect(screen.getByText('Attach RBAC Role & RoleBinding')).toBeInTheDocument();
+    expect(screen.getByTestId('role-back-button')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Attach Role' }));
+    expect(onSaveMock).toHaveBeenCalledWith(expect.objectContaining({ name: expect.any(String) }), 'dep-1');
+  });
+
   it('renders correctly and populates initial values for new role attachment', () => {
     render(
       <RoleModal

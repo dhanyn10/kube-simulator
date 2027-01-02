@@ -14,6 +14,7 @@ export const ResourceLimitNode = memo((props: NodeProps) => {
     data,
     colorMode,
     hasWorkload,
+    isUsed,
     isCpuInvalid,
     isMemoryInvalid,
     hasResourceError,
@@ -34,14 +35,18 @@ export const ResourceLimitNode = memo((props: NodeProps) => {
   const disabledHandleClass = !hasWorkload ? 'opacity-20 pointer-events-none' : undefined;
 
   return (
-    <SimpleResourceNode
-      {...props}
-      title="Resource Limit"
-      icon={Gauge}
-      color="purple"
-      bottomSourceClassName={disabledHandleClass}
-      rightSourceClassName={disabledHandleClass}
+    <div
+      data-testid={isUsed ? 'resource-limit-used' : 'resource-limit-unused'}
+      className={classNames(!isUsed && 'opacity-50 saturate-50')}
     >
+      <SimpleResourceNode
+        {...props}
+        title="Resource Limit"
+        icon={Gauge}
+        color="purple"
+        bottomSourceClassName={disabledHandleClass}
+        rightSourceClassName={disabledHandleClass}
+      >
       {hasResourceError && (
         <div
           data-testid="resource-node-warning"
@@ -131,7 +136,8 @@ export const ResourceLimitNode = memo((props: NodeProps) => {
             </>
           )}
         </div>
-      </div>
-    </SimpleResourceNode>
+        </div>
+      </SimpleResourceNode>
+    </div>
   );
 });

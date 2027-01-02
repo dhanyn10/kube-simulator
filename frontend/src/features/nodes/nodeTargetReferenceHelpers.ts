@@ -21,6 +21,27 @@ const invalidateIngressReference = (n: Node, oldLabel: string): Node => {
   };
 };
 
+const renameIngressReference = (n: Node, oldLabel: string, newLabel: string): Node => {
+  const matchesBackend = n.data?.backendServiceName === oldLabel;
+  const rawPaths = n.data?.ingressPaths as any[] | undefined;
+  const matchesPaths = Array.isArray(rawPaths) && rawPaths.some((p) => p?.serviceName === oldLabel);
+
+  if (!matchesBackend && !matchesPaths) return n;
+
+  const updatedPaths = Array.isArray(rawPaths)
+    ? rawPaths.map((p) => (p?.serviceName === oldLabel ? { ...p, serviceName: newLabel } : p))
+    : rawPaths;
+
+  return {
+    ...n,
+    data: {
+      ...n.data,
+      ...(matchesBackend ? { backendServiceName: newLabel } : {}),
+      ...(matchesPaths ? { ingressPaths: updatedPaths } : {}),
+    },
+  };
+};
+
 const invalidateServiceReference = (n: Node, oldLabel: string): Node => {
   const rawIngressTargets = n.data?.ingressTargets as string[] | undefined;
   const hasIngressMatch = Array.isArray(rawIngressTargets) && rawIngressTargets.includes(oldLabel);
@@ -129,6 +150,8 @@ export const reconcileRenamedTargetReferences = (
 ): Node[] => {
   if (!prevLabel || !newLabel || prevLabel === newLabel) return nodes;
 
+  const isServiceRename = nodes.find((node) => node.id === targetId)?.type === 'Service';
+
   return nodes.map((n) => {
     if (n.id === targetId) return n;
 
@@ -139,7 +162,9 @@ export const reconcileRenamedTargetReferences = (
       return invalidateServiceReference(n, prevLabel);
     }
     if (n.type === 'Ingress') {
-      return invalidateIngressReference(n, prevLabel);
+      return isServiceRename
+        ? renameIngressReference(n, prevLabel, newLabel)
+        : invalidateIngressReference(n, prevLabel);
     }
     if (n.type === 'StatefulSet' && n.data?.serviceName === prevLabel) {
       return {

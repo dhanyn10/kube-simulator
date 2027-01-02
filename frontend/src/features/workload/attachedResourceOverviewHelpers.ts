@@ -1,6 +1,6 @@
 import { LucideIcon, Settings, Lock, ShieldCheck, Activity, Gauge } from 'lucide-react';
 import { Node } from '@xyflow/react';
-import { K8sResourceType, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem } from '@/types';
+import { K8sResourceType, K8sConfigMapItem, K8sSecretItem, K8sRoleItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem } from '@/types';
 import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { getCurrentSessionAutosaveKey } from '@/store/useFlowStore';
 import { getPodReplicaGroupInfo } from '@/domain/k8s/podReplicaGroupHelpers';
@@ -40,7 +40,7 @@ export const RESOURCE_TYPE_KEY_MAP: Record<string, string> = {
 export const extractAllOverviewItems = (
   nodes: Node[],
   resourceType: K8sResourceType,
-  savedResources?: (K8sConfigMapItem | K8sSecretItem | K8sHpaItem | K8sVpaItem | K8sResourceLimitItem)[],
+  savedResources?: (K8sConfigMapItem | K8sSecretItem | K8sRoleItem | K8sHpaItem | K8sVpaItem | K8sResourceLimitItem)[],
   currentProfileName?: string
 ): OverviewItem[] => {
   const key = RESOURCE_TYPE_KEY_MAP[resourceType];

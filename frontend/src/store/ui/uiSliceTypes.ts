@@ -2,6 +2,7 @@
 
 import {
   K8sConfigMapItem,
+  K8sRoleItem,
   K8sHpaItem,
   K8sVpaItem,
   K8sResourceLimitItem,
@@ -29,8 +30,8 @@ export interface UiSlice extends UiSimulationSlice {
   setShowSecretValues: (show: boolean) => void;
   minimapPosition: MiniMapPosition;
   setMinimapPosition: (position: MiniMapPosition) => void;
-  roleModalTargetNode: { id: string; label: string; initialItem?: any } | null;
-  setRoleModalTargetNode: (target: { id: string; label: string; initialItem?: any } | null) => void;
+  roleModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
+  setRoleModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   configMapModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
   setConfigMapModalTargetNode: (target: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null) => void;
   secretModalTargetNode: { id: string; label: string; initialItem?: any; initialViewMode?: 'form' | 'list' } | null;
@@ -51,6 +52,10 @@ export interface UiSlice extends UiSimulationSlice {
   setSavedSecrets: (secrets: K8sSecretItem[]) => void;
   addOrUpdateSavedSecret: (sec: K8sSecretItem) => void;
   deleteSavedSecret: (secId: string) => void;
+  savedRoles: K8sRoleItem[];
+  setSavedRoles: (roles: K8sRoleItem[]) => void;
+  addOrUpdateSavedRole: (role: K8sRoleItem) => void;
+  deleteSavedRole: (roleId: string) => void;
   savedHpas: K8sHpaItem[];
   setSavedHpas: (hpas: K8sHpaItem[]) => void;
   addOrUpdateSavedHpa: (hpa: K8sHpaItem) => void;

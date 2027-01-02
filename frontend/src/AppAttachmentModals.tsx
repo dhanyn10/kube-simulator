@@ -42,6 +42,7 @@ export function AppAttachmentModals({ attachments }: Readonly<AppAttachmentModal
         targetNodeId={roleModalTargetNode?.id || null}
         targetNodeLabel={roleModalTargetNode?.label}
         initialRole={roleModalTargetNode?.initialItem}
+        initialViewMode={roleModalTargetNode?.initialViewMode}
         onSave={handleRoleSave}
       />
 
