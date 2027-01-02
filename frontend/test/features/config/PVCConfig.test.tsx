@@ -182,6 +182,7 @@ describe('PVCConfig', () => {
     expect(toggleVisibility).toHaveBeenCalledWith('capacity');
     expect(toggleVisibility).toHaveBeenCalledWith('access');
     expect(toggleVisibility).toHaveBeenCalledWith('status');
+    expect(toggleYaml).not.toHaveBeenCalled();
   });
 
   it('triggers toggleVisibility and toggleYaml on Storage Class ConfigSection', () => {

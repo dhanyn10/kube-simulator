@@ -69,6 +69,29 @@ describe('manifest resources', () => {
     expect(buildSecretManifest(opaqueSecret, { name: 'opaque' }).type).toBe('Opaque');
   });
 
+  it('exports standalone Secret entries from secretData first and falls back to configData', () => {
+    const both = {
+      id: 'sec-both',
+      type: 'Secret',
+      data: {
+        label: 'both',
+        secretData: [{ key: 'OWN_KEY', value: 'a' }],
+        configData: [{ key: 'LEGACY_KEY', value: 'b' }],
+      },
+    };
+    expect(buildSecretManifest(both, { name: 'both' }).stringData).toEqual({ OWN_KEY: 'a' });
+
+    const legacy = {
+      id: 'sec-legacy',
+      type: 'Secret',
+      data: {
+        label: 'legacy',
+        configData: [{ key: 'LEGACY_KEY', value: 'b' }],
+      },
+    };
+    expect(buildSecretManifest(legacy, { name: 'legacy' }).stringData).toEqual({ LEGACY_KEY: 'b' });
+  });
+
   it('uses the effective workload kind for standalone HPA and VPA targets', () => {
     const workload = {
       id: 'dep-1',

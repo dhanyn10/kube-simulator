@@ -15,6 +15,7 @@ import {
 } from './shared';
 import { matchesNodeReference } from './networking';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/domain/k8s/hpaConfig';
+import { getSecretNodeItems } from '@/lib/secretNodeData';
 
 /** Builds a standalone ConfigMap manifest from a canvas node. */
 export const buildConfigMapManifest = (node: any, metadata: any) => {
@@ -51,16 +52,11 @@ export const buildSecretManifest = (node: any, metadata: any) => {
   }
 
   const stringData: Record<string, string> = {};
-  const items = Array.isArray(node.data?.secretData) && node.data.secretData.length > 0
-    ? node.data.secretData
-    : node.data?.configData;
-
-  if (Array.isArray(items)) {
-    items.forEach((kv: any) => {
-      const key = sanitizeConfigKey(kv?.key);
-      if (key) stringData[key] = kv.value || '';
-    });
-  }
+  const items = getSecretNodeItems(node.data);
+  items.forEach((kv: any) => {
+    const key = sanitizeConfigKey(kv?.key);
+    if (key) stringData[key] = kv.value || '';
+  });
   manifest.stringData = stringData;
   return manifest;
 };

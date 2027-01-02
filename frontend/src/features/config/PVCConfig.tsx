@@ -47,8 +47,6 @@ export const PVCConfig = ({
         icon={HardDrive}
         isVisible={data.displaySettings?.capacity}
         onToggle={() => toggleVisibility('capacity')}
-        isYamlEnabled={data.yamlSettings?.capacity}
-        onYamlToggle={() => toggleYaml('capacity')}
       >
         <div className="space-y-2">
           <SelectorGroup
@@ -78,8 +76,6 @@ export const PVCConfig = ({
         icon={ShieldCheck}
         isVisible={data.displaySettings?.access}
         onToggle={() => toggleVisibility('access')}
-        isYamlEnabled={data.yamlSettings?.access}
-        onYamlToggle={() => toggleYaml('access')}
       >
         <div className="flex flex-col gap-2">
           {accessModes.map((mode) => {
@@ -146,8 +142,6 @@ export const PVCConfig = ({
           icon={AlertTriangle}
           isVisible={data.displaySettings?.status}
           onToggle={() => toggleVisibility('status')}
-          isYamlEnabled={data.yamlSettings?.status}
-          onYamlToggle={() => toggleYaml('status')}
         >
           <div className={classNames(
             "text-[10px] p-2 rounded border",

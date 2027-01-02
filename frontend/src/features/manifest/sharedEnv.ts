@@ -2,6 +2,7 @@
  * Environment variable collection from attached ConfigMaps, Secrets, and connected nodes.
  */
 
+import { getSecretNodeItems } from '@/lib/secretNodeData';
 import { sanitizeConfigKey, sanitizeName } from './sharedPrimitives';
 
 /** Appends de-duplicated environment entries from attached ConfigMaps. */
@@ -73,7 +74,7 @@ const getEnvFromConnectedNode = (
   if (!isCm && !isSec) return;
 
   const resourceName = sanitizeName(sourceNode.data?.label) || (isCm ? 'configmap' : 'secret');
-  const items = isCm ? sourceNode.data?.configData : (sourceNode.data?.secretData || sourceNode.data?.configData);
+  const items = isCm ? sourceNode.data?.configData : getSecretNodeItems(sourceNode.data);
   if (!Array.isArray(items)) return;
 
   items.forEach((item: any) => {
