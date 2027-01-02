@@ -22,7 +22,8 @@ describe('ServiceNode', () => {
       colorMode: 'dark',
       nodes: [
         { id: 'dep1', type: 'Deployment', data: { label: 'my-app' } }
-      ] as any
+      ] as any,
+      edges: [],
     });
   });
 
@@ -174,7 +175,7 @@ describe('ServiceNode', () => {
     );
     expect(screen.getByText('app: standalone-pod')).toBeDefined();
 
-    // 5. Service attempting to target child Pod (should fail selector match and render '---')
+    // 5. Child Pod with a missing parent resolves to a different namespace, so it does not match
     rerender(
       <ReactFlowProvider>
         <ServiceNode id="s-child" type="Service" data={{ selector: 'child-pod' }} />
@@ -183,7 +184,7 @@ describe('ServiceNode', () => {
     expect(screen.getByText('app: ---')).toBeDefined();
   });
 
-  it('covers Deployment and ReplicaSet fallback matching via node ID when label/baseName are missing', () => {
+  it('does not match workloads that only share a node ID with the selector', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'dep-nolabel', type: 'Deployment', data: {} },
@@ -196,7 +197,7 @@ describe('ServiceNode', () => {
         <ServiceNode id="s-idmatch" type="Service" data={{ selector: 'dep-nolabel' }} />
       </ReactFlowProvider>
     );
-    expect(screen.getByText('app: dep-nolabel')).toBeDefined();
+    expect(screen.getByText('app: ---')).toBeDefined();
 
     // Standalone pod with data.parentId set
     rerender(
@@ -207,7 +208,7 @@ describe('ServiceNode', () => {
     expect(screen.getByText('app: ---')).toBeDefined();
   });
 
-  it('covers standalone Pod matching by node ID fallback when label and baseName are missing', () => {
+  it('does not match a standalone Pod by node ID alone', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'pod-id-only', type: 'Pod', data: {} }
@@ -219,7 +220,24 @@ describe('ServiceNode', () => {
         <ServiceNode id="s-podid" type="Service" data={{ selector: 'pod-id-only' }} />
       </ReactFlowProvider>
     );
-    expect(screen.getByText('app: pod-id-only')).toBeDefined();
+    expect(screen.getByText('app: ---')).toBeDefined();
+  });
+
+  it('shows the sanitized effective selector derived from a deployment edge', () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'dep-1', type: 'Deployment', data: { label: 'My App' } }] as any,
+      edges: [{ id: 'e1', source: 's-edge', target: 'dep-1' }] as any,
+    });
+
+    render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-edge" type="Service" data={{}} />
+      </ReactFlowProvider>
+    );
+
+    const selectorEl = screen.getByText('app: my-app');
+    expect(selectorEl).toBeDefined();
+    expect(selectorEl.style.color).toBe('var(--color-mat-amber)');
   });
 
   it('covers LoadBalancer service type targeting Deployment when Ingress node is also present on canvas', () => {
@@ -279,6 +297,52 @@ describe('ServiceNode', () => {
     expect(validEl.style.color).toBe('var(--color-mat-amber)');
   });
 
+  it('shows the effective service type matching the manifest', () => {
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-bad-type" type="Service" data={{ serviceType: 'ExternalName' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('ClusterIP')).toBeDefined();
+
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-yaml-type-off" type="Service" data={{ serviceType: 'NodePort', yamlSettings: { serviceType: false } }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('ClusterIP')).toBeDefined();
+
+    useFlowStore.setState({
+      nodes: [{ id: 'sts-1', type: 'StatefulSet', data: { label: 'db' } }] as any,
+    });
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-headless-target" type="Service" data={{ serviceType: 'ClusterIP', selector: 'db' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('Headless')).toBeDefined();
+  });
+
+  it('hides nodePort when out of range or excluded from YAML', () => {
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-bad-np" type="Service" data={{ serviceType: 'NodePort', nodePort: 9999 }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.queryByText('nodePort:')).toBeNull();
+
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode
+          id="s-excluded-np"
+          type="Service"
+          data={{ serviceType: 'NodePort', nodePort: 30080, yamlSettings: { nodePort: false } }}
+        />
+      </ReactFlowProvider>
+    );
+    expect(screen.queryByText('nodePort:')).toBeNull();
+  });
+
   it('renders nodePort in light mode', () => {
     useFlowStore.setState({ colorMode: 'light' });
     render(
@@ -336,6 +400,41 @@ describe('ServiceNode', () => {
         />
       </ReactFlowProvider>
     );
-    expect(screen.getByText('app: ---')).toBeDefined();
+    expect(screen.getByText('ingress: ---')).toBeDefined();
+  });
+
+  it('shows Routing Target for NodePort, edge-connected, and ingress-id selections', () => {
+    useFlowStore.setState({
+      nodes: [
+        { id: 'ing-labelled', type: 'Ingress', data: { label: 'my-gateway' } },
+      ] as any,
+      edges: [],
+    });
+
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-np-ingress" type="Service" data={{ serviceType: 'NodePort', selector: 'my-gateway' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('Routing Target')).toBeDefined();
+    expect(screen.getByText('ingress: my-gateway')).toBeDefined();
+
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-id-ingress" type="Service" data={{ serviceType: 'LoadBalancer', selector: 'ing-labelled' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('ingress: ing-labelled')).toBeDefined();
+
+    useFlowStore.setState({
+      edges: [{ id: 'e1', source: 's-edge-ingress', target: 'ing-labelled' }] as any,
+    });
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-edge-ingress" type="Service" data={{ serviceType: 'LoadBalancer' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('Routing Target')).toBeDefined();
+    expect(screen.getByText('ingress: my-gateway')).toBeDefined();
   });
 });

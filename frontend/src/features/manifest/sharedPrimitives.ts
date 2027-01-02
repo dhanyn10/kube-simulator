@@ -2,25 +2,23 @@
  * Shared primitives, defaults, and validation helpers used by the manifest builders.
  */
 
-import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, sanitizeSlug } from '@/lib/utils';
+import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host } from '@/lib/utils';
 
-/** Node types that can own child pods and produce workload manifests. */
-export const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
-
-/** Converts a canvas label into a DNS-safe Kubernetes resource name. */
-export const sanitizeName = (label: string): string => {
-  if (!label) return '';
-  return sanitizeSlug(label);
-};
+export {
+  DEFAULT_SERVICE_PORT,
+  WORKLOAD_TYPES,
+  isHeadlessServiceType,
+  isValidPort,
+  normalizePort,
+  normalizeServiceType,
+  sanitizeName,
+  type NormalizedServiceType,
+} from '@/lib/serviceTargetPortResolver';
 
 /** Ingress class used when a node does not provide a valid class name. */
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
-/** Default service port used when a node does not provide a valid port. */
-export const DEFAULT_SERVICE_PORT = 80;
 /** Kubernetes Ingress path types accepted by the manifest generator. */
 export const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
-/** Service types accepted by the manifest generator. */
-const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
 /** External traffic policies accepted for NodePort and LoadBalancer services. */
 export const VALID_EXTERNAL_TRAFFIC_POLICIES = new Set(['Cluster', 'Local']);
 
@@ -31,29 +29,6 @@ export type IngressPathRuleInput = {
   serviceName?: string;
   servicePort?: number | string;
 };
-
-/** Returns true when the value is a valid TCP port between 1 and 65535. */
-export const isValidPort = (value: unknown): boolean => {
-  const port = Number(value);
-  return Number.isInteger(port) && port >= 1 && port <= 65535;
-};
-
-/** Normalizes a port to a number, falling back when the value is invalid. */
-export const normalizePort = (value: unknown, fallback: number): number =>
-  isValidPort(value) ? Number(value) : fallback;
-
-/** Service type normalized to one of the Kubernetes-supported values. */
-export type NormalizedServiceType = 'ClusterIP' | 'NodePort' | 'LoadBalancer';
-
-/** Normalizes an unknown service type to ClusterIP. */
-export const normalizeServiceType = (value: unknown): NormalizedServiceType => {
-  const candidate = typeof value === 'string' ? value.trim() : '';
-  return VALID_SERVICE_TYPES.has(candidate) ? (candidate as NormalizedServiceType) : 'ClusterIP';
-};
-
-/** Returns true for the simulator pseudo service type "Headless". */
-export const isHeadlessServiceType = (value: unknown): boolean =>
-  typeof value === 'string' && value.trim() === 'Headless';
 
 const isDecimalOctet = (value: string): boolean =>
   value.length > 0 &&
