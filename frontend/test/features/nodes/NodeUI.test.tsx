@@ -182,7 +182,7 @@ describe('NodeUI', () => {
       );
       const input = screen.getByRole('textbox');
       fireEvent.change(input, { target: { value: 'New Name' } });
-      expect(mockSetEditValue).toHaveBeenCalledWith('New Name');
+      expect(mockSetEditValue).toHaveBeenCalledWith('new-name');
 
       fireEvent.keyDown(input, { key: 'Enter' });
       expect(mockOnKeyDown).toHaveBeenCalled();

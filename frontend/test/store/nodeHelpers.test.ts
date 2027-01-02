@@ -483,6 +483,22 @@ describe('nodeHelpers', () => {
         }
       }
     });
+
+    it('normalizes and auto-suffixes duplicate names during hydration', () => {
+      const get = () => useFlowStore.getState();
+      const hydrated = hydrateNodes([
+        { id: 'ns-1', type: 'Namespace', data: { label: 'Prod Env' } },
+        { id: 'ns-2', type: 'Namespace', data: { label: 'prod-env' } },
+        { id: 'dep-1', type: 'Deployment', parentId: 'ns-1', data: { label: 'My App', replicas: 1 } },
+        { id: 'dep-2', type: 'Deployment', parentId: 'ns-1', data: { label: 'my_app', replicas: 1 } },
+        { id: 'dep-3', type: 'Deployment', parentId: 'ns-2', data: { label: 'My App', replicas: 1 } },
+      ], get);
+
+      expect(hydrated.filter((n: any) => n.type === 'Namespace').map((n: any) => n.data.label))
+        .toEqual(['prod-env', 'prod-env-1']);
+      expect(hydrated.filter((n: any) => n.type === 'Deployment').map((n: any) => n.data.label))
+        .toEqual(['my-app', 'my-app-1', 'my-app']);
+    });
   });
 });
 

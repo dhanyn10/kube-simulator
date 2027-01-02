@@ -7,7 +7,7 @@ import {
 } from '@/features/canvas/helpers';
 import { getPodMinimumSize } from '@/features/canvas/podSizing';
 import { migrateNodeResourceLimitData } from '@/domain/k8s/resourceLimitItems';
-import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/features/nodes/nodeUtils';
+import { syncWorkloadMetadata, getInitialData, createNodeHandlers, ensureUniqueResourceName } from '@/features/nodes/nodeUtils';
 import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLayout';
 
 /** Attaches node mutation handlers to node data for inline editing. */
@@ -84,9 +84,62 @@ const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => 
   return [...baseNodes, ...laidOutPods];
 };
 
+const normalizeHydratedNodeNames = (nodes: any[]): any[] => {
+  const normalizedById = new Map<string, any>();
+  const accepted: any[] = [];
+  const allNodeMap = new Map<string, any>(nodes.filter((n) => n?.id !== undefined).map((n) => [String(n.id), n]));
+
+  const normalizeOne = (node: any): any => {
+    if (!node?.type || !node?.data) {
+      accepted.push(node);
+      return node;
+    }
+    const parentId = node.parentId ? String(node.parentId) : undefined;
+    const rawName = String(node.data.baseName || node.data.label || '');
+    if (!rawName) {
+      accepted.push(node);
+      return node;
+    }
+
+    const uniqueName = ensureUniqueResourceName(rawName, node.type, parentId, accepted, node.id);
+    const nextNode = uniqueName && uniqueName !== node.data.label
+      ? {
+          ...node,
+          data: {
+            ...node.data,
+            label: uniqueName,
+            ...(node.data.baseName !== undefined ? { baseName: uniqueName } : {}),
+          },
+        }
+      : node;
+    accepted.push(nextNode);
+    normalizedById.set(String(node.id), nextNode);
+    return nextNode;
+  };
+
+  for (const node of nodes) {
+    if (node?.type === 'Namespace') normalizeOne(node);
+  }
+
+  for (const node of nodes) {
+    if (!node || node.type === 'Namespace') continue;
+    const parentId = node.parentId ? String(node.parentId) : undefined;
+    const parentNode = parentId ? allNodeMap.get(parentId) : undefined;
+    const isControllerChildPod = node.type === 'Pod' && parentId && parentNode?.type !== 'Namespace';
+    if (isControllerChildPod) {
+      accepted.push(node);
+      normalizedById.set(String(node.id), node);
+      continue;
+    }
+    normalizeOne(node);
+  }
+
+  return nodes.map((node) => normalizedById.get(String(node?.id)) ?? node);
+};
+
 /** Restores runtime handlers and derived fields on persisted nodes. */
 export const hydrateNodes = (nodes: any[], get: () => FlowState): any[] => {
-  const preparedNodes = nodes.map(n => ({ ...n, data: { ...n.data } }));
+  const preparedNodes = normalizeHydratedNodeNames(nodes.map(n => ({ ...n, data: { ...n.data } })));
   migrateLegacySecrets(preparedNodes);
 
   const hydrated = preparedNodes.map(node => {

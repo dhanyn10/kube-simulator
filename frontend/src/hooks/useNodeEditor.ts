@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Node } from '@xyflow/react';
 import { useFlowStore } from '@/store';
 import { sanitizeSlug } from '@/lib/utils';
-import { isDuplicateResourceName, resolveTargetInfo } from '@/features/nodes/nodeUtils';
+import {
+  ensureUniqueResourceName,
+  resolveTargetInfo,
+  sanitizeResourceNameDraft,
+} from '@/features/nodes/nodeUtils';
 
 const EMPTY_NODES: Node[] = [];
 
@@ -37,41 +41,31 @@ export const useNodeRename = (
     }
   }, [isEditing]);
 
-  const { isDuplicate, errorMessage } = useMemo(() => {
-    if (!isEditing || !options?.nodeId) return { isDuplicate: false, errorMessage: '' };
-    const clean = sanitizeSlug(editValue.trim());
-    if (!clean || clean.toLowerCase() === initialLabel.toLowerCase()) {
-      return { isDuplicate: false, errorMessage: '' };
-    }
-
-    const { type, parentId, excludeId } = resolveTargetInfo(
-      options.nodeId,
-      nodes,
-      options.type,
-      options.parentId
-    );
-    const isDup = isDuplicateResourceName(clean, type, parentId, nodes, excludeId);
-    if (isDup) {
-      return {
-        isDuplicate: true,
-        errorMessage: type === 'Namespace' ? 'Namespace already exists' : 'Name already exists'
-      };
-    }
-    return { isDuplicate: false, errorMessage: '' };
-  }, [isEditing, options?.nodeId, options?.type, options?.parentId, editValue, initialLabel, nodes]);
-
   const handleRename = useCallback(() => {
-    if (isDuplicate) {
-      return;
-    }
     setIsEditing(false);
     const cleanValue = sanitizeSlug(editValue.trim());
-    if (cleanValue && cleanValue !== initialLabel) {
-      onRename?.(cleanValue);
+    if (!cleanValue) {
+      setEditValue(initialLabel);
+      return;
+    }
+
+    let finalName = cleanValue;
+    if (options?.nodeId) {
+      const { type, parentId, excludeId } = resolveTargetInfo(
+        options.nodeId,
+        nodes,
+        options.type,
+        options.parentId
+      );
+      finalName = ensureUniqueResourceName(cleanValue, type, parentId, nodes, excludeId);
+    }
+
+    if (finalName && finalName !== initialLabel) {
+      onRename?.(finalName);
     } else {
       setEditValue(initialLabel);
     }
-  }, [editValue, initialLabel, onRename, isDuplicate]);
+  }, [editValue, initialLabel, onRename, options?.nodeId, options?.type, options?.parentId, nodes]);
 
   const onKeyDown = useCallback((event: React.KeyboardEvent) => {
     if (event.key === 'Enter') {
@@ -86,12 +80,12 @@ export const useNodeRename = (
     isEditing,
     setIsEditing,
     editValue,
-    setEditValue,
+    setEditValue: (nextValue: string) => setEditValue(sanitizeResourceNameDraft(nextValue)),
     inputRef,
     handleRename,
     onKeyDown,
-    isDuplicate,
-    errorMessage
+    isDuplicate: false,
+    errorMessage: ''
   };
 };
 

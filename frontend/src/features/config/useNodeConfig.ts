@@ -6,7 +6,7 @@ import { useFlowStore } from '@/store';
 import { sortNodes } from '@/features/canvas/helpers';
 import { syncDeployment } from '@/store/nodeHelpers';
 import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/features/nodes/nodeConfigUtils';
-import { isDuplicateResourceName } from '@/features/nodes/nodeUtils';
+import { ensureUniqueResourceName } from '@/features/nodes/nodeUtils';
 import { syncIngressBackendEdges } from '@/features/config/ingressEdgeYaml';
 import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
 import { resolveEffectiveWorkloadKind } from '@/lib/serviceTargetPortResolver';
@@ -154,21 +154,27 @@ export const useNodeConfigHandler = (selectedNode: any) => {
     }
 
     if (deploymentNode) {
-      if (isDuplicateResourceName(cleanBase, deploymentNode.type, deploymentNode.parentId, state.nodes, deploymentNode.id)) {
-        state.addLog?.('warn', `[Validation] Cannot rename: ${deploymentNode.type} '${cleanBase}' already exists in this namespace.`, 'UI');
-        return;
-      }
-      state.updateNodeData(deploymentNode.id, { label: cleanBase });
+      const uniqueName = ensureUniqueResourceName(
+        cleanBase,
+        deploymentNode.type,
+        deploymentNode.parentId,
+        state.nodes,
+        deploymentNode.id
+      );
+      state.updateNodeData(deploymentNode.id, { label: uniqueName });
       return;
     }
 
-    if (isDuplicateResourceName(cleanBase, 'Pod', selectedNode.parentId, state.nodes, selectedNode.id)) {
-      state.addLog?.('warn', `[Validation] Cannot rename: Pod '${cleanBase}' already exists in this namespace.`, 'UI');
-      return;
-    }
-    const newLabel = buildPodLabel(cleanBase, podHash, data.replicaSuffix);
+    const uniqueBase = ensureUniqueResourceName(
+      cleanBase,
+      'Pod',
+      selectedNode.parentId,
+      state.nodes,
+      selectedNode.id
+    );
+    const newLabel = buildPodLabel(uniqueBase, podHash, data.replicaSuffix);
     updateNodeData(selectedNode.id, {
-      baseName: cleanBase,
+      baseName: uniqueBase,
       label: newLabel,
       podHash,
     });

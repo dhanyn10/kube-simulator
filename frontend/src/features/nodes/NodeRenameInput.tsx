@@ -1,5 +1,6 @@
 import { AlertCircle } from 'lucide-react';
 import { classNames } from '@/lib/utils';
+import { sanitizeResourceNameDraft } from './nodeNamingHelpers';
 
 interface NodeRenameInputProps {
   isEditing: boolean;
@@ -41,7 +42,7 @@ export const NodeRenameInput = ({
         <input
           ref={inputRef}
           value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
+          onChange={(e) => setEditValue(sanitizeResourceNameDraft(e.target.value))}
           onBlur={handleRename}
           onKeyDown={(e) => {
             e.stopPropagation();

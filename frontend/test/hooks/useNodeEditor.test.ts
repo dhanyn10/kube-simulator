@@ -96,7 +96,7 @@ describe('useNodeRename', () => {
       });
     });
 
-    it('detects duplicate name for resources and shows "Name already exists"', () => {
+    it('auto-suffixes duplicate resource names on rename without error state', () => {
       const onRename = vi.fn();
       const { result } = renderHook(() =>
         useNodeRename('web', onRename, { nodeId: 'dep-1', type: 'Deployment', parentId: 'ns-1' })
@@ -107,18 +107,18 @@ describe('useNodeRename', () => {
         result.current.setEditValue('api');
       });
 
-      expect(result.current.isDuplicate).toBe(true);
-      expect(result.current.errorMessage).toBe('Name already exists');
+      expect(result.current.isDuplicate).toBe(false);
+      expect(result.current.errorMessage).toBe('');
 
       act(() => {
         result.current.handleRename();
       });
 
-      expect(onRename).not.toHaveBeenCalled();
-      expect(result.current.isEditing).toBe(true);
+      expect(onRename).toHaveBeenCalledWith('api-1');
+      expect(result.current.isEditing).toBe(false);
     });
 
-    it('detects duplicate namespace and shows "Namespace already exists"', () => {
+    it('auto-suffixes duplicate namespace names on rename without error state', () => {
       const onRename = vi.fn();
       const { result } = renderHook(() =>
         useNodeRename('default', onRename, { nodeId: 'ns-1', type: 'Namespace' })
@@ -129,15 +129,15 @@ describe('useNodeRename', () => {
         result.current.setEditValue('kube-system');
       });
 
-      expect(result.current.isDuplicate).toBe(true);
-      expect(result.current.errorMessage).toBe('Namespace already exists');
+      expect(result.current.isDuplicate).toBe(false);
+      expect(result.current.errorMessage).toBe('');
 
       act(() => {
         result.current.onKeyDown({ key: 'Enter' } as any);
       });
 
-      expect(onRename).not.toHaveBeenCalled();
-      expect(result.current.isEditing).toBe(true);
+      expect(onRename).toHaveBeenCalledWith('kube-system-1');
+      expect(result.current.isEditing).toBe(false);
     });
 
     it('clears error when typing a unique name and allows rename', () => {

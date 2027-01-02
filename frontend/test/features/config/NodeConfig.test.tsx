@@ -150,7 +150,7 @@ describe('NodeConfig', () => {
     expect(input.value).toBe('');
   });
 
-  it('validates duplicate names in real-time with concise error notice and no validation when name is different', () => {
+  it('sanitizes names and auto-suffixes duplicates on commit without error notice', () => {
     const existingService = { id: 'svc-existing', type: 'Service', data: { label: 'auth-service' } };
     const currentService = { id: 'svc-current', type: 'Service', data: { label: 'user-service' } };
 
@@ -162,35 +162,32 @@ describe('NodeConfig', () => {
     render(<NodeConfig selectedNode={currentService} />);
     const input = screen.getByPlaceholderText('node-name') as HTMLInputElement;
 
-    // 1. Typing an already existing name displays concise 'Name already exists' and does NOT update store
+    // 1. Duplicate name is not committed live and shows no error UI
     mockUpdateNodeData.mockClear();
     fireEvent.change(input, { target: { value: 'auth-service' } });
-    expect(screen.getByTestId('duplicate-name-error')).toBeDefined();
-    expect(screen.getByText('Name already exists')).toBeDefined();
+    expect(screen.queryByTestId('duplicate-name-error')).toBeNull();
     expect(mockUpdateNodeData).not.toHaveBeenCalled();
 
-    // 2. Typing a unique name clears error notice and updates store without showing extra validation banners
+    // 2. Blur resolves the duplicate into a unique canonical name
+    fireEvent.blur(input);
+    expect(input.value).toBe('auth-service-1');
+    expect(mockUpdateNodeData).toHaveBeenCalledWith('svc-current', { label: 'auth-service-1' });
+
+    // 3. Unique name commits live
+    mockUpdateNodeData.mockClear();
     fireEvent.change(input, { target: { value: 'auth-service-2' } });
-    expect(screen.queryByTestId('duplicate-name-error')).toBeNull();
-    expect(screen.queryByTestId('name-available-success')).toBeNull();
     expect(mockUpdateNodeData).toHaveBeenCalledWith('svc-current', { label: 'auth-service-2' });
 
-    // 3. Blurring while in duplicate state retains user input and keeps error notice visible without committing to store
-    mockUpdateNodeData.mockClear();
-    fireEvent.change(input, { target: { value: 'auth-service' } });
-    expect(screen.getByTestId('duplicate-name-error')).toBeDefined();
-    fireEvent.blur(input);
-    expect(input.value).toBe('auth-service');
-    expect(screen.getByTestId('duplicate-name-error')).toBeDefined();
-    expect(mockUpdateNodeData).not.toHaveBeenCalled();
+    // 4. Live sanitization turns spaces into dashes and lowercase
+    fireEvent.change(input, { target: { value: 'My Apps' } });
+    expect(input.value).toBe('my-apps');
 
-    // 4. Pressing Escape key reverts to the original valid value and clears error
+    // 5. Escape reverts to the original value
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(input.value).toBe('user-service');
-    expect(screen.queryByTestId('duplicate-name-error')).toBeNull();
   });
 
-  it('validates cluster-wide duplicate names for Namespace nodes with Namespace already exists notice', () => {
+  it('auto-suffixes cluster-wide duplicate Namespace names on commit', () => {
     const existingNs = { id: 'ns-1', type: 'Namespace', data: { label: 'prod' } };
     const currentNs = { id: 'ns-2', type: 'Namespace', data: { label: 'dev' } };
 
@@ -203,9 +200,11 @@ describe('NodeConfig', () => {
     const input = screen.getByPlaceholderText('node-name') as HTMLInputElement;
 
     fireEvent.change(input, { target: { value: 'prod' } });
-    expect(screen.getByTestId('duplicate-name-error')).toBeDefined();
-    expect(screen.getByText('Namespace already exists')).toBeDefined();
+    expect(screen.queryByTestId('duplicate-name-error')).toBeNull();
     expect(mockUpdateNodeData).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(input.value).toBe('prod-1');
+    expect(mockUpdateNodeData).toHaveBeenCalledWith('ns-2', { label: 'prod-1' });
   });
 
   it('renders Randomize Pod Hash button for Pod nodes and renders read-only hash input', () => {

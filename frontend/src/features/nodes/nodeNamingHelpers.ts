@@ -1,6 +1,54 @@
 import { Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import { sanitizeSlug } from '@/lib/utils';
+
+/** Live input sanitizer that keeps a trailing dash while the user is still typing. */
+export const sanitizeResourceNameDraft = (raw: string): string => {
+  let result = '';
+  let lastWasDash = false;
+  for (const ch of raw.toLowerCase()) {
+    const code = ch.codePointAt(0);
+    const isAlphaNum = code !== undefined && ((code >= 97 && code <= 122) || (code >= 48 && code <= 57));
+    if (isAlphaNum) {
+      result += ch;
+      lastWasDash = false;
+    } else if (!lastWasDash && result.length > 0) {
+      result += '-';
+      lastWasDash = true;
+    }
+  }
+  return result.slice(0, 63);
+};
+
+/**
+ * Resolves a resource name to a canonical, sanitized, unique name for its
+ * kind + namespace scope. Uses the same sanitization as the manifest exporter.
+ */
+export const ensureUniqueResourceName = (
+  desiredName: string,
+  type: string,
+  parentId: string | undefined,
+  currentNodes: Node[],
+  excludeNodeId?: string
+): string => {
+  const sanitized = sanitizeSlug(desiredName) || `${type.toLowerCase()}`;
+
+  if (!isDuplicateResourceName(sanitized, type, parentId, currentNodes, excludeNodeId)) {
+    return sanitized;
+  }
+
+  let counter = 1;
+  while (counter < 1000) {
+    const candidate = sanitizeSlug(`${sanitized}-${counter}`);
+    if (!isDuplicateResourceName(candidate, type, parentId, currentNodes, excludeNodeId)) {
+      return candidate;
+    }
+    counter++;
+  }
+
+  return sanitizeSlug(`${sanitized}-${Date.now().toString(36)}`);
+};
 
 /**
  * Resolves target resource type, namespace parentId, and exclusion node ID
@@ -66,28 +114,35 @@ export const isDuplicateResourceName = (
   currentNodes: Node[],
   excludeNodeId?: string
 ): boolean => {
-  const sanitized = sanitizeSlug(candidateName);
-  if (!sanitized) return false;
+  const sanitizedCandidate = sanitizeSlug(candidateName);
+  if (!sanitizedCandidate) return false;
 
-  const targetLower = sanitized.toLowerCase();
+  const candidateNode = {
+    id: '__candidate_resource__',
+    type: 'Resource',
+    parentId,
+    data: {},
+  } as unknown as Node;
+  const candidateNamespace = sanitizeSlug(resolveNodeNamespace(candidateNode, currentNodes));
 
   return currentNodes.some((n) => {
     if (!n.type) return false;
     if (excludeNodeId && (n.id === excludeNodeId || n.parentId === excludeNodeId)) return false;
 
+    const data = n.data as K8sNodeData;
+    const existingName = sanitizeSlug(String(data?.baseName || data?.label || ''));
+    if (!existingName) return false;
+
     // Namespaces are cluster-scoped, so their names must be globally unique
     if (type === 'Namespace' && n.type === 'Namespace') {
-      const data = n.data as K8sNodeData;
-      return (data?.label || '').toLowerCase() === targetLower;
+      return existingName === sanitizedCandidate;
     }
 
     if (n.type !== type) return false;
 
-    const sameNamespace = (n.parentId || undefined) === (parentId || undefined);
-    if (!sameNamespace) return false;
+    const existingNamespace = sanitizeSlug(resolveNodeNamespace(n, currentNodes));
+    if (existingNamespace !== candidateNamespace) return false;
 
-    const data = n.data as K8sNodeData;
-    const existingName = (data?.baseName || data?.label || '').toLowerCase();
-    return existingName === targetLower;
+    return existingName === sanitizedCandidate;
   });
 };
