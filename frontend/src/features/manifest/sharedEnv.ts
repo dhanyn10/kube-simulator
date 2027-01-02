@@ -90,12 +90,25 @@ const getEnvFromConnectedNode = (
   });
 };
 
+const appendEnvFromEdges = (
+  edges: any[] | undefined,
+  endpoint: 'source' | 'target',
+  nodeMap: Map<string, any>,
+  seenKeys: Set<string>,
+  env: any[]
+) => {
+  for (const edge of edges || []) {
+    getEnvFromConnectedNode(nodeMap.get(edge[endpoint]), seenKeys, env);
+  }
+};
+
 /** Collects environment entries from attached and connected configuration sources. */
 export const getEnvFromNodeAndConnections = (
   data: any,
   targetIDs: string[],
   targetEdgeMap: Map<string, any[]>,
-  nodeMap: Map<string, any>
+  nodeMap: Map<string, any>,
+  sourceEdgeMap?: Map<string, any[]>
 ): any[] | undefined => {
   const env: any[] = [];
   const seenKeys = new Set<string>();
@@ -108,10 +121,8 @@ export const getEnvFromNodeAndConnections = (
   }
 
   targetIDs.forEach((id) => {
-    const incoming = targetEdgeMap.get(id) || [];
-    incoming.forEach((edge) => {
-      getEnvFromConnectedNode(nodeMap.get(edge.source), seenKeys, env);
-    });
+    appendEnvFromEdges(targetEdgeMap.get(id), 'source', nodeMap, seenKeys, env);
+    appendEnvFromEdges(sourceEdgeMap?.get(id), 'target', nodeMap, seenKeys, env);
   });
 
   return env.length > 0 ? env : undefined;

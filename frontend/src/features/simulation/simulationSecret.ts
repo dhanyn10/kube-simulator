@@ -2,6 +2,7 @@ import { Node } from '@xyflow/react';
 import { K8sNodeData, K8sSecretItem } from '@/types';
 import { SimulationContext, updateNodeData, emitSimulationLog } from './simulationTypes';
 import { isPodReadyConfigured } from './simulationConfigMap';
+import { getWorkloadSecretItems } from './simulationConfigConnections';
 
 const isAuthFailureEntry = (key?: string, value?: string): boolean => {
   const k = key?.trim().toUpperCase();
@@ -103,7 +104,7 @@ export const checkSecretSimulationStatus = (
   isSecretRequired = false
 ): { hasChanges: boolean; isBlocked: boolean } => {
   const deploymentData = dep.data as K8sNodeData;
-  const secrets = deploymentData.secrets || [];
+  const secrets = getWorkloadSecretItems(dep, ctx);
   const childPods = dep.type === 'Pod' ? [dep] : (ctx.childPodMap?.get(dep.id) || []);
   const podLabel = (dep.data?.label as string) || dep.id;
 

@@ -1,5 +1,4 @@
 import { Node } from '@xyflow/react';
-import { K8sNodeData } from '@/types';
 import { SimulationContext, emitSimulationLog } from './simulationTypes';
 import { checkPvcReadiness } from './simulationPvc';
 import { calculateIncomingTraffic, calculateResourceMetrics, handleHpaScaling } from './simulationTraffic';
@@ -12,6 +11,7 @@ import {
   logLogLevelStream,
 } from './simulationConfigMap';
 import { checkSecretSimulationStatus } from './simulationSecret';
+import { getWorkloadConfigMapItems } from './simulationConfigConnections';
 
 export * from './simulationTypes';
 export * from './simulationReachability';
@@ -37,8 +37,7 @@ export {
  * @returns An error message string if a ConfigMap is missing or invalid, otherwise `null`.
  */
 export const checkConfigMapSimulationStatus = (dep: Node, ctx: SimulationContext): { hasChanges: boolean; isBlocked: boolean; effectiveTrafficLimit?: number; requireSecret?: boolean } => {
-  const deploymentData = dep.data as K8sNodeData;
-  const configMaps = deploymentData.configMaps || [];
+  const configMaps = getWorkloadConfigMapItems(dep, ctx);
   const childPods = dep.type === 'Pod' ? [dep] : (ctx.childPodMap?.get(dep.id) || []);
 
   const { hasSimulatedFailure, failingCmName, cmPort, maxConnections, logLevel, requireSecret } = parseConfigMapSettings(configMaps);
