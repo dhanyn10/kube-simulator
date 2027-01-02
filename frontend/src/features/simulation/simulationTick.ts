@@ -7,6 +7,7 @@ import type { Node } from '@xyflow/react';
 import type { LogLevel } from '@/store/types';
 import { logger } from '@/features/logging/logger';
 import { resolvePrimaryHpaTarget } from '@/domain/k8s/hpaConfig';
+import { canvasRuntimeStore } from '@/domain/k8s/simulationRuntimeStore';
 import { syncDeployment } from '@/store/nodeHelpers';
 import { calculateReachability } from './simulationReachability';
 import { processWorkloadSimulation } from './simulation';
@@ -114,13 +115,6 @@ const updateRollingDeployments = (updatedNodes: Node[], get: FlowStateGetter): b
   return hasChanges;
 };
 
-/** Mutates current nodes in place to preserve traffic counters without a ReactFlow re-render. */
-const syncInPlaceTrafficNodes = (currentNodes: Node[], updatedNodes: Node[]): void => {
-  for (let i = 0; i < currentNodes.length; i++) {
-    if (currentNodes[i] !== updatedNodes[i]) currentNodes[i] = updatedNodes[i];
-  }
-};
-
 /** Flattens all internet reachability sets into one active node id set. */
 const collectActiveReachableNodeIds = (
   internetReachableMap: Map<string, Set<string>>,
@@ -167,17 +161,6 @@ const isBroadcastWorkloadNode = (node: Node): boolean =>
   node.type === 'ReplicaSet' ||
   (node.type === 'Pod' && !node.parentId);
 
-/** Decides whether the full node array must be committed to the store this tick. */
-const shouldCommitNodeArray = (
-  hasStructuralChanges: boolean,
-  hasTrafficChanges: boolean,
-  ticks: number,
-): boolean => {
-  if (hasStructuralChanges) return true;
-  if (!hasTrafficChanges) return false;
-  return process.env.NODE_ENV === 'test' || ticks % 7 === 0 || ticks <= 3;
-};
-
 /** Executes one simulation tick: metrics, workloads, traffic, logs and broadcasts. */
 export const runSimulationTick = ({
   state,
@@ -217,12 +200,12 @@ export const runSimulationTick = ({
     internetReachableMap,
     reachableWorkloadCount: new Map<string, number>(),
     resourceLimitItems: state.savedResourceLimits,
+    runtimeStore: canvasRuntimeStore,
   };
 
-  let hasTrafficChanges = false;
   const activeEdgesSet = new Set(ctx.activeSimulationEdges);
   for (const node of internetNodes) {
-    if (updateInternetTraffic(node, ctx).hasChanges) hasTrafficChanges = true;
+    updateInternetTraffic(node, ctx);
     const reachable = calculateReachability([node], edgeMap, activeEdgesSet, ctx.nodes);
     internetReachableMap.set(node.id, reachable);
   }
@@ -242,10 +225,7 @@ export const runSimulationTick = ({
 
   handleTicksActivityLogs(ticks, workloads, set, state.activeIdentity);
 
-  const shouldCommitNodes = shouldCommitNodeArray(hasStructuralChanges, hasTrafficChanges, ticks);
-  if (!shouldCommitNodes && hasTrafficChanges) syncInPlaceTrafficNodes(currentNodes, updatedNodes);
-
-  set({ simulationMetrics: newMetrics, ...(shouldCommitNodes ? { nodes: updatedNodes } : {}) });
+  set({ simulationMetrics: newMetrics, ...(hasStructuralChanges ? { nodes: updatedNodes } : {}) });
 
   const monitorError = hasMonitorError({ metrics: newMetrics, nodes: updatedNodes });
   if (monitorError) {

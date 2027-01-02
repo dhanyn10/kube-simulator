@@ -3,6 +3,7 @@ import { K8sResourceLimitItem, SimulationMetricPoint } from '@/types';
 import { logger } from '@/features/logging/logger';
 import { SimulationLogEntry, ISimulationEventSink } from './types';
 import { K8sClusterGraph } from './K8sClusterGraph';
+import type { SimulationRuntimeAccessor } from './simulationRuntimeStore';
 
 /**
  * Mutable context handed to the pure simulation steps.
@@ -42,6 +43,12 @@ export interface SimulationContext {
   nodeIndexMap?: Map<string, number>;
   /** Reusable resource limit library used to resolve effective node values. */
   resourceLimitItems?: K8sResourceLimitItem[];
+  /**
+   * Optional isolated runtime-metrics store. When present, runtime gauges are
+   * written there instead of node.data so simulation ticks do not churn the
+   * graph store. Legacy callers without it keep updating node.data.
+   */
+  runtimeStore?: SimulationRuntimeAccessor;
 }
 
 /**

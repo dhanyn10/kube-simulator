@@ -9,6 +9,7 @@ import { classNames } from '@/lib/utils';
 import { HPA_SCALE_DOWN_STABILIZATION_TICKS } from '@/features/simulation/simulationTraffic';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { getHpaResourceStatus } from '@/domain/k8s/resourceLimitHelpers';
+import { useNodeRuntime } from '@/hooks/useNodeRuntime';
 import { ProgressBar } from '@/features/monitoring/ProgressBar';
 import { NodeMetricRow } from './NodeMetricRow';
 import { NodeWarningBanner } from './NodeWarningBanner';
@@ -28,7 +29,7 @@ import {
 export const HPANode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-  const { hasWorkload, showWarning, stabilizationTicks } = useFlowStore(
+  const { hasWorkload, showWarning, targetWorkloadId, fallbackStabilizationTicks } = useFlowStore(
     useShallow((state) => {
       const nodeIndex = getNodeGraphIndex(state.nodes);
       const edgeIndex = getEdgeGraphIndex(state.edges);
@@ -47,10 +48,14 @@ export const HPANode = memo((props: NodeProps) => {
         hasWorkload: workloadExists,
         // Only a real scaleable workload can trigger the limits warning.
         showWarning: Boolean(targetWorkload && !hasLimits),
-        stabilizationTicks: Number(targetData?.lowCpuTicks) || 0,
+        targetWorkloadId: targetWorkload ? String(targetWorkload.id) : null,
+        fallbackStabilizationTicks: Number(targetData?.lowCpuTicks) || 0,
       };
     })
   );
+  const nodeRuntime = useNodeRuntime(props.id);
+  const targetRuntime = useNodeRuntime(targetWorkloadId);
+  const stabilizationTicks = targetRuntime?.lowCpuTicks ?? fallbackStabilizationTicks;
 
   const isValidConnection = useCallback(
     (connection: any) =>
@@ -60,7 +65,7 @@ export const HPANode = memo((props: NodeProps) => {
 
   const isStabilizing = stabilizationTicks > 0 && stabilizationTicks < HPA_SCALE_DOWN_STABILIZATION_TICKS;
 
-  const currentCPU = data.currentCPU || 0;
+  const currentCPU = nodeRuntime?.currentCPU ?? (data.currentCPU || 0);
   const targetCPU = data.targetCPU || HPA_DEFAULT_TARGET_CPU;
   const isOverThreshold = currentCPU > targetCPU;
   const loadColor = isOverThreshold ? 'text-red-500' : 'text-emerald-500';

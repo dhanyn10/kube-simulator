@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFlowStore } from '@/store';
 import { getBackendGateway } from '@/gateway';
+import { subscribeNodeRuntimeStore } from '@/domain/k8s/simulationRuntimeStore';
 import { logger } from '@/features/logging/logger';
 import { K8sResourceType } from '@/types';
 import {
@@ -69,7 +70,12 @@ export const useSidebarSync = () => {
     channel.onmessage = handleMessage;
 
     // Broadcast selecting changes (Settings etc.) to detached windows when needed.
-    const unsubStore = isDetachedWindow ? () => {} : useFlowStore.subscribe(createSettingsSyncSubscriber(channel, gw));
+    const syncSubscriber = createSettingsSyncSubscriber(channel, gw);
+    const unsubStore = isDetachedWindow ? () => {} : useFlowStore.subscribe(syncSubscriber);
+    // Runtime metrics live outside the flow store; keep the profile clock sync live.
+    const unsubRuntime = isDetachedWindow
+      ? () => {}
+      : subscribeNodeRuntimeStore(() => syncSubscriber(useFlowStore.getState()));
 
     // In detached windows, apply selecting changes reported by the main window.
     const unsubSettings = gw.onEvent('sidebar-settings-selected', (nodeId: string | null, edgeId: string | null) => {
@@ -158,6 +164,7 @@ export const useSidebarSync = () => {
       unsubTrafficCloseReq();
       unsubTrafficClosed();
       unsubStore();
+      unsubRuntime();
       unsubSettings();
     };
   }, []);

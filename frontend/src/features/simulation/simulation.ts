@@ -105,6 +105,10 @@ export const processWorkloadSimulation = (dep: Node, ctx: SimulationContext): { 
   const oomChanged = handleOomCrashes(dep, metricsResult.isOOM, ctx);
   const hpaChanged = handleHpaScaling(dep, metricsResult.cpuPercent, ctx, metricsResult.memoryPercent);
   const vpaChanged = handleVpaRecommendation(dep, ctx, metricsResult.cpuValue, metricsResult.memValue);
+  // VPA recommendations are runtime-only when an isolated runtime store is active.
+  const vpaStructuralChange = ctx.runtimeStore ? false : vpaChanged;
 
-  return { hasChanges: cmResult.hasChanges || secretResult.hasChanges || pvcResult.hasChanges || oomChanged || hpaChanged || vpaChanged };
+  return {
+    hasChanges: cmResult.hasChanges || secretResult.hasChanges || pvcResult.hasChanges || oomChanged || hpaChanged || vpaStructuralChange,
+  };
 };

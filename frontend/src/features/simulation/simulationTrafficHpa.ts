@@ -98,10 +98,13 @@ interface StabilizedReplicaDecision {
 const resolveStabilizedReplicas = (
   replicas: number,
   formulaReplicas: number,
-  deploymentData: K8sNodeData
+  deploymentData: K8sNodeData,
+  runtimeLowCpuTicks?: number
 ): StabilizedReplicaDecision => {
   const wantsScaleDown = formulaReplicas < replicas;
-  const previousTicks = Number(deploymentData.lowCpuTicks) || 0;
+  const previousTicks = typeof runtimeLowCpuTicks === 'number'
+    ? runtimeLowCpuTicks
+    : Number(deploymentData.lowCpuTicks) || 0;
   const lowCpuTicks = wantsScaleDown ? previousTicks + 1 : 0;
   const isStabilized = lowCpuTicks >= HPA_SCALE_DOWN_STABILIZATION_TICKS;
 
@@ -200,14 +203,20 @@ export const handleHpaScaling = (
   // Real HPA uses a stabilization window before scaling down so a short CPU dip
   // does not remove replicas. Counting consecutive low-CPU ticks is deterministic
   // and reproducible, unlike the previous random coin flip.
+  const runtime = ctx.runtimeStore?.get(dep.id);
   const { desiredReplicas, lowCpuTicks, counterChanged } = resolveStabilizedReplicas(
     replicas,
     formulaReplicas,
-    deploymentData
+    deploymentData,
+    runtime?.lowCpuTicks
   );
 
-  if (counterChanged && updateNodeData(ctx, dep.id, { lowCpuTicks })) {
-    hasChanges = true;
+  if (counterChanged) {
+    if (ctx.runtimeStore) {
+      ctx.runtimeStore.set(dep.id, { lowCpuTicks });
+    } else if (updateNodeData(ctx, dep.id, { lowCpuTicks })) {
+      hasChanges = true;
+    }
   }
 
   if (desiredReplicas !== replicas) {
@@ -221,8 +230,13 @@ export const handleHpaScaling = (
     }
   }
 
-  if (connectedHPA && updateNodeData(ctx, connectedHPA.id, { currentCPU: Math.round(cpuPercent) })) {
-    hasChanges = true;
+  if (connectedHPA) {
+    const roundedCpu = Math.round(cpuPercent);
+    if (ctx.runtimeStore) {
+      ctx.runtimeStore.set(connectedHPA.id, { currentCPU: roundedCpu });
+    } else if (updateNodeData(ctx, connectedHPA.id, { currentCPU: roundedCpu })) {
+      hasChanges = true;
+    }
   }
 
   return hasChanges;

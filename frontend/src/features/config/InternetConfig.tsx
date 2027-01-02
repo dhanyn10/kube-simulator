@@ -5,6 +5,8 @@ import { getBackendGateway } from '@/gateway';
 import { InternetProfileModal } from './InternetProfileModal';
 import { useFlowStore } from '@/store/useFlowStore';
 import { isDetachedRightWindow, useSidebarSync } from '@/hooks/useSidebarSync';
+import { useNodeRuntime } from '@/hooks/useNodeRuntime';
+import { setNodeRuntime } from '@/domain/k8s/simulationRuntimeStore';
 import {
   calculateMaxTrafficRange,
   generateTrafficRulerTicks,
@@ -28,9 +30,11 @@ interface InternetConfigProps {
  */
 export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }: InternetConfigProps) => {
   const data = selectedNode.data;
+  const runtime = useNodeRuntime(selectedNode.id);
   const currentTraffic = Math.max(1, data.traffic || 1);
   const activeProfile = data.connectionProfile;
-  const currentHourIndex = data.currentHourIndex;
+  const currentHourIndex = runtime?.currentHourIndex ?? data.currentHourIndex;
+  const currentMinuteIndex = runtime?.currentMinuteIndex ?? data.currentMinuteIndex;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const isDetached = isDetachedRightWindow();
   const { broadcastModalRequest } = useSidebarSync();
@@ -59,11 +63,15 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
 
   const handleSeekMinute = useCallback((targetMinute: number) => {
     const hourIdx = Math.floor(targetMinute / 60);
+    setNodeRuntime(selectedNode.id, {
+      currentMinuteIndex: targetMinute,
+      currentHourIndex: hourIdx,
+    });
     performUpdate({
       currentMinuteIndex: targetMinute,
       currentHourIndex: hourIdx
     });
-  }, [performUpdate]);
+  }, [performUpdate, selectedNode.id]);
 
   // "Explore More" opens the Traffic Profile modal detached by default, and
   // falls back to the attached dialog if the detached window cannot open.
@@ -123,7 +131,7 @@ export const InternetConfig = ({ selectedNode, performUpdate, toggleVisibility }
             <ReadOnlyProfileChart
               profile={activeProfile}
               currentHourIndex={currentHourIndex}
-              currentMinuteIndex={data.currentMinuteIndex}
+              currentMinuteIndex={currentMinuteIndex}
               isRed={isRed}
               onSeekMinute={handleSeekMinute}
             />

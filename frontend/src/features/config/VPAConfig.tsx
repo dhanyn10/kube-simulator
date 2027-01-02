@@ -6,6 +6,7 @@ import { K8sNodeData, VpaUpdateMode } from '@/types';
 import { ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { SelectorGroup } from '@/features/ui/SelectorGroup';
 import { findConnectedScaleWorkloadFromArrays } from '@/domain/k8s/autoscalerWorkloadHelpers';
+import { useNodeRuntime } from '@/hooks/useNodeRuntime';
 
 interface VPAConfigProps {
   selectedNode: any;
@@ -32,6 +33,10 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
 
   const targetWorkload = findConnectedScaleWorkloadFromArrays(nodes, edges, selectedNode.id) || null;
   const targetData = targetWorkload?.data as K8sNodeData | undefined;
+  const targetRuntime = useNodeRuntime(targetWorkload?.id);
+  const recommendedCpu = targetRuntime?.vpaRecommendedCpu ?? targetData?.vpaRecommendedCpu;
+  const recommendedMemory = targetRuntime?.vpaRecommendedMemory ?? targetData?.vpaRecommendedMemory;
+  const sampleCount = targetRuntime?.vpaSampleCount ?? targetData?.vpaSampleCount;
 
   const status = targetWorkload
     ? {
@@ -73,11 +78,11 @@ export const VPAConfig: React.FC<VPAConfigProps> = ({ selectedNode, performUpdat
             Recommendation (simulation)
           </span>
           <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-emerald-300">
-            <span>CPU: {targetData?.vpaRecommendedCpu || '—'}</span>
-            <span>Mem: {targetData?.vpaRecommendedMemory || '—'}</span>
+            <span>CPU: {recommendedCpu || '—'}</span>
+            <span>Mem: {recommendedMemory || '—'}</span>
           </div>
           <p className="text-[9px] leading-relaxed text-slate-500">
-            Samples: {targetData?.vpaSampleCount ?? 0}. Recommendation only — pod requests are not changed.
+            Samples: {sampleCount ?? 0}. Recommendation only — pod requests are not changed.
           </p>
         </div>
       )}
