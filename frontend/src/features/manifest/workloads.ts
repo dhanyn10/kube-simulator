@@ -3,7 +3,7 @@
  * Shared pod-spec construction is delegated to the helpers in `shared.ts`.
  */
 
-import { sanitizeName, createPodSpec, getWorkloadTargetIDs, getWorkloadEffectiveData, resolveEffectiveWorkloadKind, resolveStatefulSetServiceName, getConnectedPvcNodes } from './shared';
+import { sanitizeName, resolveManifestName, resolveManifestReplicas, createPodSpec, getWorkloadTargetIDs, getWorkloadEffectiveData, resolveEffectiveWorkloadKind, resolveStatefulSetServiceName, getConnectedPvcNodes } from './shared';
 
 /** Builds a StatefulSet manifest, including volume claim templates for connected PVCs. */
 export const buildStatefulSetManifest = (
@@ -14,7 +14,7 @@ export const buildStatefulSetManifest = (
   sourceEdgeMap: Map<string, any[]>,
   nodeMap: Map<string, any>
 ) => {
-  const replicas = Number(node.data.replicas ?? 1);
+  const replicas = resolveManifestReplicas(node.data.replicas);
   const targetIDs = getWorkloadTargetIDs(node, nodeMap);
   const effectiveData = getWorkloadEffectiveData(node, nodeMap);
   const podSpec = createPodSpec(
@@ -33,7 +33,9 @@ export const buildStatefulSetManifest = (
   if (pvcNodes.length > 0) {
     const vctVolumeMounts: any[] = [];
     volumeClaimTemplates = pvcNodes.map((pvcNode, index) => {
-      const pvcName = sanitizeName(pvcNode.data?.label || 'data') || `data-${index}`;
+      const rawLabel = pvcNode.data?.label;
+      const sanitized = sanitizeName(rawLabel || 'data');
+      const pvcName = sanitized || (rawLabel ? resolveManifestName(pvcNode) : `data-${index}`);
       vctVolumeMounts.push({
         name: pvcName,
         mountPath: pvcNodes.length === 1 ? '/data' : `/data-${index}`,
@@ -96,7 +98,7 @@ export const buildPodOrDeploymentManifest = (
   sourceEdgeMap: Map<string, any[]>,
   nodeMap: Map<string, any>
 ) => {
-  const replicas = Number(node.data?.replicas ?? 1);
+  const replicas = resolveManifestReplicas(node.data?.replicas);
   const effectiveKind = resolveEffectiveWorkloadKind(node);
 
   if (effectiveKind === 'StatefulSet') {

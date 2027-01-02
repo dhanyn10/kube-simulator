@@ -22,11 +22,11 @@ describe('sharedStorage', () => {
 
     expect(spec.volumes).toEqual([
       { name: 'vol-data', persistentVolumeClaim: { claimName: 'data' } },
-      { name: 'vol-data-1', persistentVolumeClaim: { claimName: 'data-1' } },
+      { name: 'vol-pvc-invalid', persistentVolumeClaim: { claimName: 'pvc-invalid' } },
     ]);
     expect(container.volumeMounts).toEqual([
       { name: 'vol-data', mountPath: '/data-0' },
-      { name: 'vol-data-1', mountPath: '/data-1' },
+      { name: 'vol-pvc-invalid', mountPath: '/data-1' },
     ]);
   });
 });

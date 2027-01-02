@@ -2,7 +2,7 @@
  * Workload resolution and pod spec assembly helpers.
  */
 
-import { sanitizeName } from './sharedPrimitives';
+import { isValidPort, sanitizeName } from './sharedPrimitives';
 import { getResourceConfig } from './sharedGraph';
 import { getEnvFromNodeAndConnections } from './sharedEnv';
 import { applyVolumeConfig } from './sharedStorage';
@@ -72,7 +72,7 @@ export const createPodSpec = (
     container.env = env;
   }
 
-  if (data.port) {
+  if (isValidPort(data.port)) {
     container.ports = [{ containerPort: Number(data.port) }];
   }
 

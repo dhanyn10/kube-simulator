@@ -5,6 +5,7 @@
 import { normalizeIngressPath } from '@/lib/utils';
 import { resolveIngressNamespaceId } from '@/features/config/ingressPaths';
 import {
+  resolveManifestName,
   sanitizeName,
   normalizePort,
   INGRESS_PATH_TYPES,
@@ -88,7 +89,8 @@ export const collectConnectedIngressServices = (
     if (target?.type !== 'Service') return;
     const targetNamespace = target.parentId || target.data?.parentId || null;
     if (namespaceId ? targetNamespace !== namespaceId : Boolean(targetNamespace)) return;
-    const sName = sanitizeName(target?.data?.label || target?.id || '');
+    const hasIdentity = Boolean(target?.data?.label || target?.id);
+    const sName = hasIdentity ? resolveManifestName(target) : '';
     const sPort = normalizePort(target?.data?.port, 80);
     if (sName && !connectedServices.some((s) => s.name === sName)) {
       connectedServices.push({ name: sName, port: sPort });

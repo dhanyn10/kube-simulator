@@ -3,7 +3,7 @@
  */
 
 import { getSecretNodeItems } from '@/lib/secretNodeData';
-import { sanitizeConfigKey, sanitizeName } from './sharedPrimitives';
+import { resolveManifestName, sanitizeConfigKey, sanitizeName } from './sharedPrimitives';
 
 /** Appends de-duplicated environment entries from attached ConfigMaps. */
 const getEnvFromAttachedConfigMaps = (
@@ -73,7 +73,15 @@ const getEnvFromConnectedNode = (
   const isSec = sourceNode.type === 'Secret';
   if (!isCm && !isSec) return;
 
-  const resourceName = sanitizeName(sourceNode.data?.label) || (isCm ? 'configmap' : 'secret');
+  const rawLabel = sourceNode.data?.label;
+  let defaultResourceName = 'secret';
+  if (isCm) {
+    defaultResourceName = 'configmap';
+  }
+  let resourceName = defaultResourceName;
+  if (rawLabel) {
+    resourceName = resolveManifestName(sourceNode);
+  }
   const items = isCm ? sourceNode.data?.configData : getSecretNodeItems(sourceNode.data);
   if (!Array.isArray(items)) return;
 

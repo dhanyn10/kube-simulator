@@ -2,7 +2,7 @@
  * Persistent volume claim discovery and volume config helpers for workloads.
  */
 
-import { sanitizeName } from './sharedPrimitives';
+import { resolveManifestName, sanitizeName } from './sharedPrimitives';
 
 /** Finds PVC nodes connected to any of the supplied workload ids. */
 export const getConnectedPvcNodes = (
@@ -42,7 +42,9 @@ const getVolumeConfigForWorkload = (
   const volumeMounts: any[] = [];
 
   pvcNodes.forEach((pvcNode, index) => {
-    const pvcName = sanitizeName(pvcNode.data?.label || 'data') || `data-${index}`;
+    const rawLabel = pvcNode.data?.label;
+    const sanitized = sanitizeName(rawLabel || 'data');
+    const pvcName = sanitized || (rawLabel ? resolveManifestName(pvcNode) : `data-${index}`);
     const volName = `vol-${pvcName}`;
     const mountPath = pvcNodes.length === 1 ? '/data' : `/data-${index}`;
 

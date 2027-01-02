@@ -30,6 +30,17 @@ type NodeLookup = ReadonlyMap<string, NodeLike>;
 const sanitize = (value: unknown): string =>
   typeof value === 'string' ? sanitizeSlug(value) : '';
 
+const resolveNodeSelectorLabel = (node: NodeLike | undefined): string | null => {
+  if (!node) return null;
+  return (
+    sanitize(node.data?.label) ||
+    sanitize(node.data?.baseName) ||
+    sanitize(node.data?.name) ||
+    sanitize(node.id) ||
+    null
+  );
+};
+
 /** Resolves the app label a workload (or its controller) exposes to a selector. */
 export const resolveWorkloadSelectorLabel = (
   target: NodeLike | undefined,
@@ -41,12 +52,12 @@ export const resolveWorkloadSelectorLabel = (
   if (target.type === 'Pod' && parentId) {
     const parent = nodeMap.get(parentId);
     if (parent && CONTROLLER_TYPES.has(parent.type || '')) {
-      return sanitize(parent.data?.label || parent.id) || null;
+      return resolveNodeSelectorLabel(parent);
     }
   }
 
   if (WORKLOAD_TYPES.has(target.type || '') && target.data?.label) {
-    return sanitize(target.data.label) || null;
+    return resolveNodeSelectorLabel(target);
   }
   return null;
 };
