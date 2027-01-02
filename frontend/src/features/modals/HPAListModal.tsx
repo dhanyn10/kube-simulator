@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowsFromAxisHorizontalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { AttachedResourceListModal } from './AttachedResourceListModal';
+import { HpaAttachedDetails } from './autoscalingListDetails';
 import { K8sHpaItem } from '@/types';
 
 interface HPAListModalProps {
@@ -35,16 +36,11 @@ export const HPAListModal: React.FC<HPAListModalProps> = ({
       iconColorClass="text-fuchsia-400"
       buttonBgColorClass="bg-fuchsia-600 hover:bg-fuchsia-500"
       hoverIconColorClass="hover:text-fuchsia-300 hover:bg-fuchsia-500/10"
-      items={hpas}
+      items={hpas.filter(Boolean)}
       emptyText="No HPA autoscalers attached to this node."
       addLabel="Add HPA"
       itemTypeName="HPA"
-      renderItemDetails={(hpa) => (
-        <div className="mono-muted">
-          Replicas: {hpa.minReplicas} - {hpa.maxReplicas} | Target CPU: {hpa.targetCPU}%
-          {hpa.targetMemory ? ` | Target Mem: ${hpa.targetMemory}%` : ''}
-        </div>
-      )}
+      renderItemDetails={(hpa) => <HpaAttachedDetails hpa={hpa} hpas={hpas} />}
       onEditItem={onEditHpa}
       onDeleteItem={onDeleteHpa}
       onAddNewItem={onAddNewHpa}

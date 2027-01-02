@@ -4,6 +4,7 @@
 
 import type { SimulationMetricPoint } from '@/store/types';
 import { HPA_DEFAULT_TARGET_CPU, normalizeHpaConfig } from '@/domain/k8s/hpaConfig';
+import { resolveEffectiveHpaItem } from '@/domain/k8s/autoscalingOverrides';
 import type { DeploymentSummary } from './types';
 
 export interface ThresholdReferenceLine {
@@ -142,8 +143,9 @@ export const getThresholdReferenceLines = (
     let resolvedHpaTarget = hpaTarget;
     if (resolvedHpaTarget === HPA_DEFAULT_TARGET_CPU) {
       for (const d of deployments) {
-        if (Array.isArray(d.hpas) && d.hpas.length > 0 && d.hpas[0]) {
-          resolvedHpaTarget = normalizeHpaConfig(d.hpas[0], 'attached').targetCPU;
+        const effectiveHpa = resolveEffectiveHpaItem(d.hpas);
+        if (effectiveHpa) {
+          resolvedHpaTarget = normalizeHpaConfig(effectiveHpa, 'attached').targetCPU;
           break;
         }
       }

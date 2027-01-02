@@ -2,6 +2,7 @@ import { getPodDisplayStatus } from '../log/nodeLookup';
 import { CommandContext, getNodeData } from '../commandContext';
 import { DEFAULT_LOCAL_INGRESS_HOST } from '@/lib/utils';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
+import { resolveEffectiveHpaItem } from '@/domain/k8s/autoscalingOverrides';
 
 /**
  * Handles 'kubectl get all' — prints a combined status table of pods, deployments,
@@ -62,14 +63,13 @@ export const handleGetAllCommand = (
   const hpas = ctx.nodes.filter(n => n.type === 'HPA');
   const attachedHpas: { name: string; owner: string; min: number; max: number }[] = [];
   ctx.nodes.forEach(n => {
-    if (Array.isArray(n.data?.hpas)) {
-      n.data.hpas.forEach((h: any) => {
-        attachedHpas.push({
-          name: h.name,
-          owner: getNodeData(n).label || n.id,
-          min: h.minReplicas || HPA_DEFAULT_MIN_REPLICAS,
-          max: h.maxReplicas || HPA_DEFAULT_MAX_REPLICAS,
-        });
+    const effectiveHpa = resolveEffectiveHpaItem(n.data?.hpas);
+    if (effectiveHpa) {
+      attachedHpas.push({
+        name: effectiveHpa.name,
+        owner: getNodeData(n).label || n.id,
+        min: effectiveHpa.minReplicas || HPA_DEFAULT_MIN_REPLICAS,
+        max: effectiveHpa.maxReplicas || HPA_DEFAULT_MAX_REPLICAS,
       });
     }
   });

@@ -1,4 +1,5 @@
 import { Node, Edge } from '@xyflow/react';
+import { resolveEffectiveHpaItem } from '@/domain/k8s/autoscalingOverrides';
 
 interface WorkloadPvcInfo {
   isConnectedToPvc: boolean;
@@ -112,8 +113,9 @@ export const checkWorkloadHpaStatus = (
   }
 
   // 1. Direct attached HPA on selectedNode
-  if (Array.isArray(selectedNode.data?.hpas) && selectedNode.data.hpas.length > 0) {
-    return extractHpaDetails(selectedNode.data.hpas[0], false);
+  const selectedEffectiveHpa = resolveEffectiveHpaItem(selectedNode.data?.hpas);
+  if (selectedEffectiveHpa) {
+    return extractHpaDetails(selectedEffectiveHpa, false);
   }
 
   // 2. Direct connected HPA node via edges
@@ -127,8 +129,9 @@ export const checkWorkloadHpaStatus = (
   if (parentId) {
     const parentNode = nodes.find((n) => n.id === parentId);
     if (parentNode) {
-      if (Array.isArray(parentNode.data?.hpas) && parentNode.data.hpas.length > 0) {
-        return extractHpaDetails(parentNode.data.hpas[0], false);
+      const parentEffectiveHpa = resolveEffectiveHpaItem(parentNode.data?.hpas);
+      if (parentEffectiveHpa) {
+        return extractHpaDetails(parentEffectiveHpa, false);
       }
       const parentConnectedHpa = findConnectedHpaNode(parentNode.id, nodes, edges);
       if (parentConnectedHpa) {

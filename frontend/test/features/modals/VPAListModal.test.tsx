@@ -29,6 +29,9 @@ describe('VPAListModal', () => {
     expect(screen.getByText('bg-vpa')).toBeDefined();
     expect(screen.getByText('Update mode: Off')).toBeDefined();
     expect(screen.getByText('Update mode: Auto')).toBeDefined();
+    const overridden = screen.getByTitle('overridden by bg-vpa');
+    expect(overridden.textContent).toBe('Update mode: Off');
+    expect(overridden.className).toContain('line-through');
   });
 
   it('triggers add-new and close from the footer', () => {

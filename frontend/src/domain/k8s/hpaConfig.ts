@@ -1,6 +1,7 @@
 import { Edge, Node } from '@xyflow/react';
 import { K8sNodeData } from '@/types';
 import { getEdgeGraphIndex, getNodeGraphIndex } from './nodeGraphIndex';
+import { resolveEffectiveHpaItem } from './autoscalingOverrides';
 
 /** Creation defaults for a newly attached HPA. Editing never re-applies these. */
 export const HPA_DEFAULT_MIN_REPLICAS = 1;
@@ -122,10 +123,9 @@ const findConnectedHpaNode = (
 /**
  * Single autoscaler resolver used by the simulation, monitoring, and validation.
  *
- * Priority matches Kubernetes-style local configuration: every attached HPA item
- * first, then a connected HPA node, then legacy replica fields stored directly on
- * the workload. Every configured HPA is returned so multi-HPA workloads are not
- * silently reduced to `hpas[0]`.
+ * Priority matches layered local configuration: attached HPA profiles are merged
+ * with lower profiles overriding upper ones for the same parameter, then a
+ * connected HPA node, then legacy replica fields stored directly on the workload.
  */
 export const resolveWorkloadHpaConfigs = (
   workload: Pick<Node, 'id'> & { data?: HpaSourceData },
@@ -134,9 +134,13 @@ export const resolveWorkloadHpaConfigs = (
 ): ResolvedWorkloadHpaConfigs => {
   const data = workload.data;
   const attached = getAttachedHpaItems(data);
-  if (attached.length > 0) {
+  const effectiveAttached = resolveEffectiveHpaItem(attached);
+  if (effectiveAttached) {
     return {
-      configs: attached.map((item) => normalizeHpaConfig(item, 'attached', { id: item.id, name: item.name })),
+      configs: [normalizeHpaConfig(effectiveAttached, 'attached', {
+        id: effectiveAttached.id,
+        name: effectiveAttached.name,
+      })],
     };
   }
 

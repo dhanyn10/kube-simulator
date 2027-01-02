@@ -5,6 +5,7 @@
 
 import yaml from 'js-yaml';
 import type { K8sManifest } from './types';
+import { resolveEffectiveHpaItem, resolveEffectiveVpaItem } from '@/domain/k8s/autoscalingOverrides';
 import { sanitizeName, buildEdgeMaps, getNamespace } from './shared';
 import { buildPodOrDeploymentManifest } from './workloads';
 import { buildServiceManifest, buildIngressManifest } from './networking';
@@ -161,21 +162,19 @@ export const generateYamlClientSide = (nodes: any[], edges: any[]): string => {
         }
       });
     }
-    if (Array.isArray(node.data?.hpas)) {
-      node.data.hpas.forEach((hpaItem: any) => {
-        const attachedHpaManifest = buildAttachedHpaManifest(hpaItem, node, nodeMap);
-        if (attachedHpaManifest) {
-          manifests.push(attachedHpaManifest);
-        }
-      });
+    const effectiveHpa = resolveEffectiveHpaItem(node.data?.hpas);
+    if (effectiveHpa) {
+      const attachedHpaManifest = buildAttachedHpaManifest(effectiveHpa, node, nodeMap);
+      if (attachedHpaManifest) {
+        manifests.push(attachedHpaManifest);
+      }
     }
-    if (Array.isArray(node.data?.vpas)) {
-      node.data.vpas.forEach((vpaItem: any) => {
-        const attachedVpaManifest = buildAttachedVpaManifest(vpaItem, node, nodeMap);
-        if (attachedVpaManifest) {
-          manifests.push(attachedVpaManifest);
-        }
-      });
+    const effectiveVpa = resolveEffectiveVpaItem(node.data?.vpas);
+    if (effectiveVpa) {
+      const attachedVpaManifest = buildAttachedVpaManifest(effectiveVpa, node, nodeMap);
+      if (attachedVpaManifest) {
+        manifests.push(attachedVpaManifest);
+      }
     }
   });
 

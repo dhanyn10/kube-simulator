@@ -40,11 +40,11 @@ describe('hpaConfig defaults', () => {
 });
 
 describe('resolveWorkloadHpaConfigs', () => {
-  it('returns every attached HPA and prefers them over a connected HPA node', () => {
+  it('merges attached HPA profiles with the lower profile winning and prefers them over a connected HPA node', () => {
     const workload = node('dep-1', 'Deployment', {
       hpas: [
-        { id: 'hpa-1', name: 'cpu-hpa', targetCPU: 60 },
-        { id: 'hpa-2', name: 'full-hpa', targetCPU: 70, targetMemory: 80 },
+        { id: 'hpa-1', name: 'cpu-hpa', targetCPU: 60, minReplicas: 2, maxReplicas: 8, targetMemory: 55 },
+        { id: 'hpa-2', name: 'full-hpa', targetCPU: 70, maxReplicas: 12, targetMemory: 80 },
       ],
     });
     const connected = node('hpa-node', 'HPA', { targetCPU: 90 });
@@ -53,10 +53,15 @@ describe('resolveWorkloadHpaConfigs', () => {
     const resolved = resolveWorkloadHpaConfigs(workload, nodes, [edge('hpa-node', 'dep-1')]);
 
     expect(resolved.connectedHpa).toBeUndefined();
-    expect(resolved.configs.map((config) => config.hpaName)).toEqual(['cpu-hpa', 'full-hpa']);
-    expect(resolved.configs[0].targetCPU).toBe(60);
-    expect(resolved.configs[1].targetMemory).toBe(80);
-    expect(resolved.configs[0].source).toBe('attached');
+    expect(resolved.configs).toHaveLength(1);
+    expect(resolved.configs[0]).toMatchObject({
+      hpaName: 'full-hpa',
+      minReplicas: 2,
+      maxReplicas: 12,
+      targetCPU: 70,
+      targetMemory: 80,
+      source: 'attached',
+    });
   });
 
   it('falls back to the connected HPA node when nothing is attached', () => {
