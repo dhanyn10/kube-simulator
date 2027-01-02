@@ -19,6 +19,32 @@ const MAX_PORT = 65535;
 /** Node types that can be selected by a Service. */
 export const WORKLOAD_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 
+/** Workload kinds that own a pod template and can be scaled by HPA/VPA. */
+export type EffectiveWorkloadKind = 'Deployment' | 'StatefulSet' | 'ReplicaSet';
+
+const CONTROLLER_WORKLOAD_KINDS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+
+/**
+ * Resolves the workload kind shown by the UI selector (`data.workloadType`)
+ * over the node's original React Flow type. When the UI's "Include in YAML"
+ * toggle for workloadType is off, the original node type wins. Pods remain
+ * bare unless their data explicitly marks them as a StatefulSet/ReplicaSet template.
+ */
+export const resolveEffectiveWorkloadKind = (node: any): EffectiveWorkloadKind | null => {
+  if (!node) return null;
+  const declared = node.data?.yamlSettings?.workloadType === false ? undefined : node.data?.workloadType;
+  if (node.type === 'Pod') {
+    return declared === 'StatefulSet' || declared === 'ReplicaSet' ? declared : null;
+  }
+  if (CONTROLLER_WORKLOAD_KINDS.has(declared)) return declared as EffectiveWorkloadKind;
+  if (CONTROLLER_WORKLOAD_KINDS.has(node.type)) return node.type as EffectiveWorkloadKind;
+  return null;
+};
+
+/** True only for controller workload nodes (Deployment, StatefulSet, ReplicaSet). */
+export const isControllerWorkloadNode = (node: any): boolean =>
+  node?.type !== 'Pod' && resolveEffectiveWorkloadKind(node) !== null;
+
 /** Converts a canvas label into a DNS-safe Kubernetes resource name. */
 export const sanitizeName = (label: string): string => {
   if (!label) return '';
@@ -108,12 +134,10 @@ export const findNodeInEdgesByType = (
 /** Returns true for StatefulSet nodes and their child pods. */
 const isStatefulWorkloadNode = (n: NodeLike | undefined, nodeMap: NodeLookup): boolean => {
   if (!n) return false;
-  if (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet') return true;
+  if (resolveEffectiveWorkloadKind(n) === 'StatefulSet') return true;
   if (n.parentId) {
     const parent = nodeMap.get(n.parentId);
-    if (parent?.type === 'StatefulSet' || parent?.data?.workloadType === 'StatefulSet') {
-      return true;
-    }
+    if (resolveEffectiveWorkloadKind(parent) === 'StatefulSet') return true;
   }
   return false;
 };

@@ -9,6 +9,7 @@ import { getVisibilityUpdates, getWorkloadUpdates, isPeerPod } from '@/features/
 import { isDuplicateResourceName } from '@/features/nodes/nodeUtils';
 import { syncIngressBackendEdges } from '@/features/config/ingressEdgeYaml';
 import { extractPodBaseName } from '@/domain/k8s/podReplicaGroupHelpers';
+import { resolveEffectiveWorkloadKind } from '@/lib/serviceTargetPortResolver';
 import { buildPodLabel, generateRandomHash, resolvePodHash, sanitizeSlug } from '@/lib/utils';
 
 /**
@@ -139,7 +140,7 @@ export const useNodeConfigHandler = (selectedNode: any) => {
     }
   };
 
-  const isStateful = selectedNode.type === 'StatefulSet' || data.workloadType === 'StatefulSet';
+  const isStateful = resolveEffectiveWorkloadKind(selectedNode) === 'StatefulSet';
 
   const podHash = resolvePodHash(data, isStateful);
   const podBaseName = data.baseName || extractPodBaseName(data);

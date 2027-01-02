@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildAttachedHpaManifest,
+  buildAttachedSecretManifest,
   buildAttachedVpaManifest,
 } from '@/features/manifest/attached';
 
@@ -42,5 +43,44 @@ describe('attachedConfigAutoscaling fallbacks', () => {
     );
     expect(labeledManifest?.metadata.name).toBe('web-vpa');
     expect(labeledManifest?.spec.updatePolicy?.updateMode).toBe('Auto');
+  });
+
+  it('uses the effective workload kind for attached HPA and VPA targets', () => {
+    const switchedDeployment = {
+      id: 'dep-1',
+      type: 'Deployment',
+      data: { label: 'web', workloadType: 'StatefulSet' },
+    };
+    expect(
+      buildAttachedHpaManifest({ name: 'hpa', minReplicas: 1, maxReplicas: 3 }, switchedDeployment, new Map())
+        ?.spec.scaleTargetRef.kind
+    ).toBe('StatefulSet');
+    expect(
+      buildAttachedVpaManifest({ name: 'vpa', updateMode: 'Off' }, switchedDeployment, new Map())
+        ?.spec.targetRef.kind
+    ).toBe('StatefulSet');
+
+    const switchedStatefulSet = {
+      id: 'sts-1',
+      type: 'StatefulSet',
+      data: { label: 'db', workloadType: 'Deployment' },
+    };
+    expect(
+      buildAttachedHpaManifest({ name: 'hpa', minReplicas: 1, maxReplicas: 3 }, switchedStatefulSet, new Map())
+        ?.spec.scaleTargetRef.kind
+    ).toBe('Deployment');
+    expect(
+      buildAttachedVpaManifest({ name: 'vpa', updateMode: 'Off' }, switchedStatefulSet, new Map())
+        ?.spec.targetRef.kind
+    ).toBe('Deployment');
+  });
+
+  it('preserves the configured type for attached Secrets', () => {
+    const secret = buildAttachedSecretManifest(
+      { name: 'tls', type: 'kubernetes.io/tls', secretData: [] },
+      { id: 'dep-1', type: 'Deployment', data: { label: 'web' } },
+      new Map()
+    );
+    expect(secret?.type).toBe('kubernetes.io/tls');
   });
 });

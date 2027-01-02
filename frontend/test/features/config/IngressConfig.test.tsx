@@ -252,7 +252,10 @@ describe('IngressConfig', () => {
     expect(screen.getByRole('button', { name: /api-service/i })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /api-service/i }));
 
-    expect(performUpdate).toHaveBeenCalledWith({ backendServiceName: 'api-service' });
+    expect(performUpdate).toHaveBeenCalledWith({
+      backendServiceName: 'api-service',
+      servicePort: 80,
+    });
   });
 
   it('removes the active backend relation from the section when backend YAML is excluded', () => {
@@ -688,7 +691,43 @@ describe('IngressConfig', () => {
 
     expect(performUpdate).toHaveBeenCalledWith({
       backendServiceName: 'api-service',
+      servicePort: 80,
       ingressPaths: [{ id: 'p1', path: '/api', serviceName: 'api-service', servicePort: 80 }],
+    });
+  });
+
+  it('syncs backend service port when selecting a service with a custom port', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [
+        { id: 'svc1', type: 'Service', data: { label: 'web-service', serviceType: 'ClusterIP', port: 80 } },
+        { id: 'svc2', type: 'Service', data: { label: 'api-service', serviceType: 'ClusterIP', port: 8080 } },
+      ],
+      edges: [],
+    });
+
+    render(
+      <IngressConfig
+        selectedNode={{
+          ...selectedNode,
+          data: {
+            ...selectedNode.data,
+            ingressPaths: [{ id: 'p1', path: '/api', serviceName: 'web-service', servicePort: 80 }],
+          },
+        }}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /web-service/i }));
+    fireEvent.click(screen.getByRole('button', { name: /api-service/i }));
+
+    expect(performUpdate).toHaveBeenCalledWith({
+      backendServiceName: 'api-service',
+      servicePort: 8080,
+      ingressPaths: [{ id: 'p1', path: '/api', serviceName: 'api-service', servicePort: 8080 }],
     });
   });
   it('handles empty value on blur for ingressHost (line 190)', () => {

@@ -95,11 +95,17 @@ const BackendDropdown = ({ colorMode, serviceNames, currentBackend, isValid, dis
 
 export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisibility, toggleYaml, forceVisible }: IngressYamlProps) => {
   const { colorMode, nodes, data } = useIngressState(selectedNode);
-  const { availableServiceNames } = resolveIngressClusterIpServices(selectedNode, nodes);
+  const { clusterIpServices, availableServiceNames } = resolveIngressClusterIpServices(selectedNode, nodes);
   const hasMultiplePaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length > 1;
   const backendInYaml = data.yamlSettings?.backendService !== false;
   const currentBackend = backendInYaml ? data.backendServiceName || '' : '';
   const isValid = Boolean(currentBackend && availableServiceNames.includes(currentBackend));
+  const resolveServicePort = (name: string): number => {
+    const matched = clusterIpServices.find(
+      (candidate) => ((candidate.data?.label as string) || candidate.id) === name
+    );
+    return Number(matched?.data?.port) || 80;
+  };
 
   if (availableServiceNames.length === 0 || hasMultiplePaths) return null;
 
@@ -120,11 +126,13 @@ export const IngressBackendSection = ({ selectedNode, performUpdate, toggleVisib
         isValid={isValid}
         disabled={!backendInYaml}
         onSelect={(name) => {
+          const nextPort = resolveServicePort(name);
           const updatedPaths = Array.isArray(data.ingressPaths) && data.ingressPaths.length === 1
-            ? [{ ...data.ingressPaths[0], serviceName: name }]
+            ? [{ ...data.ingressPaths[0], serviceName: name, servicePort: nextPort }]
             : data.ingressPaths;
           performUpdate({
             backendServiceName: name,
+            servicePort: nextPort,
             ...(updatedPaths ? { ingressPaths: updatedPaths } : {}),
           });
         }}

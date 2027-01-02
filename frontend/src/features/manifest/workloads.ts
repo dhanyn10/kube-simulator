@@ -3,7 +3,7 @@
  * Shared pod-spec construction is delegated to the helpers in `shared.ts`.
  */
 
-import { sanitizeName, createPodSpec, getWorkloadTargetIDs, getWorkloadEffectiveData, resolveStatefulSetServiceName, getConnectedPvcNodes } from './shared';
+import { sanitizeName, createPodSpec, getWorkloadTargetIDs, getWorkloadEffectiveData, resolveEffectiveWorkloadKind, resolveStatefulSetServiceName, getConnectedPvcNodes } from './shared';
 
 /** Builds a StatefulSet manifest, including volume claim templates for connected PVCs. */
 export const buildStatefulSetManifest = (
@@ -97,13 +97,14 @@ export const buildPodOrDeploymentManifest = (
   nodeMap: Map<string, any>
 ) => {
   const replicas = Number(node.data?.replicas ?? 1);
+  const effectiveKind = resolveEffectiveWorkloadKind(node);
 
-  if (node.type === 'StatefulSet' || node.data?.workloadType === 'StatefulSet') {
+  if (effectiveKind === 'StatefulSet') {
     return buildStatefulSetManifest(node, metadata, name, targetEdgeMap, sourceEdgeMap, nodeMap);
   }
 
-  const isDeployment = node.type === 'Deployment' || (node.type !== 'Pod' && node.data?.workloadType === 'Deployment');
-  const isReplicaSet = node.type === 'ReplicaSet' || node.data?.workloadType === 'ReplicaSet';
+  const isDeployment = effectiveKind === 'Deployment';
+  const isReplicaSet = effectiveKind === 'ReplicaSet';
   const isController = isDeployment || isReplicaSet || replicas > 1;
 
   const targetIDs = getWorkloadTargetIDs(node, nodeMap);

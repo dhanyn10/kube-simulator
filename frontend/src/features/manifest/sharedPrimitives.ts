@@ -7,13 +7,23 @@ import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host } from '@/lib/utils';
 export {
   DEFAULT_SERVICE_PORT,
   WORKLOAD_TYPES,
+  isControllerWorkloadNode,
   isHeadlessServiceType,
   isValidPort,
   normalizePort,
   normalizeServiceType,
+  resolveEffectiveWorkloadKind,
   sanitizeName,
+  type EffectiveWorkloadKind,
   type NormalizedServiceType,
 } from '@/lib/serviceTargetPortResolver';
+
+/** Normalizes a Secret's `type` field, defaulting to Opaque when empty. */
+export const resolveSecretType = (value: unknown): string => {
+  if (typeof value !== 'string') return 'Opaque';
+  const trimmed = value.trim();
+  return trimmed || 'Opaque';
+};
 
 /** Ingress class used when a node does not provide a valid class name. */
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
