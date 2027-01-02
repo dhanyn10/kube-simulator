@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { classNames } from '@/lib/utils';
 import { Plus, Trash2, Key } from 'lucide-react';
 import { ConfigLabel, ConfigInput, VisibilityToggle, YamlToggle } from '@/features/ui/ConfigFieldControls';
@@ -52,7 +53,7 @@ export const KeyValueConfig = ({
     const newData = [...configData];
     // Ensure ID exists for React keys
     const id = newData[index].id || crypto.randomUUID();
-    newData[index] = { id, key, value };
+    newData[index] = { id, key: sanitizeConfigKey(key), value };
     performUpdate({ configData: newData });
   };
 

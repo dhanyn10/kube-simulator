@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { K8sSecretItem } from '@/types';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { sanitizeSlug } from '@/lib/utils';
 import { useKeyValueModalState } from './useKeyValueModalState';
 
@@ -47,7 +48,7 @@ export function useSecretModal(
         sec.secretData && sec.secretData.length > 0
           ? sec.secretData.map((item) => ({
               id: `sec-kv-${crypto.randomUUID().split('-')[0]}`,
-              key: item.key,
+              key: sanitizeConfigKey(item.key),
               value: item.value,
             }))
           : [{ id: `sec-kv-${crypto.randomUUID().split('-')[0]}`, key: 'DB_PASSWORD', value: 's3cr3tp@ss' }]

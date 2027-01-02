@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import type { KeyValueItem } from '@/types/formTypes';
 
 /**
@@ -33,15 +34,16 @@ export function useKeyValueModalState(prefix: string, initialDefaults: Array<{ k
   };
 
   const handleUpdateField = (id: string, field: 'key' | 'value', value: string) => {
+    const normalizedValue = field === 'key' ? sanitizeConfigKey(value) : value;
     setDataItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+      prev.map((item) => (item.id === id ? { ...item, [field]: normalizedValue } : item))
     );
   };
 
   const getValidData = () => {
     return dataItems
-      .filter((item) => item.key.trim() !== '')
-      .map(({ key, value }) => ({ key, value }));
+      .map(({ key, value }) => ({ key: sanitizeConfigKey(key), value }))
+      .filter((item) => item.key !== '');
   };
 
   return {

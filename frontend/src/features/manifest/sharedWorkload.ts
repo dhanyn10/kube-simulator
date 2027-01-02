@@ -67,7 +67,7 @@ export const createPodSpec = (
     container.image = containerImage;
   }
 
-  const env = getEnvFromNodeAndConnections(data, targetIDs, targetEdgeMap, nodeMap);
+  const env = getEnvFromNodeAndConnections(data, targetIDs, targetEdgeMap, nodeMap, sourceEdgeMap);
   if (env) {
     container.env = env;
   }

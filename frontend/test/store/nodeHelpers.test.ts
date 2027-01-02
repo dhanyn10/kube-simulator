@@ -483,6 +483,86 @@ describe('nodeHelpers', () => {
         }
       }
     });
+
+    it('normalizes and auto-suffixes duplicate names during hydration', () => {
+      const get = () => useFlowStore.getState();
+      const hydrated = hydrateNodes([
+        { id: 'ns-1', type: 'Namespace', data: { label: 'Prod Env' } },
+        { id: 'ns-2', type: 'Namespace', data: { label: 'prod-env' } },
+        { id: 'dep-1', type: 'Deployment', parentId: 'ns-1', data: { label: 'My App', replicas: 1 } },
+        { id: 'dep-2', type: 'Deployment', parentId: 'ns-1', data: { label: 'my_app', replicas: 1 } },
+        { id: 'dep-3', type: 'Deployment', parentId: 'ns-2', data: { label: 'My App', replicas: 1 } },
+      ], get);
+
+      expect(hydrated.filter((n: any) => n.type === 'Namespace').map((n: any) => n.data.label))
+        .toEqual(['prod-env', 'prod-env-1']);
+      expect(hydrated.filter((n: any) => n.type === 'Deployment').map((n: any) => n.data.label))
+        .toEqual(['my-app', 'my-app-1', 'my-app']);
+    });
+
+    it('moves or clears legacy orphan attachments for Namespace and controller child Pods', () => {
+      const get = () => useFlowStore.getState();
+      const hydrated = hydrateNodes([
+        {
+          id: 'dep-1',
+          type: 'Deployment',
+          data: {
+            label: 'web',
+            replicas: 1,
+            configMaps: [{ id: 'cm-1', name: 'existing' }],
+          },
+        },
+        {
+          id: 'pod-1',
+          type: 'Pod',
+          parentId: 'dep-1',
+          data: {
+            label: 'web-abcde',
+            configMaps: [
+              { id: 'cm-1', name: 'existing' },
+              { id: 'cm-2', name: 'extra' },
+            ],
+            secrets: [{ id: 'sec-1', name: 'sec', secretData: [] }],
+            roles: [{ id: 'role-1', name: 'role', rules: [] }],
+          },
+        },
+        {
+          id: 'ns-1',
+          type: 'Namespace',
+          data: {
+            label: 'prod',
+            configMaps: [{ id: 'cm-orphan', name: 'orphan' }],
+            secrets: [{ id: 'sec-orphan', name: 'orphan', secretData: [] }],
+          },
+        },
+        {
+          id: 'pod-ns',
+          type: 'Pod',
+          parentId: 'ns-1',
+          data: {
+            label: 'standalone-pod',
+            configMaps: [{ id: 'cm-keep', name: 'keep' }],
+          },
+        },
+      ], get);
+
+      const dep = hydrated.find((n: any) => n.id === 'dep-1');
+      expect(dep.data.configMaps.map((item: any) => item.id)).toEqual(['cm-1', 'cm-2']);
+      expect(dep.data.secrets[0].id).toBe('sec-1');
+      expect(dep.data.roles[0].id).toBe('role-1');
+
+      const childPod = hydrated.find((n: any) => n.id === 'pod-1');
+      expect(childPod.data.configMaps).toBeUndefined();
+      expect(childPod.data.secrets).toBeUndefined();
+      expect(childPod.data.roles).toBeUndefined();
+
+      const namespaceNode = hydrated.find((n: any) => n.id === 'ns-1');
+      expect(namespaceNode.data.configMaps).toBeUndefined();
+      expect(namespaceNode.data.secrets).toBeUndefined();
+
+      const namespacePod = hydrated.find((n: any) => n.id === 'pod-ns');
+      expect(namespacePod.data.configMaps).toHaveLength(1);
+    });
   });
 });
 

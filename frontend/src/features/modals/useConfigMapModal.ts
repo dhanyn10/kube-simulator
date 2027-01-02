@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { K8sConfigMapItem } from '@/types';
 import { useFlowStore } from '@/store';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { useKeyValueModalState } from './useKeyValueModalState';
 import { useAutocompletePortal } from './useAutocompletePortal';
 import {
@@ -83,7 +84,7 @@ export const useConfigMapModal = ({
       setCmName(itemName);
       const loadedRows = item.configData.map((entry, idx) => ({
         id: `row-${idx}-${Date.now()}`,
-        key: entry.key,
+        key: sanitizeConfigKey(entry.key),
         value: entry.value,
       }));
       setRows(loadedRows);

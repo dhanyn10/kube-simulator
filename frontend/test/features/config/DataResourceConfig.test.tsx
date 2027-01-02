@@ -86,6 +86,98 @@ describe('DataResourceConfig', () => {
     expect(screen.getByText('No secret data yet')).toBeDefined();
   });
 
+  it('reads secretData and writes canonical secretData patches for standalone Secret nodes', () => {
+    const selectedNode = {
+      id: 's2',
+      type: 'Secret',
+      data: {
+        label: 'My TLS Secret',
+        secretData: [{ key: 'DB_PASS', value: 'a' }],
+        configData: [{ key: 'LEGACY_KEY', value: 'b' }],
+        displaySettings: { data: true },
+        yamlSettings: { data: true }
+      }
+    };
+
+    render(
+      <DataResourceConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByDisplayValue('DB_PASS')).toBeDefined();
+    expect(screen.queryByDisplayValue('LEGACY_KEY')).toBeNull();
+
+    fireEvent.click(screen.getByText('Add Item'));
+    const patch = performUpdate.mock.calls[0][0];
+    expect(patch.secretData).toHaveLength(2);
+    expect(patch.secretData[0]).toEqual(expect.objectContaining({ key: 'DB_PASS', value: 'a' }));
+    expect(patch.configData).toBeUndefined();
+  });
+
+  it('writes legacy configData edits into canonical secretData for Secret nodes', () => {
+    const selectedNode = {
+      id: 's3',
+      type: 'Secret',
+      data: {
+        label: 'Legacy Secret',
+        configData: [{ id: '1', key: 'OLD_KEY', value: 'old' }],
+        displaySettings: { data: true },
+        yamlSettings: { data: true }
+      }
+    };
+
+    render(
+      <DataResourceConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByDisplayValue('OLD_KEY')).toBeDefined();
+    fireEvent.change(screen.getByDisplayValue('OLD_KEY'), { target: { value: 'NEW_KEY' } });
+
+    const patch = performUpdate.mock.calls[0][0];
+    expect(patch.secretData).toEqual([
+      expect.objectContaining({ key: 'NEW_KEY', value: 'old' }),
+    ]);
+    expect(patch.configData).toBeUndefined();
+  });
+
+  it('shows sanitized keys and saves sanitized key edits', () => {
+    const selectedNode = {
+      id: 'cm-key',
+      type: 'ConfigMap',
+      data: {
+        label: 'Sanitized CM',
+        configData: [{ key: 'my key!!', value: 'v' }],
+        displaySettings: { data: true },
+        yamlSettings: { data: true }
+      }
+    };
+
+    render(
+      <DataResourceConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByDisplayValue('my_key_')).toBeDefined();
+    fireEvent.change(screen.getByDisplayValue('my_key_'), { target: { value: 'new key!' } });
+
+    expect(performUpdate).toHaveBeenCalledWith({
+      configData: [expect.objectContaining({ key: 'new_key_', value: 'v' })]
+    });
+  });
+
   it('handles adding new items and toggles, triggering onToggle and onYamlToggle callbacks on lines 54 and 56', () => {
     const selectedNode = {
       id: 'cm1',

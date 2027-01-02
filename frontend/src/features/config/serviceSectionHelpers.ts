@@ -3,6 +3,7 @@
  */
 
 import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
+import { resolveEffectiveWorkloadKind } from '@/lib/serviceTargetPortResolver';
 
 export interface ServiceSectionProps {
   readonly selectedNode: any;
@@ -154,7 +155,7 @@ const toSelectorOption = (
   }
 
   if (!isSelectableWorkloadNode(candidateNode, nodes)) return null;
-  const isStateful = candidateNode.type === 'StatefulSet' || candidateNode.data?.workloadType === 'StatefulSet';
+  const isStateful = resolveEffectiveWorkloadKind(candidateNode) === 'StatefulSet';
   const category = (isStateful ? 'STATEFULSET' : candidateNode.type.toUpperCase()) as 'POD' | 'DEPLOYMENT' | 'REPLICASET' | 'STATEFULSET';
   const port = Number(candidateNode.data?.port) || undefined;
   return { label, category, port };
@@ -258,7 +259,7 @@ export const isTargetStatefulSet = (
   return nodes.some(
     (n) =>
       ((n.data?.label as string) === currentSelector || n.id === currentSelector || (n.data?.baseName as string) === currentSelector) &&
-      (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet')
+      resolveEffectiveWorkloadKind(n) === 'StatefulSet'
   );
 };
 

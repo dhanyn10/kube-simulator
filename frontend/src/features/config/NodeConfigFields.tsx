@@ -2,6 +2,7 @@ import { classNames } from '@/lib/utils';
 import { Type, Shuffle } from 'lucide-react';
 import { ConfigInput, ConfigLabel } from '@/features/ui/ConfigFieldControls';
 import { NodeNameInput } from './NodeNameInput';
+import { resolveEffectiveWorkloadKind } from '@/lib/serviceTargetPortResolver';
 
 const WORKLOAD_NODE_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 const CONTROLLER_NODE_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
@@ -18,11 +19,15 @@ export const resolveNodeConfigFlags = (selectedNode: any, data: any, nodes: any[
   const parentNode = selectedNode.parentId
     ? nodes.find((node: any) => node.id === selectedNode.parentId)
     : undefined;
-  const parentWorkloadType = parentNode?.type || (selectedNode.parentId ? data.workloadType : undefined);
-  const isChildWorkload = CONTROLLER_NODE_TYPES.has(parentWorkloadType || '');
-  const isStatefulPod = selectedNode.type === 'StatefulSet'
-    || data.workloadType === 'StatefulSet'
-    || parentWorkloadType === 'StatefulSet';
+  let parentWorkloadKind = parentNode
+    ? resolveEffectiveWorkloadKind(parentNode)
+    : undefined;
+  if (!parentNode && selectedNode.parentId) {
+    parentWorkloadKind = data.workloadType;
+  }
+  const isChildWorkload = CONTROLLER_NODE_TYPES.has(parentWorkloadKind || '');
+  const isStatefulPod = resolveEffectiveWorkloadKind(selectedNode) === 'StatefulSet'
+    || parentWorkloadKind === 'StatefulSet';
 
   return { isReady, isChildWorkload, isStatefulPod };
 };

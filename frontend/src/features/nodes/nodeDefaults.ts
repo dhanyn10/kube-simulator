@@ -7,7 +7,7 @@ import {
   HPA_DEFAULT_MIN_REPLICAS,
   HPA_DEFAULT_TARGET_CPU,
 } from '@/domain/k8s/hpaConfig';
-import { isDuplicateResourceName } from './nodeNamingHelpers';
+import { ensureUniqueResourceName } from './nodeNamingHelpers';
 
 const handleRenamePod = (node: Node, rawClean: string, get: () => FlowState) => {
   let cleanBase = rawClean || 'pod';
@@ -16,24 +16,24 @@ const handleRenamePod = (node: Node, rawClean: string, get: () => FlowState) => 
     if (currentParent.type === 'StatefulSet' || currentParent.data?.workloadType === 'StatefulSet') {
       cleanBase = stripTrailingNumberSuffix(rawClean) || 'statefulset';
     }
-    if (isDuplicateResourceName(cleanBase, currentParent.type || '', currentParent.parentId, get().nodes, currentParent.id)) {
-      get().addLog?.('warn', `[Validation] Cannot rename: ${currentParent.type} '${cleanBase}' already exists in this namespace.`, 'UI');
-      return;
-    }
-    get().updateNodeData(currentParent.id, { label: cleanBase });
+    const uniqueParentName = ensureUniqueResourceName(
+      cleanBase,
+      currentParent.type || '',
+      currentParent.parentId,
+      get().nodes,
+      currentParent.id
+    );
+    get().updateNodeData(currentParent.id, { label: uniqueParentName });
     return;
   }
 
-  if (isDuplicateResourceName(cleanBase, 'Pod', node.parentId, get().nodes, node.id)) {
-    get().addLog?.('warn', `[Validation] Cannot rename: Pod '${cleanBase}' already exists in this namespace.`, 'UI');
-    return;
-  }
+  const uniqueBase = ensureUniqueResourceName(cleanBase, 'Pod', node.parentId, get().nodes, node.id);
   const podHash = (node.data as K8sNodeData)?.podHash;
   const replicaSuffix = (node.data as K8sNodeData)?.replicaSuffix;
   const replicas = (node.data as K8sNodeData)?.replicas || 1;
-  const newLabel = formatPodName(cleanBase, podHash, replicaSuffix, replicas);
+  const newLabel = formatPodName(uniqueBase, podHash, replicaSuffix, replicas);
   get().updateNodeData(node.id, {
-    baseName: cleanBase,
+    baseName: uniqueBase,
     label: newLabel,
   });
 };
@@ -52,11 +52,10 @@ export const createNodeHandlers = (id: string, get: () => FlowState) => ({
       return;
     }
     const cleanBase = rawClean || node?.type?.toLowerCase() || 'resource';
-    if (node && isDuplicateResourceName(cleanBase, node.type || '', node.parentId, get().nodes, id)) {
-      get().addLog?.('warn', `[Validation] Cannot rename: ${node.type} '${cleanBase}' already exists.`, 'UI');
-      return;
-    }
-    get().updateNodeData(id, { label: cleanBase });
+    const uniqueName = node
+      ? ensureUniqueResourceName(cleanBase, node.type || '', node.parentId, get().nodes, id)
+      : cleanBase;
+    get().updateNodeData(id, { label: uniqueName });
   }
 });
 

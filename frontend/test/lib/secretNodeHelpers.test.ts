@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getSecretNodeItems } from '@/features/canvas/secretNodeHelpers';
+import { getSecretNodeWritePatch } from '@/lib/secretNodeData';
 
 describe('getSecretNodeItems', () => {
   const ownEntries = [{ key: 'PASS', value: 'secret123' }];
@@ -18,5 +19,12 @@ describe('getSecretNodeItems', () => {
     expect(getSecretNodeItems(undefined)).toEqual([]);
     expect(getSecretNodeItems({})).toEqual([]);
     expect(getSecretNodeItems({ configData: undefined })).toEqual([]);
+  });
+
+  it('writes canonical secretData and clears the legacy configData fallback', () => {
+    expect(getSecretNodeWritePatch(ownEntries)).toEqual({
+      secretData: ownEntries,
+      configData: undefined,
+    });
   });
 });

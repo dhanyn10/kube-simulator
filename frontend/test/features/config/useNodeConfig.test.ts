@@ -476,7 +476,7 @@ describe('useNodeConfig', () => {
       expect(mockUpdateNodeData).toHaveBeenCalledWith('dep-1', { label: 'newapp' });
     });
 
-    it('updatePodBaseName ignores duplicate names in the same namespace', () => {
+    it('updatePodBaseName auto-suffixes duplicate parent Deployment names in the same namespace', () => {
       const existingDeployment = {
         id: 'dep-existing',
         type: 'Deployment',
@@ -504,10 +504,10 @@ describe('useNodeConfig', () => {
         result.current.updatePodBaseName('taken-name');
       });
 
-      expect(mockUpdateNodeData).not.toHaveBeenCalled();
+      expect(mockUpdateNodeData).toHaveBeenCalledWith('dep-1', { label: 'taken-name-1' });
     });
 
-    it('updatePodBaseName returns early for standalone Pod when duplicate name exists in same namespace', () => {
+    it('updatePodBaseName auto-suffixes duplicate standalone Pod names in the same namespace', () => {
       const existingPod = {
         id: 'pod-existing',
         type: 'Pod',
@@ -529,7 +529,13 @@ describe('useNodeConfig', () => {
         result.current.updatePodBaseName('taken-pod-name');
       });
 
-      expect(mockUpdateNodeData).not.toHaveBeenCalled();
+      expect(mockUpdateNodeData).toHaveBeenCalledWith(
+        'pod-current',
+        expect.objectContaining({
+          baseName: 'taken-pod-name-1',
+          label: expect.stringMatching(/^taken-pod-name-1-[a-z0-9]{5}$/),
+        })
+      );
     });
 
     it('returns empty podHash for StatefulSet workload and handles trailing hyphen in fallbackHash', () => {
@@ -863,7 +869,7 @@ describe('useNodeConfig', () => {
     }));
   });
 
-  it('uses single separator for StatefulSet pod base rename and warns on duplicate names', () => {
+  it('uses single separator for StatefulSet pod base rename and auto-suffixes duplicate names', () => {
     const statefulPod = {
       id: 'sts-pod',
       type: 'Pod',
@@ -891,11 +897,11 @@ describe('useNodeConfig', () => {
     act(() => {
       result.current.updatePodBaseName('taken-name');
     });
-    expect(mockUpdateNodeData).not.toHaveBeenCalled();
-    expect(addLog).toHaveBeenCalledWith(
-      'warn',
-      expect.stringContaining("Cannot rename: Pod 'taken-name' already exists"),
-      'UI'
-    );
+    expect(mockUpdateNodeData).toHaveBeenCalledWith('sts-pod', {
+      baseName: 'taken-name-1',
+      label: 'taken-name-1-0',
+      podHash: '',
+    });
+    expect(addLog).not.toHaveBeenCalled();
   });
 });

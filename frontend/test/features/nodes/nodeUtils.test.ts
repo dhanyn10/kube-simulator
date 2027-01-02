@@ -9,6 +9,7 @@ import {
   ensureUniqueResourceName,
   isDuplicateResourceName,
   resolveTargetInfo,
+  sanitizeResourceNameDraft,
 } from '@/features/nodes/nodeUtils';
 
 describe('nodeUtils', () => {
@@ -346,10 +347,29 @@ describe('nodeUtils', () => {
       expect(isDuplicateResourceName('   ', 'Service', undefined, nodes)).toBe(false);
       expect(isDuplicateResourceName('$$$###', 'Service', undefined, nodes)).toBe(false);
     });
+
+    it('detects duplicates after canonical sanitization across sanitized namespace labels', () => {
+      const nodes: any[] = [
+        { id: 'ns-a', type: 'Namespace', data: { label: 'Prod Env' } },
+        { id: 'ns-b', type: 'Namespace', data: { label: 'prod-env' } },
+        { id: 'dep-a', type: 'Deployment', parentId: 'ns-a', data: { label: 'My App' } },
+      ];
+
+      expect(isDuplicateResourceName('my-app', 'Deployment', 'ns-a', nodes)).toBe(true);
+      expect(isDuplicateResourceName('My App', 'Deployment', 'ns-a', nodes)).toBe(true);
+      expect(isDuplicateResourceName('my-app', 'Deployment', 'ns-b', nodes)).toBe(true);
+      expect(ensureUniqueResourceName('my app', 'Deployment', 'ns-a', nodes)).toBe('my-app-1');
+    });
+
+    it('drafts live-sanitized names while keeping a trailing dash', () => {
+      expect(sanitizeResourceNameDraft('My Apps')).toBe('my-apps');
+      expect(sanitizeResourceNameDraft('My Apps ')).toBe('my-apps-');
+      expect(sanitizeResourceNameDraft('  $$$  ')).toBe('');
+    });
   });
 
-  describe('createNodeHandlers onRename duplicate prevention', () => {
-    it('prevents renaming when duplicate exists for Service and logs warning', () => {
+  describe('createNodeHandlers onRename unique naming', () => {
+    it('auto-suffixes duplicate Service names without warning', () => {
       const updateNodeDataMock = vi.fn();
       const addLogMock = vi.fn();
       const getStore = () => ({
@@ -364,11 +384,11 @@ describe('nodeUtils', () => {
       const handlers = createNodeHandlers('s2', getStore);
       handlers.onRename('api');
 
-      expect(updateNodeDataMock).not.toHaveBeenCalled();
-      expect(addLogMock).toHaveBeenCalledWith('warn', expect.stringContaining("Cannot rename: Service 'api' already exists"), 'UI');
+      expect(updateNodeDataMock).toHaveBeenCalledWith('s2', { label: 'api-1' });
+      expect(addLogMock).not.toHaveBeenCalled();
     });
 
-    it('prevents renaming when duplicate exists for Pod under Deployment', () => {
+    it('auto-suffixes parent Deployment names when child Pod rename collides', () => {
       const updateNodeDataMock = vi.fn();
       const addLogMock = vi.fn();
       const getStore = () => ({
@@ -384,8 +404,8 @@ describe('nodeUtils', () => {
       const handlers = createNodeHandlers('pod-2', getStore);
       handlers.onRename('web-prod');
 
-      expect(updateNodeDataMock).not.toHaveBeenCalled();
-      expect(addLogMock).toHaveBeenCalledWith('warn', expect.stringContaining("Cannot rename: Deployment 'web-prod' already exists"), 'UI');
+      expect(updateNodeDataMock).toHaveBeenCalledWith('dep-2', { label: 'web-prod-1' });
+      expect(addLogMock).not.toHaveBeenCalled();
     });
   });
 
@@ -550,7 +570,7 @@ describe('nodeUtils', () => {
       expect(isDuplicateResourceName('production', 'Namespace', undefined, nodesWithEmptyNs)).toBe(false);
     });
 
-    it('handles duplicate rename warnings for parent workload and general resources', () => {
+    it('auto-suffixes duplicate renames for parent workload and general resources without warnings', () => {
       const addLogMock = vi.fn();
       const updateNodeDataMock = vi.fn();
 
@@ -568,8 +588,8 @@ describe('nodeUtils', () => {
 
       const handlers = createNodeHandlers('pod-b', storeWithDupDep);
       handlers.onRename('existing-dep');
-      expect(updateNodeDataMock).not.toHaveBeenCalled();
-      expect(addLogMock).toHaveBeenCalledWith('warn', expect.stringContaining("Cannot rename: Deployment 'existing-dep' already exists"), 'UI');
+      expect(updateNodeDataMock).toHaveBeenCalledWith('dep-b', { label: 'existing-dep-1' });
+      expect(addLogMock).not.toHaveBeenCalled();
 
       // 2. Pod under parent with workloadType: 'StatefulSet' and empty base slug
       addLogMock.mockClear();
@@ -602,8 +622,8 @@ describe('nodeUtils', () => {
 
       const svcHandlers = createNodeHandlers('svc-2', storeWithSvcCollision);
       svcHandlers.onRename('web-svc');
-      expect(updateNodeDataMock).not.toHaveBeenCalled();
-      expect(addLogMock).toHaveBeenCalledWith('warn', expect.stringContaining("Cannot rename: Service 'web-svc' already exists"), 'UI');
+      expect(updateNodeDataMock).toHaveBeenCalledWith('svc-2', { label: 'web-svc-1' });
+      expect(addLogMock).not.toHaveBeenCalled();
 
       // 4. Node rename when cleanBase falls back to 'resource' (untyped node)
       updateNodeDataMock.mockClear();
@@ -632,7 +652,7 @@ describe('nodeUtils', () => {
       expect(updateNodeDataMock).toHaveBeenCalledWith('pod-orphan', expect.objectContaining({ label: 'standalone-name' }));
     });
 
-    it('blocks renaming standalone Pod when candidate name already exists in same namespace', () => {
+    it('auto-suffixes standalone Pod rename when candidate name already exists in same namespace', () => {
       const addLogMock = vi.fn();
       const updateNodeDataMock = vi.fn();
 
@@ -649,12 +669,11 @@ describe('nodeUtils', () => {
       const handlers = createNodeHandlers('pod-b', getStore);
       handlers.onRename('worker');
 
-      expect(updateNodeDataMock).not.toHaveBeenCalled();
-      expect(addLogMock).toHaveBeenCalledWith(
-        'warn',
-        expect.stringContaining("Cannot rename: Pod 'worker' already exists in this namespace."),
-        'UI'
-      );
+      expect(updateNodeDataMock).toHaveBeenCalledWith('pod-b', {
+        baseName: 'worker-1',
+        label: 'worker-1',
+      });
+      expect(addLogMock).not.toHaveBeenCalled();
     });
 
     it('handles onRename for Pod with StatefulSet parent and numeric suffix', () => {

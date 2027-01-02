@@ -36,6 +36,7 @@ export interface K8sNodeData {
   onRename?: (newName: string) => void;
   isHovered?: boolean;
   isDetaching?: boolean;
+  dropFeedback?: 'valid' | 'invalid';
   width?: number;
   height?: number;
   

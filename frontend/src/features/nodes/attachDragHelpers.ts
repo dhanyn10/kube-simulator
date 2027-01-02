@@ -38,3 +38,10 @@ export const getRoleDragClass = (
   if (nodeType && !ROLE_DRAG_COMPATIBLE_SET.has(nodeType)) return 'role-drag-outside-ns';
   return isHovered ? 'role-drag-inside-ns' : '';
 };
+
+/** Returns the green/red card feedback class for the current attachment drag target. */
+export const getDropFeedbackClass = (feedback?: 'valid' | 'invalid' | null): string => {
+  if (feedback === 'valid') return 'drop-feedback-valid';
+  if (feedback === 'invalid') return 'drop-feedback-invalid';
+  return '';
+};

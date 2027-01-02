@@ -190,7 +190,7 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
     get().saveSettingsJson();
   },
   setGlobalEdgeColors: (color, errorColor) => { set({ globalEdgeColor: color, globalEdgeErrorColor: errorColor }); saveSettingIfAvailable('globalEdgeColor', color); saveSettingIfAvailable('globalEdgeErrorColor', errorColor); },
-  setDraggingSidebarItem: (item) => { set({ draggingSidebarItem: item }); if (!item) set((state) => ({ nodes: state.nodes.map((n) => (n.data?.isHovered ? { ...n, data: { ...n.data, isHovered: false } } : n)) })); },
+  setDraggingSidebarItem: (item) => { set({ draggingSidebarItem: item }); if (!item) set((state) => ({ nodes: state.nodes.map((n) => ((n.data?.isHovered || n.data?.dropFeedback) ? { ...n, data: { ...n.data, isHovered: false, dropFeedback: undefined } } : n)) })); },
   toggleAutosave: () => set((state) => { const nextVal = !state.isAutosaveEnabled; saveSettingIfAvailable('isAutosaveEnabled', String(nextVal)); return { isAutosaveEnabled: nextVal }; }),
   toggleAutofocus: () => { set((state) => ({ isAutofocusEnabled: !state.isAutofocusEnabled })); get().saveSettingsJson(); },
   setTerminalAutoOpenOnPlay: (open) => { set({ isTerminalAutoOpenOnPlay: open }); get().saveSettingsJson(); },

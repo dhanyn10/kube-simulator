@@ -7,7 +7,7 @@ import {
 } from '@/features/canvas/helpers';
 import { getPodMinimumSize } from '@/features/canvas/podSizing';
 import { migrateNodeResourceLimitData } from '@/domain/k8s/resourceLimitItems';
-import { syncWorkloadMetadata, getInitialData, createNodeHandlers } from '@/features/nodes/nodeUtils';
+import { syncWorkloadMetadata, getInitialData, createNodeHandlers, ensureUniqueResourceName } from '@/features/nodes/nodeUtils';
 import { calculateDeploymentLayoutWithYoga, calculateCardLayoutWithYoga } from '@/features/canvas/deploymentYogaLayout';
 
 /** Attaches node mutation handlers to node data for inline editing. */
@@ -39,6 +39,81 @@ const migrateLegacySecrets = (nodes: any[]) => {
       }
     }
   });
+};
+
+const ORPHAN_ATTACHMENT_KEYS = [
+  'roles',
+  'roleBindings',
+  'configMaps',
+  'secrets',
+  'hpas',
+  'vpas',
+  'resourceLimits',
+] as const;
+
+const asAttachmentKeyPart = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return '';
+};
+
+const mergeAttachedItems = (existing: unknown, incoming: unknown[]): unknown[] => {
+  const result: unknown[] = [];
+  const seen = new Set<string>();
+  for (const item of [...(Array.isArray(existing) ? existing : []), ...incoming]) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+    const key = asAttachmentKeyPart(record.id) || asAttachmentKeyPart(record.name);
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    result.push(item);
+  }
+  return result;
+};
+
+interface OrphanAttachmentResolution {
+  readonly isOrphan: boolean;
+  readonly target: Record<string, any> | null;
+}
+
+const resolveOrphanAttachmentTarget = (
+  node: any,
+  nodeMap: Map<string, any>
+): OrphanAttachmentResolution => {
+  if (!node?.data) return { isOrphan: false, target: null };
+  if (node.type === 'Namespace') return { isOrphan: true, target: null };
+
+  const parentId = node.parentId ? String(node.parentId) : undefined;
+  if (!parentId) return { isOrphan: false, target: null };
+  const parent = nodeMap.get(parentId);
+  if (node.type !== 'Pod' || parent?.type === 'Namespace') return { isOrphan: false, target: null };
+
+  const isController = Boolean(parent && ['Deployment', 'StatefulSet', 'ReplicaSet'].includes(parent.type || ''));
+  return { isOrphan: true, target: isController ? parent : null };
+};
+
+const takeNodeAttachmentItems = (node: any, key: string): any[] | null => {
+  const items = node.data?.[key];
+  if (!Array.isArray(items) || items.length === 0) return null;
+  delete node.data[key];
+  return items;
+};
+
+/** Moves/clears legacy attachments that manifest export skips (Namespace and controller child Pods). */
+const cleanupOrphanAttachments = (nodes: any[]): void => {
+  const nodeMap = new Map<string, any>(nodes.filter((n) => n?.id !== undefined).map((n) => [String(n.id), n]));
+
+  for (const node of nodes) {
+    const { isOrphan, target } = resolveOrphanAttachmentTarget(node, nodeMap);
+    if (!isOrphan) continue;
+
+    for (const key of ORPHAN_ATTACHMENT_KEYS) {
+      const items = takeNodeAttachmentItems(node, key);
+      if (!items || !target) continue;
+      target.data = target.data || {};
+      target.data[key] = mergeAttachedItems(target.data[key], items);
+    }
+  }
 };
 
 const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => {
@@ -84,10 +159,64 @@ const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => 
   return [...baseNodes, ...laidOutPods];
 };
 
+const normalizeHydratedNodeNames = (nodes: any[]): any[] => {
+  const normalizedById = new Map<string, any>();
+  const accepted: any[] = [];
+  const allNodeMap = new Map<string, any>(nodes.filter((n) => n?.id !== undefined).map((n) => [String(n.id), n]));
+
+  const normalizeOne = (node: any): any => {
+    if (!node?.type || !node?.data) {
+      accepted.push(node);
+      return node;
+    }
+    const parentId = node.parentId ? String(node.parentId) : undefined;
+    const rawName = String(node.data.baseName || node.data.label || '');
+    if (!rawName) {
+      accepted.push(node);
+      return node;
+    }
+
+    const uniqueName = ensureUniqueResourceName(rawName, node.type, parentId, accepted, node.id);
+    const nextNode = uniqueName && uniqueName !== node.data.label
+      ? {
+          ...node,
+          data: {
+            ...node.data,
+            label: uniqueName,
+            ...(node.data.baseName !== undefined ? { baseName: uniqueName } : {}),
+          },
+        }
+      : node;
+    accepted.push(nextNode);
+    normalizedById.set(String(node.id), nextNode);
+    return nextNode;
+  };
+
+  for (const node of nodes) {
+    if (node?.type === 'Namespace') normalizeOne(node);
+  }
+
+  for (const node of nodes) {
+    if (!node || node.type === 'Namespace') continue;
+    const parentId = node.parentId ? String(node.parentId) : undefined;
+    const parentNode = parentId ? allNodeMap.get(parentId) : undefined;
+    const isControllerChildPod = node.type === 'Pod' && parentId && parentNode?.type !== 'Namespace';
+    if (isControllerChildPod) {
+      accepted.push(node);
+      normalizedById.set(String(node.id), node);
+      continue;
+    }
+    normalizeOne(node);
+  }
+
+  return nodes.map((node) => normalizedById.get(String(node?.id)) ?? node);
+};
+
 /** Restores runtime handlers and derived fields on persisted nodes. */
 export const hydrateNodes = (nodes: any[], get: () => FlowState): any[] => {
-  const preparedNodes = nodes.map(n => ({ ...n, data: { ...n.data } }));
+  const preparedNodes = normalizeHydratedNodeNames(nodes.map(n => ({ ...n, data: { ...n.data } })));
   migrateLegacySecrets(preparedNodes);
+  cleanupOrphanAttachments(preparedNodes);
 
   const hydrated = preparedNodes.map(node => {
     const handlers = attachHandlers(node.id, get);

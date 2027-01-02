@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CLOUD_INGRESS_HOST,
   DEFAULT_LOCAL_INGRESS_HOST,
   isLocalhostHost,
   normalizeIngressEnvironment,
@@ -72,9 +73,11 @@ export const resolveIngressLocalAccess = (
   const ingressLabel = ingressNode?.data?.label || ingressId;
   const normalizedEnvironment = normalizeIngressEnvironment(environment);
   const isCloud = normalizedEnvironment === 'cloud';
-  const rawHost = ingressNode?.data?.ingressHost || DEFAULT_LOCAL_INGRESS_HOST;
-  const normalizedHost = rawHost.trim().toLowerCase();
-  const host = !isCloud && isLocalhostHost(normalizedHost) ? 'localhost' : normalizedHost;
+  const configuredHost = typeof ingressNode?.data?.ingressHost === 'string'
+    ? ingressNode.data.ingressHost.trim().toLowerCase()
+    : '';
+  const rawHost = configuredHost || (isCloud ? DEFAULT_CLOUD_INGRESS_HOST : DEFAULT_LOCAL_INGRESS_HOST);
+  const host = !isCloud && isLocalhostHost(rawHost) ? 'localhost' : rawHost;
   const usesTls = isCloud
     && ingressNode?.data?.yamlSettings?.tls !== false
     && Boolean(String(ingressNode?.data?.ingressTlsSecretName || '').trim());

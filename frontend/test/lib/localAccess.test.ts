@@ -120,6 +120,18 @@ describe('resolveIngressLocalAccess', () => {
     expect(access.url).toBe('http://shop.example.com/api');
   });
 
+  it('uses the cloud default host when ingressHost is empty in cloud mode', () => {
+    const access = resolveIngressLocalAccess(
+      ingress({ ingressHost: '', ingressPath: '/api' }),
+      [],
+      [],
+      'cloud'
+    );
+
+    expect(access.host).toBe('app.example.com');
+    expect(access.url).toBe('http://app.example.com/api');
+  });
+
   it('does not force localhost normalization in cloud mode', () => {
     const access = resolveIngressLocalAccess(
       ingress({ ingressHost: ' APP.LOCALHOST ', ingressTlsSecretName: 'app-tls' }),

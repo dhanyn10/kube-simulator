@@ -43,6 +43,7 @@ import {
   applyUniqueLabelSanitization,
   emitLiveUpdateLogs,
   propagateWorkloadPortToServices,
+  propagateServicePortToIngresses,
   sanitizeAndUpdateServiceSelector,
 } from './nodeUpdateHelpers';
 
@@ -208,6 +209,7 @@ const updateNodeDataImpl = (set: (state: Partial<FlowState>) => void, get: () =>
   }
 
   nextNodes = propagateWorkloadPortToServices(target, newData, updatedData, nextNodes, get().edges);
+  nextNodes = propagateServicePortToIngresses(target, targetData, newData, updatedData, nextNodes, get().edges);
 
   const currentTargetNode = nextNodes.find((n) => n.id === nodeId) || updatedNode;
   const nextEdges = syncEdgesFromFormSelection(currentTargetNode, newData, nextNodes, get().edges);

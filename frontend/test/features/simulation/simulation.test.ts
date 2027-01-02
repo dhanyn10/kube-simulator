@@ -669,6 +669,55 @@ describe('simulation test suite', () => {
     expect(ctx.updatedNodes.find(n => n.id === 'pod-cm-test')?.data.status).toBe('crashing');
   });
 
+  it('reads ConfigMap settings from standalone ConfigMap nodes connected in either direction', () => {
+    const dep = createNode('dep-cm-connected', 'Deployment', { label: 'connected-workload' });
+    const cm = createNode('cm-connected', 'ConfigMap', {
+      label: 'connected-cm',
+      configData: [{ key: 'MAX_CONNECTIONS', value: '50' }],
+    });
+    const edge = { id: 'e-dep-cm', source: 'dep-cm-connected', target: 'cm-connected' } as Edge;
+
+    const outgoingCtx = getMockCtx({
+      nodes: [dep, cm],
+      edgeMap: new Map([['dep-cm-connected', [edge]]]),
+      targetEdgeMap: new Map(),
+      nodeMap: new Map([['dep-cm-connected', dep], ['cm-connected', cm]]),
+      childPodMap: new Map(),
+    });
+    expect(checkConfigMapSimulationStatus(dep, outgoingCtx).effectiveTrafficLimit).toBe(50);
+
+    const incomingCtx = getMockCtx({
+      nodes: [dep, cm],
+      edgeMap: new Map(),
+      targetEdgeMap: new Map([['dep-cm-connected', [{ ...edge, source: 'cm-connected', target: 'dep-cm-connected' }]]]),
+      nodeMap: new Map([['dep-cm-connected', dep], ['cm-connected', cm]]),
+      childPodMap: new Map(),
+    });
+    expect(checkConfigMapSimulationStatus(dep, incomingCtx).effectiveTrafficLimit).toBe(50);
+  });
+
+  it('reads standalone Secret nodes connected via edge for auth requirement checks', () => {
+    const dep = createNode('dep-sec-connected', 'Deployment', {
+      label: 'connected-workload',
+      requireSecret: true,
+    });
+    const secret = createNode('sec-connected', 'Secret', {
+      label: 'connected-secret',
+      secretData: [{ key: 'API_KEY', value: 'token' }],
+    });
+    const edge = { id: 'e-dep-sec', source: 'dep-sec-connected', target: 'sec-connected' } as Edge;
+
+    const ctx = getMockCtx({
+      nodes: [dep, secret],
+      edgeMap: new Map([['dep-sec-connected', [edge]]]),
+      targetEdgeMap: new Map(),
+      nodeMap: new Map([['dep-sec-connected', dep], ['sec-connected', secret]]),
+      childPodMap: new Map(),
+    });
+
+    expect(checkSecretSimulationStatus(dep, ctx, true).isBlocked).toBe(false);
+  });
+
   it('covers error handling in logPortMismatchError and handleTrafficThrottling', () => {
     const srv = createNode('srv1', 'Service', { targetPort: 80 });
     const dep = createNode('dep-cm-test', 'Deployment', {});

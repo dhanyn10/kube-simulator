@@ -5,7 +5,13 @@
 import type { ConfigMap, Secret } from 'kubernetes-types/core/v1';
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { VerticalPodAutoscaler } from './types';
-import { sanitizeName, sanitizeConfigKey } from './sharedPrimitives';
+import {
+  isControllerWorkloadNode,
+  resolveEffectiveWorkloadKind,
+  resolveSecretType,
+  sanitizeName,
+  sanitizeConfigKey,
+} from './sharedPrimitives';
 import { getNamespace } from './sharedGraph';
 import { resolveHpaReplicaBounds } from '@/domain/k8s/hpaConfig';
 
@@ -70,7 +76,7 @@ export const buildAttachedSecretManifest = (
     apiVersion: 'v1' as const,
     kind: 'Secret' as const,
     metadata,
-    type: 'Opaque',
+    type: resolveSecretType(secretItem.type ?? secretItem.secretType),
     stringData,
   };
 };
@@ -118,9 +124,7 @@ export const buildAttachedHpaManifest = (
   if (!hpaItem) return null;
 
   // A bare Pod cannot be scaled by an HPA; only controller-managed workloads can.
-  const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
-  const isSupportedTarget = HPA_SCALE_TARGET_TYPES.has(node.type);
-  if (!isSupportedTarget) return null;
+  if (!isControllerWorkloadNode(node)) return null;
 
   const hpaName = sanitizeName(hpaItem.name) || `${sanitizeName(node.data?.label || node.id)}-hpa`;
   const namespace = getNamespace(node, nodeMap);
@@ -129,7 +133,8 @@ export const buildAttachedHpaManifest = (
     metadata.namespace = namespace;
   }
 
-  const workloadKind = node.type;
+  const workloadKind = resolveEffectiveWorkloadKind(node);
+  if (!workloadKind) return null;
   const workloadName = sanitizeName(node.data?.label) || node.id;
   const { minReplicas, maxReplicas } = resolveHpaReplicaBounds(hpaItem);
   const metrics = buildAttachedHpaMetrics(hpaItem);
@@ -155,9 +160,6 @@ export const buildAttachedHpaManifest = (
   };
 };
 
-/** Workload kinds a VPA can target (a bare Pod cannot be updated by a VPA). */
-const VPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
-
 /** Builds an autoscaling.k8s.io/v1 VerticalPodAutoscaler for a workload-attached VPA. */
 export const buildAttachedVpaManifest = (
   vpaItem: any,
@@ -167,7 +169,7 @@ export const buildAttachedVpaManifest = (
   if (!vpaItem) return null;
 
   // VPA targets a workload's pod template, not a bare Pod.
-  if (!VPA_SCALE_TARGET_TYPES.has(node.type)) return null;
+  if (!isControllerWorkloadNode(node)) return null;
 
   const vpaName = sanitizeName(vpaItem.name) || `${sanitizeName(node.data?.label || node.id)}-vpa`;
   const namespace = getNamespace(node, nodeMap);
@@ -176,7 +178,8 @@ export const buildAttachedVpaManifest = (
     metadata.namespace = namespace;
   }
 
-  const workloadKind = node.type;
+  const workloadKind = resolveEffectiveWorkloadKind(node);
+  if (!workloadKind) return null;
   const workloadName = sanitizeName(node.data?.label) || node.id;
   const updateMode =
     vpaItem.updateMode === 'Initial' ||

@@ -6,9 +6,16 @@
 import type { HorizontalPodAutoscaler } from 'kubernetes-types/autoscaling/v2';
 import type { VerticalPodAutoscaler } from './types';
 import { logger } from '@/features/logging/logger';
-import { sanitizeName, sanitizeConfigKey } from './shared';
-import { findNodeInEdgesByType, matchesNodeReference } from './networking';
+import {
+  isControllerWorkloadNode,
+  resolveEffectiveWorkloadKind,
+  resolveSecretType,
+  sanitizeName,
+  sanitizeConfigKey,
+} from './shared';
+import { matchesNodeReference } from './networking';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/domain/k8s/hpaConfig';
+import { getSecretNodeItems } from '@/lib/secretNodeData';
 
 /** Builds a standalone ConfigMap manifest from a canvas node. */
 export const buildConfigMapManifest = (node: any, metadata: any) => {
@@ -38,23 +45,18 @@ export const buildSecretManifest = (node: any, metadata: any) => {
     apiVersion: 'v1',
     kind: 'Secret',
     metadata,
-    type: 'Opaque',
+    type: resolveSecretType(node.data?.secretType ?? node.data?.type),
   };
   if (node.data.yamlSettings?.data === false) {
     return manifest;
   }
 
   const stringData: Record<string, string> = {};
-  const items = Array.isArray(node.data?.secretData) && node.data.secretData.length > 0
-    ? node.data.secretData
-    : node.data?.configData;
-
-  if (Array.isArray(items)) {
-    items.forEach((kv: any) => {
-      const key = sanitizeConfigKey(kv?.key);
-      if (key) stringData[key] = kv.value || '';
-    });
-  }
+  const items = getSecretNodeItems(node.data);
+  items.forEach((kv: any) => {
+    const key = sanitizeConfigKey(kv?.key);
+    if (key) stringData[key] = kv.value || '';
+  });
   manifest.stringData = stringData;
   return manifest;
 };
@@ -90,10 +92,9 @@ export const isStatefulSetVolumeClaimTemplate = (
 ): boolean => {
   const isStatefulNode = (n: any): boolean => {
     if (!n) return false;
-    if (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet') return true;
+    if (resolveEffectiveWorkloadKind(n) === 'StatefulSet') return true;
     if (n.parentId) {
-      const parent = nodeMap.get(n.parentId);
-      if (parent?.type === 'StatefulSet' || parent?.data?.workloadType === 'StatefulSet') return true;
+      return resolveEffectiveWorkloadKind(nodeMap.get(n.parentId)) === 'StatefulSet';
     }
     return false;
   };
@@ -115,8 +116,18 @@ export const isStatefulSetVolumeClaimTemplate = (
   return false;
 };
 
-/** Workload kinds that can be targeted by an HPA. */
-const HPA_SCALE_TARGET_TYPES = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+/** Finds the first controller workload on the given edge endpoint. */
+const findScaleTargetInEdges = (
+  edges: any[],
+  nodeMap: Map<string, any>,
+  endpoint: 'source' | 'target'
+): any => {
+  for (const edge of edges) {
+    const candidate = nodeMap.get(edge[endpoint]);
+    if (isControllerWorkloadNode(candidate)) return candidate;
+  }
+  return null;
+};
 
 /** Finds the workload targeted by an HPA through edges or explicit configuration. */
 export const findHpaScaleTarget = (
@@ -125,21 +136,11 @@ export const findHpaScaleTarget = (
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ) => {
-  const outgoingTarget = findNodeInEdgesByType(
-    sourceEdgeMap.get(hpaId) || [],
-    nodeMap,
-    'target',
-    HPA_SCALE_TARGET_TYPES
-  );
+  const outgoingTarget = findScaleTargetInEdges(sourceEdgeMap.get(hpaId) || [], nodeMap, 'target');
   if (outgoingTarget) return outgoingTarget;
 
   if (targetEdgeMap) {
-    const incomingTarget = findNodeInEdgesByType(
-      targetEdgeMap.get(hpaId) || [],
-      nodeMap,
-      'source',
-      HPA_SCALE_TARGET_TYPES
-    );
+    const incomingTarget = findScaleTargetInEdges(targetEdgeMap.get(hpaId) || [], nodeMap, 'source');
     if (incomingTarget) return incomingTarget;
   }
 
@@ -151,7 +152,7 @@ export const findHpaScaleTarget = (
   return (
     Array.from(nodeMap.values()).find(
       (candidate) =>
-        HPA_SCALE_TARGET_TYPES.has(candidate.type) &&
+        isControllerWorkloadNode(candidate) &&
         matchesNodeReference(candidate, explicitTarget, sanitizedTarget)
     ) ?? null
   );
@@ -207,7 +208,12 @@ export const buildHpaManifest = (
     return null;
   }
 
-  const workloadKind = targetWorkload.type;
+  // Attached HPA profiles win over a connected standalone HPA node (same priority as simulation).
+  if (Array.isArray(targetWorkload.data?.hpas) && targetWorkload.data.hpas.some(Boolean)) {
+    return null;
+  }
+
+  const workloadKind = resolveEffectiveWorkloadKind(targetWorkload) || targetWorkload.type;
   const workloadName = sanitizeName(targetWorkload.data?.label) || targetWorkload.id;
 
   const spec = {
@@ -252,7 +258,12 @@ export const buildVpaManifest = (
     return null;
   }
 
-  const workloadKind = targetWorkload.type;
+  // Attached VPA profiles win over a connected standalone VPA node (same priority as simulation).
+  if (Array.isArray(targetWorkload.data?.vpas) && targetWorkload.data.vpas.some(Boolean)) {
+    return null;
+  }
+
+  const workloadKind = resolveEffectiveWorkloadKind(targetWorkload) || targetWorkload.type;
   const workloadName = sanitizeName(targetWorkload.data?.label) || targetWorkload.id;
   const rawMode = node.data?.updateMode;
   const updateMode =

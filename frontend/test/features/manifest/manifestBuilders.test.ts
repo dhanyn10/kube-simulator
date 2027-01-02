@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildHpaManifest,
+  buildSecretManifest,
+  buildVpaManifest,
   findHpaScaleTarget,
   isStatefulSetVolumeClaimTemplate,
 } from '@/features/manifest/resources';
@@ -9,10 +11,33 @@ import {
   buildStatefulSetManifest,
 } from '@/features/manifest/workloads';
 import { logger } from '@/features/logging/logger';
+import { getNamespace } from '@/features/manifest/sharedGraph';
 
 describe('manifest resources', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('resolves namespace from explicit data, data.parentId, and parent chains', () => {
+    const ns = { id: 'ns-1', type: 'Namespace', data: { label: 'My Namespace' } };
+    const dep = { id: 'dep-1', type: 'Deployment', parentId: 'ns-1', data: {} };
+    const objDataParent = { id: 'obj-1', type: 'ConfigMap', data: { parentId: 'ns-1' } };
+    const objChained = { id: 'obj-2', type: 'Secret', parentId: 'dep-1', data: {} };
+    const objExplicit = { id: 'obj-3', type: 'ConfigMap', data: { namespace: 'Explicit NS' } };
+    const orphan = { id: 'obj-4', type: 'ConfigMap', parentId: 'missing', data: {} };
+    const nodeMap = new Map<string, any>([
+      [ns.id, ns],
+      [dep.id, dep],
+      [objDataParent.id, objDataParent],
+      [objChained.id, objChained],
+      [objExplicit.id, objExplicit],
+      [orphan.id, orphan],
+    ]);
+
+    expect(getNamespace(objDataParent, nodeMap)).toBe('my-namespace');
+    expect(getNamespace(objChained, nodeMap)).toBe('my-namespace');
+    expect(getNamespace(objExplicit, nodeMap)).toBe('explicit-ns');
+    expect(getNamespace(orphan, nodeMap)).toBe('');
   });
 
   it('returns false when an edge points to a missing node', () => {
@@ -54,6 +79,116 @@ describe('manifest resources', () => {
     expect(buildHpaManifest(hpa, {}, nodeMap, new Map())).toBeNull();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('hpa-no-label'));
   });
+
+  it('preserves the configured Secret type and defaults empty values to Opaque', () => {
+    const tlsSecret = {
+      id: 'sec-tls',
+      type: 'Secret',
+      data: { label: 'tls', type: 'kubernetes.io/tls', secretData: [] },
+    };
+    expect(buildSecretManifest(tlsSecret, { name: 'tls' }).type).toBe('kubernetes.io/tls');
+
+    const opaqueSecret = { id: 'sec-opaque', type: 'Secret', data: { label: 'opaque' } };
+    expect(buildSecretManifest(opaqueSecret, { name: 'opaque' }).type).toBe('Opaque');
+  });
+
+  it('exports standalone Secret entries from secretData first and falls back to configData', () => {
+    const both = {
+      id: 'sec-both',
+      type: 'Secret',
+      data: {
+        label: 'both',
+        secretData: [{ key: 'OWN_KEY', value: 'a' }],
+        configData: [{ key: 'LEGACY_KEY', value: 'b' }],
+      },
+    };
+    expect(buildSecretManifest(both, { name: 'both' }).stringData).toEqual({ OWN_KEY: 'a' });
+
+    const legacy = {
+      id: 'sec-legacy',
+      type: 'Secret',
+      data: {
+        label: 'legacy',
+        configData: [{ key: 'LEGACY_KEY', value: 'b' }],
+      },
+    };
+    expect(buildSecretManifest(legacy, { name: 'legacy' }).stringData).toEqual({ LEGACY_KEY: 'b' });
+  });
+
+  it('skips standalone HPA and VPA when the target workload has attached profiles', () => {
+    const workload = {
+      id: 'dep-1',
+      type: 'Deployment',
+      data: {
+        label: 'web',
+        hpas: [{ id: 'attached-hpa', name: 'attached-hpa', minReplicas: 1, maxReplicas: 3 }],
+        vpas: [{ id: 'attached-vpa', name: 'attached-vpa', updateMode: 'Auto' }],
+      },
+    };
+    const hpa = { id: 'hpa-1', type: 'HPA', data: { label: 'standalone-hpa', minReplicas: 1, maxReplicas: 3 } };
+    const vpa = { id: 'vpa-1', type: 'VPA', data: { label: 'standalone-vpa', updateMode: 'Auto' } };
+    const nodeMap = new Map([
+      [workload.id, workload],
+      [hpa.id, hpa],
+      [vpa.id, vpa],
+    ]);
+    const sourceEdgeMap = new Map([
+      [hpa.id, [{ source: hpa.id, target: workload.id }]],
+      [vpa.id, [{ source: vpa.id, target: workload.id }]],
+    ]);
+
+    expect(buildHpaManifest(hpa, { name: 'standalone-hpa' }, nodeMap, sourceEdgeMap, new Map())).toBeNull();
+    expect(buildVpaManifest(vpa, { name: 'standalone-vpa' }, nodeMap, sourceEdgeMap, new Map())).toBeNull();
+
+    const emptyAttached = {
+      ...workload,
+      data: { label: 'web', hpas: [], vpas: [] },
+    };
+    const emptyMap = new Map([
+      [workload.id, emptyAttached],
+      [hpa.id, hpa],
+      [vpa.id, vpa],
+    ]);
+    expect(buildHpaManifest(hpa, { name: 'standalone-hpa' }, emptyMap, sourceEdgeMap, new Map())).not.toBeNull();
+    expect(buildVpaManifest(vpa, { name: 'standalone-vpa' }, emptyMap, sourceEdgeMap, new Map())).not.toBeNull();
+  });
+
+  it('uses the effective workload kind for standalone HPA and VPA targets', () => {
+    const workload = {
+      id: 'dep-1',
+      type: 'Deployment',
+      data: { label: 'web', workloadType: 'StatefulSet' },
+    };
+    const hpa = {
+      id: 'hpa-1',
+      type: 'HPA',
+      data: { label: 'hpa', minReplicas: 1, maxReplicas: 3, targetCPU: 50 },
+    };
+    const vpa = { id: 'vpa-1', type: 'VPA', data: { label: 'vpa', updateMode: 'Auto' } };
+    const nodeMap = new Map([
+      [workload.id, workload],
+      [hpa.id, hpa],
+      [vpa.id, vpa],
+    ]);
+    const sourceEdgeMap = new Map([
+      [hpa.id, [{ source: hpa.id, target: workload.id }]],
+      [vpa.id, [{ source: vpa.id, target: workload.id }]],
+    ]);
+
+    expect(buildHpaManifest(hpa, { name: 'hpa' }, nodeMap, sourceEdgeMap, new Map())?.spec.scaleTargetRef.kind)
+      .toBe('StatefulSet');
+    expect(buildVpaManifest(vpa, { name: 'vpa' }, nodeMap, sourceEdgeMap, new Map())?.spec.targetRef.kind)
+      .toBe('StatefulSet');
+  });
+
+  it('does not treat a StatefulSet switched to Deployment as a volume claim template owner', () => {
+    const parent = { id: 'sts-1', type: 'StatefulSet', data: { workloadType: 'Deployment' } };
+    const child = { id: 'pod-1', type: 'Pod', parentId: 'sts-1', data: {} };
+    const nodeMap = new Map([[parent.id, parent], [child.id, child]]);
+    const targetEdgeMap = new Map([['pvc-1', [{ source: 'pod-1', target: 'pvc-1' }]]]);
+
+    expect(isStatefulSetVolumeClaimTemplate('pvc-1', nodeMap, targetEdgeMap)).toBe(false);
+  });
 });
 
 describe('manifest workloads', () => {
@@ -91,5 +226,59 @@ describe('manifest workloads', () => {
     );
 
     expect(manifest.metadata.labels).toEqual({ team: 'frontend', app: 'web' });
+  });
+
+  it('honors the workloadType selector over the original controller node type', () => {
+    const statefulSet = {
+      id: 'sts-1',
+      type: 'StatefulSet',
+      data: { label: 'web', replicas: 2, workloadType: 'Deployment' },
+    };
+    const deployment = buildPodOrDeploymentManifest(
+      statefulSet,
+      { name: 'web' },
+      'web',
+      new Map(),
+      new Map(),
+      new Map([[statefulSet.id, statefulSet]])
+    );
+    expect(deployment.kind).toBe('Deployment');
+
+    const statefulDeployment = {
+      id: 'dep-1',
+      type: 'Deployment',
+      data: { label: 'db', replicas: 2, workloadType: 'StatefulSet' },
+    };
+    const statefulManifest = buildPodOrDeploymentManifest(
+      statefulDeployment,
+      { name: 'db' },
+      'db',
+      new Map(),
+      new Map(),
+      new Map([[statefulDeployment.id, statefulDeployment]])
+    );
+    expect(statefulManifest.kind).toBe('StatefulSet');
+  });
+
+  it('falls back to the original node type when workloadType YAML toggle is off', () => {
+    const deployment = {
+      id: 'dep-1',
+      type: 'Deployment',
+      data: {
+        label: 'web',
+        replicas: 2,
+        workloadType: 'StatefulSet',
+        yamlSettings: { workloadType: false },
+      },
+    };
+    const manifest = buildPodOrDeploymentManifest(
+      deployment,
+      { name: 'web' },
+      'web',
+      new Map(),
+      new Map(),
+      new Map([[deployment.id, deployment]])
+    );
+    expect(manifest.kind).toBe('Deployment');
   });
 });

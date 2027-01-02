@@ -5,6 +5,7 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { K8sConfigMapItem } from '@/types';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import type { ComponentOption } from '@/types/formTypes';
 import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
 import type { ConfigRow } from './configMapModalHelpers';
@@ -97,8 +98,8 @@ export function saveConfigMapModal(deps: SaveConfigMapDeps): void {
   } = deps;
 
   const validRows = rows
-    .filter((r) => r.key.trim() !== '')
-    .map((r) => ({ key: r.key.trim(), value: r.value }));
+    .map((r) => ({ key: sanitizeConfigKey(r.key), value: r.value }))
+    .filter((r) => r.key !== '');
   const targetId = activeItem?.id || initialConfigMap?.id || cmId;
   const effectiveName = cmName.trim() || targetId;
   const oldCmName = initialConfigMap?.name || activeItem?.name;

@@ -1,4 +1,5 @@
 import { K8sSecretItem } from '@/types';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { sanitizeSlug } from '@/lib/utils';
 import type { ComponentOption } from '@/types/formTypes';
 import { getPodReplicaGroupInfo, PodReplicaGroupInfo } from '@/domain/k8s/podReplicaGroupHelpers';
@@ -24,7 +25,10 @@ export function buildSecretItem(
     id,
     name: name || id,
     type: type || 'Opaque',
-    secretData,
+    secretData: secretData.map((entry) => ({
+      key: sanitizeConfigKey(entry.key),
+      value: entry.value,
+    })),
   };
 }
 
