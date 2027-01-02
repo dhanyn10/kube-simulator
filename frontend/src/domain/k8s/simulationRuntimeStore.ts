@@ -41,10 +41,7 @@ const areRuntimeMetricsEqual = (a: NodeRuntimeMetrics, b: NodeRuntimeMetrics): b
 };
 
 const notifyNode = (nodeId: string): void => {
-  const listeners = nodeListeners.get(nodeId);
-  if (listeners) {
-    for (const listener of listeners) listener();
-  }
+  nodeListeners.get(nodeId)?.forEach((listener) => listener());
   for (const listener of storeListeners) listener();
 };
 
@@ -57,7 +54,7 @@ export const setNodeRuntime = (
 ): NodeRuntimeMetrics => {
   const id = String(nodeId);
   const existing = runtimeByNodeId.get(id);
-  const next: NodeRuntimeMetrics = { ...(existing ?? {}), ...patch };
+  const next: NodeRuntimeMetrics = existing ? { ...existing, ...patch } : { ...patch };
   if (existing && areRuntimeMetricsEqual(existing, next)) {
     return existing;
   }
@@ -95,7 +92,7 @@ export const subscribeNodeRuntime = (
   listeners.add(listener);
   return () => {
     listeners?.delete(listener);
-    if (listeners && listeners.size === 0) nodeListeners.delete(id);
+    if (listeners?.size === 0) nodeListeners.delete(id);
   };
 };
 

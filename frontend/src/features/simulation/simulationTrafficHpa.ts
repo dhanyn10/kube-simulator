@@ -170,6 +170,65 @@ const scaleDeploymentReplicas = (dep: Node, diff: number, ctx: SimulationContext
   return true;
 };
 
+interface FormulaReplicaResult {
+  readonly formulaReplicas: number;
+  readonly drivingConfig: ResolvedHpaConfig;
+}
+
+const resolveFormulaReplicas = (
+  hpaConfigs: ResolvedHpaConfig[],
+  replicas: number,
+  cpuPercent: number,
+  memoryPercent?: number | null
+): FormulaReplicaResult => {
+  let formulaReplicas = -1;
+  let drivingConfig = hpaConfigs[0];
+  for (const config of hpaConfigs) {
+    const desired = calculateDesiredReplicas(replicas, cpuPercent, config, memoryPercent);
+    if (desired > formulaReplicas) {
+      formulaReplicas = desired;
+      drivingConfig = config;
+    }
+  }
+  return { formulaReplicas, drivingConfig };
+};
+
+const writeHpaRuntimeCounter = (depId: string, lowCpuTicks: number, ctx: SimulationContext): boolean => {
+  if (ctx.runtimeStore) {
+    ctx.runtimeStore.set(depId, { lowCpuTicks });
+    return false;
+  }
+  return updateNodeData(ctx, depId, { lowCpuTicks });
+};
+
+const writeConnectedHpaCpu = (
+  connectedHPA: Node | undefined,
+  cpuPercent: number,
+  ctx: SimulationContext
+): boolean => {
+  if (!connectedHPA) return false;
+  const roundedCpu = Math.round(cpuPercent);
+  if (ctx.runtimeStore) {
+    ctx.runtimeStore.set(connectedHPA.id, { currentCPU: roundedCpu });
+    return false;
+  }
+  return updateNodeData(ctx, connectedHPA.id, { currentCPU: roundedCpu });
+};
+
+const logHpaScale = (
+  dep: Node,
+  replicas: number,
+  desiredReplicas: number,
+  cpuPercent: number,
+  targetCpu: number,
+  ctx: SimulationContext
+): void => {
+  const depLabel = dep.data?.label || dep.id;
+  const direction = desiredReplicas > replicas ? 'up' : 'down';
+  const logMsg = `[HPA Autoscaler] Scaled ${direction} deployment/${depLabel} from ${replicas} to ${desiredReplicas} replicas (CPU: ${Math.round(cpuPercent)}%, Target: ${targetCpu}%)`;
+  ctx.get?.()?.addActivityLog?.(logMsg);
+};
+
 /**
  * Evaluates connected HPA parameters and automatically scales workload replicas based on CPU load.
  */
@@ -185,20 +244,15 @@ export const handleHpaScaling = (
 
   const deploymentData = dep.data as K8sNodeData;
   const { configs: hpaConfigs, connectedHPA } = resolveHpaConfigs(dep, ctx);
-
   if (hpaConfigs.length === 0) return false;
 
-  let hasChanges = false;
   const replicas = deploymentData.replicas || 1;
-  let formulaReplicas = -1;
-  let drivingConfig = hpaConfigs[0];
-  for (const config of hpaConfigs) {
-    const desired = calculateDesiredReplicas(replicas, cpuPercent, config, memoryPercent);
-    if (desired > formulaReplicas) {
-      formulaReplicas = desired;
-      drivingConfig = config;
-    }
-  }
+  const { formulaReplicas, drivingConfig } = resolveFormulaReplicas(
+    hpaConfigs,
+    replicas,
+    cpuPercent,
+    memoryPercent
+  );
 
   // Real HPA uses a stabilization window before scaling down so a short CPU dip
   // does not remove replicas. Counting consecutive low-CPU ticks is deterministic
@@ -211,32 +265,20 @@ export const handleHpaScaling = (
     runtime?.lowCpuTicks
   );
 
-  if (counterChanged) {
-    if (ctx.runtimeStore) {
-      ctx.runtimeStore.set(dep.id, { lowCpuTicks });
-    } else if (updateNodeData(ctx, dep.id, { lowCpuTicks })) {
-      hasChanges = true;
-    }
+  let hasChanges = false;
+  if (counterChanged && writeHpaRuntimeCounter(dep.id, lowCpuTicks, ctx)) {
+    hasChanges = true;
   }
 
   if (desiredReplicas !== replicas) {
     hasChanges = scaleDeploymentReplicas(dep, desiredReplicas - replicas, ctx);
     if (hasChanges) {
-      const depLabel = dep.data?.label || dep.id;
-      const targetCpu = drivingConfig.targetCPU;
-      const direction = desiredReplicas > replicas ? 'up' : 'down';
-      const logMsg = `[HPA Autoscaler] Scaled ${direction} deployment/${depLabel} from ${replicas} to ${desiredReplicas} replicas (CPU: ${Math.round(cpuPercent)}%, Target: ${targetCpu}%)`;
-      ctx.get?.()?.addActivityLog?.(logMsg);
+      logHpaScale(dep, replicas, desiredReplicas, cpuPercent, drivingConfig.targetCPU, ctx);
     }
   }
 
-  if (connectedHPA) {
-    const roundedCpu = Math.round(cpuPercent);
-    if (ctx.runtimeStore) {
-      ctx.runtimeStore.set(connectedHPA.id, { currentCPU: roundedCpu });
-    } else if (updateNodeData(ctx, connectedHPA.id, { currentCPU: roundedCpu })) {
-      hasChanges = true;
-    }
+  if (writeConnectedHpaCpu(connectedHPA, cpuPercent, ctx)) {
+    hasChanges = true;
   }
 
   return hasChanges;

@@ -379,40 +379,44 @@ const setBoundedStructureCache = <T>(cache: Map<string, T>, key: string, value: 
 
 const nodeStructureKeyCache = new WeakMap<readonly NodeLike[], string>();
 
-const buildNodeStructureKey = (nodes: readonly NodeLike[]): string => {
-  const parts: string[] = [];
-  for (const node of nodes) {
-    if (!node) {
-      parts.push('');
-      continue;
-    }
-    const data = node.data || {};
-    const yaml = data.yamlSettings;
-    const yamlFlags = `${yaml?.serviceType === false ? 0 : 1}${yaml?.targetPort === false ? 0 : 1}${yaml?.nodePort === false ? 0 : 1}`;
-    const ingressTargets = Array.isArray(data.ingressTargets) ? data.ingressTargets.join(',') : '';
-    parts.push([
-      String(node.id),
-      node.type || '',
-      node.parentId || '',
-      data.parentId || '',
-      data.label || '',
-      data.baseName || '',
-      data.name || '',
-      data.namespace || '',
-      data.labels?.app || '',
-      data.port === undefined || data.port === null ? '' : String(data.port),
-      data.targetPort === undefined || data.targetPort === null ? '' : String(data.targetPort),
-      data.nodePort === undefined || data.nodePort === null ? '' : String(data.nodePort),
-      data.serviceType || '',
-      data.selector ? String(data.selector) : '',
-      ingressTargets,
-      data.workloadType || '',
-      data.clusterIP || '',
-      yamlFlags,
-    ].join('\u001f'));
-  }
-  return parts.join('\u001e');
+const asStringField = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+const asKeyField = (value: unknown): string =>
+  (value === undefined || value === null ? '' : String(value));
+
+const buildYamlSettingsKey = (yaml: any): string =>
+  `${yaml?.serviceType === false ? 0 : 1}${yaml?.targetPort === false ? 0 : 1}${yaml?.nodePort === false ? 0 : 1}`;
+
+const buildIngressTargetsKey = (value: unknown): string =>
+  (Array.isArray(value) ? value.join(',') : '');
+
+const buildNodeStructureLine = (node: NodeLike | undefined): string => {
+  if (!node) return '';
+  const data = node.data || {};
+  return [
+    String(node.id),
+    asStringField(node.type),
+    asStringField(node.parentId),
+    asStringField(data.parentId),
+    asStringField(data.label),
+    asStringField(data.baseName),
+    asStringField(data.name),
+    asStringField(data.namespace),
+    asStringField(data.labels?.app),
+    asKeyField(data.port),
+    asKeyField(data.targetPort),
+    asKeyField(data.nodePort),
+    asStringField(data.serviceType),
+    asKeyField(data.selector),
+    buildIngressTargetsKey(data.ingressTargets),
+    asStringField(data.workloadType),
+    asStringField(data.clusterIP),
+    buildYamlSettingsKey(data.yamlSettings),
+  ].join('\u001f');
 };
+
+const buildNodeStructureKey = (nodes: readonly NodeLike[]): string =>
+  nodes.map((node) => buildNodeStructureLine(node)).join('\u001e');
 
 const getNodeStructureKey = (nodes: readonly NodeLike[]): string => {
   const cached = nodeStructureKeyCache.get(nodes);
