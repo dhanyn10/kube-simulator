@@ -157,6 +157,22 @@ describe('useNodeContainerStyles', () => {
     expect(pendingResult.current.containerClasses).toContain('animate-pulse-slow');
   });
 
+  it('clears workload selection classes when the autocomplete is hovered', () => {
+    const { result } = renderHook(() => useNodeContainerStyles({
+      selected: true,
+      isReady: false,
+      isPending: false,
+      isCrashing: false,
+      color: 'blue',
+      colorMode: 'dark',
+      variant: 'workload',
+      isAutocompleteHovered: true,
+    }));
+
+    expect(result.current.containerClasses).toContain('border-transparent');
+    expect(result.current.containerClasses).not.toContain('border-violet-500');
+  });
+
   it('getRoleDragClasses returns role drag classes for compatible, incompatible, and hovered targets', () => {
     expect(getRoleDragClasses(false, 'Pod', true)).toBe('');
     expect(getRoleDragClasses(true, 'Internet', true)).toBe('role-drag-outside-ns');

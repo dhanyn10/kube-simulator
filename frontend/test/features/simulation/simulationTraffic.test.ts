@@ -135,6 +135,12 @@ describe('simulationTraffic', () => {
       // depUnreachable is not in reachable set -> getInternetNodeTraffic returns 0
       expect(calculateIncomingTraffic(depUnreachable, ctxWithUpdated).traffic).toBe(0);
     });
+
+    it('returns the cached reachable workload count without recomputing', () => {
+      const ctx = { reachableWorkloadCount: new Map([['net-cached', 3]]) } as any;
+
+      expect(getReachableWorkloadCount('net-cached', ctx)).toBe(3);
+    });
   });
 
   describe('getInterpolatedProfileTraffic', () => {
@@ -304,6 +310,50 @@ describe('simulationTraffic', () => {
 
       const profileRes = updateInternetTraffic(profileNode, profileCtx);
       expect(profileRes.traffic).toBe(2500);
+    });
+
+    it('detects a profileTicks-only change after all other runtime metrics stay equal', () => {
+      const internetNode: Node = {
+        id: 'net-profile',
+        position: { x: 0, y: 0 },
+        data: { traffic: 0 },
+      };
+      const runtimeSeed = {
+        currentTraffic: 0,
+        currentTrafficWeight: 1,
+        currentWeightedTraffic: 0,
+        currentHourIndex: 0,
+        currentMinuteIndex: 59,
+        profileTicks: 4,
+      };
+      const previousRuntime = {
+        currentTraffic: 0,
+        currentTrafficWeight: 1,
+        currentWeightedTraffic: 0,
+        currentHourIndex: 1,
+        currentMinuteIndex: 60,
+        profileTicks: 4,
+      };
+      let getCalls = 0;
+      const runtimeStore = {
+        get: () => (getCalls++ === 0 ? runtimeSeed : previousRuntime),
+        set: vi.fn(),
+      };
+      const ctx = {
+        ticks: 10,
+        edgeMap: new Map(),
+        runtimeStore,
+        get: () => ({ simulationSpeed: 1 }),
+      } as any;
+
+      const res = updateInternetTraffic(internetNode, ctx);
+
+      expect(res.traffic).toBe(0);
+      expect(res.hasChanges).toBe(true);
+      expect(runtimeStore.set).toHaveBeenCalledWith('net-profile', expect.objectContaining({
+        currentMinuteIndex: 60,
+        profileTicks: 5,
+      }));
     });
   });
 
@@ -971,6 +1021,34 @@ describe('simulationTraffic', () => {
 
       expect(ctx.updatedNodes[0].data.replicas).toBe(4);
       expect(ctx.updatedNodes[0].data.lowCpuTicks ?? 0).toBe(0);
+    });
+
+    it('reads the lowCpuTicks stabilization counter from the runtime store', () => {
+      const initial: Node = {
+        id: 'dep-runtime-ticks',
+        position: { x: 0, y: 0 },
+        data: {
+          replicas: 4,
+          hpas: [{ minReplicas: 1, maxReplicas: 8, targetCPU: 50 }],
+        },
+      };
+      const runtimeByNode = new Map<string, any>([['dep-runtime-ticks', { lowCpuTicks: 2 }]]);
+      const runtimeStore = {
+        get: (id: string) => runtimeByNode.get(id),
+        set: (id: string, patch: any) => {
+          runtimeByNode.set(id, { ...runtimeByNode.get(id), ...patch });
+        },
+      };
+      const ctx = {
+        updatedNodes: [{ ...initial, data: { ...initial.data } }],
+        nodeIndexMap: new Map([['dep-runtime-ticks', 0]]),
+        runtimeStore,
+        get: () => ({ addActivityLog: vi.fn() }) as any,
+      } as any;
+
+      expect(handleHpaScaling(initial, 10, ctx)).toBe(false);
+      expect(runtimeByNode.get('dep-runtime-ticks')?.lowCpuTicks).toBe(3);
+      expect(ctx.updatedNodes[0].data.replicas).toBe(4);
     });
   });
 });
