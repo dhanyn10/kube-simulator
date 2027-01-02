@@ -6,20 +6,20 @@ import type { Role, ClusterRole, RoleBinding, ClusterRoleBinding } from 'kuberne
 import { sanitizeName } from './sharedPrimitives';
 import { getNamespace } from './sharedGraph';
 
+const normalizeRoleRules = (rawRules: unknown): any[] => {
+  if (!Array.isArray(rawRules)) return [];
+  return rawRules.map((rule: any) => ({
+    apiGroups: Array.isArray(rule?.apiGroups) ? rule.apiGroups : [],
+    resources: Array.isArray(rule?.resources) ? rule.resources : [],
+    verbs: Array.isArray(rule?.verbs) ? rule.verbs : [],
+  }));
+};
+
 /** Builds a Role or ClusterRole manifest from a canvas RBAC node. */
 export const buildRoleManifest = (node: any, metadata: any): Role | ClusterRole => {
   const isClusterRole = node.data?.roleKind === 'ClusterRole' || (!metadata.namespace && node.data?.roleKind !== 'Role');
   const kind: 'Role' | 'ClusterRole' = isClusterRole ? 'ClusterRole' : 'Role';
-
-  const rawRules = Array.isArray(node.data?.rules) && node.data.rules.length > 0
-    ? node.data.rules
-    : [{ apiGroups: [''], resources: ['pods'], verbs: ['get', 'list', 'watch'] }];
-
-  const rules = rawRules.map((r: any) => ({
-    apiGroups: Array.isArray(r.apiGroups) ? r.apiGroups : [''],
-    resources: Array.isArray(r.resources) ? r.resources : ['pods'],
-    verbs: Array.isArray(r.verbs) ? r.verbs : ['get', 'list'],
-  }));
+  const rules = normalizeRoleRules(node.data?.rules);
 
   const roleMeta = { ...metadata };
   if (isClusterRole) {
@@ -123,15 +123,7 @@ export const buildAttachedRoleManifest = (
     metadata.namespace = namespace;
   }
 
-  const rawRules = Array.isArray(roleItem.rules) && roleItem.rules.length > 0
-    ? roleItem.rules
-    : [{ apiGroups: [''], resources: ['pods'], verbs: ['get', 'list', 'watch'] }];
-
-  const rules = rawRules.map((r: any) => ({
-    apiGroups: Array.isArray(r.apiGroups) ? r.apiGroups : [''],
-    resources: Array.isArray(r.resources) ? r.resources : ['pods'],
-    verbs: Array.isArray(r.verbs) ? r.verbs : ['get', 'list'],
-  }));
+  const rules = normalizeRoleRules(roleItem.rules);
 
   return {
     apiVersion: 'rbac.authorization.k8s.io/v1' as const,
@@ -153,9 +145,6 @@ export const buildAttachedRoleBindingManifest = (
   const roleRefName = sanitizeName(rbItem.roleRef) || 'attached-role';
 
   const subjects = extractRoleSubjects(undefined, rbItem.subjects, namespace);
-  if (subjects.length === 0) {
-    subjects.push({ kind: 'User', name: 'app-user', apiGroup: 'rbac.authorization.k8s.io' });
-  }
 
   const metadata: any = { name: bindingName };
   if (namespace) {
