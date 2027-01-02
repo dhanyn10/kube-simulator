@@ -258,6 +258,34 @@ describe('IngressConfig', () => {
     });
   });
 
+  it('falls back to the service node id when a ClusterIP service has no label', () => {
+    useFlowStore.setState({
+      colorMode: 'dark',
+      nodes: [
+        { id: 'svc1', type: 'Service', data: { label: 'web-service', serviceType: 'ClusterIP' } },
+        { id: 'svc-nolabel', type: 'Service', data: { serviceType: 'ClusterIP' } },
+      ],
+      edges: [],
+    });
+
+    render(
+      <IngressConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /web-service/i }));
+    fireEvent.click(screen.getByRole('button', { name: /svc-nolabel/i }));
+
+    expect(performUpdate).toHaveBeenCalledWith({
+      backendServiceName: 'svc-nolabel',
+      servicePort: 80,
+    });
+  });
+
   it('removes the active backend relation from the section when backend YAML is excluded', () => {
     const excludedNode = {
       ...selectedNode,

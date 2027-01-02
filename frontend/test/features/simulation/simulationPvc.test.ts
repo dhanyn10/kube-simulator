@@ -622,6 +622,29 @@ describe('simulationPvc', () => {
       expect(ctx.updatedNodes.find((n) => n.id === 'pvc-rwx')?.data.pvcStatus).toBe('Multi-Attach Error');
       expect(ctx.updatedNodes.find((n) => n.id === 'pod-web')?.data.status).toBe('pending');
     });
+
+    it('blocks multi-replica workloads mounted on a ReadWriteOncePod PVC', () => {
+      const pvcNode: Node = {
+        id: 'pvc-rwop',
+        type: 'PVC',
+        data: { label: 'single-pod-vol', accessMode: 'ReadWriteOncePod', pvcStatus: 'Bound' },
+        position: { x: 0, y: 0 },
+      };
+      const depNode: Node = {
+        id: 'dep-rwop',
+        type: 'Deployment',
+        data: { replicas: 2 },
+        position: { x: 0, y: 0 },
+      };
+      const edge: Edge = { id: 'e1', source: 'dep-rwop', target: 'pvc-rwop', data: {} };
+
+      const ctx = createMockCtx([pvcNode, depNode], [edge]);
+      const res = checkPvcReadiness(depNode, ctx);
+
+      expect(res.isBlocked).toBe(true);
+      expect(res.hasChanges).toBe(true);
+      expect(ctx.updatedNodes.find((n) => n.id === 'pvc-rwop')?.data.pvcStatus).toBe('Multi-Attach Error');
+    });
   });
 
   describe('handlePvcMultiAttachError helper directly', () => {

@@ -189,6 +189,38 @@ describe('manifest resources', () => {
 
     expect(isStatefulSetVolumeClaimTemplate('pvc-1', nodeMap, targetEdgeMap)).toBe(false);
   });
+
+  it('falls back to the workload node type when the effective kind becomes unavailable', () => {
+    const makeDynamicWorkload = (id: string, label: string) => {
+      let workloadTypeReads = 0;
+      return {
+        id,
+        type: 'CustomWorkload',
+        data: {
+          label,
+          get workloadType() {
+            return workloadTypeReads++ === 0 ? 'Deployment' : undefined;
+          },
+        },
+      };
+    };
+
+    const hpaWorkload = makeDynamicWorkload('dep-hpa-fallback', 'web');
+    const hpa = { id: 'hpa-1', type: 'HPA', data: { label: 'hpa', minReplicas: 1, maxReplicas: 3 } };
+    const hpaNodeMap = new Map([[hpaWorkload.id, hpaWorkload], [hpa.id, hpa]]);
+    const hpaSourceEdges = new Map([[hpa.id, [{ source: hpa.id, target: hpaWorkload.id }]]]);
+
+    expect(buildHpaManifest(hpa, { name: 'hpa' }, hpaNodeMap, hpaSourceEdges)?.spec.scaleTargetRef.kind)
+      .toBe('CustomWorkload');
+
+    const vpaWorkload = makeDynamicWorkload('dep-vpa-fallback', 'api');
+    const vpa = { id: 'vpa-1', type: 'VPA', data: { label: 'vpa', updateMode: 'Auto' } };
+    const vpaNodeMap = new Map([[vpaWorkload.id, vpaWorkload], [vpa.id, vpa]]);
+    const vpaSourceEdges = new Map([[vpa.id, [{ source: vpa.id, target: vpaWorkload.id }]]]);
+
+    expect(buildVpaManifest(vpa, { name: 'vpa' }, vpaNodeMap, vpaSourceEdges)?.spec.targetRef.kind)
+      .toBe('CustomWorkload');
+  });
 });
 
 describe('manifest workloads', () => {
