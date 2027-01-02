@@ -7,72 +7,19 @@ import {
   hasValidIngressBackend,
   hasValidServiceSelectorTarget,
   isServiceSelectorMatching,
-  type SelectorLookup,
 } from './reachabilitySelectorHelpers';
-
-interface PreparedGraph extends SelectorLookup {
-  readonly nodeMap: Map<string, Node>;
-  readonly incomingByTarget: Map<string, Edge[]>;
-  readonly childPodsByParent: Map<string, Node[]>;
-  readonly workloadCandidates: Node[];
-  readonly serviceCandidates: Node[];
-}
-
-const appendToBucket = <K, T>(map: Map<K, T[]>, key: K, value: T): void => {
-  const bucket = map.get(key);
-  if (bucket) bucket.push(value);
-  else map.set(key, [value]);
-};
-
-const getPodParentKeys = (node: Node): string[] => {
-  const primaryParent = node.parentId ? String(node.parentId) : undefined;
-  const dataParent = node.data?.parentId ? String(node.data.parentId) : undefined;
-  if (!primaryParent) return dataParent ? [dataParent] : [];
-  if (dataParent && dataParent !== primaryParent) return [primaryParent, dataParent];
-  return [primaryParent];
-};
-
-const indexChildPod = (node: Node, childPodsByParent: Map<string, Node[]>): void => {
-  if (node.type !== 'Pod') return;
-  for (const key of getPodParentKeys(node)) {
-    appendToBucket(childPodsByParent, key, node);
-  }
-};
-
-const indexIncomingEdges = (
-  edgeMap: Map<string, Edge[]>,
-  incomingByTarget: Map<string, Edge[]>
-): void => {
-  for (const edges of edgeMap.values()) {
-    for (const edge of edges) appendToBucket(incomingByTarget, String(edge.target), edge);
-  }
-};
-
-/** Builds node/edge lookup tables once for the whole reachability traversal. */
-const buildPreparedGraph = (nodes: Node[], edgeMap: Map<string, Edge[]>): PreparedGraph => {
-  const nodeMap = new Map<string, Node>();
-  const incomingByTarget = new Map<string, Edge[]>();
-  const childPodsByParent = new Map<string, Node[]>();
-  const workloadCandidates: Node[] = [];
-  const serviceCandidates: Node[] = [];
-
-  for (const node of nodes) {
-    nodeMap.set(String(node.id), node);
-    if (WORKLOAD_ATTACHMENT_TYPES.has(node.type || '')) workloadCandidates.push(node);
-    if (node.type === 'Service') serviceCandidates.push(node);
-    indexChildPod(node, childPodsByParent);
-  }
-  indexIncomingEdges(edgeMap, incomingByTarget);
-
-  return { nodeMap, incomingByTarget, childPodsByParent, workloadCandidates, serviceCandidates };
-};
+import {
+  buildReachabilityGraph,
+  getChildPodNodes,
+  type PreparedReachabilityGraph,
+} from './reachabilityGraphLookup';
 
 const isServiceValidForProcessing = (
   currentNode: Node,
   currentId: string,
   nodes: Node[],
   edgeMap: Map<string, Edge[]>,
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (currentNode.type !== 'Service') return true;
 
@@ -92,18 +39,12 @@ const isTargetOnEntryNode = (
   node: Node,
   nodes: Node[],
   entryNode: string,
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (node.type === 'Pod') {
     return getAssignedWorker(node.data, node.id) === entryNode;
   }
-  const childPods = prepared
-    ? (prepared.childPodsByParent.get(String(node.id)) || [])
-    : nodes.filter(
-        childPod =>
-          childPod.type === 'Pod' &&
-          (String(childPod.parentId) === String(node.id) || String(childPod.data?.parentId) === String(node.id))
-      );
+  const childPods = getChildPodNodes(node, nodes, prepared);
   if (childPods.length > 0) {
     return childPods.some(childPod => getAssignedWorker(childPod.data, childPod.id) === entryNode);
   }
@@ -114,7 +55,7 @@ const isLocalPolicyBlocked = (
   currentNode: Node,
   target: Node,
   nodes: Node[],
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   const serviceType = currentNode.data?.serviceType || 'ClusterIP';
   if (serviceType !== 'NodePort' && serviceType !== 'LoadBalancer') return false;
@@ -129,7 +70,7 @@ const enqueueDynamicServiceTargets = (
   nodes: Node[] | undefined,
   queue: string[],
   edgeMap?: Map<string, Edge[]>,
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ) => {
   if (currentNode.type !== 'Service' || !nodes) return;
   const candidates = prepared ? prepared.workloadCandidates : nodes;
@@ -163,7 +104,7 @@ const enqueueDynamicIngressTargets = (
   currentNode: Node,
   nodes: Node[] | undefined,
   queue: string[],
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ) => {
   if (currentNode.type !== 'Ingress' || !nodes) return;
   const targetServiceNames = getIngressTargetServiceNames(currentNode);
@@ -188,7 +129,7 @@ const canProcessOutgoingEdges = (
   currentId: string,
   nodes: Node[],
   edgeMap: Map<string, Edge[]>,
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (!isServiceValidForProcessing(currentNode, currentId, nodes, edgeMap, prepared)) return false;
   if (currentNode.type === 'Ingress' && !hasValidIngressBackend(currentNode, nodes, edgeMap, prepared)) {
@@ -204,7 +145,7 @@ const shouldSkipServiceWorkloadEdge = (
   targetNode: Node | undefined,
   nodes: Node[] | undefined,
   edgeMap: Map<string, Edge[]>,
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (currentNode?.type !== 'Service' || !targetNode) return false;
   if (!WORKLOAD_ATTACHMENT_TYPES.has(targetNode.type || '')) return false;
@@ -217,7 +158,7 @@ const processOutgoingEdges = (
   activeEdgesSet: Set<string>,
   queue: string[],
   nodes?: Node[],
-  prepared?: PreparedGraph
+  prepared?: PreparedReachabilityGraph
 ) => {
   const currentNode = prepared
     ? prepared.nodeMap.get(currentId)
@@ -257,7 +198,7 @@ export const calculateReachability = (
   const activeEdgesSet = activeSimulationEdges instanceof Set
     ? activeSimulationEdges
     : new Set(activeSimulationEdges);
-  const prepared = allNodes ? buildPreparedGraph(allNodes, edgeMap) : undefined;
+  const prepared = allNodes ? buildReachabilityGraph(allNodes, edgeMap) : undefined;
 
   let queueIndex = 0;
   while (queueIndex < queue.length) {

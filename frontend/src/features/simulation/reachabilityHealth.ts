@@ -4,74 +4,12 @@ import {
   WORKLOAD_ATTACHMENT_TYPES,
   hasValidIngressBackend,
   isServiceSelectorMatching,
-  type SelectorLookup,
 } from './reachabilitySelectorHelpers';
-
-interface HealthPreparedGraph extends SelectorLookup {
-  readonly nodeMap: ReadonlyMap<string, Node>;
-  readonly incomingByTarget: ReadonlyMap<string, Edge[]>;
-  readonly childPodsByParent: ReadonlyMap<string, Node[]>;
-  readonly workloadCandidates: readonly Node[];
-  readonly hasIngress: boolean;
-}
-
-const appendToBucket = <T,>(map: Map<string, T[]>, key: string, value: T): void => {
-  const bucket = map.get(key);
-  if (bucket) bucket.push(value);
-  else map.set(key, [value]);
-};
-
-const getPodParentKeys = (node: Node): string[] => {
-  const primaryParent = node.parentId ? String(node.parentId) : undefined;
-  const dataParent = node.data?.parentId ? String(node.data.parentId) : undefined;
-  if (!primaryParent) return dataParent ? [dataParent] : [];
-  if (dataParent && dataParent !== primaryParent) return [primaryParent, dataParent];
-  return [primaryParent];
-};
-
-const indexChildPod = (node: Node, childPodsByParent: Map<string, Node[]>): void => {
-  if (node.type !== 'Pod') return;
-  for (const key of getPodParentKeys(node)) {
-    appendToBucket(childPodsByParent, key, node);
-  }
-};
-
-const indexIncomingEdges = (
-  edgeMap: Map<string, Edge[]> | undefined,
-  incomingByTarget: Map<string, Edge[]>
-): void => {
-  if (!edgeMap) return;
-  for (const edges of edgeMap.values()) {
-    for (const edge of edges) appendToBucket(incomingByTarget, String(edge.target), edge);
-  }
-};
-
-const buildHealthPrepared = (
-  nodes: Node[],
-  edgeMap?: Map<string, Edge[]>
-): HealthPreparedGraph => {
-  const nodeMap = new Map<string, Node>();
-  const childPodsByParent = new Map<string, Node[]>();
-  const incomingByTarget = new Map<string, Edge[]>();
-  const workloadCandidates: Node[] = [];
-  let hasIngress = false;
-
-  for (const node of nodes) {
-    nodeMap.set(String(node.id), node);
-    if (WORKLOAD_ATTACHMENT_TYPES.has(node.type || '')) workloadCandidates.push(node);
-    if (node.type === 'Ingress') hasIngress = true;
-    indexChildPod(node, childPodsByParent);
-  }
-  indexIncomingEdges(edgeMap, incomingByTarget);
-
-  return { nodeMap, incomingByTarget, childPodsByParent, workloadCandidates, hasIngress };
-};
-
-const getChildPodNodes = (node: Node, nodes: Node[]): Node[] =>
-  nodes.filter(candidate =>
-    candidate.type === 'Pod' &&
-    (String(candidate.parentId) === String(node.id) || String(candidate.data?.parentId) === String(node.id))
-  );
+import {
+  buildReachabilityGraph,
+  getChildPodNodes,
+  type PreparedReachabilityGraph,
+} from './reachabilityGraphLookup';
 
 /**
  * A controller is available while at least one replica Pod is ready. A Service
@@ -81,11 +19,9 @@ const getChildPodNodes = (node: Node, nodes: Node[]): Node[] =>
 const isControllerUnready = (
   node: Node,
   nodes: Node[],
-  prepared?: HealthPreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
-  const childPods = prepared
-    ? (prepared.childPodsByParent.get(String(node.id)) || [])
-    : getChildPodNodes(node, nodes);
+  const childPods = getChildPodNodes(node, nodes, prepared);
   if (childPods.length > 0) {
     return !childPods.some(pod => pod.data?.status === 'ready');
   }
@@ -95,7 +31,7 @@ const isControllerUnready = (
 const isWorkloadNodeUnreadyInternal = (
   node: Node | undefined,
   nodes: Node[],
-  prepared?: HealthPreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (!node) return true;
   if (node.type === 'Deployment' || node.type === 'StatefulSet') {
@@ -118,7 +54,7 @@ const checkNodeUnreadyInternal = (
   node: Node | undefined,
   nodes: Node[],
   edgeMap?: Map<string, Edge[]>,
-  prepared?: HealthPreparedGraph
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (!node) return true;
 
@@ -164,7 +100,7 @@ const hasUnreadyDownstreamPath = (
   startTargetId: string,
   graph: ReachabilityGraph,
   activeEdgesSet: Set<string>,
-  prepared: HealthPreparedGraph
+  prepared: PreparedReachabilityGraph
 ): boolean => {
   const visited = new Set<string>();
   const queue = [startTargetId];
@@ -209,7 +145,7 @@ export const isInternetConnectionUnhealthy = (
   const activeEdgesSet = activeSimulationEdges instanceof Set
     ? activeSimulationEdges
     : new Set(activeSimulationEdges || []);
-  const prepared = buildHealthPrepared(graph.nodes, graph.edgeMap);
+  const prepared = buildReachabilityGraph(graph.nodes, graph.edgeMap);
 
   for (const edge of outgoingEdges) {
     if (edge.data?.validationError) return true;
