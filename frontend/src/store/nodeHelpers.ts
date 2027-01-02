@@ -73,7 +73,7 @@ const mergeAttachedItems = (existing: unknown, incoming: unknown[]): unknown[] =
 
 interface OrphanAttachmentResolution {
   readonly isOrphan: boolean;
-  readonly target: any | null;
+  readonly target: Record<string, any> | null;
 }
 
 const resolveOrphanAttachmentTarget = (
