@@ -1,4 +1,5 @@
 import type { K8sSecretItem } from '@/types';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { sanitizeSlug } from '@/lib/utils';
 import type { ComponentOption } from '@/types/formTypes';
 import { buildSecretItem, syncNodesSecret } from './secretModalHelpers';
@@ -29,8 +30,8 @@ export function buildSecretModalSaveItem({
   updateNodeData,
 }: BuildSecretSaveItemParams): K8sSecretItem {
   const validData = dataItems
-    .filter((item: any) => item.key.trim() !== '')
-    .map((item: any) => ({ key: item.key.trim(), value: item.value }));
+    .map((item: any) => ({ key: sanitizeConfigKey(item.key), value: item.value }))
+    .filter((item) => item.key !== '');
   const targetId = activeItem?.id || initialSecret?.id || secretId || `secret-${Date.now()}`;
   const trimmedName = secretName?.trim();
   const effectiveName = trimmedName ? sanitizeSlug(trimmedName) : targetId;

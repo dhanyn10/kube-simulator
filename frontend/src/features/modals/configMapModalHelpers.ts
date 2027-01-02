@@ -1,4 +1,5 @@
 import { K8sConfigMapItem } from '@/types';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { sanitizeSlug } from '@/lib/utils';
 import type { KeyValueItem } from '@/types/formTypes';
 import type { OverviewItem } from '@/features/workload/attachedResourceOverviewHelpers';
@@ -68,7 +69,10 @@ export const buildConfigMapItem = (
   return {
     id,
     name: name || id,
-    configData,
+    configData: configData.map((entry) => ({
+      key: sanitizeConfigKey(entry.key),
+      value: entry.value,
+    })),
   };
 };
 

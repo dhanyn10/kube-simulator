@@ -1,6 +1,7 @@
 import { useFlowStore } from '@/store';
 import { Settings, Type, Lock, Shield } from 'lucide-react';
 import { getSecretNodeItems, getSecretNodeWritePatch } from '@/lib/secretNodeData';
+import { sanitizeConfigKey } from '@/lib/configKey';
 import { KeyValueConfig } from './KeyValueConfig';
 
 interface DataResourceConfigProps {
@@ -25,7 +26,11 @@ export const DataResourceConfig = ({
   const colorMode = useFlowStore((state) => state.colorMode);
   const data = selectedNode.data;
   const isSecret = selectedNode.type === 'Secret';
-  const configData = isSecret ? getSecretNodeItems(data) : (data.configData || []);
+  const rawConfigData = isSecret ? getSecretNodeItems(data) : (data.configData || []);
+  const configData = rawConfigData.map((item) => ({
+    ...item,
+    key: sanitizeConfigKey(item.key),
+  }));
   const handleUpdate = (updates: any) => {
     if (!isSecret || !updates || !('configData' in updates)) {
       performUpdate(updates);

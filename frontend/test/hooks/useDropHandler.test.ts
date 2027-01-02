@@ -486,6 +486,42 @@ describe('useDropHandler', () => {
       );
     });
 
+    it('rejects ResourceLimit drops onto non-workload nodes', () => {
+      const svcNode = {
+        id: 'svc1',
+        type: 'Service',
+        position: { x: 0, y: 0 },
+        width: 300,
+        height: 200,
+        data: { label: 'My Service' }
+      };
+      const addLogSpy = vi.fn();
+      useFlowStore.setState({
+        nodes: [svcNode] as any,
+        resourceLimitModalTargetNode: null,
+        addLog: addLogSpy
+      });
+
+      const { result } = renderHook(() => useDropHandler(mockScreenToFlowPosition));
+      const mockEvent = {
+        preventDefault: vi.fn(),
+        clientX: 50,
+        clientY: 50,
+        dataTransfer: { getData: vi.fn().mockReturnValue('ResourceLimit') }
+      } as any;
+
+      act(() => {
+        result.current.onDrop(mockEvent);
+      });
+
+      expect(useFlowStore.getState().resourceLimitModalTargetNode).toBeNull();
+      expect(addLogSpy).toHaveBeenCalledWith(
+        'warn',
+        expect.stringContaining('ResourceLimit must be dropped onto an existing card'),
+        'UI'
+      );
+    });
+
     it('onDrop handles dropping a ResourceLimit onto a target workload card', () => {
       const depNode = {
         id: 'dep1',

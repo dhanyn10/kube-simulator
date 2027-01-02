@@ -11,10 +11,33 @@ import {
   buildStatefulSetManifest,
 } from '@/features/manifest/workloads';
 import { logger } from '@/features/logging/logger';
+import { getNamespace } from '@/features/manifest/sharedGraph';
 
 describe('manifest resources', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('resolves namespace from explicit data, data.parentId, and parent chains', () => {
+    const ns = { id: 'ns-1', type: 'Namespace', data: { label: 'My Namespace' } };
+    const dep = { id: 'dep-1', type: 'Deployment', parentId: 'ns-1', data: {} };
+    const objDataParent = { id: 'obj-1', type: 'ConfigMap', data: { parentId: 'ns-1' } };
+    const objChained = { id: 'obj-2', type: 'Secret', parentId: 'dep-1', data: {} };
+    const objExplicit = { id: 'obj-3', type: 'ConfigMap', data: { namespace: 'Explicit NS' } };
+    const orphan = { id: 'obj-4', type: 'ConfigMap', parentId: 'missing', data: {} };
+    const nodeMap = new Map<string, any>([
+      [ns.id, ns],
+      [dep.id, dep],
+      [objDataParent.id, objDataParent],
+      [objChained.id, objChained],
+      [objExplicit.id, objExplicit],
+      [orphan.id, orphan],
+    ]);
+
+    expect(getNamespace(objDataParent, nodeMap)).toBe('my-namespace');
+    expect(getNamespace(objChained, nodeMap)).toBe('my-namespace');
+    expect(getNamespace(objExplicit, nodeMap)).toBe('explicit-ns');
+    expect(getNamespace(orphan, nodeMap)).toBe('');
   });
 
   it('returns false when an edge points to a missing node', () => {

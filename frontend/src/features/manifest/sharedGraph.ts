@@ -22,12 +22,31 @@ export const buildEdgeMaps = (edges: any[]) => {
   return { sourceEdgeMap, targetEdgeMap };
 };
 
-/** Resolves the namespace name from a node's Namespace parent, if any. */
+/**
+ * Resolves the namespace name from explicit `data.namespace` or by walking the
+ * parent chain (both `parentId` and `data.parentId`), matching
+ * `resolveNodeNamespace` in the UI. Returns '' when no namespace is set.
+ */
 export const getNamespace = (node: any, nodeMap: Map<string, any>): string => {
-  if (!node.parentId) return '';
-  const parent = nodeMap.get(node.parentId);
-  if (parent?.type === 'Namespace') {
-    return sanitizeName(parent?.data?.label || '');
+  if (!node) return '';
+  const explicitNamespace = node.data?.namespace;
+  if (typeof explicitNamespace === 'string' && explicitNamespace.trim()) {
+    return sanitizeName(explicitNamespace.trim());
+  }
+
+  let current: any = node;
+  const seen = new Set<string>();
+  let parentId = current.parentId || current.data?.parentId;
+  while (parentId && !seen.has(String(parentId))) {
+    const id = String(parentId);
+    seen.add(id);
+    const parent = nodeMap.get(id);
+    if (!parent) return '';
+    if (parent.type === 'Namespace') {
+      return sanitizeName(parent.data?.label || parent.data?.name || parent.id || '');
+    }
+    current = parent;
+    parentId = current.parentId || current.data?.parentId;
   }
   return '';
 };

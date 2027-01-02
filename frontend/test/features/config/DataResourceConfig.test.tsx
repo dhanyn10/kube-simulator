@@ -149,6 +149,35 @@ describe('DataResourceConfig', () => {
     expect(patch.configData).toBeUndefined();
   });
 
+  it('shows sanitized keys and saves sanitized key edits', () => {
+    const selectedNode = {
+      id: 'cm-key',
+      type: 'ConfigMap',
+      data: {
+        label: 'Sanitized CM',
+        configData: [{ key: 'my key!!', value: 'v' }],
+        displaySettings: { data: true },
+        yamlSettings: { data: true }
+      }
+    };
+
+    render(
+      <DataResourceConfig
+        selectedNode={selectedNode}
+        performUpdate={performUpdate}
+        toggleVisibility={toggleVisibility}
+        toggleYaml={toggleYaml}
+      />
+    );
+
+    expect(screen.getByDisplayValue('my_key_')).toBeDefined();
+    fireEvent.change(screen.getByDisplayValue('my_key_'), { target: { value: 'new key!' } });
+
+    expect(performUpdate).toHaveBeenCalledWith({
+      configData: [expect.objectContaining({ key: 'new_key_', value: 'v' })]
+    });
+  });
+
   it('handles adding new items and toggles, triggering onToggle and onYamlToggle callbacks on lines 54 and 56', () => {
     const selectedNode = {
       id: 'cm1',

@@ -33,8 +33,9 @@ const isPositionInsideNode = (
   );
 };
 
-// HPA can only scale controllers that own a pod template, not a bare Pod.
+// HPA/VPA and ResourceLimit only apply to controller workloads in manifests.
 const WORKLOAD_ATTACHMENT_TARGETS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
+const WORKLOAD_ONLY_ATTACH_TYPES = new Set(['HPA', 'VPA', 'ResourceLimit']);
 
 const findRoleTargetNode = (
   roleCenter: { x: number; y: number },
@@ -44,7 +45,7 @@ const findRoleTargetNode = (
 ): Node | undefined => {
   const candidates = nodes.filter((n) => {
     if (!isPositionInsideNode(roleCenter, n, nodeMap)) return false;
-    if (itemType === 'HPA' || itemType === 'VPA') {
+    if (itemType && WORKLOAD_ONLY_ATTACH_TYPES.has(itemType)) {
       return WORKLOAD_ATTACHMENT_TARGETS.has(n.type || '');
     }
     return true;
