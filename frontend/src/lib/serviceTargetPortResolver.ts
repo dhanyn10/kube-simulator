@@ -400,6 +400,108 @@ export interface ServiceCardSelectorDisplay {
   readonly isIngressTarget: boolean;
 }
 
+const resolveNodeNamespaceSafe = (
+  node: NodeLike,
+  nodeList: readonly NodeLike[],
+  nodeMap: NodeLookup
+): string => resolveNodeNamespace(node as any, nodeList as any, nodeMap as any);
+
+const hasMatchingWorkloadInNamespace = (
+  serviceNode: NodeLike,
+  selector: string,
+  nodeList: readonly NodeLike[],
+  nodeMap: NodeLookup
+): boolean => {
+  const serviceNamespace = resolveNodeNamespaceSafe(serviceNode, nodeList, nodeMap);
+  for (const candidate of nodeMap.values()) {
+    if (!WORKLOAD_TYPES.has(candidate.type || '')) continue;
+    if (resolveNodeNamespaceSafe(candidate, nodeList, nodeMap) !== serviceNamespace) continue;
+    if (workloadMatchesServiceSelector(candidate, nodeMap, selector)) return true;
+  }
+  return false;
+};
+
+const resolveWorkloadSelectorDisplay = (
+  serviceId: string,
+  serviceData: any,
+  nodeList: readonly NodeLike[],
+  nodeMap: NodeLookup,
+  sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>,
+  targetEdgeMap: ReadonlyMap<string, EdgeLike[]>
+): ServiceCardSelectorDisplay => {
+  const serviceNode: NodeLike = { id: String(serviceId), type: 'Service', data: serviceData };
+  const selector = resolveEffectiveServiceSelector(
+    serviceNode,
+    nodeMap,
+    sourceEdgeMap.get(String(serviceId)) || [],
+    targetEdgeMap.get(String(serviceId)) || [],
+    sanitizeName(serviceData?.label || serviceId)
+  );
+  if (!selector) {
+    return { isSelectorValid: false, selectorText: '---', isIngressTarget: false };
+  }
+
+  const isSelectorValid = hasMatchingWorkloadInNamespace(serviceNode, selector, nodeList, nodeMap);
+  return {
+    isSelectorValid,
+    selectorText: isSelectorValid ? selector : '---',
+    isIngressTarget: false,
+  };
+};
+
+const collectIngressNodes = (nodeMap: NodeLookup): NodeLike[] => {
+  const ingressNodes: NodeLike[] = [];
+  for (const node of nodeMap.values()) {
+    if (isIngressNode(node)) ingressNodes.push(node);
+  }
+  return ingressNodes;
+};
+
+const getConfiguredIngressTargets = (serviceData: any): string[] =>
+  Array.isArray(serviceData?.ingressTargets)
+    ? serviceData.ingressTargets.filter((target: unknown): target is string => typeof target === 'string')
+    : [];
+
+const findOutgoingIngressNode = (
+  serviceId: string,
+  nodeMap: NodeLookup,
+  sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>
+): NodeLike | undefined => {
+  const outgoing = sourceEdgeMap.get(String(serviceId)) || [];
+  for (const edge of outgoing) {
+    const target = nodeMap.get(String(edge.target));
+    if (isIngressNode(target)) return target;
+  }
+  return undefined;
+};
+
+const resolveIngressTargetDisplay = (
+  serviceId: string,
+  serviceData: any,
+  nodeMap: NodeLookup,
+  sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>
+): ServiceCardSelectorDisplay => {
+  const ingressNodes = collectIngressNodes(nodeMap);
+  const validTargets = getConfiguredIngressTargets(serviceData).filter((target) =>
+    ingressNodes.some((node) => ingressNodeMatchesReference(node, target))
+  );
+  if (validTargets.length > 0) {
+    return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
+  }
+
+  const selector = serviceData?.selector ? String(serviceData.selector) : '';
+  if (selector && ingressNodes.some((node) => ingressNodeMatchesReference(node, selector))) {
+    return { isSelectorValid: true, selectorText: selector, isIngressTarget: true };
+  }
+
+  const edgeIngress = findOutgoingIngressNode(serviceId, nodeMap, sourceEdgeMap);
+  if (edgeIngress) {
+    return { isSelectorValid: true, selectorText: getIngressLabel(edgeIngress), isIngressTarget: true };
+  }
+
+  return { isSelectorValid: false, selectorText: '---', isIngressTarget: true };
+};
+
 /**
  * Resolves the selector/routing-target display shown on a canvas Service card.
  * Ingress-targeting decisions mirror the manifest exporter, while workload
@@ -417,65 +519,15 @@ export const resolveServiceCardSelectorDisplay = (
   const { sourceEdgeMap, targetEdgeMap } = getCachedEdgeMaps(edgeList);
   const serviceNode: NodeLike = { id: String(serviceId), type: 'Service', data: serviceData };
 
-  if (!isServiceTargetingIngress(serviceNode, nodeMap, sourceEdgeMap)) {
-    const fallbackName = sanitizeName(serviceData?.label || serviceId);
-    const selector = resolveEffectiveServiceSelector(
-      serviceNode,
-      nodeMap,
-      sourceEdgeMap.get(String(serviceId)) || [],
-      targetEdgeMap.get(String(serviceId)) || [],
-      fallbackName
-    );
-    if (!selector) {
-      return { isSelectorValid: false, selectorText: '---', isIngressTarget: false };
-    }
-
-    const serviceNamespace = resolveNodeNamespace(serviceNode as any, nodeList as any, nodeMap as any);
-    let hasMatchingWorkload = false;
-    for (const candidate of nodeMap.values()) {
-      if (!WORKLOAD_TYPES.has(candidate.type || '')) continue;
-      const candidateNamespace = resolveNodeNamespace(candidate as any, nodeList as any, nodeMap as any);
-      if (candidateNamespace !== serviceNamespace) continue;
-      if (workloadMatchesServiceSelector(candidate, nodeMap, selector)) {
-        hasMatchingWorkload = true;
-        break;
-      }
-    }
-
-    return {
-      isSelectorValid: hasMatchingWorkload,
-      selectorText: hasMatchingWorkload ? selector : '---',
-      isIngressTarget: false,
-    };
+  if (isServiceTargetingIngress(serviceNode, nodeMap, sourceEdgeMap)) {
+    return resolveIngressTargetDisplay(serviceId, serviceData, nodeMap, sourceEdgeMap);
   }
-
-  const ingressNodes: NodeLike[] = [];
-  for (const node of nodeMap.values()) {
-    if (isIngressNode(node)) ingressNodes.push(node);
-  }
-
-  const configuredTargets: string[] = Array.isArray(serviceData?.ingressTargets)
-    ? serviceData.ingressTargets.filter((target: unknown): target is string => typeof target === 'string')
-    : [];
-  const validTargets = configuredTargets.filter((target) =>
-    ingressNodes.some((node) => ingressNodeMatchesReference(node, target))
+  return resolveWorkloadSelectorDisplay(
+    serviceId,
+    serviceData,
+    nodeList,
+    nodeMap,
+    sourceEdgeMap,
+    targetEdgeMap
   );
-  if (validTargets.length > 0) {
-    return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
-  }
-
-  const selector = serviceData?.selector ? String(serviceData.selector) : '';
-  if (selector && ingressNodes.some((node) => ingressNodeMatchesReference(node, selector))) {
-    return { isSelectorValid: true, selectorText: selector, isIngressTarget: true };
-  }
-
-  const outgoing = sourceEdgeMap.get(String(serviceId)) || [];
-  for (const edge of outgoing) {
-    const target = nodeMap.get(String(edge.target));
-    if (isIngressNode(target)) {
-      return { isSelectorValid: true, selectorText: getIngressLabel(target), isIngressTarget: true };
-    }
-  }
-
-  return { isSelectorValid: false, selectorText: '---', isIngressTarget: true };
 };

@@ -3,14 +3,7 @@
  */
 
 import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
-import {
-  determineServiceNodePort,
-  findNodeInEdgesByType,
-  isServiceTargetingIngress,
-  isServiceTargetingStatefulSet,
-  matchesNodeReference,
-  resolveServiceTargetPort,
-} from '@/lib/serviceTargetPortResolver';
+import { isServiceTargetingIngress } from '@/lib/serviceTargetPortResolver';
 import {
   isHeadlessServiceType,
   resolveServiceClusterIP,
@@ -24,7 +17,7 @@ export {
   isServiceTargetingStatefulSet,
   matchesNodeReference,
   resolveServiceTargetPort,
-};
+} from '@/lib/serviceTargetPortResolver';
 
 /** Builds the Service selector from explicit config, edges, or the Service name. */
 export const determineServiceSelector = (

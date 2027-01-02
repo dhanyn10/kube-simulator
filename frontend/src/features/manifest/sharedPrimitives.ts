@@ -3,16 +3,6 @@
  */
 
 import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host } from '@/lib/utils';
-import {
-  DEFAULT_SERVICE_PORT,
-  WORKLOAD_TYPES,
-  isHeadlessServiceType,
-  isValidPort,
-  normalizePort,
-  normalizeServiceType,
-  sanitizeName,
-  type NormalizedServiceType,
-} from '@/lib/serviceTargetPortResolver';
 
 export {
   DEFAULT_SERVICE_PORT,
@@ -23,7 +13,7 @@ export {
   normalizeServiceType,
   sanitizeName,
   type NormalizedServiceType,
-};
+} from '@/lib/serviceTargetPortResolver';
 
 /** Ingress class used when a node does not provide a valid class name. */
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
