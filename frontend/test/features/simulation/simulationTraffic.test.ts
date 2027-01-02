@@ -684,7 +684,7 @@ describe('simulationTraffic', () => {
       expect(scaledUp.updatedNodes[0].data.replicas).toBe(8);
     });
 
-    it('evaluates every attached HPA and uses the largest desired replica count', () => {
+    it('uses the lower attached HPA profile as the effective override during scaling', () => {
       const dep: Node = {
         id: 'dep-multi-hpa',
         position: { x: 0, y: 0 },

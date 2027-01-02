@@ -86,6 +86,20 @@ describe('HPAListModal', () => {
     expect(defaultProps.onAddNewHpa).toHaveBeenCalled();
   });
 
+  it('strikes parameters overridden by a lower attached HPA profile', () => {
+    const hpas: K8sHpaItem[] = [
+      { id: 'hpa-top', name: 'top-hpa', minReplicas: 1, maxReplicas: 5, targetCPU: 80, targetMemory: 70 },
+      { id: 'hpa-bottom', name: 'bottom-hpa', minReplicas: 2, maxReplicas: 8, targetCPU: 60, targetMemory: 75 },
+    ];
+    render(<HPAListModal {...defaultProps} hpas={hpas} />);
+
+    const overriddenCpu = screen.getByText('Target CPU: 80%');
+    expect(overriddenCpu).toHaveAttribute('title', 'overridden by bottom-hpa');
+    expect(overriddenCpu).toHaveClass('line-through');
+    const winnerCpu = screen.getByText('Target CPU: 60%');
+    expect(winnerCpu).not.toHaveAttribute('title');
+  });
+
   it('renders in light mode correctly', () => {
     useFlowStore.setState({ colorMode: 'light' });
     render(<HPAListModal {...defaultProps} />);

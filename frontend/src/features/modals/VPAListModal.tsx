@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowsFromAxisVerticalIcon } from '@/features/ui/icons/ArrowsFromAxisIcons';
 import { AttachedResourceListModal } from './AttachedResourceListModal';
+import { VpaAttachedDetails } from './autoscalingListDetails';
 import { K8sVpaItem } from '@/types';
 
 interface VPAListModalProps {
@@ -36,15 +37,11 @@ export const VPAListModal: React.FC<VPAListModalProps> = ({
       iconColorClass="text-emerald-400"
       buttonBgColorClass="bg-emerald-600 hover:bg-emerald-500"
       hoverIconColorClass="hover:text-emerald-300 hover:bg-emerald-500/10"
-      items={vpas}
+      items={vpas.filter(Boolean)}
       emptyText="No Vertical Pod Autoscalers attached to this node."
       addLabel="Add VPA"
       itemTypeName="VPA"
-      renderItemDetails={(vpa) => (
-        <div className="mono-muted">
-          Update mode: {vpa.updateMode}
-        </div>
-      )}
+      renderItemDetails={(vpa) => <VpaAttachedDetails vpa={vpa} vpas={vpas} />}
       onEditItem={onEditVpa}
       onDeleteItem={onDeleteVpa}
       onAddNewItem={onAddNewVpa}
