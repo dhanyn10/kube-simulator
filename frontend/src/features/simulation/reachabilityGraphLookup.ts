@@ -3,11 +3,14 @@ import {
   WORKLOAD_ATTACHMENT_TYPES,
   type SelectorLookup,
 } from './reachabilitySelectorHelpers';
+import { getSelectorIndex, type SelectorIndex } from '@/lib/serviceSelectorIndex';
 
 /** Node/edge lookup tables shared by reachability traversal and health evaluation. */
 export interface PreparedReachabilityGraph extends SelectorLookup {
   readonly nodeMap: Map<string, Node>;
   readonly incomingByTarget: Map<string, Edge[]>;
+  readonly selectorIndex: SelectorIndex;
+  readonly resolvedServiceSelectors: Map<string, string>;
   readonly childPodsByParent: Map<string, Node[]>;
   readonly workloadCandidates: Node[];
   readonly serviceCandidates: Node[];
@@ -83,6 +86,8 @@ export const buildReachabilityGraph = (
   return {
     nodeMap,
     incomingByTarget,
+    selectorIndex: getSelectorIndex(nodes, nodeMap),
+    resolvedServiceSelectors: new Map(),
     childPodsByParent,
     workloadCandidates,
     serviceCandidates,

@@ -3,8 +3,8 @@ import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   collectIncomingEdges,
   resolveEffectiveServiceSelector,
-  workloadMatchesServiceSelector,
 } from '@/lib/serviceSelectorResolver';
+import { getSelectorIndex, type SelectorIndex } from '@/lib/serviceSelectorIndex';
 
 export const WORKLOAD_ATTACHMENT_TYPES = new Set(['Pod', 'Deployment', 'StatefulSet', 'ReplicaSet']);
 
@@ -12,6 +12,8 @@ export const WORKLOAD_ATTACHMENT_TYPES = new Set(['Pod', 'Deployment', 'Stateful
 export interface SelectorLookup {
   readonly nodeMap: ReadonlyMap<string, Node>;
   readonly incomingByTarget: ReadonlyMap<string, Edge[]>;
+  readonly selectorIndex?: SelectorIndex;
+  readonly resolvedServiceSelectors?: Map<string, string>;
 }
 
 const buildNodeLookup = (nodes: Node[], extraNodes: Node[] = []): Map<string, Node> => {
@@ -20,6 +22,64 @@ const buildNodeLookup = (nodes: Node[], extraNodes: Node[] = []): Map<string, No
     lookup.set(String(node.id), node);
   }
   return lookup;
+};
+
+const resolveSelectorForService = (
+  serviceNode: Node,
+  nodeMap: ReadonlyMap<string, Node>,
+  edgeMap?: Map<string, Edge[]>,
+  lookup?: SelectorLookup
+): string => {
+  const serviceId = String(serviceNode.id);
+  const cached = lookup?.resolvedServiceSelectors?.get(serviceId);
+  if (cached !== undefined) return cached;
+
+  const incomingEdges = lookup
+    ? (lookup.incomingByTarget.get(serviceId) || [])
+    : collectIncomingEdges(serviceNode.id, edgeMap);
+  const selector = resolveEffectiveServiceSelector(
+    serviceNode,
+    nodeMap,
+    edgeMap?.get(serviceNode.id) || [],
+    incomingEdges
+  );
+  lookup?.resolvedServiceSelectors?.set(serviceId, selector);
+  return selector;
+};
+
+const getLookupNodeMap = (
+  nodes: Node[],
+  lookup: SelectorLookup | undefined,
+  extraNodes: Node[]
+): ReadonlyMap<string, Node> => lookup?.nodeMap ?? buildNodeLookup(nodes, extraNodes);
+
+const resolveNodeNamespaceWithIndex = (
+  index: SelectorIndex,
+  node: Node,
+  nodes: Node[],
+  nodeMap: ReadonlyMap<string, Node>
+): string =>
+  index.getNamespace(String(node.id)) ??
+  resolveNodeNamespace(node, nodes.length > 0 ? nodes : [node], nodeMap);
+
+const getMatchingWorkloads = (
+  serviceNode: Node,
+  nodes: Node[],
+  edgeMap?: Map<string, Edge[]>,
+  lookup?: SelectorLookup
+): Node[] => {
+  const allNodes = nodes && nodes.length > 0 ? nodes : [];
+  const nodeMap = getLookupNodeMap(allNodes, lookup, [serviceNode]);
+  const selector = resolveSelectorForService(serviceNode, nodeMap, edgeMap, lookup);
+  if (!selector) return [];
+
+  const index = lookup?.selectorIndex ?? getSelectorIndex(undefined, nodeMap);
+  const serviceNamespace = resolveNodeNamespaceWithIndex(index, serviceNode, allNodes, nodeMap);
+  return index
+    .getWorkloadsByLabel(selector)
+    .filter((candidate) =>
+      resolveNodeNamespaceWithIndex(index, candidate as Node, allNodes, nodeMap) === serviceNamespace
+    ) as Node[];
 };
 
 /**
@@ -34,25 +94,24 @@ export const isServiceSelectorMatching = (
   lookup?: SelectorLookup
 ): boolean => {
   const allNodes = nodes && nodes.length > 0 ? nodes : [];
-  const nodeMap = lookup?.nodeMap ?? buildNodeLookup(allNodes, [serviceNode, workloadNode]);
-  const incomingEdges = lookup
-    ? (lookup.incomingByTarget.get(String(serviceNode.id)) || [])
-    : collectIncomingEdges(serviceNode.id, edgeMap);
-  const selector = resolveEffectiveServiceSelector(
-    serviceNode,
-    nodeMap,
-    edgeMap?.get(serviceNode.id) || [],
-    incomingEdges
-  );
+  const nodeMap = getLookupNodeMap(allNodes, lookup, [serviceNode, workloadNode]);
+  const selector = resolveSelectorForService(serviceNode, nodeMap, edgeMap, lookup);
   if (!selector) return false;
 
-  const serviceNamespace = resolveNodeNamespace(serviceNode, allNodes.length > 0 ? allNodes : [serviceNode], lookup?.nodeMap);
-  const workloadNamespace = resolveNodeNamespace(workloadNode, allNodes.length > 0 ? allNodes : [workloadNode], lookup?.nodeMap);
-  if (serviceNamespace !== workloadNamespace) {
-    return false;
-  }
-  return workloadMatchesServiceSelector(workloadNode, nodeMap, selector);
+  const index = lookup?.selectorIndex ?? getSelectorIndex(undefined, nodeMap);
+  const serviceNamespace = resolveNodeNamespaceWithIndex(index, serviceNode, allNodes, nodeMap);
+  const workloadNamespace = resolveNodeNamespaceWithIndex(index, workloadNode, allNodes, nodeMap);
+  if (serviceNamespace !== workloadNamespace) return false;
+  return index.workloadMatchesSelector(workloadNode, selector);
 };
+
+/** Returns all workloads selected by a Service in the same namespace. */
+export const getMatchingWorkloadsForService = (
+  serviceNode: Node,
+  nodes: Node[],
+  edgeMap?: Map<string, Edge[]>,
+  lookup?: SelectorLookup
+): Node[] => getMatchingWorkloads(serviceNode, nodes, edgeMap, lookup);
 
 /**
  * Checks if a Service has at least one matching workload (Pod or Deployment) on the canvas.
@@ -62,11 +121,7 @@ export const hasValidServiceSelectorTarget = (
   nodes: Node[],
   edgeMap?: Map<string, Edge[]>,
   lookup?: SelectorLookup
-): boolean =>
-  nodes.some(candidateNode =>
-    WORKLOAD_ATTACHMENT_TYPES.has(candidateNode.type || '') &&
-    isServiceSelectorMatching(serviceNode, candidateNode, nodes, edgeMap, lookup)
-  );
+): boolean => getMatchingWorkloads(serviceNode, nodes, edgeMap, lookup).length > 0;
 
 const matchesIngressRule = (
   serviceNode: Node,
