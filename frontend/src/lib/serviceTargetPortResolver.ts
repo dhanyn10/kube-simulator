@@ -45,6 +45,10 @@ export const normalizeServiceType = (value: unknown): NormalizedServiceType => {
   return VALID_SERVICE_TYPES.has(candidate) ? (candidate as NormalizedServiceType) : 'ClusterIP';
 };
 
+/** Returns true for the simulator pseudo service type "Headless". */
+export const isHeadlessServiceType = (value: unknown): boolean =>
+  typeof value === 'string' && value.trim() === 'Headless';
+
 /** Returns a valid NodePort when the Service is externally accessible and exposes one. */
 export const determineServiceNodePort = (nodeData: any): number | undefined => {
   const serviceType = normalizeServiceType(nodeData?.serviceType);
@@ -94,6 +98,62 @@ export const findNodeInEdgesByType = (
     }
   }
   return null;
+};
+
+/** Returns true for StatefulSet nodes and their child pods. */
+const isStatefulWorkloadNode = (n: NodeLike | undefined, nodeMap: NodeLookup): boolean => {
+  if (!n) return false;
+  if (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet') return true;
+  if (n.parentId) {
+    const parent = nodeMap.get(n.parentId);
+    if (parent?.type === 'StatefulSet' || parent?.data?.workloadType === 'StatefulSet') {
+      return true;
+    }
+  }
+  return false;
+};
+
+/** Checks whether an edge endpoint is a StatefulSet-related node. */
+const hasStatefulWorkloadInEdges = (
+  edges: EdgeLike[],
+  nodeMap: NodeLookup,
+  endpoint: 'source' | 'target'
+): boolean => edges.some((edge) => isStatefulWorkloadNode(nodeMap.get(String(edge[endpoint])), nodeMap));
+
+/** Checks whether a workload matches a StatefulSet Service selector. */
+const matchesStatefulSelector = (
+  candidate: NodeLike,
+  selector: string,
+  sanitizedSelector: string
+): boolean =>
+  candidate.id === selector ||
+  candidate.data?.label === selector ||
+  candidate.data?.baseName === selector ||
+  sanitizeName(candidate.data?.label || candidate.data?.baseName || '') === sanitizedSelector;
+
+/** Returns true when a Service is connected to or selects a StatefulSet. */
+export const isServiceTargetingStatefulSet = (
+  node: any,
+  nodeMap: NodeLookup,
+  sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>,
+  targetEdgeMap?: ReadonlyMap<string, EdgeLike[]>
+): boolean => {
+  if (hasStatefulWorkloadInEdges(sourceEdgeMap.get(node.id) || [], nodeMap, 'target')) {
+    return true;
+  }
+  if (hasStatefulWorkloadInEdges(targetEdgeMap?.get(node.id) || [], nodeMap, 'source')) {
+    return true;
+  }
+
+  const selector = node.data?.selector;
+  if (!selector) return false;
+
+  const sanitizedSelector = sanitizeName(selector);
+  return Array.from(nodeMap.values()).some(
+    (candidate) =>
+      isStatefulWorkloadNode(candidate, nodeMap) &&
+      matchesStatefulSelector(candidate, selector, sanitizedSelector)
+  );
 };
 
 /** Finds the workload connected to or selected by a Service. */
@@ -251,4 +311,37 @@ export const resolveServiceCardPorts = (
   const resolvedTargetPort = resolveServiceTargetPort(serviceNode, port, nodeMap, sourceEdgeMap, targetEdgeMap);
 
   return { port, targetPort: resolvedTargetPort ?? port };
+};
+
+export type EffectiveServiceType = NormalizedServiceType | 'Headless';
+
+/**
+ * Resolves the effective service type shown on a canvas Service card.
+ * Mirrors the manifest builder: invalid types normalize to ClusterIP, headless
+ * and StatefulSet-targeted ClusterIP services resolve as Headless, and an
+ * omitted YAML type defaults to ClusterIP.
+ */
+export const resolveServiceCardType = (
+  serviceId: string,
+  serviceData: any,
+  nodes: readonly NodeLike[] = [],
+  edges: readonly EdgeLike[] = []
+): EffectiveServiceType => {
+  const normalizedType = normalizeServiceType(serviceData?.serviceType);
+  if (isHeadlessServiceType(serviceData?.serviceType)) {
+    return 'Headless';
+  }
+
+  if (normalizedType === 'ClusterIP') {
+    const nodeList = Array.isArray(nodes) ? nodes : [];
+    const edgeList = Array.isArray(edges) ? edges : [];
+    const nodeMap = getCachedNodeMap(nodeList);
+    const { sourceEdgeMap, targetEdgeMap } = getCachedEdgeMaps(edgeList);
+    const serviceNode: NodeLike = { id: String(serviceId), type: 'Service', data: serviceData };
+    return isServiceTargetingStatefulSet(serviceNode, nodeMap, sourceEdgeMap, targetEdgeMap)
+      ? 'Headless'
+      : normalizedType;
+  }
+
+  return serviceData?.yamlSettings?.serviceType === false ? 'ClusterIP' : normalizedType;
 };

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { determineServiceNodePort, resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
+import {
+  determineServiceNodePort,
+  resolveServiceCardPorts,
+  resolveServiceCardType,
+} from '@/lib/serviceTargetPortResolver';
 
 describe('resolveServiceCardPorts', () => {
   it('normalizes an invalid port and defaults targetPort to the service port', () => {
@@ -91,5 +95,52 @@ describe('determineServiceNodePort', () => {
     expect(
       determineServiceNodePort({ serviceType: 'NodePort', nodePort: 30080, yamlSettings: { serviceType: false } })
     ).toBeUndefined();
+  });
+});
+
+describe('resolveServiceCardType', () => {
+  it('normalizes invalid types and defaults to ClusterIP', () => {
+    expect(resolveServiceCardType('svc-1', { serviceType: 'ExternalName' }, [], [])).toBe('ClusterIP');
+    expect(resolveServiceCardType('svc-1', { serviceType: ' nodeport ' }, [], [])).toBe('ClusterIP');
+    expect(resolveServiceCardType('svc-1', {}, [], [])).toBe('ClusterIP');
+    expect(resolveServiceCardType('svc-1', { serviceType: 'NodePort' }, [], [])).toBe('NodePort');
+  });
+
+  it('reports Headless for the Headless pseudo type and StatefulSet-targeted ClusterIP', () => {
+    expect(resolveServiceCardType('svc-1', { serviceType: 'Headless' }, [], [])).toBe('Headless');
+
+    const statefulNodes = [{ id: 'sts-1', type: 'StatefulSet', data: { label: 'db' } }];
+    expect(
+      resolveServiceCardType('svc-1', { serviceType: 'ClusterIP', selector: 'db' }, statefulNodes, [])
+    ).toBe('Headless');
+  });
+
+  it('derives Headless from an edge to a StatefulSet', () => {
+    const statefulNodes = [{ id: 'sts-1', type: 'StatefulSet', data: { label: 'db' } }];
+    const edges = [{ source: 'svc-1', target: 'sts-1' }];
+    expect(resolveServiceCardType('svc-1', { serviceType: 'ClusterIP' }, statefulNodes, edges)).toBe('Headless');
+  });
+
+  it('does not force NodePort/LoadBalancer to Headless when targeting a StatefulSet', () => {
+    const statefulNodes = [{ id: 'sts-1', type: 'StatefulSet', data: { label: 'db' } }];
+    expect(
+      resolveServiceCardType('svc-1', { serviceType: 'NodePort', selector: 'db' }, statefulNodes, [])
+    ).toBe('NodePort');
+  });
+
+  it('defaults to ClusterIP when the YAML type is excluded, unless headless applies', () => {
+    expect(
+      resolveServiceCardType('svc-1', { serviceType: 'NodePort', yamlSettings: { serviceType: false } }, [], [])
+    ).toBe('ClusterIP');
+
+    const statefulNodes = [{ id: 'sts-1', type: 'StatefulSet', data: { label: 'db' } }];
+    expect(
+      resolveServiceCardType(
+        'svc-1',
+        { serviceType: 'ClusterIP', selector: 'db', yamlSettings: { serviceType: false } },
+        statefulNodes,
+        []
+      )
+    ).toBe('Headless');
   });
 });

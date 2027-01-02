@@ -279,6 +279,32 @@ describe('ServiceNode', () => {
     expect(validEl.style.color).toBe('var(--color-mat-amber)');
   });
 
+  it('shows the effective service type matching the manifest', () => {
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-bad-type" type="Service" data={{ serviceType: 'ExternalName' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('ClusterIP')).toBeDefined();
+
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-yaml-type-off" type="Service" data={{ serviceType: 'NodePort', yamlSettings: { serviceType: false } }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('ClusterIP')).toBeDefined();
+
+    useFlowStore.setState({
+      nodes: [{ id: 'sts-1', type: 'StatefulSet', data: { label: 'db' } }] as any,
+    });
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-headless-target" type="Service" data={{ serviceType: 'ClusterIP', selector: 'db' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('Headless')).toBeDefined();
+  });
+
   it('hides nodePort when out of range or excluded from YAML', () => {
     const { rerender } = render(
       <ReactFlowProvider>

@@ -8,7 +8,11 @@ import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 import { resolveValidServiceSelectorDisplay } from '@/domain/k8s/serviceSelectorDisplay';
-import { determineServiceNodePort, resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
+import {
+  determineServiceNodePort,
+  resolveServiceCardPorts,
+  resolveServiceCardType,
+} from '@/lib/serviceTargetPortResolver';
 import { NodeMetricRow } from './NodeMetricRow';
 
 /**
@@ -29,10 +33,12 @@ export const ServiceNode = memo((props: NodeProps) => {
     isIngressTarget,
     port: displayPort,
     targetPort: displayTargetPort,
+    serviceType: displayServiceType,
   } = useFlowStore(
     useShallow((state) => ({
       ...resolveValidServiceSelectorDisplay(data, serviceType, getNodeGraphIndex(state.nodes)),
       ...resolveServiceCardPorts(props.id, data, state.nodes, state.edges),
+      serviceType: resolveServiceCardType(props.id, data, state.nodes, state.edges),
     }))
   );
 
@@ -45,7 +51,7 @@ export const ServiceNode = memo((props: NodeProps) => {
             labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
             valueClassName="font-bold text-mat-amber"
           >
-            {serviceType}
+            {displayServiceType}
           </NodeMetricRow>
         )}
         {data.displaySettings?.port !== false && (

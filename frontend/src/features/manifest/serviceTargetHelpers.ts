@@ -6,11 +6,11 @@ import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
 import {
   determineServiceNodePort,
   findNodeInEdgesByType,
+  isServiceTargetingStatefulSet,
   matchesNodeReference,
   resolveServiceTargetPort,
 } from '@/lib/serviceTargetPortResolver';
 import {
-  sanitizeName,
   normalizeServiceType,
   isHeadlessServiceType,
   resolveServiceClusterIP,
@@ -18,7 +18,13 @@ import {
   type NormalizedServiceType,
 } from './sharedPrimitives';
 
-export { determineServiceNodePort, findNodeInEdgesByType, matchesNodeReference, resolveServiceTargetPort };
+export {
+  determineServiceNodePort,
+  findNodeInEdgesByType,
+  isServiceTargetingStatefulSet,
+  matchesNodeReference,
+  resolveServiceTargetPort,
+};
 
 /** Checks whether a Service is an ingress controller or explicitly targets an Ingress. */
 const isTargetingIngress = (
@@ -73,63 +79,6 @@ export const determineServiceSelector = (
     name
   );
   return { app: selector };
-};
-
-/** Returns true for StatefulSet nodes and their child pods. */
-const isStatefulWorkloadNode = (n: any, nodeMap: Map<string, any>): boolean => {
-  if (!n) return false;
-  if (n.type === 'StatefulSet' || n.data?.workloadType === 'StatefulSet') return true;
-  if (n.parentId) {
-    const parent = nodeMap.get(n.parentId);
-    if (parent?.type === 'StatefulSet' || parent?.data?.workloadType === 'StatefulSet') {
-      return true;
-    }
-  }
-  return false;
-};
-
-/** Checks whether an edge endpoint is a StatefulSet-related node. */
-const hasStatefulWorkloadInEdges = (
-  edges: any[],
-  nodeMap: Map<string, any>,
-  endpoint: 'source' | 'target'
-): boolean =>
-  edges.some((edge) => isStatefulWorkloadNode(nodeMap.get(edge[endpoint]), nodeMap));
-
-/** Checks whether a workload matches a StatefulSet Service selector. */
-const matchesStatefulSelector = (
-  candidate: any,
-  selector: string,
-  sanitizedSelector: string
-): boolean =>
-  candidate.id === selector ||
-  candidate.data?.label === selector ||
-  candidate.data?.baseName === selector ||
-  sanitizeName(candidate.data?.label || candidate.data?.baseName || '') === sanitizedSelector;
-
-/** Returns true when a Service is connected to or selects a StatefulSet. */
-export const isServiceTargetingStatefulSet = (
-  node: any,
-  nodeMap: Map<string, any>,
-  sourceEdgeMap: Map<string, any[]>,
-  targetEdgeMap?: Map<string, any[]>
-): boolean => {
-  if (hasStatefulWorkloadInEdges(sourceEdgeMap.get(node.id) || [], nodeMap, 'target')) {
-    return true;
-  }
-  if (hasStatefulWorkloadInEdges(targetEdgeMap?.get(node.id) || [], nodeMap, 'source')) {
-    return true;
-  }
-
-  const selector = node.data?.selector;
-  if (!selector) return false;
-
-  const sanitizedSelector = sanitizeName(selector);
-  return Array.from(nodeMap.values()).some(
-    (candidate) =>
-      isStatefulWorkloadNode(candidate, nodeMap) &&
-      matchesStatefulSelector(candidate, selector, sanitizedSelector)
-  );
 };
 
 /** Resolves the effective Service type and ClusterIP, including headless Services. */

@@ -6,6 +6,7 @@ import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host } from '@/lib/utils';
 import {
   DEFAULT_SERVICE_PORT,
   WORKLOAD_TYPES,
+  isHeadlessServiceType,
   isValidPort,
   normalizePort,
   normalizeServiceType,
@@ -16,6 +17,7 @@ import {
 export {
   DEFAULT_SERVICE_PORT,
   WORKLOAD_TYPES,
+  isHeadlessServiceType,
   isValidPort,
   normalizePort,
   normalizeServiceType,
@@ -37,10 +39,6 @@ export type IngressPathRuleInput = {
   serviceName?: string;
   servicePort?: number | string;
 };
-
-/** Returns true for the simulator pseudo service type "Headless". */
-export const isHeadlessServiceType = (value: unknown): boolean =>
-  typeof value === 'string' && value.trim() === 'Headless';
 
 const isDecimalOctet = (value: string): boolean =>
   value.length > 0 &&
