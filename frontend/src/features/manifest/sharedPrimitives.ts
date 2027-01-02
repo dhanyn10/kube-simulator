@@ -65,6 +65,18 @@ export const resolveSecretType = (value: unknown): string => {
   return trimmed || 'Opaque';
 };
 
+/** Normalizes workload replicas to a non-negative integer, defaulting to 1 when invalid. */
+export const resolveManifestReplicas = (value: unknown): number => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 1;
+  }
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return Math.max(0, Math.floor(parsed));
+  }
+  return 1;
+};
+
 /** Ingress class used when a node does not provide a valid class name. */
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
 /** Kubernetes Ingress path types accepted by the manifest generator. */
