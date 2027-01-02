@@ -11,6 +11,7 @@ import {
   resolveSecretType,
   sanitizeName,
   sanitizeConfigKey,
+  resolveManifestName,
 } from './sharedPrimitives';
 import { getNamespace } from './sharedGraph';
 import { resolveHpaReplicaBounds } from '@/domain/k8s/hpaConfig';
@@ -126,7 +127,7 @@ export const buildAttachedHpaManifest = (
   // A bare Pod cannot be scaled by an HPA; only controller-managed workloads can.
   if (!isControllerWorkloadNode(node)) return null;
 
-  const hpaName = sanitizeName(hpaItem.name) || `${sanitizeName(node.data?.label || node.id)}-hpa`;
+  const hpaName = sanitizeName(hpaItem.name) || `${resolveManifestName(node)}-hpa`;
   const namespace = getNamespace(node, nodeMap);
   const metadata: Record<string, string> = { name: hpaName };
   if (namespace) {
@@ -135,7 +136,7 @@ export const buildAttachedHpaManifest = (
 
   const workloadKind = resolveEffectiveWorkloadKind(node);
   if (!workloadKind) return null;
-  const workloadName = sanitizeName(node.data?.label) || node.id;
+  const workloadName = resolveManifestName(node);
   const { minReplicas, maxReplicas } = resolveHpaReplicaBounds(hpaItem);
   const metrics = buildAttachedHpaMetrics(hpaItem);
 
@@ -171,7 +172,7 @@ export const buildAttachedVpaManifest = (
   // VPA targets a workload's pod template, not a bare Pod.
   if (!isControllerWorkloadNode(node)) return null;
 
-  const vpaName = sanitizeName(vpaItem.name) || `${sanitizeName(node.data?.label || node.id)}-vpa`;
+  const vpaName = sanitizeName(vpaItem.name) || `${resolveManifestName(node)}-vpa`;
   const namespace = getNamespace(node, nodeMap);
   const metadata: { name: string; namespace?: string } = { name: vpaName };
   if (namespace) {
@@ -180,7 +181,7 @@ export const buildAttachedVpaManifest = (
 
   const workloadKind = resolveEffectiveWorkloadKind(node);
   if (!workloadKind) return null;
-  const workloadName = sanitizeName(node.data?.label) || node.id;
+  const workloadName = resolveManifestName(node);
   const updateMode =
     vpaItem.updateMode === 'Initial' ||
     vpaItem.updateMode === 'Recreate' ||

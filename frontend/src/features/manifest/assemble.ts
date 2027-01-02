@@ -6,7 +6,7 @@
 import yaml from 'js-yaml';
 import type { K8sManifest } from './types';
 import { resolveEffectiveHpaItem, resolveEffectiveVpaItem } from '@/domain/k8s/autoscalingOverrides';
-import { sanitizeName, buildEdgeMaps, getNamespace } from './shared';
+import { buildEdgeMaps, getNamespace, resolveManifestName } from './shared';
 import { buildPodOrDeploymentManifest } from './workloads';
 import { buildServiceManifest, buildIngressManifest } from './networking';
 import { buildConfigMapManifest, buildSecretManifest, buildPvcManifest, isStatefulSetVolumeClaimTemplate, buildHpaManifest, buildVpaManifest } from './resources';
@@ -26,7 +26,7 @@ const buildNodeManifest = (
     if (parent && parent.type !== 'Namespace') return null;
   }
 
-  const name = sanitizeName(node.data.label);
+  const name = resolveManifestName(node);
   const namespace = getNamespace(node, nodeMap);
   const metadata: any = { name };
   if (namespace) metadata.namespace = namespace;
@@ -135,8 +135,9 @@ export const generateYamlClientSide = (nodes: any[], edges: any[]): string => {
     }
 
     if (node.type === 'Role') {
-      const binding = buildRoleBindingManifestForNode(node, sanitizeName(node.data?.label || node.id), {
-        name: sanitizeName(node.data?.label || node.id),
+      const roleName = resolveManifestName(node);
+      const binding = buildRoleBindingManifestForNode(node, roleName, {
+        name: roleName,
         namespace: getNamespace(node, nodeMap),
       });
       if (binding) {

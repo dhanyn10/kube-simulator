@@ -2,7 +2,7 @@
  * Service selector and StatefulSet governing-service helpers.
  */
 
-import { sanitizeName } from './sharedPrimitives';
+import { resolveManifestName, sanitizeName } from './sharedPrimitives';
 
 /** Checks whether a Service selector references the given workload node. */
 const isMatchingServiceSelector = (svc: any, node: any): boolean => {
@@ -13,7 +13,8 @@ const isMatchingServiceSelector = (svc: any, node: any): boolean => {
     sel === node.id ||
     sel === nodeLabel ||
     sel === node.data?.baseName ||
-    sanitizeName(sel) === sanitizeName(nodeLabel)
+    sanitizeName(sel) === sanitizeName(nodeLabel) ||
+    sanitizeName(sel) === resolveManifestName(node)
   );
 };
 
@@ -58,7 +59,7 @@ export const resolveStatefulSetServiceName = (
   nodeMap: Map<string, any>
 ): string => {
   if (node.data?.serviceName) {
-    return sanitizeName(node.data.serviceName);
+    return sanitizeName(node.data.serviceName) || name;
   }
   const candidates = findCandidateServicesForStatefulSet(node, name, targetEdgeMap, sourceEdgeMap, nodeMap);
   if (candidates.length === 0) {
@@ -66,5 +67,11 @@ export const resolveStatefulSetServiceName = (
   }
   const headlessSvc = candidates.find((s) => s.data?.serviceType === 'Headless');
   const chosen = headlessSvc || candidates[0];
-  return sanitizeName(chosen.data?.label || chosen.id || name);
+  return (
+    sanitizeName(chosen.data?.label) ||
+    sanitizeName(chosen.data?.baseName) ||
+    sanitizeName(chosen.data?.name) ||
+    sanitizeName(chosen.id) ||
+    name
+  );
 };

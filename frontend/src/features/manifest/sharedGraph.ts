@@ -4,7 +4,7 @@
 
 import { parseCPU, parseMemory } from '@/lib/utils';
 import { getConnectedResourceLimitItem, getNodeResourceLimitItem } from '@/domain/k8s/resourceLimitItems';
-import { sanitizeName } from './sharedPrimitives';
+import { resolveManifestName, sanitizeName } from './sharedPrimitives';
 
 /** Builds source- and target-indexed edge maps for fast graph lookups. */
 export const buildEdgeMaps = (edges: any[]) => {
@@ -43,7 +43,7 @@ export const getNamespace = (node: any, nodeMap: Map<string, any>): string => {
     const parent = nodeMap.get(id);
     if (!parent) return '';
     if (parent.type === 'Namespace') {
-      return sanitizeName(parent.data?.label || parent.data?.name || parent.id || '');
+      return resolveManifestName(parent);
     }
     current = parent;
     parentId = current.parentId || current.data?.parentId;

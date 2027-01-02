@@ -2,7 +2,7 @@
  * Shared primitives, defaults, and validation helpers used by the manifest builders.
  */
 
-import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host } from '@/lib/utils';
+import { DEFAULT_LOCAL_INGRESS_HOST, isValidRfc1123Host, sanitizeSlug } from '@/lib/utils';
 
 export { sanitizeConfigKey } from '@/lib/configKey';
 
@@ -19,6 +19,44 @@ export {
   type EffectiveWorkloadKind,
   type NormalizedServiceType,
 } from '@/lib/serviceTargetPortResolver';
+
+const MANIFEST_NAME_FALLBACKS: Record<string, string> = {
+  Pod: 'pod',
+  Deployment: 'deployment',
+  StatefulSet: 'statefulset',
+  ReplicaSet: 'replicaset',
+  Service: 'service',
+  Ingress: 'ingress',
+  Namespace: 'namespace',
+  ConfigMap: 'configmap',
+  Secret: 'secret',
+  PVC: 'pvc',
+  HPA: 'hpa',
+  VPA: 'vpa',
+  Role: 'role',
+};
+
+const sanitizeStringName = (value: unknown): string =>
+  typeof value === 'string' ? sanitizeSlug(value) : '';
+
+/**
+ * Resolves a non-empty Kubernetes-safe name for a canvas node, falling back to
+ * baseName/name/id and finally the node type when the label sanitizes to empty.
+ */
+export const resolveManifestName = (node: any): string => {
+  const candidates = [
+    node?.data?.label,
+    node?.data?.baseName,
+    node?.data?.name,
+    node?.id,
+  ];
+  for (const candidate of candidates) {
+    const sanitized = sanitizeStringName(candidate);
+    if (sanitized) return sanitized;
+  }
+  const typeFallback = MANIFEST_NAME_FALLBACKS[String(node?.type || '')];
+  return typeFallback || sanitizeStringName(node?.type) || 'resource';
+};
 
 /** Normalizes a Secret's `type` field, defaulting to Opaque when empty. */
 export const resolveSecretType = (value: unknown): string => {

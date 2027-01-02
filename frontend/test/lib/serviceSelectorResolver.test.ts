@@ -100,12 +100,12 @@ describe('serviceSelectorResolver', () => {
       resolveWorkloadSelectorLabel(podWithUntypedParent, buildMap(untypedParent, podWithUntypedParent))
     ).toBe('api');
 
-    // Controller label sanitizes to empty -> null fallback.
+    // Controller label sanitizes to empty -> fallback to the parent id (manifest name fallback).
     const emptyLabelParent = node('dep-empty', 'Deployment', { label: '---' });
     const podWithEmptyParentLabel = node('pod-empty', 'Pod', {}, { parentId: 'dep-empty' });
     expect(
       resolveWorkloadSelectorLabel(podWithEmptyParentLabel, buildMap(emptyLabelParent, podWithEmptyParentLabel))
-    ).toBeNull();
+    ).toBe('dep-empty');
 
     // Controller without a label -> fallback to the parent id.
     const idOnlyParent = node('dep-id-only', 'Deployment', {});
@@ -120,9 +120,9 @@ describe('serviceSelectorResolver', () => {
     const untypedWorkload = { id: 'untyped-workload', data: { label: 'web' } };
     expect(resolveWorkloadSelectorLabel(untypedWorkload as any, buildMap(untypedWorkload as any))).toBeNull();
 
-    // Workload label sanitizes to empty -> null fallback.
+    // Workload label sanitizes to empty -> fallback to the node id (manifest name fallback).
     const emptyLabelWorkload = node('dep-empty-label', 'Deployment', { label: '---' });
-    expect(resolveWorkloadSelectorLabel(emptyLabelWorkload, buildMap(emptyLabelWorkload))).toBeNull();
+    expect(resolveWorkloadSelectorLabel(emptyLabelWorkload, buildMap(emptyLabelWorkload))).toBe('dep-empty-label');
   });
 
   it('collects controller labels from data-only parent ids and skips non-controller parents', () => {

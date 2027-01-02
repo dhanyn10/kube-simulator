@@ -12,6 +12,7 @@ import {
   resolveSecretType,
   sanitizeName,
   sanitizeConfigKey,
+  resolveManifestName,
 } from './shared';
 import { matchesNodeReference } from './networking';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS } from '@/domain/k8s/hpaConfig';
@@ -214,7 +215,7 @@ export const buildHpaManifest = (
   }
 
   const workloadKind = resolveEffectiveWorkloadKind(targetWorkload) || targetWorkload.type;
-  const workloadName = sanitizeName(targetWorkload.data?.label) || targetWorkload.id;
+  const workloadName = resolveManifestName(targetWorkload);
 
   const spec = {
     scaleTargetRef: {
@@ -264,7 +265,7 @@ export const buildVpaManifest = (
   }
 
   const workloadKind = resolveEffectiveWorkloadKind(targetWorkload) || targetWorkload.type;
-  const workloadName = sanitizeName(targetWorkload.data?.label) || targetWorkload.id;
+  const workloadName = resolveManifestName(targetWorkload);
   const rawMode = node.data?.updateMode;
   const updateMode =
     rawMode === 'Initial' || rawMode === 'Recreate' || rawMode === 'Auto' ? rawMode : 'Off';

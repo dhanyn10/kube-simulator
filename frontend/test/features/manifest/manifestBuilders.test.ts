@@ -239,7 +239,7 @@ describe('manifest workloads', () => {
       nodeMap
     );
 
-    expect(manifest.spec.volumeClaimTemplates[0].metadata.name).toBe('data-0');
+    expect(manifest.spec.volumeClaimTemplates[0].metadata.name).toBe('pvc-1');
     expect(manifest.metadata.labels).toEqual({ team: 'data', app: 'db' });
     expect(manifest.spec.template.metadata.labels).toEqual({ team: 'data', app: 'db' });
   });
