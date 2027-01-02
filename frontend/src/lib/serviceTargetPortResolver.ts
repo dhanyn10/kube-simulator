@@ -6,8 +6,8 @@
 import { sanitizeSlug } from '@/lib/utils';
 import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
+  collectWorkloadSelectorLabels,
   resolveEffectiveServiceSelector,
-  workloadMatchesServiceSelector,
 } from '@/lib/serviceSelectorResolver';
 
 /** Default service port used when a node does not provide a valid port. */
@@ -118,23 +118,138 @@ const isStatefulWorkloadNode = (n: NodeLike | undefined, nodeMap: NodeLookup): b
   return false;
 };
 
-/** Checks whether an edge endpoint is a StatefulSet-related node. */
-const hasStatefulWorkloadInEdges = (
-  edges: EdgeLike[],
-  nodeMap: NodeLookup,
-  endpoint: 'source' | 'target'
-): boolean => edges.some((edge) => isStatefulWorkloadNode(nodeMap.get(String(edge[endpoint])), nodeMap));
+const isIngressNode = (node: NodeLike | undefined): node is NodeLike =>
+  node?.type === 'Ingress';
 
-/** Checks whether a workload matches a StatefulSet Service selector. */
-const matchesStatefulSelector = (
-  candidate: NodeLike,
-  selector: string,
-  sanitizedSelector: string
-): boolean =>
-  candidate.id === selector ||
-  candidate.data?.label === selector ||
-  candidate.data?.baseName === selector ||
-  sanitizeName(candidate.data?.label || candidate.data?.baseName || '') === sanitizedSelector;
+const getIngressLabel = (node: NodeLike): string =>
+  (typeof node.data?.label === 'string' && node.data.label) || String(node.id);
+
+interface OrderedWorkload {
+  readonly node: NodeLike;
+  readonly order: number;
+}
+
+interface ServiceGraphIndex {
+  readonly namespaces: Map<string, string>;
+  readonly ingressNodes: NodeLike[];
+  readonly ingressReferences: Set<string>;
+  readonly workloadNodesBySanitizedLabel: Map<string, NodeLike[]>;
+  readonly workloadByRawReference: Map<string, OrderedWorkload>;
+  readonly workloadBySanitizedLabel: Map<string, OrderedWorkload>;
+  readonly statefulNodeIds: Set<string>;
+  readonly statefulRawReferences: Set<string>;
+  readonly statefulSanitizedLabels: Set<string>;
+  readonly childPodPortByParent: Map<string, number>;
+}
+
+const appendNodeToBucket = (map: Map<string, NodeLike[]>, key: string, node: NodeLike): void => {
+  const bucket = map.get(key);
+  if (bucket) {
+    bucket.push(node);
+  } else {
+    map.set(key, [node]);
+  }
+};
+
+const addIngressToIndex = (index: ServiceGraphIndex, node: NodeLike): void => {
+  index.ingressNodes.push(node);
+  index.ingressReferences.add(String(node.id));
+  if (typeof node.data?.label === 'string' && node.data.label) {
+    index.ingressReferences.add(node.data.label);
+  }
+};
+
+const setEarliestWorkload = (
+  map: Map<string, OrderedWorkload>,
+  key: string,
+  node: NodeLike,
+  order: number
+): void => {
+  if (map.has(key)) return;
+  map.set(key, { node, order });
+};
+
+const addWorkloadToIndex = (
+  index: ServiceGraphIndex,
+  node: NodeLike,
+  nodeMap: NodeLookup,
+  order: number
+): void => {
+  for (const label of collectWorkloadSelectorLabels(node, nodeMap)) {
+    appendNodeToBucket(index.workloadNodesBySanitizedLabel, label, node);
+  }
+
+  setEarliestWorkload(index.workloadByRawReference, String(node.id), node, order);
+  const rawLabel = typeof node.data?.label === 'string' ? node.data.label : '';
+  if (rawLabel) setEarliestWorkload(index.workloadByRawReference, rawLabel, node, order);
+  setEarliestWorkload(index.workloadBySanitizedLabel, sanitizeName(rawLabel), node, order);
+};
+
+const addStatefulToIndex = (index: ServiceGraphIndex, node: NodeLike): void => {
+  const nodeId = String(node.id);
+  index.statefulNodeIds.add(nodeId);
+  index.statefulRawReferences.add(nodeId);
+
+  const label = typeof node.data?.label === 'string' ? node.data.label : '';
+  const baseName = typeof node.data?.baseName === 'string' ? node.data.baseName : '';
+  if (label) index.statefulRawReferences.add(label);
+  if (baseName) index.statefulRawReferences.add(baseName);
+
+  index.statefulSanitizedLabels.add(sanitizeName(label || baseName));
+};
+
+const addChildPodPortToIndex = (index: ServiceGraphIndex, node: NodeLike): void => {
+  if (node.type !== 'Pod' || !node.parentId || !node.data?.port) return;
+  const port = Number(node.data.port);
+  const parentKey = String(node.parentId);
+  if (!Number.isNaN(port) && !index.childPodPortByParent.has(parentKey)) {
+    index.childPodPortByParent.set(parentKey, port);
+  }
+};
+
+const indexNodeIntoServiceGraph = (
+  index: ServiceGraphIndex,
+  node: NodeLike,
+  nodeMap: NodeLookup,
+  order: number
+): void => {
+  index.namespaces.set(String(node.id), resolveNodeNamespace(node as any, [], nodeMap as any));
+  if (isIngressNode(node)) addIngressToIndex(index, node);
+  if (WORKLOAD_TYPES.has(node.type || '')) addWorkloadToIndex(index, node, nodeMap, order);
+  if (isStatefulWorkloadNode(node, nodeMap)) addStatefulToIndex(index, node);
+  addChildPodPortToIndex(index, node);
+};
+
+const buildServiceGraphIndex = (nodeMap: NodeLookup): ServiceGraphIndex => {
+  const index: ServiceGraphIndex = {
+    namespaces: new Map(),
+    ingressNodes: [],
+    ingressReferences: new Set(),
+    workloadNodesBySanitizedLabel: new Map(),
+    workloadByRawReference: new Map(),
+    workloadBySanitizedLabel: new Map(),
+    statefulNodeIds: new Set(),
+    statefulRawReferences: new Set(),
+    statefulSanitizedLabels: new Set(),
+    childPodPortByParent: new Map(),
+  };
+  let order = 0;
+  for (const node of nodeMap.values()) {
+    indexNodeIntoServiceGraph(index, node, nodeMap, order);
+    order++;
+  }
+  return index;
+};
+
+const serviceGraphIndexCache = new WeakMap<NodeLookup, ServiceGraphIndex>();
+
+const getServiceGraphIndex = (nodeMap: NodeLookup): ServiceGraphIndex => {
+  const cached = serviceGraphIndexCache.get(nodeMap);
+  if (cached) return cached;
+  const built = buildServiceGraphIndex(nodeMap);
+  serviceGraphIndexCache.set(nodeMap, built);
+  return built;
+};
 
 /** Returns true when a Service is connected to or selects a StatefulSet. */
 export const isServiceTargetingStatefulSet = (
@@ -143,21 +258,18 @@ export const isServiceTargetingStatefulSet = (
   sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>,
   targetEdgeMap?: ReadonlyMap<string, EdgeLike[]>
 ): boolean => {
-  if (hasStatefulWorkloadInEdges(sourceEdgeMap.get(node.id) || [], nodeMap, 'target')) {
-    return true;
-  }
-  if (hasStatefulWorkloadInEdges(targetEdgeMap?.get(node.id) || [], nodeMap, 'source')) {
-    return true;
-  }
+  const index = getServiceGraphIndex(nodeMap);
+  const outgoing = sourceEdgeMap.get(String(node.id)) || [];
+  if (outgoing.some((edge) => index.statefulNodeIds.has(String(edge.target)))) return true;
+
+  const incoming = targetEdgeMap?.get(String(node.id)) || [];
+  if (incoming.some((edge) => index.statefulNodeIds.has(String(edge.source)))) return true;
 
   const selector = node.data?.selector;
   if (!selector) return false;
-
-  const sanitizedSelector = sanitizeName(selector);
-  return Array.from(nodeMap.values()).some(
-    (candidate) =>
-      isStatefulWorkloadNode(candidate, nodeMap) &&
-      matchesStatefulSelector(candidate, selector, sanitizedSelector)
+  return (
+    index.statefulRawReferences.has(selector) ||
+    index.statefulSanitizedLabels.has(sanitizeName(selector))
   );
 };
 
@@ -174,20 +286,14 @@ export const isServiceTargetingIngress = (
   if (Array.isArray(node.data?.ingressTargets) && node.data.ingressTargets.length > 0) {
     return true;
   }
-  if (node.data?.selector) {
-    for (const [, candidate] of nodeMap) {
-      if (
-        candidate.type === 'Ingress' &&
-        (candidate.data?.label === node.data.selector || candidate.id === node.data.selector)
-      ) {
-        return true;
-      }
-    }
+  const index = getServiceGraphIndex(nodeMap);
+  if (node.data?.selector && index.ingressReferences.has(node.data.selector)) {
+    return true;
   }
   const outgoing = sourceEdgeMap.get(String(node.id)) || [];
   for (const edge of outgoing) {
     const target = nodeMap.get(String(edge.target));
-    if (target?.type === 'Ingress') {
+    if (isIngressNode(target)) {
       return true;
     }
   }
@@ -222,14 +328,12 @@ const findConnectedWorkloadForService = (
   const selector = node.data?.selector;
   if (!selector) return null;
 
-  const sanitizedSelector = sanitizeName(selector);
-  return (
-    Array.from(nodeMap.values()).find(
-      (candidate) =>
-        WORKLOAD_TYPES.has(candidate.type || '') &&
-        matchesNodeReference(candidate, selector, sanitizedSelector)
-    ) ?? null
-  );
+  const index = getServiceGraphIndex(nodeMap);
+  const rawMatch = index.workloadByRawReference.get(selector);
+  const sanitizedMatch = index.workloadBySanitizedLabel.get(sanitizeName(selector));
+  if (!rawMatch) return sanitizedMatch?.node ?? null;
+  if (!sanitizedMatch) return rawMatch.node;
+  return rawMatch.order <= sanitizedMatch.order ? rawMatch.node : sanitizedMatch.node;
 };
 
 /** Resolves a workload port from the workload or one of its child pods. */
@@ -238,13 +342,7 @@ const resolveWorkloadPort = (workload: any, nodeMap: NodeLookup): number | undef
   if (workload.data?.port && !Number.isNaN(Number(workload.data.port))) {
     return Number(workload.data.port);
   }
-  for (const n of nodeMap.values()) {
-    if (n.parentId === workload.id && n.type === 'Pod' && n.data?.port) {
-      const p = Number(n.data.port);
-      if (!Number.isNaN(p)) return p;
-    }
-  }
-  return undefined;
+  return getServiceGraphIndex(nodeMap).childPodPortByParent.get(String(workload.id));
 };
 
 /** Resolves an explicit or workload-derived targetPort for a Service. */
@@ -384,16 +482,6 @@ export const resolveServiceCardType = (
   return serviceData?.yamlSettings?.serviceType === false ? 'ClusterIP' : normalizedType;
 };
 
-const isIngressNode = (node: NodeLike | undefined): node is NodeLike =>
-  node?.type === 'Ingress';
-
-const getIngressLabel = (node: NodeLike): string =>
-  (typeof node.data?.label === 'string' && node.data.label) || String(node.id);
-
-const ingressNodeMatchesReference = (node: NodeLike, reference: string): boolean =>
-  isIngressNode(node) &&
-  (node.data?.label === reference || String(node.id) === reference);
-
 export interface ServiceCardSelectorDisplay {
   readonly isSelectorValid: boolean;
   readonly selectorText: string;
@@ -412,13 +500,17 @@ const hasMatchingWorkloadInNamespace = (
   nodeList: readonly NodeLike[],
   nodeMap: NodeLookup
 ): boolean => {
-  const serviceNamespace = resolveNodeNamespaceSafe(serviceNode, nodeList, nodeMap);
-  for (const candidate of nodeMap.values()) {
-    if (!WORKLOAD_TYPES.has(candidate.type || '')) continue;
-    if (resolveNodeNamespaceSafe(candidate, nodeList, nodeMap) !== serviceNamespace) continue;
-    if (workloadMatchesServiceSelector(candidate, nodeMap, selector)) return true;
-  }
-  return false;
+  const index = getServiceGraphIndex(nodeMap);
+  const serviceNamespace =
+    index.namespaces.get(String(serviceNode.id)) ??
+    resolveNodeNamespaceSafe(serviceNode, nodeList, nodeMap);
+  const candidates = index.workloadNodesBySanitizedLabel.get(selector) || [];
+  return candidates.some((candidate) => {
+    const candidateNamespace =
+      index.namespaces.get(String(candidate.id)) ??
+      resolveNodeNamespaceSafe(candidate, nodeList, nodeMap);
+    return candidateNamespace === serviceNamespace;
+  });
 };
 
 const resolveWorkloadSelectorDisplay = (
@@ -449,14 +541,6 @@ const resolveWorkloadSelectorDisplay = (
   };
 };
 
-const collectIngressNodes = (nodeMap: NodeLookup): NodeLike[] => {
-  const ingressNodes: NodeLike[] = [];
-  for (const node of nodeMap.values()) {
-    if (isIngressNode(node)) ingressNodes.push(node);
-  }
-  return ingressNodes;
-};
-
 const getConfiguredIngressTargets = (serviceData: any): string[] =>
   Array.isArray(serviceData?.ingressTargets)
     ? serviceData.ingressTargets.filter((target: unknown): target is string => typeof target === 'string')
@@ -481,16 +565,16 @@ const resolveIngressTargetDisplay = (
   nodeMap: NodeLookup,
   sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>
 ): ServiceCardSelectorDisplay => {
-  const ingressNodes = collectIngressNodes(nodeMap);
+  const index = getServiceGraphIndex(nodeMap);
   const validTargets = getConfiguredIngressTargets(serviceData).filter((target) =>
-    ingressNodes.some((node) => ingressNodeMatchesReference(node, target))
+    index.ingressReferences.has(target)
   );
   if (validTargets.length > 0) {
     return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
   }
 
   const selector = serviceData?.selector ? String(serviceData.selector) : '';
-  if (selector && ingressNodes.some((node) => ingressNodeMatchesReference(node, selector))) {
+  if (selector && index.ingressReferences.has(selector)) {
     return { isSelectorValid: true, selectorText: selector, isIngressTarget: true };
   }
 
@@ -530,4 +614,82 @@ export const resolveServiceCardSelectorDisplay = (
     sourceEdgeMap,
     targetEdgeMap
   );
+};
+
+export interface ServiceCardDisplay extends ServiceCardSelectorDisplay, ServiceCardPorts {
+  readonly serviceType: EffectiveServiceType;
+}
+
+interface CachedServiceCardDisplay {
+  readonly data: any;
+  readonly display: ServiceCardDisplay;
+}
+
+const EMPTY_NODE_LIST: readonly NodeLike[] = [];
+const EMPTY_EDGE_LIST: readonly EdgeLike[] = [];
+
+const serviceCardDisplayMapCache = new WeakMap<
+  readonly NodeLike[],
+  WeakMap<readonly EdgeLike[], Map<string, CachedServiceCardDisplay>>
+>();
+
+const buildServiceCardDisplay = (
+  serviceId: string,
+  serviceData: any,
+  nodeList: readonly NodeLike[],
+  edgeList: readonly EdgeLike[]
+): ServiceCardDisplay => ({
+  ...resolveServiceCardSelectorDisplay(serviceId, serviceData, nodeList, edgeList),
+  ...resolveServiceCardPorts(serviceId, serviceData, nodeList, edgeList),
+  serviceType: resolveServiceCardType(serviceId, serviceData, nodeList, edgeList),
+});
+
+const buildServiceCardDisplayMap = (
+  nodeList: readonly NodeLike[],
+  edgeList: readonly EdgeLike[]
+): Map<string, CachedServiceCardDisplay> => {
+  const map = new Map<string, CachedServiceCardDisplay>();
+  for (const node of nodeList) {
+    if (node?.type !== 'Service') continue;
+    const serviceId = String(node.id);
+    map.set(serviceId, {
+      data: node.data,
+      display: buildServiceCardDisplay(serviceId, node.data, nodeList, edgeList),
+    });
+  }
+  return map;
+};
+
+const getServiceCardDisplayMap = (
+  nodeList: readonly NodeLike[],
+  edgeList: readonly EdgeLike[]
+): Map<string, CachedServiceCardDisplay> => {
+  let byEdges = serviceCardDisplayMapCache.get(nodeList);
+  if (!byEdges) {
+    byEdges = new WeakMap();
+    serviceCardDisplayMapCache.set(nodeList, byEdges);
+  }
+  const cached = byEdges.get(edgeList);
+  if (cached) return cached;
+  const built = buildServiceCardDisplayMap(nodeList, edgeList);
+  byEdges.set(edgeList, built);
+  return built;
+};
+
+/**
+ * Returns all Service card display values from a per-(nodes, edges) map,
+ * computed once per graph revision. Falls back to a direct calculation when
+ * the Service node is not present in the nodes array.
+ */
+export const resolveServiceCardDisplay = (
+  serviceId: string,
+  serviceData: any,
+  nodes: readonly NodeLike[] = [],
+  edges: readonly EdgeLike[] = []
+): ServiceCardDisplay => {
+  const nodeList = Array.isArray(nodes) ? nodes : EMPTY_NODE_LIST;
+  const edgeList = Array.isArray(edges) ? edges : EMPTY_EDGE_LIST;
+  const cached = getServiceCardDisplayMap(nodeList, edgeList).get(String(serviceId));
+  if (cached && cached.data === serviceData) return cached.display;
+  return buildServiceCardDisplay(String(serviceId), serviceData, nodeList, edgeList);
 };

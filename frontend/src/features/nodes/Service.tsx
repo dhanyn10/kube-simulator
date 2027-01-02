@@ -7,9 +7,7 @@ import { useFlowStore } from '@/store';
 import { classNames } from '@/lib/utils';
 import {
   determineServiceNodePort,
-  resolveServiceCardPorts,
-  resolveServiceCardSelectorDisplay,
-  resolveServiceCardType,
+  resolveServiceCardDisplay,
 } from '@/lib/serviceTargetPortResolver';
 import { NodeMetricRow } from './NodeMetricRow';
 
@@ -34,11 +32,7 @@ export const ServiceNode = memo((props: NodeProps) => {
     targetPort: displayTargetPort,
     serviceType: displayServiceType,
   } = useMemo(
-    () => ({
-      ...resolveServiceCardSelectorDisplay(props.id, data, nodes, edges),
-      ...resolveServiceCardPorts(props.id, data, nodes, edges),
-      serviceType: resolveServiceCardType(props.id, data, nodes, edges),
-    }),
+    () => resolveServiceCardDisplay(props.id, data, nodes, edges),
     [props.id, data, nodes, edges]
   );
 
