@@ -346,7 +346,9 @@ describe('useAppHelpers', () => {
       });
 
       let updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.roles).toEqual([updatedRole]);
+      expect(updatedNodes[0].data.roles).toEqual([
+        expect.objectContaining({ id: 'role-1', name: 'updated-role', rules: [] }),
+      ]);
       expect(useFlowStore.getState().configuringNodeId).toBe('node-1');
       expect(useFlowStore.getState().isRightSidebarVisible).toBe(true);
 
@@ -360,7 +362,36 @@ describe('useAppHelpers', () => {
       });
 
       updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.roles).toEqual([updatedRole, newRole]);
+      expect(updatedNodes[0].data.roles).toEqual([
+        expect.objectContaining({ id: 'role-1', name: 'updated-role' }),
+        expect.objectContaining({ id: 'role-2', name: 'new-role' }),
+      ]);
+    });
+
+    it('handleRoleSave in cluster mode saves to the Role library without attaching to a node', () => {
+      useFlowStore.setState({
+        savedRoles: [],
+        nodes: [{ id: 'clean-target', type: 'Deployment', position: { x: 0, y: 0 }, data: { label: 'Clean Target' } } as any],
+      });
+      const { result } = renderHook(() => useAttachmentHandlers());
+      act(() => {
+        result.current.setRoleModalTargetNode({
+          id: 'cluster-rbac',
+          label: 'Cluster Roles',
+          initialViewMode: 'list',
+        });
+      });
+
+      const role: K8sRoleItem = { id: 'cluster-role-1', name: 'cluster-role', rules: [] };
+      act(() => {
+        result.current.handleRoleSave(role);
+      });
+
+      expect(useFlowStore.getState().savedRoles).toEqual([
+        expect.objectContaining({ id: 'cluster-role-1', name: 'cluster-role' }),
+      ]);
+      expect(useFlowStore.getState().roleModalTargetNode).toBeNull();
+      expect(useFlowStore.getState().nodes[0]?.data?.roles).toBeUndefined();
     });
 
     it('handleConfigMapSave returns early if configMapModalTargetNode is null or target node not found', () => {
@@ -758,7 +789,9 @@ describe('useAppHelpers', () => {
         result.current.handleRoleSave(newRole);
       });
       let updatedNodes = useFlowStore.getState().nodes;
-      expect(updatedNodes[0].data.roles).toEqual([newRole]);
+      expect(updatedNodes[0].data.roles).toEqual([
+        expect.objectContaining({ id: 'r-fresh', name: 'fresh-role', rules: [] }),
+      ]);
 
       // 2. handleConfigMapSave with undefined target.data.configMaps
       act(() => {

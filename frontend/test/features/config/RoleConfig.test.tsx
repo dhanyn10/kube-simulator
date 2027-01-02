@@ -88,6 +88,28 @@ describe('RoleConfig', () => {
     expect(screen.getByText('No RBAC rules defined. Click "Add Rule" to start.')).toBeInTheDocument();
   });
 
+  it('shows effective Scope based on Namespace and allows explicit Role/ClusterRole selection', () => {
+    const updateNodeData = vi.spyOn(useFlowStore.getState(), 'updateNodeData');
+    render(<RoleConfig data={dummyRoleData} nodeId="r1" />);
+    expect(screen.getByText('Cluster-wide permissions')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Role' }));
+    expect(updateNodeData).toHaveBeenCalledWith('r1', { roleKind: 'Role' });
+    updateNodeData.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ClusterRole' }));
+    expect(updateNodeData).toHaveBeenCalledWith('r1', { roleKind: 'ClusterRole' });
+  });
+
+  it('defaults to Role scope when the Role node is inside a Namespace', () => {
+    const ns = { id: 'ns-1', type: 'Namespace', data: { label: 'prod' } } as any;
+    const namespacedRole = { id: 'r-ns', type: 'Role', parentId: 'ns-1', data: dummyRoleData } as any;
+    useFlowStore.setState({ nodes: [ns, namespacedRole] as any, colorMode: 'dark' });
+
+    render(<RoleConfig data={namespacedRole.data} nodeId="r-ns" />);
+    expect(screen.getByText('Namespace-scoped permissions')).toBeInTheDocument();
+  });
+
   it('renders rule cards in light mode with empty verbs fallback in ruleKey', () => {
     useFlowStore.setState({ colorMode: 'light' });
 

@@ -54,4 +54,8 @@ export interface K8sRoleItem {
   assignedUsers?: string[];
   subjects?: K8sRoleSubject[];
   createdAt?: number;
+  updatedAt?: number;
+  profileName?: string;
+  resourceName?: string;
+  resourceType?: string;
 }

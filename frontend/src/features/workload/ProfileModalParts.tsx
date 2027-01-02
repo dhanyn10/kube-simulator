@@ -8,6 +8,7 @@ import {
   K8sHpaItem,
   K8sResourceLimitItem,
   K8sResourceType,
+  K8sRoleItem,
   K8sSecretItem,
   K8sVpaItem,
 } from '@/types';
@@ -15,7 +16,7 @@ import { extractAllOverviewItems } from './attachedResourceOverviewHelpers';
 
 type ProfileModalMode = 'form' | 'list';
 export type ProfileColorMode = 'dark' | 'light';
-type ProfileAccent = 'fuchsia' | 'emerald';
+type ProfileAccent = 'fuchsia' | 'emerald' | 'purple';
 
 /** Any saved library item that can be rendered by the recorded-profile list. */
 type ProfileSavedResource =
@@ -23,12 +24,14 @@ type ProfileSavedResource =
   | K8sVpaItem
   | K8sConfigMapItem
   | K8sSecretItem
+  | K8sRoleItem
   | K8sResourceLimitItem;
 
 /** Accent classes shared by the profile modal footer buttons. */
 const PROFILE_ACCENT_BUTTON: Record<ProfileAccent, string> = {
   fuchsia: 'bg-fuchsia-600 hover:bg-fuchsia-500',
   emerald: 'bg-emerald-600 hover:bg-emerald-500',
+  purple: 'bg-purple-600 hover:bg-purple-500',
 };
 
 /** Shared text input styling used by profile forms. */
@@ -85,6 +88,7 @@ interface ProfileModalFooterProps {
   readonly onNew: () => void;
   readonly onClose: () => void;
   readonly onSave: () => void;
+  readonly canCreate?: boolean;
 }
 
 /** Shared footer for the HPA/VPA profile modals (list vs form modes). */
@@ -97,20 +101,23 @@ export const ProfileModalFooter: React.FC<ProfileModalFooterProps> = ({
   onNew,
   onClose,
   onSave,
+  canCreate = true,
 }) => {
   const cancelClass = profileCancelClass(colorMode);
   const accentClass = PROFILE_ACCENT_BUTTON[accent];
 
   if (mode === 'list') {
     return (
-      <div className="flex items-center justify-between w-full">
-        <button
-          type="button"
-          onClick={onNew}
-          className={classNames('px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer', accentClass)}
-        >
-          + New {noun}
-        </button>
+      <div className={classNames('flex items-center w-full', canCreate ? 'justify-between' : 'justify-end')}>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={onNew}
+            className={classNames('px-3 py-1.5 rounded-lg text-xs font-semibold text-white shadow-md transition-all cursor-pointer', accentClass)}
+          >
+            + New {noun}
+          </button>
+        )}
         <button type="button" onClick={onClose} className={cancelClass}>
           Close
         </button>

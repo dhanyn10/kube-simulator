@@ -68,7 +68,7 @@ describe('sidebarHelpers', () => {
     expect(findSection('others')?.filter('Pod')).toBe(false);
   });
 
-  it('executes executeSidebarAddNode for IAM, Role (with target vs without target), and standard nodes', () => {
+  it('executes executeSidebarAddNode for IAM, Role list modal, and standard nodes', () => {
     const onAddNode = vi.fn();
     const mockContext = {
       nodes: [
@@ -85,24 +85,14 @@ describe('sidebarHelpers', () => {
     executeSidebarAddNode('IAM' as any, onAddNode, mockContext);
     expect(mockContext.setKubeIamModalOpen).toHaveBeenCalledWith(true);
 
-    // 2. Role node type when a selected node exists
+    // 2. Role node type always opens the cluster Role list modal
     executeSidebarAddNode('Role' as any, onAddNode, mockContext);
-    expect(mockContext.setRoleModalTargetNode).toHaveBeenCalledWith({ id: 'node-1', label: 'Selected Pod' });
-
-    // 2b. Role node type when configuringNodeId exists (and label falls back to id)
-    mockContext.nodes[0].selected = false;
-    mockContext.configuringNodeId = 'node-2';
-    executeSidebarAddNode('Role' as any, onAddNode, mockContext);
-    expect(mockContext.setRoleModalTargetNode).toHaveBeenCalledWith({ id: 'node-2', label: 'node-2' });
-
-    // 2c. Role node type when no target node is selected or configuring
-    mockContext.configuringNodeId = null;
-    executeSidebarAddNode('Role' as any, onAddNode, mockContext);
-    expect(mockContext.addLog).toHaveBeenCalledWith(
-      'warn',
-      expect.stringContaining("[Sidebar Action] 'Role' is an attached resource"),
-      'UI'
-    );
+    expect(mockContext.setRoleModalTargetNode).toHaveBeenCalledWith({
+      id: 'cluster-rbac',
+      label: 'Cluster Roles',
+      initialViewMode: 'list',
+    });
+    expect(onAddNode).not.toHaveBeenCalled();
 
     // 3. Standard node type (e.g. Pod)
     executeSidebarAddNode('Pod' as any, onAddNode, mockContext);

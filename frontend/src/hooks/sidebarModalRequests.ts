@@ -36,5 +36,7 @@ export const openModalRequest = (
     store.setVpaModalTargetNode({ id: 'cluster-scaling', label: 'Cluster VPAs', initialViewMode: 'list' });
   } else if (modalId === 'RESOURCE_LIMIT_LIST') {
     store.setResourceLimitModalTargetNode({ id: 'cluster-scaling', label: 'Cluster Resource Limits', initialViewMode: 'list' });
+  } else if (modalId === 'ROLE_LIST') {
+    store.setRoleModalTargetNode({ id: 'cluster-rbac', label: 'Cluster Roles', initialViewMode: 'list' });
   }
 };

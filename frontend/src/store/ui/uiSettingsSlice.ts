@@ -8,9 +8,11 @@ import { loadSecretsFromLocal } from '@/storage/secretStorage';
 import { loadResourceLimitsFromLocal, saveResourceLimitsToLocal } from '@/storage/resourceLimitStorage';
 import { loadHpasFromLocal, saveHpasToLocal } from '@/storage/hpaStorage';
 import { loadVpasFromLocal, saveVpasToLocal } from '@/storage/vpaStorage';
+import { loadRolesFromLocal, saveRolesToLocal } from '@/storage/roleStorage';
 import { mergeEmbeddedResourceLimitItems, normalizeResourceLimitItems } from '@/domain/k8s/resourceLimitItems';
 import { mergeEmbeddedHpaItems } from '@/domain/k8s/hpaItems';
 import { mergeEmbeddedVpaItems } from '@/domain/k8s/vpaItems';
+import { mergeEmbeddedRoleItems } from '@/domain/k8s/roleItems';
 import { hydrateNodes } from '@/store/nodeHelpers';
 import { logger } from '@/features/logging/logger';
 import { applyParsedSettings } from '@/store/handlers/uiHelpers';
@@ -104,14 +106,17 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
       loadResourceLimitsFromLocal(),
       loadHpasFromLocal(),
       loadVpasFromLocal(),
+      loadRolesFromLocal(),
       gw.getSetting('auto_saved_profile_content'),
-    ]).then(([savedLimits, savedHpas, savedVpas, content]) => {
+    ]).then(([savedLimits, savedHpas, savedVpas, savedRoles, content]) => {
       let library = normalizeResourceLimitItems(savedLimits ?? []);
       let hpaLibrary = savedHpas ?? [];
       let vpaLibrary = savedVpas ?? [];
+      let roleLibrary = savedRoles ?? [];
       if (library.length) set({ savedResourceLimits: library });
       if (hpaLibrary.length) set({ savedHpas: hpaLibrary });
       if (vpaLibrary.length) set({ savedVpas: vpaLibrary });
+      if (roleLibrary.length) set({ savedRoles: roleLibrary });
       if (!content) return;
       try {
         const parsed = JSON.parse(content);
@@ -135,6 +140,12 @@ export const createUiSettingsSlice: StateCreator<FlowState, [], [], Picked> = (s
             vpaLibrary = mergedVpas.items;
             set({ savedVpas: vpaLibrary });
             void saveVpasToLocal(vpaLibrary);
+          }
+          const mergedRoles = mergeEmbeddedRoleItems(hydrated, roleLibrary);
+          if (mergedRoles.added.length > 0) {
+            roleLibrary = mergedRoles.items;
+            set({ savedRoles: roleLibrary });
+            void saveRolesToLocal(roleLibrary);
           }
           set({ nodes: hydrated, edges: parsed.edges });
           logger.info('[Autosave] Restored latest profile from auto_saved_profile_content');

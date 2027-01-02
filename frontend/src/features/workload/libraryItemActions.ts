@@ -28,7 +28,7 @@ interface LibraryItemAdapter<T extends ReusableLibraryItem> {
   /** Prefix for generated IDs, e.g. `hpa`. */
   idPrefix: string;
   /** Node data field holding attached items. */
-  attachmentKey: 'hpas' | 'vpas';
+  attachmentKey: 'hpas' | 'vpas' | 'roles';
   getLibrary: () => T[];
   setLibrary: (items: T[]) => void;
   addOrUpdate: (item: T) => void;
@@ -51,7 +51,7 @@ interface LibraryItemActions<T extends ReusableLibraryItem> {
   duplicateLibraryItem: (itemId: string) => T | null;
 }
 
-const readAttached = <T extends ReusableLibraryItem>(node: Node, key: 'hpas' | 'vpas'): T[] => {
+const readAttached = <T extends ReusableLibraryItem>(node: Node, key: 'hpas' | 'vpas' | 'roles'): T[] => {
   const attached: unknown = (node.data as K8sNodeData)?.[key];
   return Array.isArray(attached) ? (attached as T[]) : [];
 };

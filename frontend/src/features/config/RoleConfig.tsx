@@ -2,6 +2,7 @@ import { Shield, Plus, Trash2 } from 'lucide-react';
 import { classNames } from '@/lib/utils';
 import { useFlowStore } from '@/store';
 import { K8sNodeData, K8sRoleRule } from '@/types';
+import { hasNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   AVAILABLE_VERBS,
   getVerbButtonStyles,
@@ -11,7 +12,15 @@ import {
 interface RoleConfigProps {
   data: K8sNodeData;
   nodeId: string;
+  performUpdate?: (updates: any) => void;
 }
+
+const getScopeButtonClass = (selected: boolean, colorMode: string): string => {
+  if (selected) return 'bg-indigo-500/20 text-indigo-300 border-indigo-500/50';
+  return colorMode === 'dark'
+    ? 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+    : 'bg-slate-100 text-slate-600 border-slate-200 hover:text-slate-900';
+};
 
 /**
  * Interactive Role configuration panel: lists the node's RBAC rules with verb toggles,
@@ -20,9 +29,20 @@ interface RoleConfigProps {
  * @param props - `{ data: K8sNodeData, nodeId: string }`.
  * @returns Rules editing UI for the Role node.
  */
-export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
+export const RoleConfig = ({ data, nodeId, performUpdate }: RoleConfigProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
+  const nodes = useFlowStore((state) => state.nodes);
   const rules: K8sRoleRule[] = data.rules || [];
+  const roleNode = nodes.find((node) => node.id === nodeId);
+  const inNamespace = hasNodeNamespace(roleNode, nodes);
+  const effectiveRoleKind: 'Role' | 'ClusterRole' = data.roleKind || (inNamespace ? 'Role' : 'ClusterRole');
+  const applyRoleKind = (roleKind: 'Role' | 'ClusterRole') => {
+    if (performUpdate) {
+      performUpdate({ roleKind });
+      return;
+    }
+    useFlowStore.getState().updateNodeData(nodeId, { roleKind });
+  };
 
   const {
     handleDisconnectResource,
@@ -33,6 +53,33 @@ export const RoleConfig = ({ data, nodeId }: RoleConfigProps) => {
 
   return (
     <div className="space-y-4">
+      <div className="space-y-1.5">
+        <span className={classNames("block text-[9px] font-semibold", colorMode === 'dark' ? "text-slate-400" : "text-slate-600")}>
+          Scope
+        </span>
+        <div className="flex gap-1.5">
+          {(['Role', 'ClusterRole'] as const).map((kind) => {
+            const selected = effectiveRoleKind === kind;
+            return (
+              <button
+                key={`role-kind-${kind}`}
+                type="button"
+                onClick={() => applyRoleKind(kind)}
+                className={classNames(
+                  "px-2 py-1 rounded text-[10px] font-mono border transition-colors",
+                  getScopeButtonClass(selected, colorMode)
+                )}
+              >
+                {kind}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[9px] text-slate-500">
+          {effectiveRoleKind === 'Role' ? 'Namespace-scoped permissions' : 'Cluster-wide permissions'}
+        </p>
+      </div>
+
       <div className="flex items-center justify-between pb-2 border-b border-slate-700/30">
         <div className="flex items-center gap-2">
           <Shield size={14} className="text-indigo-400" />

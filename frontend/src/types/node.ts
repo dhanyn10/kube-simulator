@@ -110,6 +110,7 @@ export interface K8sNodeData {
   configData?: Array<{ key: string; value: string }>;
 
   // Role, ConfigMap, Secret, HPA & ResourceLimit specific attached fields
+  roleKind?: 'Role' | 'ClusterRole';
   rules?: K8sRoleRule[];
   roles?: K8sRoleItem[];
   roleBindings?: K8sRoleBindingItem[];

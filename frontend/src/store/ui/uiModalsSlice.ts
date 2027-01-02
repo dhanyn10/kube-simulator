@@ -22,6 +22,7 @@ type ModalPick = Pick<UiSlice,
   'activeOverviewModal'|'setActiveOverviewModal'|
   'savedConfigMaps'|'setSavedConfigMaps'|'addOrUpdateSavedConfigMap'|'deleteSavedConfigMap'|
   'savedSecrets'|'setSavedSecrets'|'addOrUpdateSavedSecret'|'deleteSavedSecret'|
+  'savedRoles'|'setSavedRoles'|'addOrUpdateSavedRole'|'deleteSavedRole'|
   'savedHpas'|'setSavedHpas'|'addOrUpdateSavedHpa'|'deleteSavedHpa'|
   'savedVpas'|'setSavedVpas'|'addOrUpdateSavedVpa'|'deleteSavedVpa'|
   'savedResourceLimits'|'setSavedResourceLimits'|'addOrUpdateSavedResourceLimit'|'deleteSavedResourceLimit'|
@@ -58,6 +59,41 @@ export const createUiModalsSlice: StateCreator<FlowState, [], [], ModalPick> = (
     return { savedSecrets: idx >= 0 ? existing.map((s, i) => (i === idx ? sec : s)) : [...existing, sec] };
   }),
   deleteSavedSecret: (secId) => set((state) => ({ savedSecrets: (state.savedSecrets || []).filter((s) => s.id !== secId && s.name !== secId) })),
+  savedRoles: [], setSavedRoles: (roles) => set({ savedRoles: roles }),
+  addOrUpdateSavedRole: (role) => set((state) => {
+    const updated = { ...role, updatedAt: Date.now() };
+    const existing = state.savedRoles || [];
+    const idx = existing.findIndex((r) => r.id === role.id || r.name === role.name);
+    const targetId = idx >= 0 ? existing[idx].id : updated.id;
+    const normalized = { ...updated, id: targetId };
+    const savedRoles = idx >= 0
+      ? existing.map((r, i) => (i === idx ? normalized : r))
+      : [...existing, normalized];
+    return {
+      savedRoles,
+      nodes: state.nodes.map((node) => {
+        const data = node.data as K8sNodeData;
+        const roles = data?.roles;
+        if (!Array.isArray(roles) || !roles.some((r) => r?.id === targetId)) return node;
+        return {
+          ...node,
+          data: {
+            ...data,
+            roles: roles.map((r) => (r?.id === targetId ? normalized : r)),
+          },
+        };
+      }),
+    };
+  }),
+  deleteSavedRole: (roleId) => set((state) => ({
+    savedRoles: (state.savedRoles || []).filter((r) => r.id !== roleId && r.name !== roleId),
+    nodes: state.nodes.map((node) => {
+      const data = node.data as K8sNodeData;
+      const roles = data?.roles;
+      if (!Array.isArray(roles) || !roles.some((r) => r?.id === roleId)) return node;
+      return { ...node, data: { ...data, roles: roles.filter((r) => r?.id !== roleId) } };
+    }),
+  })),
   savedHpas: [], setSavedHpas: (hpas) => set({ savedHpas: hpas }),
   addOrUpdateSavedHpa: (hpa) => set((state) => {
     const updated = { ...hpa, updatedAt: Date.now() };

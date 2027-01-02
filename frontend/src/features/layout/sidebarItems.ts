@@ -52,4 +52,5 @@ export const DETACHED_MODAL_REQUESTS: Partial<Record<K8sResourceType, string>> =
   HPA: 'HPA_LIST',
   VPA: 'VPA_LIST',
   ResourceLimit: 'RESOURCE_LIMIT_LIST',
+  Role: 'ROLE_LIST',
 };

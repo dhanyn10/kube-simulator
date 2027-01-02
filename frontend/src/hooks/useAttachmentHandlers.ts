@@ -1,10 +1,11 @@
 import { useFlowStore } from '@/store';
-import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem, K8sNodeData } from '@/types';
+import { K8sRoleItem, K8sConfigMapItem, K8sSecretItem, K8sHpaItem, K8sVpaItem, K8sResourceLimitItem } from '@/types';
 import { persistConfigMapItem } from '@/storage/configMapStorage';
 import { persistSecretItem } from '@/storage/secretStorage';
 import { saveResourceLimitItem } from '@/features/workload/resourceLimitItemActions';
 import { saveHpaItem } from '@/features/workload/hpaItemActions';
 import { saveVpaItem } from '@/features/workload/vpaItemActions';
+import { saveRoleItem } from '@/features/iam/roleItemActions';
 import { HPA_DEFAULT_MAX_REPLICAS, HPA_DEFAULT_MIN_REPLICAS, HPA_DEFAULT_TARGET_CPU } from '@/domain/k8s/hpaConfig';
 import { getActiveProfileName } from '@/store/useFlowStore';
 import { emitLiveRoleCommand, emitLiveHpaCommand } from '@/features/terminal';
@@ -35,24 +36,18 @@ export function useAttachmentHandlers() {
   const resourceLimitModalTargetNode = useFlowStore((state) => state.resourceLimitModalTargetNode);
   const setResourceLimitModalTargetNode = useFlowStore((state) => state.setResourceLimitModalTargetNode);
 
-  const handleRoleSave = (roleItem: K8sRoleItem) => {
+  const handleRoleSave = (roleItem: K8sRoleItem, targetNodeIdOverride?: string) => {
     if (!roleModalTargetNode) return;
-    const target = nodes.find((n) => n.id === roleModalTargetNode.id);
+    const targetNodeId = targetNodeIdOverride || roleModalTargetNode.id;
+    if (targetNodeId.startsWith('cluster-')) {
+      saveRoleItem(roleItem);
+      setRoleModalTargetNode(null);
+      return;
+    }
+    const target = nodes.find((n) => n.id === targetNodeId);
     if (!target) return;
 
-    const existingRoles = (target.data as K8sNodeData).roles || [];
-    const existingIndex = existingRoles.findIndex((r: K8sRoleItem) => r.id === roleItem.id);
-    let updatedRoles: K8sRoleItem[];
-
-    if (existingIndex >= 0) {
-      updatedRoles = [...existingRoles];
-      updatedRoles[existingIndex] = roleItem;
-    } else {
-      updatedRoles = [...existingRoles, roleItem];
-    }
-
-    updateNodeData(target.id, { roles: updatedRoles });
-    useFlowStore.getState().addLog('info', `[Role Attached] Attached role "${roleItem.name}" to card ${roleModalTargetNode.label}`, 'UI');
+    saveRoleItem(roleItem, target.id);
     setRoleModalTargetNode(null);
 
     useFlowStore.setState({
@@ -63,7 +58,7 @@ export function useAttachmentHandlers() {
     });
 
     // Auto-emit live kubectl command
-    emitLiveRoleCommand(roleItem.name, roleModalTargetNode.label);
+    emitLiveRoleCommand(roleItem.name, String(target.data?.label || target.id));
   };
 
   const handleSecretSave = (secretItem: K8sSecretItem) => {
