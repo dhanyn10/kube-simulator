@@ -126,7 +126,7 @@ export const buildPodOrDeploymentManifest = (
   };
 
   if (isController) {
-    const kind = isReplicaSet ? 'ReplicaSet' : 'Deployment';
+    const kind = isReplicaSet || node.type === 'Pod' ? 'ReplicaSet' : 'Deployment';
     return {
       apiVersion: 'apps/v1',
       kind,
