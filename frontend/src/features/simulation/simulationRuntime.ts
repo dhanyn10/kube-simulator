@@ -5,6 +5,7 @@
 
 import type { Edge, Node } from '@xyflow/react';
 import { logger } from '@/features/logging/logger';
+import { clearAllNodeRuntime } from '@/domain/k8s/simulationRuntimeStore';
 import { calculateReachability } from './simulationReachability';
 import { resolvePrimaryHpaTarget } from '@/domain/k8s/hpaConfig';
 import { dispatchLiveCommand } from '@/features/terminal/liveCommandPort';
@@ -107,6 +108,7 @@ export const startSimulationRuntime = (
   }
 
   if (!isPaused) {
+    clearAllNodeRuntime();
     beginSimulationMetricRun();
   }
 

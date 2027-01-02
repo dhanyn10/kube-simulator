@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { NodeMetricRow } from './NodeMetricRow';
 import { NodeWarningBanner } from './NodeWarningBanner';
+import { useNodeRuntime } from '@/hooks/useNodeRuntime';
 import {
   getEdgeGraphIndex,
   getNodeGraphIndex,
@@ -24,7 +25,7 @@ import {
 export const VPANode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
-  const { targetLabel, recommendedCpu, recommendedMemory, sampleCount } = useFlowStore(
+  const { targetLabel, targetWorkloadId, fallbackCpu, fallbackMemory, fallbackSamples } = useFlowStore(
     useShallow((state) => {
       const nodeIndex = getNodeGraphIndex(state.nodes);
       const edgeIndex = getEdgeGraphIndex(state.edges);
@@ -34,12 +35,17 @@ export const VPANode = memo((props: NodeProps) => {
         targetLabel: targetWorkload
           ? String(targetWorkload.data?.label || targetWorkload.id)
           : null,
-        recommendedCpu: targetData?.vpaRecommendedCpu || '—',
-        recommendedMemory: targetData?.vpaRecommendedMemory || '—',
-        sampleCount: targetData?.vpaSampleCount ?? 0,
+        targetWorkloadId: targetWorkload ? String(targetWorkload.id) : null,
+        fallbackCpu: targetData?.vpaRecommendedCpu || '—',
+        fallbackMemory: targetData?.vpaRecommendedMemory || '—',
+        fallbackSamples: targetData?.vpaSampleCount ?? 0,
       };
     })
   );
+  const targetRuntime = useNodeRuntime(targetWorkloadId);
+  const recommendedCpu = targetRuntime?.vpaRecommendedCpu ?? fallbackCpu;
+  const recommendedMemory = targetRuntime?.vpaRecommendedMemory ?? fallbackMemory;
+  const sampleCount = targetRuntime?.vpaSampleCount ?? fallbackSamples;
 
   const isValidConnection = useCallback(
     (connection: any) =>

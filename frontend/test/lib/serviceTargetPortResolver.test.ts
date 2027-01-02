@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   determineServiceNodePort,
   isServiceTargetingIngress,
+  resolveServiceCardDisplay,
   resolveServiceCardPorts,
   resolveServiceCardSelectorDisplay,
   resolveServiceCardType,
@@ -276,5 +277,81 @@ describe('resolveServiceCardSelectorDisplay', () => {
     expect(
       resolveServiceCardSelectorDisplay('svc-1', { selector: 'dep-nolabel' }, idOnlyNodes, [])
     ).toEqual({ isSelectorValid: false, selectorText: '---', isIngressTarget: false });
+  });
+});
+
+describe('resolveServiceCardDisplay', () => {
+  it('computes once per nodes/edges pair and returns the cached display', () => {
+    const serviceData = { label: 'api', selector: 'api', port: 8080 };
+    const nodes = [
+      { id: 'svc-1', type: 'Service', data: serviceData },
+      { id: 'dep-1', type: 'Deployment', data: { label: 'api', port: 3000 } },
+    ];
+    const edges = [{ source: 'svc-1', target: 'dep-1' }];
+
+    const first = resolveServiceCardDisplay('svc-1', serviceData, nodes, edges);
+    const second = resolveServiceCardDisplay('svc-1', serviceData, nodes, edges);
+
+    expect(first).toBe(second);
+    expect(first).toEqual({
+      isSelectorValid: true,
+      selectorText: 'api',
+      isIngressTarget: false,
+      port: 8080,
+      targetPort: 3000,
+      serviceType: 'ClusterIP',
+    });
+  });
+
+  it('reuses cached displays when only UI position or runtime data changes', () => {
+    const serviceData = { label: 'cache-app-svc', selector: 'cache-app', port: 8080 };
+    const nodes = [
+      { id: 'svc-cache', type: 'Service', data: serviceData },
+      { id: 'dep-cache', type: 'Deployment', data: { label: 'cache-app', port: 3000 } },
+    ];
+    const edges = [{ source: 'svc-cache', target: 'dep-cache' }];
+    const first = resolveServiceCardDisplay('svc-cache', serviceData, nodes, edges);
+
+    const movedNodes = nodes.map((node, position) => ({
+      ...node,
+      position: { x: position * 10, y: position * 5 },
+    }));
+    const movedEdges = edges.map((edge) => ({ ...edge }));
+    expect(resolveServiceCardDisplay('svc-cache', serviceData, movedNodes, movedEdges)).toBe(first);
+
+    const trafficNodes = nodes.map((node) =>
+      node.id === 'dep-cache' ? { ...node, data: { ...node.data, currentTraffic: 42 } } : node
+    );
+    expect(resolveServiceCardDisplay('svc-cache', serviceData, trafficNodes, edges)).toBe(first);
+  });
+
+  it('rebuilds cached displays when structural config changes', () => {
+    const serviceData = { label: 'rebuild-app-svc', selector: 'rebuild-app', port: 8080 };
+    const nodes = [
+      { id: 'svc-rebuild', type: 'Service', data: serviceData },
+      { id: 'dep-rebuild', type: 'Deployment', data: { label: 'rebuild-app', port: 3000 } },
+    ];
+    const edges = [{ source: 'svc-rebuild', target: 'dep-rebuild' }];
+    const first = resolveServiceCardDisplay('svc-rebuild', serviceData, nodes, edges);
+
+    const renamedNodes = nodes.map((node) =>
+      node.id === 'dep-rebuild' ? { ...node, data: { ...node.data, label: 'rebuild-app-v2' } } : node
+    );
+    const second = resolveServiceCardDisplay('svc-rebuild', serviceData, renamedNodes, edges);
+
+    expect(second).not.toBe(first);
+    expect(second.selectorText).toBe('rebuild-app-v2');
+  });
+
+  it('falls back to a direct calculation when the Service node is not in nodes', () => {
+    const nodes = [{ id: 'dep-1', type: 'Deployment', data: { label: 'api' } }];
+    expect(resolveServiceCardDisplay('svc-missing', { selector: 'api' }, nodes, [])).toEqual({
+      isSelectorValid: true,
+      selectorText: 'api',
+      isIngressTarget: false,
+      port: 80,
+      targetPort: 80,
+      serviceType: 'ClusterIP',
+    });
   });
 });

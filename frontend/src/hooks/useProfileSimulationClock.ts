@@ -3,6 +3,7 @@ import {
   getProfileSimulationClock,
   subscribeProfileSimulationClock,
 } from '@/store/simulationClock';
+import { useNodeRuntime } from './useNodeRuntime';
 
 export interface ProfileSimulationClockValues {
   readonly currentHourIndex?: number;
@@ -25,20 +26,21 @@ export const useProfileSimulationClock = (
     getProfileSimulationClock,
   );
   const nodeData = selectedNode?.data ?? {};
+  const runtime = useNodeRuntime(selectedNode?.id);
   const hasMatchingClock =
     Boolean(selectedNode?.id) && clock.nodeId === String(selectedNode.id);
 
   if (!hasMatchingClock) {
     return {
-      currentHourIndex: nodeData.currentHourIndex,
-      currentMinuteIndex: nodeData.currentMinuteIndex,
-      currentTraffic: nodeData.currentTraffic,
+      currentHourIndex: runtime?.currentHourIndex ?? nodeData.currentHourIndex,
+      currentMinuteIndex: runtime?.currentMinuteIndex ?? nodeData.currentMinuteIndex,
+      currentTraffic: runtime?.currentTraffic ?? nodeData.currentTraffic,
     };
   }
 
   return {
-    currentHourIndex: clock.currentHourIndex ?? nodeData.currentHourIndex,
-    currentMinuteIndex: clock.currentMinuteIndex ?? nodeData.currentMinuteIndex,
-    currentTraffic: clock.currentTraffic ?? nodeData.currentTraffic,
+    currentHourIndex: clock.currentHourIndex ?? runtime?.currentHourIndex ?? nodeData.currentHourIndex,
+    currentMinuteIndex: clock.currentMinuteIndex ?? runtime?.currentMinuteIndex ?? nodeData.currentMinuteIndex,
+    currentTraffic: clock.currentTraffic ?? runtime?.currentTraffic ?? nodeData.currentTraffic,
   };
 };

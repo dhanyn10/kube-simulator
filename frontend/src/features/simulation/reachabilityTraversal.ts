@@ -4,6 +4,7 @@ import { getAssignedWorker } from '@/domain/k8s/workerNodeHelpers';
 import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
   WORKLOAD_ATTACHMENT_TYPES,
+  getMatchingWorkloadsForService,
   hasValidIngressBackend,
   hasValidServiceSelectorTarget,
   isServiceSelectorMatching,
@@ -73,12 +74,8 @@ const enqueueDynamicServiceTargets = (
   prepared?: PreparedReachabilityGraph
 ) => {
   if (currentNode.type !== 'Service' || !nodes) return;
-  const candidates = prepared ? prepared.workloadCandidates : nodes;
-  const selectorTargets = candidates.filter(candidateNode =>
-    WORKLOAD_ATTACHMENT_TYPES.has(candidateNode.type || '') &&
-    isServiceSelectorMatching(currentNode, candidateNode, nodes, edgeMap, prepared) &&
-    !isLocalPolicyBlocked(currentNode, candidateNode, nodes, prepared)
-  );
+  const selectorTargets = getMatchingWorkloadsForService(currentNode, nodes, edgeMap, prepared)
+    .filter(candidateNode => !isLocalPolicyBlocked(currentNode, candidateNode, nodes, prepared));
   for (const target of selectorTargets) {
     queue.push(String(target.id));
   }

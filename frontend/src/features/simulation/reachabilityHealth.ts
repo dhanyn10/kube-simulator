@@ -1,9 +1,8 @@
 import { Node, Edge } from '@xyflow/react';
 import { SimulationContext } from './simulationTypes';
 import {
-  WORKLOAD_ATTACHMENT_TYPES,
   hasValidIngressBackend,
-  isServiceSelectorMatching,
+  hasValidServiceSelectorTarget,
 } from './reachabilitySelectorHelpers';
 import {
   buildReachabilityGraph,
@@ -68,13 +67,8 @@ const checkNodeUnreadyInternal = (
   }
 
   if (node.type === 'Service') {
-    const candidates = prepared ? prepared.workloadCandidates : nodes;
-    const matchingWorkloads = candidates.filter(candidateWorkload =>
-      WORKLOAD_ATTACHMENT_TYPES.has(candidateWorkload.type || '') &&
-      isServiceSelectorMatching(node, candidateWorkload, nodes, edgeMap, prepared)
-    );
     const hasIngressTarget = prepared ? prepared.hasIngress : nodes.some(candidateNode => candidateNode.type === 'Ingress');
-    if (matchingWorkloads.length === 0 && !hasIngressTarget) {
+    if (!hasValidServiceSelectorTarget(node, nodes, edgeMap, prepared) && !hasIngressTarget) {
       return true;
     }
   }

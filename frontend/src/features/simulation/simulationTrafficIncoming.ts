@@ -74,7 +74,13 @@ const getInternetNodeTraffic = (
   if (!canReachWorkload(reachableNodes, depId, children)) return 0;
 
   const nodeData = node.data as K8sNodeData;
-  const traffic = nodeData.currentWeightedTraffic ?? nodeData.currentTraffic ?? 0;
+  const runtime = ctx.runtimeStore?.get(node.id);
+  const traffic =
+    runtime?.currentWeightedTraffic ??
+    runtime?.currentTraffic ??
+    nodeData.currentWeightedTraffic ??
+    nodeData.currentTraffic ??
+    0;
   if (traffic <= 0) return 0;
 
   const reachableCount = getReachableWorkloadCount(node.id, ctx);
@@ -164,11 +170,34 @@ export const getInterpolatedProfileTraffic = (profile: any, minuteIndex: number)
   return Math.round(prev.val + fraction * (next.val - prev.val));
 };
 
+const hasInternetRuntimeChanged = (
+  previous: ReturnType<NonNullable<SimulationContext['runtimeStore']>['get']>,
+  next: {
+    currentTraffic: number;
+    currentTrafficWeight: number;
+    currentWeightedTraffic: number;
+    currentHourIndex: number;
+    currentMinuteIndex: number;
+    profileTicks: number;
+  }
+): boolean => {
+  if (!previous) return true;
+  return (
+    previous.currentTraffic !== next.currentTraffic ||
+    previous.currentTrafficWeight !== next.currentTrafficWeight ||
+    previous.currentWeightedTraffic !== next.currentWeightedTraffic ||
+    previous.currentHourIndex !== next.currentHourIndex ||
+    previous.currentMinuteIndex !== next.currentMinuteIndex ||
+    previous.profileTicks !== next.profileTicks
+  );
+};
+
 /**
  * Smoothly adjusts current internet traffic towards target traffic setting.
  */
 export const updateInternetTraffic = (internet: Node, ctx: SimulationContext) => {
   const internetData = internet.data as K8sNodeData;
+  const runtime = ctx.runtimeStore?.get(internet.id);
 
   const state = ctx.get?.();
   const speed = state?.simulationSpeed || 1;
@@ -176,11 +205,14 @@ export const updateInternetTraffic = (internet: Node, ctx: SimulationContext) =>
   // The profile models external demand, so its clock keeps advancing even while the
   // cluster has no ready endpoints. Only the delivered traffic is gated by isRed.
   const isRed = isInternetConnectionRed(internet, ctx);
-  const prevProfileTicks = internetData.profileTicks ?? 0;
+  const prevProfileTicks = runtime?.profileTicks ?? internetData.profileTicks ?? 0;
   const currentProfileTicks = prevProfileTicks + 1;
 
   // Minute-level resolution across 1440 minutes in a 24-hour cycle
-  const prevMinuteIndex = internetData.currentMinuteIndex ?? ((internetData.currentHourIndex ?? 0) * 60);
+  const prevMinuteIndex =
+    runtime?.currentMinuteIndex ??
+    internetData.currentMinuteIndex ??
+    ((runtime?.currentHourIndex ?? internetData.currentHourIndex ?? 0) * 60);
   const currentMinuteIndex = (prevMinuteIndex + 1) % 1440;
   const currentHourIndex = Math.floor(currentMinuteIndex / 60);
 
@@ -189,7 +221,7 @@ export const updateInternetTraffic = (internet: Node, ctx: SimulationContext) =>
     targetTraffic = getInterpolatedProfileTraffic(internetData.connectionProfile, currentMinuteIndex);
   }
 
-  const currentTraffic = internetData.currentTraffic ?? 0;
+  const currentTraffic = runtime?.currentTraffic ?? internetData.currentTraffic ?? 0;
   let nextTraffic = currentTraffic;
 
   // Hold traffic at 0 during container initialization startup delay (ticks 1..3) or when connection is red
@@ -207,14 +239,22 @@ export const updateInternetTraffic = (internet: Node, ctx: SimulationContext) =>
   }
 
   const weighted = calculateInternetWeightedTraffic(internet, nextTraffic);
-  const hasChanges = updateNodeData(ctx, internet.id, {
+  const nextRuntime = {
     currentTraffic: nextTraffic,
     currentTrafficWeight: weighted.weight,
     currentWeightedTraffic: weighted.weightedTraffic,
     currentHourIndex,
     currentMinuteIndex,
     profileTicks: currentProfileTicks
-  });
+  };
+  let hasChanges: boolean;
+  if (ctx.runtimeStore) {
+    const previous = ctx.runtimeStore.get(internet.id);
+    ctx.runtimeStore.set(internet.id, nextRuntime);
+    hasChanges = hasInternetRuntimeChanged(previous, nextRuntime);
+  } else {
+    hasChanges = updateNodeData(ctx, internet.id, nextRuntime);
+  }
   return {
     traffic: nextTraffic,
     weight: weighted.weight,

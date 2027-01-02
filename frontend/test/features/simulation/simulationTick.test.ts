@@ -142,7 +142,7 @@ describe('runSimulationTick', () => {
     expect(addLog).toHaveBeenCalledWith('info', 'default message', 'Simulation');
   });
 
-  it('syncs traffic in place when production commit is skipped and collects reachable ids', () => {
+  it('does not commit or mutate nodes for traffic-only ticks and collects reachable ids', () => {
     vi.stubEnv('NODE_ENV', 'production');
     const { get, set, simulationInterval } = makeContext();
     const internetNode = { id: 'i1', type: 'Internet', data: { traffic: 10 } } as any;
@@ -151,11 +151,7 @@ describe('runSimulationTick', () => {
     mocks.classifyNodes.mockReturnValue(emptyClassification({ internetNodes: [internetNode] }));
     mocks.calculateReachability.mockReturnValue(new Set(['i1', 'dep-1']));
     mocks.updateInternetTraffic.mockImplementation((_node, ctx) => {
-      const current = ctx.updatedNodes[0];
-      ctx.updatedNodes[0] = {
-        ...current,
-        data: { ...current.data, traffic: 25 },
-      };
+      ctx.runtimeStore?.set('i1', { currentTraffic: 25 });
       return { hasChanges: true };
     });
 
@@ -167,14 +163,15 @@ describe('runSimulationTick', () => {
       simulationInterval,
     });
 
-    expect(nodes[0].data.traffic).toBe(25);
+    expect(nodes[0].data.traffic).toBe(10);
     expect(set).toHaveBeenCalledTimes(1);
     expect(set.mock.calls[0][0]).not.toHaveProperty('nodes');
+    expect(mocks.updateInternetTraffic.mock.calls[0][1].runtimeStore).toBeDefined();
     const logOptions = mocks.simulateAllResourceLogs.mock.calls[0][3];
     expect(logOptions.reachableNodeIds).toEqual(new Set(['i1', 'dep-1']));
   });
 
-  it('commits nodes on production ticks aligned with the commit cadence', () => {
+  it('does not commit nodes for traffic-only ticks even at commit cadence boundaries', () => {
     vi.stubEnv('NODE_ENV', 'production');
 
     for (const ticks of [2, 7]) {
@@ -191,7 +188,7 @@ describe('runSimulationTick', () => {
         simulationInterval,
       });
 
-      expect(set.mock.calls[0][0]).toHaveProperty('nodes');
+      expect(set.mock.calls[0][0]).not.toHaveProperty('nodes');
     }
   });
 

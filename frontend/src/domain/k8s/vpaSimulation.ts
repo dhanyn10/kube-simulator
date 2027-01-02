@@ -69,17 +69,26 @@ export const handleVpaRecommendation = (
   const nextMemory = formatRecommendedMemory(recommendation.memMiB);
 
   const data = dep.data as K8sNodeData;
+  const runtime = ctx.runtimeStore?.get(dep.id);
+  const previousCpu = runtime?.vpaRecommendedCpu ?? data.vpaRecommendedCpu;
+  const previousMemory = runtime?.vpaRecommendedMemory ?? data.vpaRecommendedMemory;
+  const previousSamples = runtime?.vpaSampleCount ?? data.vpaSampleCount;
   if (
-    data.vpaRecommendedCpu === nextCpu &&
-    data.vpaRecommendedMemory === nextMemory &&
-    data.vpaSampleCount === recommendation.samples
+    previousCpu === nextCpu &&
+    previousMemory === nextMemory &&
+    previousSamples === recommendation.samples
   ) {
     return false;
   }
 
-  return updateNodeData(ctx, dep.id, {
+  const patch = {
     vpaRecommendedCpu: nextCpu,
     vpaRecommendedMemory: nextMemory,
     vpaSampleCount: recommendation.samples,
-  });
+  };
+  if (ctx.runtimeStore) {
+    ctx.runtimeStore.set(dep.id, patch);
+    return true;
+  }
+  return updateNodeData(ctx, dep.id, patch);
 };

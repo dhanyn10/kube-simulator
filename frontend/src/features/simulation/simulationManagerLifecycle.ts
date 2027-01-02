@@ -2,6 +2,7 @@ import { Node } from '@xyflow/react';
 import type { FlowState } from '@/store/types';
 import { K8sNodeData } from '@/types';
 import { clearSimulationRuntimeState, hasSimulationRuntimeState } from '@/domain/k8s/simulationRuntimeState';
+import { clearAllNodeRuntime } from '@/domain/k8s/simulationRuntimeStore';
 
 const resetAutoscalerRuntime = (n: Node): Node => {
   const data = n.data as K8sNodeData;
@@ -86,6 +87,7 @@ export const stopSimulation = (set: (state: Partial<FlowState>) => void, get: ()
     simulationInterval.current = null;
   }
   const resetNodes = resetSimulationNodes(get().nodes);
+  clearAllNodeRuntime();
   set({ isSimulating: false, isPaused: false, activeSimulationEdges: [], simulationMetrics: {}, nodes: resetNodes });
 };
 

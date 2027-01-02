@@ -1,5 +1,6 @@
 import { useFlowStore } from '@/store';
 import { setProfileSimulationClock } from '@/store/simulationClock';
+import { getNodeRuntime } from '@/domain/k8s/simulationRuntimeStore';
 import { applyProfileClockWhenVisible } from './profileClockVisibility';
 import type { SidebarSyncMessage } from './sidebarSyncHelpers';
 
@@ -58,16 +59,20 @@ export const resolveProfileClock = (state: StoreState) => {
     state.nodes.find((node) => node.type === 'Internet')?.id;
   if (!targetId) return null;
   const target = state.nodes.find((node) => String(node.id) === String(targetId));
+  const runtime = getNodeRuntime(String(targetId));
   const data = (target?.data ?? {}) as {
     currentHourIndex?: number;
     currentMinuteIndex?: number;
     currentTraffic?: number;
   };
+  const currentHourIndex = runtime?.currentHourIndex ?? data.currentHourIndex;
+  const currentMinuteIndex = runtime?.currentMinuteIndex ?? data.currentMinuteIndex;
+  const currentTraffic = runtime?.currentTraffic ?? data.currentTraffic;
   return {
     nodeId: String(targetId),
-    ...(data.currentHourIndex !== undefined ? { currentHourIndex: data.currentHourIndex } : {}),
-    ...(data.currentMinuteIndex !== undefined ? { currentMinuteIndex: data.currentMinuteIndex } : {}),
-    ...(data.currentTraffic !== undefined ? { currentTraffic: data.currentTraffic } : {}),
+    ...(currentHourIndex !== undefined ? { currentHourIndex } : {}),
+    ...(currentMinuteIndex !== undefined ? { currentMinuteIndex } : {}),
+    ...(currentTraffic !== undefined ? { currentTraffic } : {}),
   };
 };
 

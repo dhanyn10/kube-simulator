@@ -1,5 +1,10 @@
 // Test setup for Vitest / JSDOM environment
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import { clearAllNodeRuntime } from '../src/domain/k8s/simulationRuntimeStore';
+
+afterEach(() => {
+  clearAllNodeRuntime();
+});
 
 // Node >= 22 exposes experimental Web Storage globals backed by
 // `--localstorage-file`. Without that flag the accessor resolves to `undefined`,
