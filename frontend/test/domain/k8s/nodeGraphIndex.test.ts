@@ -43,6 +43,33 @@ describe('nodeGraphIndex', () => {
     expect(index.getByType('Pod')[0]).toBe(replacement);
   });
 
+  it('reuses the index across new arrays with unchanged structure and resolves latest nodes', () => {
+    const nodes = makeNodes();
+    const index = getNodeGraphIndex(nodes);
+
+    const movedNodes = nodes.map((node, position) => ({
+      ...node,
+      position: { x: position * 10, y: position * 5 },
+    }));
+    const movedIndex = getNodeGraphIndex(movedNodes);
+
+    expect(movedIndex).toBe(index);
+    expect(index.getById('dep1')).toBe(movedNodes[1]);
+  });
+
+  it('rebuilds the index when structural fields change', () => {
+    const nodes = makeNodes();
+    const index = getNodeGraphIndex(nodes);
+
+    const renamedNodes = nodes.map((node) =>
+      node.id === 'dep1' ? { ...node, data: { label: 'web-v2' } } : node
+    );
+    const renamedIndex = getNodeGraphIndex(renamedNodes);
+
+    expect(renamedIndex).not.toBe(index);
+    expect(renamedIndex.getNodesByLabel('web-v2').map((node) => node.id)).toEqual(['dep1']);
+  });
+
   it('indexes edges by source, target, and node with first-match helpers', () => {
     const edges = [
       { id: 'e1', source: 'hpa1', target: 'dep1' },

@@ -75,50 +75,84 @@ const resolveNodeIndices = <T extends GraphNodeLike>(
   return result;
 };
 
-const buildNodeGraphIndex = <T extends GraphNodeLike>(nodes: readonly T[]): NodeGraphIndex<T> => {
-  const indexById = new Map<string, number>();
-  const indicesByType = new Map<string, number[]>();
-  const indicesByParentId = new Map<string, number[]>();
-  const indicesByLabel = new Map<string, number[]>();
-  const types = new Set<string>();
+interface NodeGraphMaps {
+  readonly indexById: Map<string, number>;
+  readonly indicesByType: Map<string, number[]>;
+  readonly indicesByParentId: Map<string, number[]>;
+  readonly indicesByLabel: Map<string, number[]>;
+  readonly types: Set<string>;
+}
+
+const buildNodeGraphMaps = <T extends GraphNodeLike>(nodes: readonly T[]): NodeGraphMaps => {
+  const maps: NodeGraphMaps = {
+    indexById: new Map(),
+    indicesByType: new Map(),
+    indicesByParentId: new Map(),
+    indicesByLabel: new Map(),
+    types: new Set(),
+  };
 
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index];
     if (!node) continue;
 
-    indexById.set(node.id, index);
+    maps.indexById.set(node.id, index);
     const type = node.type ?? '';
     if (type) {
-      types.add(type);
-      appendIndex(indicesByType, type, index);
+      maps.types.add(type);
+      appendIndex(maps.indicesByType, type, index);
     }
     const parentId = getNodeParentId(node);
-    if (parentId !== undefined) appendIndex(indicesByParentId, parentId, index);
+    if (parentId !== undefined) appendIndex(maps.indicesByParentId, parentId, index);
     for (const key of getNodeLabelKeys(node)) {
-      appendIndex(indicesByLabel, key, index);
+      appendIndex(maps.indicesByLabel, key, index);
     }
   }
 
+  return maps;
+};
+
+const createNodeGraphIndex = <T extends GraphNodeLike>(
+  holder: { nodes: readonly T[] },
+  maps: NodeGraphMaps
+): NodeGraphIndex<T> => {
+  const { indexById, indicesByType, indicesByParentId, indicesByLabel, types } = maps;
+
   const getById = (id: string): T | undefined => {
+    const currentNodes = holder.nodes;
     const cachedIndex = indexById.get(id);
     if (cachedIndex !== undefined) {
-      const candidate = nodes[cachedIndex];
+      const candidate = currentNodes[cachedIndex];
       if (candidate?.id === id) return candidate;
     }
     // Fallback for in-place array reorders/additions: refresh the cached position.
-    const foundIndex = nodes.findIndex((node) => node?.id === id);
+    const foundIndex = currentNodes.findIndex((node) => node?.id === id);
     if (foundIndex === -1) return undefined;
     indexById.set(id, foundIndex);
-    return nodes[foundIndex];
+    return currentNodes[foundIndex];
   };
 
   return {
     getById,
-    getByType: (type) => resolveNodeIndices(nodes, indicesByType.get(type)),
+    getByType: (type) => resolveNodeIndices(holder.nodes, indicesByType.get(type)),
     hasType: (type) => types.has(type),
-    getChildren: (parentId) => resolveNodeIndices(nodes, indicesByParentId.get(String(parentId))),
-    getNodesByLabel: (label) => resolveNodeIndices(nodes, indicesByLabel.get(label)),
+    getChildren: (parentId) => resolveNodeIndices(holder.nodes, indicesByParentId.get(String(parentId))),
+    getNodesByLabel: (label) => resolveNodeIndices(holder.nodes, indicesByLabel.get(label)),
   };
+};
+
+const buildNodeGraphStructureKey = (nodes: readonly GraphNodeLike[]): string => {
+  const parts: string[] = [];
+  for (const node of nodes) {
+    if (!node) {
+      parts.push('');
+      continue;
+    }
+    const label = typeof node.data?.label === 'string' ? node.data.label : '';
+    const baseName = typeof node.data?.baseName === 'string' ? node.data.baseName : '';
+    parts.push([node.id, node.type ?? '', node.parentId ?? node.data?.parentId ?? '', label, baseName].join('\u001f'));
+  }
+  return parts.join('\u001e');
 };
 
 const resolveEdgeIndices = <T extends GraphEdgeLike>(
@@ -169,18 +203,52 @@ const buildEdgeGraphIndex = <T extends GraphEdgeLike>(edges: readonly T[]): Edge
   };
 };
 
-const EMPTY_NODE_INDEX: NodeGraphIndex = buildNodeGraphIndex<GraphNodeLike>([]);
+interface StructuralNodeGraphEntry {
+  readonly holder: { nodes: readonly GraphNodeLike[] };
+  readonly index: NodeGraphIndex<any>;
+}
+
+const MAX_STRUCTURAL_INDEX_CACHE = 8;
+
+const EMPTY_NODE_INDEX: NodeGraphIndex = createNodeGraphIndex(
+  { nodes: [] },
+  buildNodeGraphMaps<GraphNodeLike>([])
+);
 const EMPTY_EDGE_INDEX: EdgeGraphIndex = buildEdgeGraphIndex<GraphEdgeLike>([]);
 
 const nodeGraphIndexCache = new WeakMap<readonly GraphNodeLike[], NodeGraphIndex<any>>();
+const structuralNodeGraphCache = new Map<string, StructuralNodeGraphEntry>();
 const edgeGraphIndexCache = new WeakMap<readonly GraphEdgeLike[], EdgeGraphIndex<any>>();
 
-/** Returns the cached node lookup index for a nodes array reference. */
+const setBoundedStructuralIndex = (key: string, entry: StructuralNodeGraphEntry): void => {
+  if (!structuralNodeGraphCache.has(key) && structuralNodeGraphCache.size >= MAX_STRUCTURAL_INDEX_CACHE) {
+    const oldestKey = structuralNodeGraphCache.keys().next().value;
+    if (oldestKey !== undefined) structuralNodeGraphCache.delete(oldestKey);
+  }
+  structuralNodeGraphCache.set(key, entry);
+};
+
+/**
+ * Returns the cached node lookup index. Arrays with the same structural fields
+ * (id, type, parent, label, baseName) reuse the index even when positions or
+ * runtime data changed, while still resolving node objects from the latest array.
+ */
 export const getNodeGraphIndex = <T extends GraphNodeLike>(nodes: readonly T[]): NodeGraphIndex<T> => {
   if (!Array.isArray(nodes)) return EMPTY_NODE_INDEX as NodeGraphIndex<T>;
   const cached = nodeGraphIndexCache.get(nodes);
   if (cached) return cached as NodeGraphIndex<T>;
-  const built = buildNodeGraphIndex(nodes);
+
+  const key = buildNodeGraphStructureKey(nodes);
+  const structural = structuralNodeGraphCache.get(key);
+  if (structural) {
+    structural.holder.nodes = nodes;
+    nodeGraphIndexCache.set(nodes, structural.index);
+    return structural.index as NodeGraphIndex<T>;
+  }
+
+  const holder = { nodes };
+  const built = createNodeGraphIndex(holder, buildNodeGraphMaps(nodes));
+  setBoundedStructuralIndex(key, { holder, index: built });
   nodeGraphIndexCache.set(nodes, built as NodeGraphIndex<any>);
   return built;
 };

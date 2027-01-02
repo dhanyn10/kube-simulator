@@ -367,11 +367,82 @@ export const resolveServiceTargetPort = (
     : undefined;
 };
 
+const MAX_STRUCTURE_CACHE_ENTRIES = 8;
+
+const setBoundedStructureCache = <T>(cache: Map<string, T>, key: string, value: T): void => {
+  if (!cache.has(key) && cache.size >= MAX_STRUCTURE_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, value);
+};
+
+const nodeStructureKeyCache = new WeakMap<readonly NodeLike[], string>();
+
+const buildNodeStructureKey = (nodes: readonly NodeLike[]): string => {
+  const parts: string[] = [];
+  for (const node of nodes) {
+    if (!node) {
+      parts.push('');
+      continue;
+    }
+    const data = node.data || {};
+    const yaml = data.yamlSettings;
+    const yamlFlags = `${yaml?.serviceType === false ? 0 : 1}${yaml?.targetPort === false ? 0 : 1}${yaml?.nodePort === false ? 0 : 1}`;
+    const ingressTargets = Array.isArray(data.ingressTargets) ? data.ingressTargets.join(',') : '';
+    parts.push([
+      String(node.id),
+      node.type || '',
+      node.parentId || '',
+      data.parentId || '',
+      data.label || '',
+      data.baseName || '',
+      data.name || '',
+      data.namespace || '',
+      data.labels?.app || '',
+      data.port === undefined || data.port === null ? '' : String(data.port),
+      data.targetPort === undefined || data.targetPort === null ? '' : String(data.targetPort),
+      data.nodePort === undefined || data.nodePort === null ? '' : String(data.nodePort),
+      data.serviceType || '',
+      data.selector ? String(data.selector) : '',
+      ingressTargets,
+      data.workloadType || '',
+      data.clusterIP || '',
+      yamlFlags,
+    ].join('\u001f'));
+  }
+  return parts.join('\u001e');
+};
+
+const getNodeStructureKey = (nodes: readonly NodeLike[]): string => {
+  const cached = nodeStructureKeyCache.get(nodes);
+  if (cached !== undefined) return cached;
+  const key = buildNodeStructureKey(nodes);
+  nodeStructureKeyCache.set(nodes, key);
+  return key;
+};
+
+const edgeStructureKeyCache = new WeakMap<readonly EdgeLike[], string>();
+
+const getEdgeStructureKey = (edges: readonly EdgeLike[]): string => {
+  const cached = edgeStructureKeyCache.get(edges);
+  if (cached !== undefined) return cached;
+  const key = edges
+    .map((edge) => (edge ? `${String(edge.source)}\u001f${String(edge.target)}` : ''))
+    .join('\u001e');
+  edgeStructureKeyCache.set(edges, key);
+  return key;
+};
+
+interface CachedEdgeMaps {
+  readonly sourceEdgeMap: Map<string, EdgeLike[]>;
+  readonly targetEdgeMap: Map<string, EdgeLike[]>;
+}
+
 const nodeMapCache = new WeakMap<readonly NodeLike[], NodeLookup>();
-const edgeMapCache = new WeakMap<
-  readonly EdgeLike[],
-  { sourceEdgeMap: Map<string, EdgeLike[]>; targetEdgeMap: Map<string, EdgeLike[]> }
->();
+const structuralNodeMapCache = new Map<string, NodeLookup>();
+const edgeMapCache = new WeakMap<readonly EdgeLike[], CachedEdgeMaps>();
+const structuralEdgeMapCache = new Map<string, CachedEdgeMaps>();
 
 const appendEdge = (map: Map<string, EdgeLike[]>, key: string, edge: EdgeLike): void => {
   const list = map.get(key);
@@ -386,19 +457,32 @@ const getCachedNodeMap = (nodes: readonly NodeLike[]): NodeLookup => {
   const cached = nodeMapCache.get(nodes);
   if (cached) return cached;
 
+  const structureKey = getNodeStructureKey(nodes);
+  const structural = structuralNodeMapCache.get(structureKey);
+  if (structural) {
+    nodeMapCache.set(nodes, structural);
+    return structural;
+  }
+
   const nodeMap = new Map<string, NodeLike>();
   for (const node of nodes) {
     if (node) nodeMap.set(String(node.id), node);
   }
+  setBoundedStructureCache(structuralNodeMapCache, structureKey, nodeMap);
   nodeMapCache.set(nodes, nodeMap);
   return nodeMap;
 };
 
-const getCachedEdgeMaps = (
-  edges: readonly EdgeLike[]
-): { sourceEdgeMap: Map<string, EdgeLike[]>; targetEdgeMap: Map<string, EdgeLike[]> } => {
+const getCachedEdgeMaps = (edges: readonly EdgeLike[]): CachedEdgeMaps => {
   const cached = edgeMapCache.get(edges);
   if (cached) return cached;
+
+  const structureKey = getEdgeStructureKey(edges);
+  const structural = structuralEdgeMapCache.get(structureKey);
+  if (structural) {
+    edgeMapCache.set(edges, structural);
+    return structural;
+  }
 
   const sourceEdgeMap = new Map<string, EdgeLike[]>();
   const targetEdgeMap = new Map<string, EdgeLike[]>();
@@ -407,7 +491,8 @@ const getCachedEdgeMaps = (
     appendEdge(sourceEdgeMap, String(edge.source), edge);
     appendEdge(targetEdgeMap, String(edge.target), edge);
   }
-  const maps = { sourceEdgeMap, targetEdgeMap };
+  const maps: CachedEdgeMaps = { sourceEdgeMap, targetEdgeMap };
+  setBoundedStructureCache(structuralEdgeMapCache, structureKey, maps);
   edgeMapCache.set(edges, maps);
   return maps;
 };
@@ -632,6 +717,25 @@ const serviceCardDisplayMapCache = new WeakMap<
   readonly NodeLike[],
   WeakMap<readonly EdgeLike[], Map<string, CachedServiceCardDisplay>>
 >();
+const structuralDisplayMapCache = new Map<string, Map<string, CachedServiceCardDisplay>>();
+
+const getRefDisplayMap = (
+  nodeList: readonly NodeLike[],
+  edgeList: readonly EdgeLike[]
+): Map<string, CachedServiceCardDisplay> | undefined => serviceCardDisplayMapCache.get(nodeList)?.get(edgeList);
+
+const setRefDisplayMap = (
+  nodeList: readonly NodeLike[],
+  edgeList: readonly EdgeLike[],
+  displayMap: Map<string, CachedServiceCardDisplay>
+): void => {
+  let byEdges = serviceCardDisplayMapCache.get(nodeList);
+  if (!byEdges) {
+    byEdges = new WeakMap();
+    serviceCardDisplayMapCache.set(nodeList, byEdges);
+  }
+  byEdges.set(edgeList, displayMap);
+};
 
 const buildServiceCardDisplay = (
   serviceId: string,
@@ -664,15 +768,19 @@ const getServiceCardDisplayMap = (
   nodeList: readonly NodeLike[],
   edgeList: readonly EdgeLike[]
 ): Map<string, CachedServiceCardDisplay> => {
-  let byEdges = serviceCardDisplayMapCache.get(nodeList);
-  if (!byEdges) {
-    byEdges = new WeakMap();
-    serviceCardDisplayMapCache.set(nodeList, byEdges);
+  const refCached = getRefDisplayMap(nodeList, edgeList);
+  if (refCached) return refCached;
+
+  const structureKey = `${getNodeStructureKey(nodeList)}\u001d${getEdgeStructureKey(edgeList)}`;
+  const structural = structuralDisplayMapCache.get(structureKey);
+  if (structural) {
+    setRefDisplayMap(nodeList, edgeList, structural);
+    return structural;
   }
-  const cached = byEdges.get(edgeList);
-  if (cached) return cached;
+
   const built = buildServiceCardDisplayMap(nodeList, edgeList);
-  byEdges.set(edgeList, built);
+  setBoundedStructureCache(structuralDisplayMapCache, structureKey, built);
+  setRefDisplayMap(nodeList, edgeList, built);
   return built;
 };
 
