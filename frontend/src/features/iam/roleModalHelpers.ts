@@ -67,3 +67,26 @@ export const resolveAttachTargetNode = (
   const candidates = nodes.filter((node) => node.selected || node.id === configuringNodeId);
   return candidates.find((node) => isRelevantRoleTarget(node, nodes));
 };
+
+export const getRoleModalTitle = (
+  isListView: boolean,
+  hasExistingRole: boolean,
+): string => {
+  if (isListView) return 'Role List';
+  if (hasExistingRole) return 'Edit Role & RoleBinding';
+  return 'Attach RBAC Role & RoleBinding';
+};
+
+export const getRoleModalSubtitle = (
+  isListView: boolean,
+  targetLabel?: string,
+): string => {
+  if (isListView) return 'Manage reusable Role profiles across canvases';
+  if (targetLabel) return `Target card: ${targetLabel}`;
+  return 'Configure Role Permissions & RoleBinding Assignments';
+};
+
+export const getRoleListEmptyText = (canCreateRole: boolean): string =>
+  canCreateRole
+    ? 'No recorded Role profiles yet. Click "+ New Role" to create one.'
+    : 'No recorded Role profiles yet.';
