@@ -6,12 +6,12 @@ import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
 import {
   determineServiceNodePort,
   findNodeInEdgesByType,
+  isServiceTargetingIngress,
   isServiceTargetingStatefulSet,
   matchesNodeReference,
   resolveServiceTargetPort,
 } from '@/lib/serviceTargetPortResolver';
 import {
-  normalizeServiceType,
   isHeadlessServiceType,
   resolveServiceClusterIP,
   VALID_EXTERNAL_TRAFFIC_POLICIES,
@@ -26,36 +26,6 @@ export {
   resolveServiceTargetPort,
 };
 
-/** Checks whether a Service is an ingress controller or explicitly targets an Ingress. */
-const isTargetingIngress = (
-  node: any,
-  nodeMap: Map<string, any>,
-  sourceEdgeMap: Map<string, any[]>
-): boolean => {
-  const serviceType = normalizeServiceType(node.data?.serviceType);
-  if (serviceType !== 'LoadBalancer' && serviceType !== 'NodePort') {
-    return false;
-  }
-  if (Array.isArray(node.data?.ingressTargets) && node.data.ingressTargets.length > 0) {
-    return true;
-  }
-  if (node.data?.selector) {
-    for (const [, n] of nodeMap) {
-      if (n.type === 'Ingress' && (n.data?.label === node.data.selector || n.id === node.data.selector)) {
-        return true;
-      }
-    }
-  }
-  const outgoing = sourceEdgeMap.get(node.id) || [];
-  for (const edge of outgoing) {
-    const target = nodeMap.get(edge.target);
-    if (target?.type === 'Ingress') {
-      return true;
-    }
-  }
-  return false;
-};
-
 /** Builds the Service selector from explicit config, edges, or the Service name. */
 export const determineServiceSelector = (
   node: any,
@@ -64,7 +34,7 @@ export const determineServiceSelector = (
   sourceEdgeMap: Map<string, any[]>,
   targetEdgeMap?: Map<string, any[]>
 ): Record<string, string> => {
-  if (isTargetingIngress(node, nodeMap, sourceEdgeMap)) {
+  if (isServiceTargetingIngress(node, nodeMap, sourceEdgeMap)) {
     return {
       'app.kubernetes.io/name': 'ingress-nginx',
       'app.kubernetes.io/component': 'controller',

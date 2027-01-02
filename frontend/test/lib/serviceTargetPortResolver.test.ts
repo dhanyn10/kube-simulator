@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   determineServiceNodePort,
+  isServiceTargetingIngress,
   resolveServiceCardPorts,
+  resolveServiceCardSelectorDisplay,
   resolveServiceCardType,
 } from '@/lib/serviceTargetPortResolver';
 
@@ -142,5 +144,89 @@ describe('resolveServiceCardType', () => {
         []
       )
     ).toBe('Headless');
+  });
+});
+
+describe('isServiceTargetingIngress', () => {
+  const ingressNodes = [{ id: 'ing-1', type: 'Ingress', data: { label: 'gateway' } }];
+
+  it('matches NodePort and LoadBalancer via selector, ingressTargets, or outgoing edge', () => {
+    const nodeMap = new Map(ingressNodes.map((node) => [node.id, node]));
+    expect(
+      isServiceTargetingIngress(
+        { id: 'svc-1', data: { serviceType: 'NodePort', selector: 'gateway' } },
+        nodeMap,
+        new Map()
+      )
+    ).toBe(true);
+    expect(
+      isServiceTargetingIngress(
+        { id: 'svc-1', data: { serviceType: 'LoadBalancer', ingressTargets: ['stale'] } },
+        nodeMap,
+        new Map()
+      )
+    ).toBe(true);
+    expect(
+      isServiceTargetingIngress(
+        { id: 'svc-1', data: { serviceType: 'LoadBalancer' } },
+        nodeMap,
+        new Map([['svc-1', [{ source: 'svc-1', target: 'ing-1' }]]])
+      )
+    ).toBe(true);
+  });
+
+  it('ignores ClusterIP services and non-ingress selectors', () => {
+    const nodeMap = new Map(ingressNodes.map((node) => [node.id, node]));
+    expect(
+      isServiceTargetingIngress(
+        { id: 'svc-1', data: { serviceType: 'ClusterIP', selector: 'gateway' } },
+        nodeMap,
+        new Map()
+      )
+    ).toBe(false);
+    expect(
+      isServiceTargetingIngress(
+        { id: 'svc-1', data: { serviceType: 'NodePort', selector: 'app' } },
+        nodeMap,
+        new Map()
+      )
+    ).toBe(false);
+  });
+});
+
+describe('resolveServiceCardSelectorDisplay', () => {
+  const ingressNodes = [{ id: 'ing-1', type: 'Ingress', data: { label: 'gateway' } }];
+
+  it('shows Routing Target for NodePort selector matching an Ingress', () => {
+    expect(
+      resolveServiceCardSelectorDisplay(
+        'svc-1',
+        { serviceType: 'NodePort', selector: 'gateway' },
+        ingressNodes,
+        []
+      )
+    ).toEqual({ isSelectorValid: true, selectorText: 'gateway', isIngressTarget: true });
+  });
+
+  it('shows Routing Target for a LoadBalancer connected to an Ingress by edge', () => {
+    expect(
+      resolveServiceCardSelectorDisplay(
+        'svc-1',
+        { serviceType: 'LoadBalancer' },
+        ingressNodes,
+        [{ source: 'svc-1', target: 'ing-1' }]
+      )
+    ).toEqual({ isSelectorValid: true, selectorText: 'gateway', isIngressTarget: true });
+  });
+
+  it('marks stale ingressTargets as a routing target with no valid target', () => {
+    expect(
+      resolveServiceCardSelectorDisplay(
+        'svc-1',
+        { serviceType: 'LoadBalancer', ingressTargets: ['stale'] },
+        ingressNodes,
+        []
+      )
+    ).toEqual({ isSelectorValid: false, selectorText: '---', isIngressTarget: true });
   });
 });

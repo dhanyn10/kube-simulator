@@ -4,6 +4,11 @@
  */
 
 import { sanitizeSlug } from '@/lib/utils';
+import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
+import {
+  resolveValidServiceSelectorDisplay,
+  type ServiceSelectorDisplay,
+} from '@/domain/k8s/serviceSelectorDisplay';
 
 /** Default service port used when a node does not provide a valid port. */
 export const DEFAULT_SERVICE_PORT = 80;
@@ -154,6 +159,39 @@ export const isServiceTargetingStatefulSet = (
       isStatefulWorkloadNode(candidate, nodeMap) &&
       matchesStatefulSelector(candidate, selector, sanitizedSelector)
   );
+};
+
+/** Checks whether a Service is an ingress controller or explicitly targets an Ingress. */
+export const isServiceTargetingIngress = (
+  node: any,
+  nodeMap: NodeLookup,
+  sourceEdgeMap: ReadonlyMap<string, EdgeLike[]>
+): boolean => {
+  const serviceType = normalizeServiceType(node.data?.serviceType);
+  if (serviceType !== 'LoadBalancer' && serviceType !== 'NodePort') {
+    return false;
+  }
+  if (Array.isArray(node.data?.ingressTargets) && node.data.ingressTargets.length > 0) {
+    return true;
+  }
+  if (node.data?.selector) {
+    for (const [, candidate] of nodeMap) {
+      if (
+        candidate.type === 'Ingress' &&
+        (candidate.data?.label === node.data.selector || candidate.id === node.data.selector)
+      ) {
+        return true;
+      }
+    }
+  }
+  const outgoing = sourceEdgeMap.get(String(node.id)) || [];
+  for (const edge of outgoing) {
+    const target = nodeMap.get(String(edge.target));
+    if (target?.type === 'Ingress') {
+      return true;
+    }
+  }
+  return false;
 };
 
 /** Finds the workload connected to or selected by a Service. */
@@ -344,4 +382,68 @@ export const resolveServiceCardType = (
   }
 
   return serviceData?.yamlSettings?.serviceType === false ? 'ClusterIP' : normalizedType;
+};
+
+const isIngressNode = (node: NodeLike | undefined): node is NodeLike =>
+  node?.type === 'Ingress';
+
+const getIngressLabel = (node: NodeLike): string =>
+  (typeof node.data?.label === 'string' && node.data.label) || String(node.id);
+
+const ingressNodeMatchesReference = (node: NodeLike, reference: string): boolean =>
+  isIngressNode(node) &&
+  (node.data?.label === reference || String(node.id) === reference);
+
+/**
+ * Resolves the selector/routing-target display shown on a canvas Service card.
+ * Uses the same ingress-targeting decision as the manifest exporter so a Service
+ * targeting an Ingress (via NodePort, edges, or ingressTargets) is shown as a
+ * routing target rather than a workload selector.
+ */
+export const resolveServiceCardSelectorDisplay = (
+  serviceId: string,
+  serviceData: any,
+  nodes: readonly NodeLike[] = [],
+  edges: readonly EdgeLike[] = []
+): ServiceSelectorDisplay => {
+  const nodeList = Array.isArray(nodes) ? nodes : [];
+  const edgeList = Array.isArray(edges) ? edges : [];
+  const nodeMap = getCachedNodeMap(nodeList);
+  const { sourceEdgeMap } = getCachedEdgeMaps(edgeList);
+  const serviceNode: NodeLike = { id: String(serviceId), type: 'Service', data: serviceData };
+
+  if (!isServiceTargetingIngress(serviceNode, nodeMap, sourceEdgeMap)) {
+    const serviceType = normalizeServiceType(serviceData?.serviceType);
+    return resolveValidServiceSelectorDisplay(serviceData, serviceType, getNodeGraphIndex(nodeList));
+  }
+
+  const ingressNodes: NodeLike[] = [];
+  for (const node of nodeMap.values()) {
+    if (isIngressNode(node)) ingressNodes.push(node);
+  }
+
+  const configuredTargets: string[] = Array.isArray(serviceData?.ingressTargets)
+    ? serviceData.ingressTargets.filter((target: unknown): target is string => typeof target === 'string')
+    : [];
+  const validTargets = configuredTargets.filter((target) =>
+    ingressNodes.some((node) => ingressNodeMatchesReference(node, target))
+  );
+  if (validTargets.length > 0) {
+    return { isSelectorValid: true, selectorText: validTargets.join(', '), isIngressTarget: true };
+  }
+
+  const selector = serviceData?.selector ? String(serviceData.selector) : '';
+  if (selector && ingressNodes.some((node) => ingressNodeMatchesReference(node, selector))) {
+    return { isSelectorValid: true, selectorText: selector, isIngressTarget: true };
+  }
+
+  const outgoing = sourceEdgeMap.get(String(serviceId)) || [];
+  for (const edge of outgoing) {
+    const target = nodeMap.get(String(edge.target));
+    if (isIngressNode(target)) {
+      return { isSelectorValid: true, selectorText: getIngressLabel(target), isIngressTarget: true };
+    }
+  }
+
+  return { isSelectorValid: false, selectorText: '---', isIngressTarget: true };
 };

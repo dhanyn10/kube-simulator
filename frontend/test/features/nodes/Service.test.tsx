@@ -22,7 +22,8 @@ describe('ServiceNode', () => {
       colorMode: 'dark',
       nodes: [
         { id: 'dep1', type: 'Deployment', data: { label: 'my-app' } }
-      ] as any
+      ] as any,
+      edges: [],
     });
   });
 
@@ -382,6 +383,41 @@ describe('ServiceNode', () => {
         />
       </ReactFlowProvider>
     );
-    expect(screen.getByText('app: ---')).toBeDefined();
+    expect(screen.getByText('ingress: ---')).toBeDefined();
+  });
+
+  it('shows Routing Target for NodePort, edge-connected, and ingress-id selections', () => {
+    useFlowStore.setState({
+      nodes: [
+        { id: 'ing-labelled', type: 'Ingress', data: { label: 'my-gateway' } },
+      ] as any,
+      edges: [],
+    });
+
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-np-ingress" type="Service" data={{ serviceType: 'NodePort', selector: 'my-gateway' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('Routing Target')).toBeDefined();
+    expect(screen.getByText('ingress: my-gateway')).toBeDefined();
+
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-id-ingress" type="Service" data={{ serviceType: 'LoadBalancer', selector: 'ing-labelled' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('ingress: ing-labelled')).toBeDefined();
+
+    useFlowStore.setState({
+      edges: [{ id: 'e1', source: 's-edge-ingress', target: 'ing-labelled' }] as any,
+    });
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode id="s-edge-ingress" type="Service" data={{ serviceType: 'LoadBalancer' }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.getByText('Routing Target')).toBeDefined();
+    expect(screen.getByText('ingress: my-gateway')).toBeDefined();
   });
 });

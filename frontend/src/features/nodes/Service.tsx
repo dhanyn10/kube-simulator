@@ -6,11 +6,10 @@ import { K8sNodeData } from '@/types';
 import { useFlowStore } from '@/store';
 import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
-import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
-import { resolveValidServiceSelectorDisplay } from '@/domain/k8s/serviceSelectorDisplay';
 import {
   determineServiceNodePort,
   resolveServiceCardPorts,
+  resolveServiceCardSelectorDisplay,
   resolveServiceCardType,
 } from '@/lib/serviceTargetPortResolver';
 import { NodeMetricRow } from './NodeMetricRow';
@@ -23,7 +22,6 @@ export const ServiceNode = memo((props: NodeProps) => {
   const data = props.data as unknown as K8sNodeData;
   const colorMode = useFlowStore((state) => state.colorMode);
 
-  const serviceType = data.serviceType || 'ClusterIP';
   const displayNodePort = determineServiceNodePort(data);
   const showNodePort = displayNodePort !== undefined;
 
@@ -36,7 +34,7 @@ export const ServiceNode = memo((props: NodeProps) => {
     serviceType: displayServiceType,
   } = useFlowStore(
     useShallow((state) => ({
-      ...resolveValidServiceSelectorDisplay(data, serviceType, getNodeGraphIndex(state.nodes)),
+      ...resolveServiceCardSelectorDisplay(props.id, data, state.nodes, state.edges),
       ...resolveServiceCardPorts(props.id, data, state.nodes, state.edges),
       serviceType: resolveServiceCardType(props.id, data, state.nodes, state.edges),
     }))
