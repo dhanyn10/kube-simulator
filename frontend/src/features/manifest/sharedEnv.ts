@@ -74,9 +74,14 @@ const getEnvFromConnectedNode = (
   if (!isCm && !isSec) return;
 
   const rawLabel = sourceNode.data?.label;
-  const resourceName = rawLabel
-    ? resolveManifestName(sourceNode)
-    : (isCm ? 'configmap' : 'secret');
+  let defaultResourceName = 'secret';
+  if (isCm) {
+    defaultResourceName = 'configmap';
+  }
+  let resourceName = defaultResourceName;
+  if (rawLabel) {
+    resourceName = resolveManifestName(sourceNode);
+  }
   const items = isCm ? sourceNode.data?.configData : getSecretNodeItems(sourceNode.data);
   if (!Array.isArray(items)) return;
 
