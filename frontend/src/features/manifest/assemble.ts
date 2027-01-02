@@ -98,6 +98,24 @@ export const sortAndDeduplicateManifests = (manifests: any[]): any[] => {
   return deduplicated;
 };
 
+const buildAttachedAutoscalerManifests = (
+  node: any,
+  nodeMap: Map<string, any>,
+): K8sManifest[] => {
+  const results: K8sManifest[] = [];
+  const effectiveHpa = resolveEffectiveHpaItem(node.data?.hpas);
+  if (effectiveHpa) {
+    const attachedHpaManifest = buildAttachedHpaManifest(effectiveHpa, node, nodeMap);
+    if (attachedHpaManifest) results.push(attachedHpaManifest);
+  }
+  const effectiveVpa = resolveEffectiveVpaItem(node.data?.vpas);
+  if (effectiveVpa) {
+    const attachedVpaManifest = buildAttachedVpaManifest(effectiveVpa, node, nodeMap);
+    if (attachedVpaManifest) results.push(attachedVpaManifest);
+  }
+  return results;
+};
+
 /**
  * Generates multi-document Kubernetes YAML manifests client-side from the current canvas nodes and edges.
  *
@@ -162,20 +180,7 @@ export const generateYamlClientSide = (nodes: any[], edges: any[]): string => {
         }
       });
     }
-    const effectiveHpa = resolveEffectiveHpaItem(node.data?.hpas);
-    if (effectiveHpa) {
-      const attachedHpaManifest = buildAttachedHpaManifest(effectiveHpa, node, nodeMap);
-      if (attachedHpaManifest) {
-        manifests.push(attachedHpaManifest);
-      }
-    }
-    const effectiveVpa = resolveEffectiveVpaItem(node.data?.vpas);
-    if (effectiveVpa) {
-      const attachedVpaManifest = buildAttachedVpaManifest(effectiveVpa, node, nodeMap);
-      if (attachedVpaManifest) {
-        manifests.push(attachedVpaManifest);
-      }
-    }
+    manifests.push(...buildAttachedAutoscalerManifests(node, nodeMap));
   });
 
   const sortedManifests = sortAndDeduplicateManifests(manifests);

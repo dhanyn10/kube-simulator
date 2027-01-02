@@ -77,8 +77,8 @@ const normalizeItems = <T>(raw: unknown): T[] =>
 /** Merges attached HPA profiles; the lower/last profile wins each parameter. */
 export const resolveEffectiveHpaItem = (hpas: unknown): K8sHpaItem | null => {
   const items = normalizeItems<K8sHpaItem>(hpas);
-  if (items.length === 0) return null;
-  const winner = items[items.length - 1];
+  const winner = items.at(-1);
+  if (!winner) return null;
   const effective: K8sHpaItem = { ...winner };
 
   for (const field of HPA_FIELDS) {
@@ -93,8 +93,8 @@ export const resolveEffectiveHpaItem = (hpas: unknown): K8sHpaItem | null => {
 /** Merges attached VPA profiles; the lower/last profile wins each parameter. */
 export const resolveEffectiveVpaItem = (vpas: unknown): K8sVpaItem | null => {
   const items = normalizeItems<K8sVpaItem>(vpas);
-  if (items.length === 0) return null;
-  const winner = items[items.length - 1];
+  const winner = items.at(-1);
+  if (!winner) return null;
   const effective: K8sVpaItem = { ...winner };
   const source = [...items].reverse().find((item) => isVpaFieldPresent(item, 'updateMode'));
   if (source) {
