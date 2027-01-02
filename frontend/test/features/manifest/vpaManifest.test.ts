@@ -105,6 +105,18 @@ describe('attached VerticalPodAutoscaler manifest', () => {
     expect(vpa.spec.updatePolicy.updateMode).toBe('Auto');
   });
 
+  it('exports only the attached VPA when a standalone VPA is also connected', () => {
+    const deployment = deploymentWithVpa('Off', 'attached-vpa');
+    const vpaNode = { id: 'vpa-node-1', type: 'VPA', data: { label: 'standalone-vpa', updateMode: 'Auto' } };
+    const edge = { id: 'e1', source: 'vpa-node-1', target: 'dep-1' };
+
+    const docs = parse(generateYamlClientSide([deployment, vpaNode], [edge]));
+    const vpas = docs.filter((doc) => doc?.kind === 'VerticalPodAutoscaler');
+
+    expect(vpas).toHaveLength(1);
+    expect(vpas[0].metadata.name).toBe('attached-vpa');
+  });
+
   it('skips a standalone VPA node with no connected workload', () => {
     const vpaNode = { id: 'vpa-node-1', type: 'VPA', data: { label: 'web-vpa', updateMode: 'Auto' } };
     const docs = parse(generateYamlClientSide([vpaNode], []));

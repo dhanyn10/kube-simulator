@@ -115,6 +115,44 @@ describe('manifest resources', () => {
     expect(buildSecretManifest(legacy, { name: 'legacy' }).stringData).toEqual({ LEGACY_KEY: 'b' });
   });
 
+  it('skips standalone HPA and VPA when the target workload has attached profiles', () => {
+    const workload = {
+      id: 'dep-1',
+      type: 'Deployment',
+      data: {
+        label: 'web',
+        hpas: [{ id: 'attached-hpa', name: 'attached-hpa', minReplicas: 1, maxReplicas: 3 }],
+        vpas: [{ id: 'attached-vpa', name: 'attached-vpa', updateMode: 'Auto' }],
+      },
+    };
+    const hpa = { id: 'hpa-1', type: 'HPA', data: { label: 'standalone-hpa', minReplicas: 1, maxReplicas: 3 } };
+    const vpa = { id: 'vpa-1', type: 'VPA', data: { label: 'standalone-vpa', updateMode: 'Auto' } };
+    const nodeMap = new Map([
+      [workload.id, workload],
+      [hpa.id, hpa],
+      [vpa.id, vpa],
+    ]);
+    const sourceEdgeMap = new Map([
+      [hpa.id, [{ source: hpa.id, target: workload.id }]],
+      [vpa.id, [{ source: vpa.id, target: workload.id }]],
+    ]);
+
+    expect(buildHpaManifest(hpa, { name: 'standalone-hpa' }, nodeMap, sourceEdgeMap, new Map())).toBeNull();
+    expect(buildVpaManifest(vpa, { name: 'standalone-vpa' }, nodeMap, sourceEdgeMap, new Map())).toBeNull();
+
+    const emptyAttached = {
+      ...workload,
+      data: { label: 'web', hpas: [], vpas: [] },
+    };
+    const emptyMap = new Map([
+      [workload.id, emptyAttached],
+      [hpa.id, hpa],
+      [vpa.id, vpa],
+    ]);
+    expect(buildHpaManifest(hpa, { name: 'standalone-hpa' }, emptyMap, sourceEdgeMap, new Map())).not.toBeNull();
+    expect(buildVpaManifest(vpa, { name: 'standalone-vpa' }, emptyMap, sourceEdgeMap, new Map())).not.toBeNull();
+  });
+
   it('uses the effective workload kind for standalone HPA and VPA targets', () => {
     const workload = {
       id: 'dep-1',

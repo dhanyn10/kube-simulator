@@ -208,6 +208,11 @@ export const buildHpaManifest = (
     return null;
   }
 
+  // Attached HPA profiles win over a connected standalone HPA node (same priority as simulation).
+  if (Array.isArray(targetWorkload.data?.hpas) && targetWorkload.data.hpas.some(Boolean)) {
+    return null;
+  }
+
   const workloadKind = resolveEffectiveWorkloadKind(targetWorkload) || targetWorkload.type;
   const workloadName = sanitizeName(targetWorkload.data?.label) || targetWorkload.id;
 
@@ -250,6 +255,11 @@ export const buildVpaManifest = (
     logger.warn(
       `[YAML Export] Skipped VPA "${node.data?.label || node.id}": no Deployment, StatefulSet, or ReplicaSet target is connected.`
     );
+    return null;
+  }
+
+  // Attached VPA profiles win over a connected standalone VPA node (same priority as simulation).
+  if (Array.isArray(targetWorkload.data?.vpas) && targetWorkload.data.vpas.some(Boolean)) {
     return null;
   }
 
