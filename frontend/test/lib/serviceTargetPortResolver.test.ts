@@ -229,4 +229,52 @@ describe('resolveServiceCardSelectorDisplay', () => {
       )
     ).toEqual({ isSelectorValid: false, selectorText: '---', isIngressTarget: true });
   });
+
+  it('sanitizes labels and selectors when matching a workload', () => {
+    const deploymentNodes = [{ id: 'dep-1', type: 'Deployment', data: { label: 'My App' } }];
+    expect(
+      resolveServiceCardSelectorDisplay('svc-1', { selector: 'my-app' }, deploymentNodes, [])
+    ).toEqual({ isSelectorValid: true, selectorText: 'my-app', isIngressTarget: false });
+    expect(
+      resolveServiceCardSelectorDisplay('svc-1', { selector: 'My App' }, deploymentNodes, [])
+    ).toEqual({ isSelectorValid: true, selectorText: 'my-app', isIngressTarget: false });
+  });
+
+  it('derives the selector from a connected workload edge when data.selector is empty', () => {
+    const deploymentNodes = [{ id: 'dep-1', type: 'Deployment', data: { label: 'api' } }];
+    expect(
+      resolveServiceCardSelectorDisplay(
+        'svc-1',
+        {},
+        deploymentNodes,
+        [{ source: 'svc-1', target: 'dep-1' }]
+      )
+    ).toEqual({ isSelectorValid: true, selectorText: 'api', isIngressTarget: false });
+  });
+
+  it('falls back to the sanitized Service name when no selector or edge exists', () => {
+    const deploymentNodes = [{ id: 'dep-1', type: 'Deployment', data: { label: 'api' } }];
+    expect(
+      resolveServiceCardSelectorDisplay('svc-1', { label: 'API' }, deploymentNodes, [])
+    ).toEqual({ isSelectorValid: true, selectorText: 'api', isIngressTarget: false });
+  });
+
+  it('rejects cross-namespace matches and node-id-only matches', () => {
+    const crossNamespaceNodes = [
+      { id: 'dep-1', type: 'Deployment', data: { label: 'api', namespace: 'ns-b' } },
+    ];
+    expect(
+      resolveServiceCardSelectorDisplay(
+        'svc-1',
+        { selector: 'api', namespace: 'ns-a' },
+        crossNamespaceNodes,
+        []
+      )
+    ).toEqual({ isSelectorValid: false, selectorText: '---', isIngressTarget: false });
+
+    const idOnlyNodes = [{ id: 'dep-nolabel', type: 'Deployment', data: {} }];
+    expect(
+      resolveServiceCardSelectorDisplay('svc-1', { selector: 'dep-nolabel' }, idOnlyNodes, [])
+    ).toEqual({ isSelectorValid: false, selectorText: '---', isIngressTarget: false });
+  });
 });

@@ -175,7 +175,7 @@ describe('ServiceNode', () => {
     );
     expect(screen.getByText('app: standalone-pod')).toBeDefined();
 
-    // 5. Service attempting to target child Pod (should fail selector match and render '---')
+    // 5. Child Pod with a missing parent resolves to a different namespace, so it does not match
     rerender(
       <ReactFlowProvider>
         <ServiceNode id="s-child" type="Service" data={{ selector: 'child-pod' }} />
@@ -184,7 +184,7 @@ describe('ServiceNode', () => {
     expect(screen.getByText('app: ---')).toBeDefined();
   });
 
-  it('covers Deployment and ReplicaSet fallback matching via node ID when label/baseName are missing', () => {
+  it('does not match workloads that only share a node ID with the selector', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'dep-nolabel', type: 'Deployment', data: {} },
@@ -197,7 +197,7 @@ describe('ServiceNode', () => {
         <ServiceNode id="s-idmatch" type="Service" data={{ selector: 'dep-nolabel' }} />
       </ReactFlowProvider>
     );
-    expect(screen.getByText('app: dep-nolabel')).toBeDefined();
+    expect(screen.getByText('app: ---')).toBeDefined();
 
     // Standalone pod with data.parentId set
     rerender(
@@ -208,7 +208,7 @@ describe('ServiceNode', () => {
     expect(screen.getByText('app: ---')).toBeDefined();
   });
 
-  it('covers standalone Pod matching by node ID fallback when label and baseName are missing', () => {
+  it('does not match a standalone Pod by node ID alone', () => {
     useFlowStore.setState({
       nodes: [
         { id: 'pod-id-only', type: 'Pod', data: {} }
@@ -220,7 +220,24 @@ describe('ServiceNode', () => {
         <ServiceNode id="s-podid" type="Service" data={{ selector: 'pod-id-only' }} />
       </ReactFlowProvider>
     );
-    expect(screen.getByText('app: pod-id-only')).toBeDefined();
+    expect(screen.getByText('app: ---')).toBeDefined();
+  });
+
+  it('shows the sanitized effective selector derived from a deployment edge', () => {
+    useFlowStore.setState({
+      nodes: [{ id: 'dep-1', type: 'Deployment', data: { label: 'My App' } }] as any,
+      edges: [{ id: 'e1', source: 's-edge', target: 'dep-1' }] as any,
+    });
+
+    render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-edge" type="Service" data={{}} />
+      </ReactFlowProvider>
+    );
+
+    const selectorEl = screen.getByText('app: my-app');
+    expect(selectorEl).toBeDefined();
+    expect(selectorEl.style.color).toBe('var(--color-mat-amber)');
   });
 
   it('covers LoadBalancer service type targeting Deployment when Ingress node is also present on canvas', () => {

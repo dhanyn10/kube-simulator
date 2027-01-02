@@ -4,11 +4,11 @@
  */
 
 import { sanitizeSlug } from '@/lib/utils';
-import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
+import { resolveNodeNamespace } from '@/domain/k8s/namespaceUtils';
 import {
-  resolveValidServiceSelectorDisplay,
-  type ServiceSelectorDisplay,
-} from '@/domain/k8s/serviceSelectorDisplay';
+  resolveEffectiveServiceSelector,
+  workloadMatchesServiceSelector,
+} from '@/lib/serviceSelectorResolver';
 
 /** Default service port used when a node does not provide a valid port. */
 export const DEFAULT_SERVICE_PORT = 80;
@@ -394,27 +394,59 @@ const ingressNodeMatchesReference = (node: NodeLike, reference: string): boolean
   isIngressNode(node) &&
   (node.data?.label === reference || String(node.id) === reference);
 
+export interface ServiceCardSelectorDisplay {
+  readonly isSelectorValid: boolean;
+  readonly selectorText: string;
+  readonly isIngressTarget: boolean;
+}
+
 /**
  * Resolves the selector/routing-target display shown on a canvas Service card.
- * Uses the same ingress-targeting decision as the manifest exporter so a Service
- * targeting an Ingress (via NodePort, edges, or ingressTargets) is shown as a
- * routing target rather than a workload selector.
+ * Ingress-targeting decisions mirror the manifest exporter, while workload
+ * matching mirrors the simulation (sanitized effective selector, same namespace).
  */
 export const resolveServiceCardSelectorDisplay = (
   serviceId: string,
   serviceData: any,
   nodes: readonly NodeLike[] = [],
   edges: readonly EdgeLike[] = []
-): ServiceSelectorDisplay => {
+): ServiceCardSelectorDisplay => {
   const nodeList = Array.isArray(nodes) ? nodes : [];
   const edgeList = Array.isArray(edges) ? edges : [];
   const nodeMap = getCachedNodeMap(nodeList);
-  const { sourceEdgeMap } = getCachedEdgeMaps(edgeList);
+  const { sourceEdgeMap, targetEdgeMap } = getCachedEdgeMaps(edgeList);
   const serviceNode: NodeLike = { id: String(serviceId), type: 'Service', data: serviceData };
 
   if (!isServiceTargetingIngress(serviceNode, nodeMap, sourceEdgeMap)) {
-    const serviceType = normalizeServiceType(serviceData?.serviceType);
-    return resolveValidServiceSelectorDisplay(serviceData, serviceType, getNodeGraphIndex(nodeList));
+    const fallbackName = sanitizeName(serviceData?.label || serviceId);
+    const selector = resolveEffectiveServiceSelector(
+      serviceNode,
+      nodeMap,
+      sourceEdgeMap.get(String(serviceId)) || [],
+      targetEdgeMap.get(String(serviceId)) || [],
+      fallbackName
+    );
+    if (!selector) {
+      return { isSelectorValid: false, selectorText: '---', isIngressTarget: false };
+    }
+
+    const serviceNamespace = resolveNodeNamespace(serviceNode as any, nodeList as any, nodeMap as any);
+    let hasMatchingWorkload = false;
+    for (const candidate of nodeMap.values()) {
+      if (!WORKLOAD_TYPES.has(candidate.type || '')) continue;
+      const candidateNamespace = resolveNodeNamespace(candidate as any, nodeList as any, nodeMap as any);
+      if (candidateNamespace !== serviceNamespace) continue;
+      if (workloadMatchesServiceSelector(candidate, nodeMap, selector)) {
+        hasMatchingWorkload = true;
+        break;
+      }
+    }
+
+    return {
+      isSelectorValid: hasMatchingWorkload,
+      selectorText: hasMatchingWorkload ? selector : '---',
+      isIngressTarget: false,
+    };
   }
 
   const ingressNodes: NodeLike[] = [];
