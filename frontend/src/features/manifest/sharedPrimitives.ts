@@ -8,17 +8,25 @@ import {
   WORKLOAD_TYPES,
   isValidPort,
   normalizePort,
+  normalizeServiceType,
   sanitizeName,
+  type NormalizedServiceType,
 } from '@/lib/serviceTargetPortResolver';
 
-export { DEFAULT_SERVICE_PORT, WORKLOAD_TYPES, isValidPort, normalizePort, sanitizeName };
+export {
+  DEFAULT_SERVICE_PORT,
+  WORKLOAD_TYPES,
+  isValidPort,
+  normalizePort,
+  normalizeServiceType,
+  sanitizeName,
+  type NormalizedServiceType,
+};
 
 /** Ingress class used when a node does not provide a valid class name. */
 const DEFAULT_INGRESS_CLASS_NAME = 'nginx';
 /** Kubernetes Ingress path types accepted by the manifest generator. */
 export const INGRESS_PATH_TYPES = new Set(['Exact', 'Prefix']);
-/** Service types accepted by the manifest generator. */
-const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
 /** External traffic policies accepted for NodePort and LoadBalancer services. */
 export const VALID_EXTERNAL_TRAFFIC_POLICIES = new Set(['Cluster', 'Local']);
 
@@ -28,15 +36,6 @@ export type IngressPathRuleInput = {
   pathType?: string;
   serviceName?: string;
   servicePort?: number | string;
-};
-
-/** Service type normalized to one of the Kubernetes-supported values. */
-export type NormalizedServiceType = 'ClusterIP' | 'NodePort' | 'LoadBalancer';
-
-/** Normalizes an unknown service type to ClusterIP. */
-export const normalizeServiceType = (value: unknown): NormalizedServiceType => {
-  const candidate = typeof value === 'string' ? value.trim() : '';
-  return VALID_SERVICE_TYPES.has(candidate) ? (candidate as NormalizedServiceType) : 'ClusterIP';
 };
 
 /** Returns true for the simulator pseudo service type "Headless". */

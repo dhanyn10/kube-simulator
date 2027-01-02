@@ -30,6 +30,32 @@ export const isValidPort = (value: unknown): boolean => {
 export const normalizePort = (value: unknown, fallback: number): number =>
   isValidPort(value) ? Number(value) : fallback;
 
+const NODE_PORT_MIN = 30000;
+const NODE_PORT_MAX = 32767;
+
+/** Service types accepted by the manifest generator. */
+const VALID_SERVICE_TYPES = new Set(['ClusterIP', 'NodePort', 'LoadBalancer']);
+
+/** Service type normalized to one of the Kubernetes-supported values. */
+export type NormalizedServiceType = 'ClusterIP' | 'NodePort' | 'LoadBalancer';
+
+/** Normalizes an unknown service type to ClusterIP. */
+export const normalizeServiceType = (value: unknown): NormalizedServiceType => {
+  const candidate = typeof value === 'string' ? value.trim() : '';
+  return VALID_SERVICE_TYPES.has(candidate) ? (candidate as NormalizedServiceType) : 'ClusterIP';
+};
+
+/** Returns a valid NodePort when the Service is externally accessible and exposes one. */
+export const determineServiceNodePort = (nodeData: any): number | undefined => {
+  const serviceType = normalizeServiceType(nodeData?.serviceType);
+  const isExternallyAccessible = serviceType === 'NodePort' || serviceType === 'LoadBalancer';
+  if (!isExternallyAccessible || nodeData?.yamlSettings?.nodePort === false || nodeData?.yamlSettings?.serviceType === false) {
+    return undefined;
+  }
+  const port = Number(nodeData?.nodePort);
+  return Number.isInteger(port) && port >= NODE_PORT_MIN && port <= NODE_PORT_MAX ? port : undefined;
+};
+
 interface NodeLike {
   id: string;
   type?: string;

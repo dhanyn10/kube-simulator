@@ -8,7 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { classNames } from '@/lib/utils';
 import { getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 import { resolveValidServiceSelectorDisplay } from '@/domain/k8s/serviceSelectorDisplay';
-import { resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
+import { determineServiceNodePort, resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
 import { NodeMetricRow } from './NodeMetricRow';
 
 /**
@@ -20,7 +20,8 @@ export const ServiceNode = memo((props: NodeProps) => {
   const colorMode = useFlowStore((state) => state.colorMode);
 
   const serviceType = data.serviceType || 'ClusterIP';
-  const showNodePort = (serviceType === 'NodePort' || serviceType === 'LoadBalancer') && Boolean(data.nodePort);
+  const displayNodePort = determineServiceNodePort(data);
+  const showNodePort = displayNodePort !== undefined;
 
   const {
     isSelectorValid,
@@ -71,7 +72,7 @@ export const ServiceNode = memo((props: NodeProps) => {
             labelClassName={colorMode === 'dark' ? "text-slate-500" : "text-slate-400"}
             valueClassName="font-bold text-mat-amber"
           >
-            {data.nodePort}
+            {displayNodePort}
           </NodeMetricRow>
         )}
       </div>

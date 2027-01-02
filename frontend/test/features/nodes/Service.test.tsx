@@ -279,6 +279,26 @@ describe('ServiceNode', () => {
     expect(validEl.style.color).toBe('var(--color-mat-amber)');
   });
 
+  it('hides nodePort when out of range or excluded from YAML', () => {
+    const { rerender } = render(
+      <ReactFlowProvider>
+        <ServiceNode id="s-bad-np" type="Service" data={{ serviceType: 'NodePort', nodePort: 9999 }} />
+      </ReactFlowProvider>
+    );
+    expect(screen.queryByText('nodePort:')).toBeNull();
+
+    rerender(
+      <ReactFlowProvider>
+        <ServiceNode
+          id="s-excluded-np"
+          type="Service"
+          data={{ serviceType: 'NodePort', nodePort: 30080, yamlSettings: { nodePort: false } }}
+        />
+      </ReactFlowProvider>
+    );
+    expect(screen.queryByText('nodePort:')).toBeNull();
+  });
+
   it('renders nodePort in light mode', () => {
     useFlowStore.setState({ colorMode: 'light' });
     render(

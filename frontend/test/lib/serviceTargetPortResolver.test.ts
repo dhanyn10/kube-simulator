@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
+import { determineServiceNodePort, resolveServiceCardPorts } from '@/lib/serviceTargetPortResolver';
 
 describe('resolveServiceCardPorts', () => {
   it('normalizes an invalid port and defaults targetPort to the service port', () => {
@@ -62,5 +62,34 @@ describe('resolveServiceCardPorts', () => {
         []
       )
     ).toEqual({ port: 8080, targetPort: 8080 });
+  });
+});
+
+describe('determineServiceNodePort', () => {
+  it('accepts integer nodePorts in the Kubernetes range for externally accessible types', () => {
+    expect(determineServiceNodePort({ serviceType: 'NodePort', nodePort: 30080 })).toBe(30080);
+    expect(determineServiceNodePort({ serviceType: 'LoadBalancer', nodePort: '32767' })).toBe(32767);
+  });
+
+  it('rejects missing, non-integer, and out-of-range nodePort values', () => {
+    expect(determineServiceNodePort({ serviceType: 'NodePort' })).toBeUndefined();
+    expect(determineServiceNodePort({ serviceType: 'NodePort', nodePort: 9999 })).toBeUndefined();
+    expect(determineServiceNodePort({ serviceType: 'NodePort', nodePort: 40000 })).toBeUndefined();
+    expect(determineServiceNodePort({ serviceType: 'NodePort', nodePort: 30080.5 })).toBeUndefined();
+  });
+
+  it('rejects nodePorts for internal, headless, or invalid service types', () => {
+    expect(determineServiceNodePort({ serviceType: 'ClusterIP', nodePort: 30080 })).toBeUndefined();
+    expect(determineServiceNodePort({ serviceType: 'Headless', nodePort: 30080 })).toBeUndefined();
+    expect(determineServiceNodePort({ serviceType: 'Bogus', nodePort: 30080 })).toBeUndefined();
+  });
+
+  it('rejects nodePorts excluded from the YAML manifest', () => {
+    expect(
+      determineServiceNodePort({ serviceType: 'NodePort', nodePort: 30080, yamlSettings: { nodePort: false } })
+    ).toBeUndefined();
+    expect(
+      determineServiceNodePort({ serviceType: 'NodePort', nodePort: 30080, yamlSettings: { serviceType: false } })
+    ).toBeUndefined();
   });
 });

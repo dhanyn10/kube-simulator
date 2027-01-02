@@ -4,6 +4,7 @@
 
 import { resolveEffectiveServiceSelector } from '@/lib/serviceSelectorResolver';
 import {
+  determineServiceNodePort,
   findNodeInEdgesByType,
   matchesNodeReference,
   resolveServiceTargetPort,
@@ -17,18 +18,7 @@ import {
   type NormalizedServiceType,
 } from './sharedPrimitives';
 
-export { findNodeInEdgesByType, matchesNodeReference, resolveServiceTargetPort };
-
-/** Returns a valid NodePort when the Service is externally accessible and exposes one. */
-export const determineServiceNodePort = (nodeData: any): number | undefined => {
-  const serviceType = normalizeServiceType(nodeData.serviceType);
-  const isExternallyAccessible = serviceType === 'NodePort' || serviceType === 'LoadBalancer';
-  if (!isExternallyAccessible || nodeData.yamlSettings?.nodePort === false || nodeData.yamlSettings?.serviceType === false) {
-    return undefined;
-  }
-  const port = Number(nodeData.nodePort);
-  return Number.isInteger(port) && port >= 30000 && port <= 32767 ? port : undefined;
-};
+export { determineServiceNodePort, findNodeInEdgesByType, matchesNodeReference, resolveServiceTargetPort };
 
 /** Checks whether a Service is an ingress controller or explicitly targets an Ingress. */
 const isTargetingIngress = (
