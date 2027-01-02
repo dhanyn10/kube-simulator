@@ -6,7 +6,11 @@ import { Node } from '@xyflow/react';
  * Checks both `node.parentId` and `node.data?.parentId`.
  * Defaults to 'default' if no namespace is specified.
  */
-export const resolveNodeNamespace = (node?: Node | null, nodes: Node[] = []): string => {
+export const resolveNodeNamespace = (
+  node?: Node | null,
+  nodes: Node[] = [],
+  nodeLookup?: ReadonlyMap<string, Node>
+): string => {
   if (!node) return 'default';
   if (node.data?.namespace) {
     return String(node.data.namespace);
@@ -14,7 +18,9 @@ export const resolveNodeNamespace = (node?: Node | null, nodes: Node[] = []): st
   let currentNode: Node | undefined = node;
   let currentParentId = currentNode.parentId || currentNode.data?.parentId;
   while (currentParentId) {
-    const parentNode = nodes.find((candidateNode) => candidateNode.id === currentParentId);
+    const parentNode = nodeLookup
+      ? nodeLookup.get(String(currentParentId))
+      : nodes.find((candidateNode) => candidateNode.id === currentParentId);
     if (!parentNode) {
       return String(currentParentId);
     }

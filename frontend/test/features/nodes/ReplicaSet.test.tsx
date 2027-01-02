@@ -76,9 +76,17 @@ describe('ReplicaSetNode', () => {
     expect(screen.getByTestId('node-resizer').getAttribute('data-min-width')).toBe('274');
   });
 
-  it('renders correctly', () => {
-    render(<ReplicaSetNode {...defaultProps} />);
-    expect(screen.getByText('ReplicaSet: test-rs')).toBeInTheDocument();
+  it('renders the namespace-style type badge and rename title in the top-left overlay header', () => {
+    useFlowStore.setState({ colorMode: 'dark' });
+    const { container } = render(<ReplicaSetNode {...defaultProps} />);
+    expect(screen.getByText('REPLICASET')).toBeInTheDocument();
+    expect(screen.getByText('test-rs')).toBeInTheDocument();
+    expect(screen.getByTitle('Double click to rename: test-rs')).toBeInTheDocument();
+    const header = screen.getByText('REPLICASET').parentElement as HTMLElement;
+    expect(header.className).toContain('absolute');
+    expect(header.className).toContain('-top-3');
+    expect(header.className).toContain('left-8');
+    expect(container.querySelectorAll('.lucide-settings, .lucide-trash2')).toHaveLength(2);
   });
 
   it('shows replica count if greater than 1', () => {

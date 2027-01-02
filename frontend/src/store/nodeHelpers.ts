@@ -42,10 +42,27 @@ const migrateLegacySecrets = (nodes: any[]) => {
 };
 
 const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => {
-  let nextNodes = nodes;
-  const workloads = nextNodes.filter(n => n.type === 'Deployment' || n.type === 'StatefulSet' || n.type === 'ReplicaSet');
-  workloads.forEach(dept => {
-    const childPods = nextNodes.filter(n => isChildPodOf(n, dept.id));
+  const workloads = nodes.filter(n => n.type === 'Deployment' || n.type === 'StatefulSet' || n.type === 'ReplicaSet');
+  if (workloads.length === 0) return nodes;
+
+  // Group child Pods once instead of scanning every node per workload.
+  const childPodsByParent = new Map<string, any[]>();
+  for (const node of nodes) {
+    if (node.type !== 'Pod') continue;
+    const parentId = node.parentId ?? node.data?.parentId;
+    if (parentId === undefined) continue;
+    const key = String(parentId);
+    const bucket = childPodsByParent.get(key);
+    if (bucket) bucket.push(node);
+    else childPodsByParent.set(key, [node]);
+  }
+
+  const workloadIds = new Set(workloads.map(dept => String(dept.id)));
+  const updatedByWorkloadId = new Map<string, any>();
+  const laidOutPods: any[] = [];
+
+  for (const dept of workloads) {
+    const childPods = childPodsByParent.get(String(dept.id)) || [];
     const deptWithReplicas = {
       ...dept,
       data: {
@@ -53,11 +70,18 @@ const layoutWorkloadContainers = (nodes: any[], get: () => FlowState): any[] => 
         replicas: childPods.length > 0 ? Math.max(dept.data?.replicas || 0, childPods.length) : (dept.data?.replicas || 0)
       }
     };
-    const { updatedDeployment, laidOut } = syncDeployment(deptWithReplicas, nextNodes, 0, get);
-    nextNodes = nextNodes.filter(n => !isChildPodOf(n, dept.id));
-    nextNodes = [...nextNodes.map(n => n.id === dept.id ? updatedDeployment : n), ...laidOut];
-  });
-  return nextNodes;
+    const { updatedDeployment, laidOut } = syncDeployment(deptWithReplicas, nodes, 0, get);
+    updatedByWorkloadId.set(String(dept.id), updatedDeployment);
+    laidOutPods.push(...laidOut);
+  }
+
+  const baseNodes = nodes.filter((node) => {
+    if (node.type !== 'Pod') return true;
+    const parentId = node.parentId ?? node.data?.parentId;
+    return parentId === undefined || !workloadIds.has(String(parentId));
+  }).map((node) => updatedByWorkloadId.get(String(node.id)) ?? node);
+
+  return [...baseNodes, ...laidOutPods];
 };
 
 /** Restores runtime handlers and derived fields on persisted nodes. */
@@ -133,9 +157,13 @@ export const syncDeployment = (
   forceRandomize = false
 ) => {
   const data = getNodeData(deployment);
-  let pods = currentNodes.filter(n => isChildPodOf(n, deployment.id));
+  const childPods: Node[] = [];
+  for (const node of currentNodes) {
+    if (isChildPodOf(node, deployment.id)) childPods.push(node);
+  }
+  let pods = childPods;
   if (podToInclude) {
-    pods = [podToInclude, ...pods.filter(p => p.id !== podToInclude.id)];
+    pods = [podToInclude, ...childPods.filter(p => p.id !== podToInclude.id)];
   }
 
   const updatedDeployment = {
@@ -211,11 +239,13 @@ const computeChildrenBounds = (children: Node[], container: Node, padding: numbe
 export const syncContainerSize = (containerId: string | undefined, currentNodes: Node[]): Node[] => {
   if (!containerId) return currentNodes;
 
-  const container = currentNodes.find(n => n.id === containerId);
-  if (!container) return currentNodes;
-
-  const children = currentNodes.filter(n => n.parentId === containerId);
-  if (children.length === 0) return currentNodes;
+  let container: Node | undefined;
+  const children: Node[] = [];
+  for (const node of currentNodes) {
+    if (node.id === containerId) container = node;
+    if (node.parentId === containerId) children.push(node);
+  }
+  if (!container || children.length === 0) return currentNodes;
 
   const padding = 40;
   const { minX, minY, maxX, maxY } = computeChildrenBounds(children, container, padding);

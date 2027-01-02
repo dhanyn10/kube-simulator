@@ -124,6 +124,7 @@ export const runDomainSimulationStep = (
     internetNodes,
     nodeIndexMap,
     internetReachableMap: new Map(),
+    reachableWorkloadCount: new Map<string, number>(),
     resourceLimitItems: options.resourceLimitItems,
   };
 

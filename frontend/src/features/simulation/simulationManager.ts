@@ -1,6 +1,7 @@
 import { Node, Edge } from '@xyflow/react';
 import { K8sNodeData, K8sResourceLimitItem } from '@/types';
 import { getWorkloadHpaConfigs, hasUsableHpaResources } from '@/domain/k8s/resourceLimitHelpers';
+import { getEdgeGraphIndex, getNodeGraphIndex } from '@/domain/k8s/nodeGraphIndex';
 
 export {
   resetSimulationNodes,
@@ -34,11 +35,15 @@ export const validateHpaTargets = (
       n.type === 'StatefulSet' ||
       n.type === 'ReplicaSet'
     );
+    const nodeIndex = getNodeGraphIndex(nodes);
+    const edgeIndex = getEdgeGraphIndex(edges);
 
     for (const target of workloads) {
       const data = target.data as K8sNodeData;
       const hasAttachedHpa = Array.isArray(data.hpas) && data.hpas.length > 0;
-      const hasConnectedHpa = edges.some(e => e.target === target.id && nodes.find(n => n.id === e.source)?.type === 'HPA');
+      const hasConnectedHpa = edgeIndex
+        .getByTarget(target.id)
+        .some(edge => nodeIndex.getById(edge.source)?.type === 'HPA');
 
       if (!hasAttachedHpa && !hasConnectedHpa) continue;
 

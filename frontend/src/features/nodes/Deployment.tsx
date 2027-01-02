@@ -61,9 +61,10 @@ export const DeploymentNode = memo((props: NodeProps) => {
       data={data}
       title={(
         <span className={classNames(
-          "text-[9px] px-2 py-0.5 rounded-sm font-bold tracking-tighter text-white uppercase shadow-sm",
+          "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-bold text-[10px] text-white uppercase shadow-lg transition-transform group-hover:scale-105 shrink-0",
           badgeColor
         )}>
+          <Layers size={12} className="text-violet-100" />
           {badgeText}
         </span>
       )}
@@ -73,6 +74,8 @@ export const DeploymentNode = memo((props: NodeProps) => {
       type={nodeType}
       variant="workload"
       copies={data.replicas || 0}
+      renameInputClassName={isDarkMode ? "text-violet-300 border-violet-500" : "text-violet-700 border-violet-400"}
+      renameButtonClassName={isDarkMode ? "text-violet-300" : "text-violet-700"}
       headerActions={(
         <WorkloadPodLayoutToggle
           nodeId={props.id}

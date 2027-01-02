@@ -215,6 +215,7 @@ export const runSimulationTick = ({
     internetNodes,
     nodeIndexMap,
     internetReachableMap,
+    reachableWorkloadCount: new Map<string, number>(),
     resourceLimitItems: state.savedResourceLimits,
   };
 

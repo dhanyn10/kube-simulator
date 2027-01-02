@@ -33,8 +33,14 @@ export const getReachableWorkloadCount = (
   internetNodeId: string,
   ctx: SimulationContext
 ): number => {
+  const cached = ctx.reachableWorkloadCount?.get(internetNodeId);
+  if (cached !== undefined) return cached;
+
   const reachableNodes = ctx.internetReachableMap?.get(internetNodeId);
-  if (!reachableNodes || reachableNodes.size === 0) return 1;
+  if (!reachableNodes || reachableNodes.size === 0) {
+    ctx.reachableWorkloadCount?.set(internetNodeId, 1);
+    return 1;
+  }
 
   let candidateNodes = ctx.nodes;
   if (!candidateNodes || candidateNodes.length === 0) {
@@ -51,7 +57,9 @@ export const getReachableWorkloadCount = (
     }
   }
 
-  return Math.max(1, count);
+  const result = Math.max(1, count);
+  ctx.reachableWorkloadCount?.set(internetNodeId, result);
+  return result;
 };
 
 const getInternetNodeTraffic = (

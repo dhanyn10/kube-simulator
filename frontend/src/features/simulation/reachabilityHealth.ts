@@ -5,34 +5,37 @@ import {
   hasValidIngressBackend,
   isServiceSelectorMatching,
 } from './reachabilitySelectorHelpers';
-
-const getChildPodNodes = (node: Node, nodes: Node[]): Node[] =>
-  nodes.filter(candidate =>
-    candidate.type === 'Pod' &&
-    (String(candidate.parentId) === String(node.id) || String(candidate.data?.parentId) === String(node.id))
-  );
+import {
+  buildReachabilityGraph,
+  getChildPodNodes,
+  type PreparedReachabilityGraph,
+} from './reachabilityGraphLookup';
 
 /**
  * A controller is available while at least one replica Pod is ready. A Service
  * load-balances across ready endpoints and routes around unready ones, so a single
  * unhealthy replica (rolling update, transient restart) is not a total outage.
  */
-const isControllerUnready = (node: Node, nodes: Node[]): boolean => {
-  const childPods = getChildPodNodes(node, nodes);
+const isControllerUnready = (
+  node: Node,
+  nodes: Node[],
+  prepared?: PreparedReachabilityGraph
+): boolean => {
+  const childPods = getChildPodNodes(node, nodes, prepared);
   if (childPods.length > 0) {
     return !childPods.some(pod => pod.data?.status === 'ready');
   }
   return node.data?.status !== 'ready';
 };
 
-/**
- * Workload-only readiness rule shared by the reachability engine and canvas edge colors.
- * A controller stays available while at least one replica Pod is ready.
- */
-export const isWorkloadNodeUnready = (node: Node | undefined, nodes: Node[]): boolean => {
+const isWorkloadNodeUnreadyInternal = (
+  node: Node | undefined,
+  nodes: Node[],
+  prepared?: PreparedReachabilityGraph
+): boolean => {
   if (!node) return true;
   if (node.type === 'Deployment' || node.type === 'StatefulSet') {
-    return isControllerUnready(node, nodes);
+    return isControllerUnready(node, nodes, prepared);
   }
   if (node.type === 'Pod' || node.type === 'ReplicaSet') {
     return node.data?.status !== 'ready';
@@ -40,10 +43,18 @@ export const isWorkloadNodeUnready = (node: Node | undefined, nodes: Node[]): bo
   return false;
 };
 
+/**
+ * Workload-only readiness rule shared by the reachability engine and canvas edge colors.
+ * A controller stays available while at least one replica Pod is ready.
+ */
+export const isWorkloadNodeUnready = (node: Node | undefined, nodes: Node[]): boolean =>
+  isWorkloadNodeUnreadyInternal(node, nodes);
+
 const checkNodeUnreadyInternal = (
   node: Node | undefined,
   nodes: Node[],
-  edgeMap?: Map<string, Edge[]>
+  edgeMap?: Map<string, Edge[]>,
+  prepared?: PreparedReachabilityGraph
 ): boolean => {
   if (!node) return true;
 
@@ -53,21 +64,22 @@ const checkNodeUnreadyInternal = (
     node.type === 'Pod' ||
     node.type === 'ReplicaSet'
   ) {
-    return isWorkloadNodeUnready(node, nodes);
+    return isWorkloadNodeUnreadyInternal(node, nodes, prepared);
   }
 
   if (node.type === 'Service') {
-    const matchingWorkloads = nodes.filter(candidateWorkload =>
+    const candidates = prepared ? prepared.workloadCandidates : nodes;
+    const matchingWorkloads = candidates.filter(candidateWorkload =>
       WORKLOAD_ATTACHMENT_TYPES.has(candidateWorkload.type || '') &&
-      isServiceSelectorMatching(node, candidateWorkload, nodes, edgeMap)
+      isServiceSelectorMatching(node, candidateWorkload, nodes, edgeMap, prepared)
     );
-    const hasIngressTarget = nodes.some(candidateNode => candidateNode.type === 'Ingress');
+    const hasIngressTarget = prepared ? prepared.hasIngress : nodes.some(candidateNode => candidateNode.type === 'Ingress');
     if (matchingWorkloads.length === 0 && !hasIngressTarget) {
       return true;
     }
   }
 
-  if (node.type === 'Ingress' && !hasValidIngressBackend(node, nodes)) {
+  if (node.type === 'Ingress' && !hasValidIngressBackend(node, nodes, undefined, prepared)) {
     return true;
   }
 
@@ -87,26 +99,27 @@ interface ReachabilityGraph {
 const hasUnreadyDownstreamPath = (
   startTargetId: string,
   graph: ReachabilityGraph,
-  activeEdgesSet: Set<string>
+  activeEdgesSet: Set<string>,
+  prepared: PreparedReachabilityGraph
 ): boolean => {
   const visited = new Set<string>();
   const queue = [startTargetId];
 
-  while (queue.length > 0) {
-    const currentId = queue.shift()!;
+  let queueIndex = 0;
+  while (queueIndex < queue.length) {
+    const currentId = queue[queueIndex++];
     if (visited.has(currentId)) continue;
     visited.add(currentId);
 
-    const targetNode = graph.nodeMap?.get(currentId) || graph.nodes.find(candidateNode => String(candidateNode.id) === currentId);
-    if (checkNodeUnreadyInternal(targetNode, graph.nodes, graph.edgeMap)) {
+    const targetNode = graph.nodeMap?.get(currentId)
+      || prepared.nodeMap.get(currentId)
+      || graph.nodes.find(candidateNode => String(candidateNode.id) === currentId);
+    if (checkNodeUnreadyInternal(targetNode, graph.nodes, graph.edgeMap, prepared)) {
       return true;
     }
 
-    const downstreamEdges = (graph.edgeMap?.get(currentId) || []).filter(edge =>
-      activeEdgesSet.size === 0 || activeEdgesSet.has(String(edge.id))
-    );
-
-    for (const downEdge of downstreamEdges) {
+    for (const downEdge of graph.edgeMap?.get(currentId) || []) {
+      if (activeEdgesSet.size > 0 && !activeEdgesSet.has(String(downEdge.id))) continue;
       if (downEdge.data?.validationError) return true;
       queue.push(String(downEdge.target));
     }
@@ -129,11 +142,14 @@ export const isInternetConnectionUnhealthy = (
   const outgoingEdges = graph.edgeMap?.get(internet.id) || [];
   if (outgoingEdges.length === 0) return true;
 
-  const activeEdgesSet = new Set(activeSimulationEdges || []);
+  const activeEdgesSet = activeSimulationEdges instanceof Set
+    ? activeSimulationEdges
+    : new Set(activeSimulationEdges || []);
+  const prepared = buildReachabilityGraph(graph.nodes, graph.edgeMap);
 
   for (const edge of outgoingEdges) {
     if (edge.data?.validationError) return true;
-    if (hasUnreadyDownstreamPath(String(edge.target), graph, activeEdgesSet)) {
+    if (hasUnreadyDownstreamPath(String(edge.target), graph, activeEdgesSet, prepared)) {
       return true;
     }
   }
