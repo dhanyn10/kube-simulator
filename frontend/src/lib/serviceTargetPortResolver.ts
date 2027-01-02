@@ -381,14 +381,21 @@ const nodeStructureKeyCache = new WeakMap<readonly NodeLike[], string>();
 
 const asStringField = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-const asKeyField = (value: unknown): string =>
-  (value === undefined || value === null ? '' : String(value));
+const asKeyField = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return '';
+};
 
 const buildYamlSettingsKey = (yaml: any): string =>
   `${yaml?.serviceType === false ? 0 : 1}${yaml?.targetPort === false ? 0 : 1}${yaml?.nodePort === false ? 0 : 1}`;
 
-const buildIngressTargetsKey = (value: unknown): string =>
-  (Array.isArray(value) ? value.join(',') : '');
+const buildIngressTargetsKey = (value: unknown): string => {
+  if (!Array.isArray(value)) return '';
+  return value
+    .filter((target): target is string => typeof target === 'string')
+    .join(',');
+};
 
 const buildNodeStructureLine = (node: NodeLike | undefined): string => {
   if (!node) return '';
