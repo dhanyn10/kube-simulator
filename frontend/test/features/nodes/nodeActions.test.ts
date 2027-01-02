@@ -1477,7 +1477,7 @@ describe('nodeActions', () => {
     expect(useFlowStore.getState().nodes.find(n => n.id === svc.id)?.data.selector).toBe('target-pod');
   });
 
-  it('covers Ingress connected to non-Service targets and reference invalidation on Service rename/deletion', () => {
+  it('covers Ingress connected to non-Service targets and reference rename on Service rename/deletion', () => {
     const ingress = {
       id: 'ing-ref-test',
       type: 'Ingress',
@@ -1506,11 +1506,11 @@ describe('nodeActions', () => {
     updateNodeData(ingress.id, { backendServiceName: 'web-service' });
     expect(useFlowStore.getState().edges.some(e => e.source === 'ing-ref-test' && e.target === 'other-node')).toBe(true);
 
-    // 2. Renaming Service invalidates Ingress backendServiceName
+    // 2. Renaming Service updates Ingress backendServiceName to the new name
     updateNodeData(svc.id, { label: 'web-service-v2' });
-    expect(useFlowStore.getState().nodes.find(n => n.id === ingress.id)?.data.backendServiceName).toBe('');
+    expect(useFlowStore.getState().nodes.find(n => n.id === ingress.id)?.data.backendServiceName).toBe('web-service-v2');
 
-    // 3. Reset backendServiceName and delete Service: invalidates reference again
+    // 3. Delete Service: invalidates reference
     updateNodeData(ingress.id, { backendServiceName: 'web-service-v2' });
     const svcToDelete = useFlowStore.getState().nodes.find(n => n.id === svc.id)!;
     deleteNodes([svcToDelete]);
