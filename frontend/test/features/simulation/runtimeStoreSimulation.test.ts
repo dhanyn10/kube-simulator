@@ -116,4 +116,26 @@ describe('simulation runtime store mode', () => {
     const result = processWorkloadSimulation(dep, ctx);
     expect(result.hasChanges).toBe(false);
   });
+
+  it('writes Auto VPA applied requests to the runtime store without node data churn', () => {
+    clearVpaHistory();
+    const dep = makeNode('dep-vpa-auto-rt', 'Deployment', {
+      replicas: 1,
+      vpas: [{ id: 'vpa-auto', updateMode: 'Auto' }],
+    });
+    const ctx = {
+      nodes: [dep],
+      updatedNodes: [dep],
+      edges: [],
+      ticks: 5,
+      newMetrics: {},
+      nodeMap: new Map([['dep-vpa-auto-rt', dep]]),
+      runtimeStore: canvasRuntimeStore,
+    } as unknown as SimulationContext;
+
+    expect(handleVpaRecommendation(dep, ctx, 250, 300)).toBe(true);
+    expect(getNodeRuntime('dep-vpa-auto-rt')?.vpaAppliedCpuRequest).toBe('250m');
+    expect(getNodeRuntime('dep-vpa-auto-rt')?.vpaAppliedMemoryRequest).toBe('300Mi');
+    expect(ctx.updatedNodes[0].data.vpaAppliedCpuRequest).toBeUndefined();
+  });
 });

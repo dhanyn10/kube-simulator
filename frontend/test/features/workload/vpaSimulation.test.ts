@@ -56,6 +56,63 @@ describe('handleVpaRecommendation', () => {
     expect(data.vpaRecommendedCpu).toBe('250m');
     expect(data.vpaRecommendedMemory).toBe('300Mi');
     expect(data.vpaSampleCount).toBe(2);
+    expect(data.vpaAppliedCpuRequest).toBeUndefined();
+  });
+
+  it('applies recommendations to runtime requests for Auto and Recreate profiles', () => {
+    const autoDep = {
+      ...makeDeployment({ vpas: [{ id: 'v-aut', updateMode: 'Auto' }] }),
+      id: 'dep-auto',
+    };
+    const autoCtx = makeCtx(autoDep, { ticks: 5 });
+    expect(handleVpaRecommendation(autoDep as any, autoCtx, 250, 300)).toBe(true);
+    expect((autoCtx.updatedNodes[0].data as any).vpaAppliedCpuRequest).toBe('250m');
+    expect((autoCtx.updatedNodes[0].data as any).vpaAppliedMemoryRequest).toBe('300Mi');
+
+    const updated = autoCtx.updatedNodes[0];
+    const second = makeCtx(updated, { ticks: 10 });
+    expect(handleVpaRecommendation(updated, second, 500, 600)).toBe(true);
+    expect((second.updatedNodes[0].data as any).vpaAppliedCpuRequest).toBe('500m');
+
+    const recreateDep = {
+      ...makeDeployment({ vpas: [{ id: 'v-rec', updateMode: 'Recreate' }] }),
+      id: 'dep-recreate',
+    };
+    const recreateCtx = makeCtx(recreateDep, { ticks: 5 });
+    expect(handleVpaRecommendation(recreateDep as any, recreateCtx, 300, 350)).toBe(true);
+    expect((recreateCtx.updatedNodes[0].data as any).vpaAppliedCpuRequest).toBe('300m');
+  });
+
+  it('applies Initial mode once and keeps the first applied request', () => {
+    const dep = makeDeployment({ vpas: [{ id: 'v1', updateMode: 'Initial' }] });
+    const first = makeCtx(dep, { ticks: 5 });
+    expect(handleVpaRecommendation(dep as any, first, 250, 300)).toBe(true);
+    expect((first.updatedNodes[0].data as any).vpaAppliedCpuRequest).toBe('250m');
+
+    const updated = first.updatedNodes[0];
+    const second = makeCtx(updated, { ticks: 10 });
+    expect(handleVpaRecommendation(updated, second, 500, 600)).toBe(true);
+    expect((second.updatedNodes[0].data as any).vpaRecommendedCpu).toBe('500m');
+    expect((second.updatedNodes[0].data as any).vpaAppliedCpuRequest).toBe('250m');
+  });
+
+  it('clamps applied VPA requests to configured resource limits', () => {
+    const dep = makeDeployment({
+      vpas: [{ id: 'v1', updateMode: 'Auto' }],
+      resourceLimits: [{
+        id: 'rl-1',
+        name: 'limits',
+        cpuRequest: '100m',
+        cpuLimit: '200m',
+        memoryRequest: '128Mi',
+        memoryLimit: '256Mi',
+      }],
+    });
+    const ctx = makeCtx(dep, { ticks: 5 });
+    expect(handleVpaRecommendation(dep as any, ctx, 500, 400)).toBe(true);
+    expect((ctx.updatedNodes[0].data as any).vpaRecommendedCpu).toBe('500m');
+    expect((ctx.updatedNodes[0].data as any).vpaAppliedCpuRequest).toBe('200m');
+    expect((ctx.updatedNodes[0].data as any).vpaAppliedMemoryRequest).toBe('256Mi');
   });
 
   it('detects a connected VPA node and writes a recommendation', () => {
