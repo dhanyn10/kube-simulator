@@ -36,28 +36,113 @@ const isPositionInsideNode = (
 // HPA/VPA and ResourceLimit only apply to controller workloads in manifests.
 const WORKLOAD_ATTACHMENT_TARGETS = new Set(['Deployment', 'StatefulSet', 'ReplicaSet']);
 const WORKLOAD_ONLY_ATTACH_TYPES = new Set(['HPA', 'VPA', 'ResourceLimit']);
+const ATTACH_TYPES = new Set<K8sResourceType>(['Role', 'ConfigMap', 'Secret', 'HPA', 'ResourceLimit']);
 
-const findRoleTargetNode = (
-  roleCenter: { x: number; y: number },
+type DropFeedback = 'valid' | 'invalid';
+
+interface AttachmentDropResolution {
+  targetNode?: Node;
+  feedbackNode?: Node;
+  feedback?: DropFeedback;
+}
+
+const getParentId = (node: Node): string | undefined => {
+  const parentId = node.parentId || node.data?.parentId;
+  return parentId ? String(parentId) : undefined;
+};
+
+const isNonNamespaceChildPod = (node: Node, nodeMap: Map<string, LayoutNodeLike>): boolean => {
+  if (node.type !== 'Pod') return false;
+  const parentId = getParentId(node);
+  if (!parentId) return false;
+  return nodeMap.get(parentId)?.type !== 'Namespace';
+};
+
+const isCompatibleAttachmentTarget = (
+  itemType: K8sResourceType | null | undefined,
+  node: Node,
+  nodeMap: Map<string, LayoutNodeLike>
+): boolean => {
+  if (!itemType) return false;
+  if (WORKLOAD_ONLY_ATTACH_TYPES.has(itemType)) {
+    return WORKLOAD_ATTACHMENT_TARGETS.has(node.type || '');
+  }
+  if (itemType === 'Role' || itemType === 'ConfigMap' || itemType === 'Secret') {
+    if (node.type === 'Namespace') return false;
+    return !isNonNamespaceChildPod(node, nodeMap);
+  }
+  return true;
+};
+
+const getInnermostNodeAtPosition = (
+  position: { x: number; y: number },
+  nodes: Node[],
+  nodeMap: Map<string, LayoutNodeLike>
+): Node | undefined => {
+  let innermost: Node | undefined;
+  let smallestArea = Number.POSITIVE_INFINITY;
+  for (const node of nodes) {
+    if (!isPositionInsideNode(position, node, nodeMap)) continue;
+    const { width, height } = getNodeSize(node);
+    const area = width * height;
+    if (area < smallestArea) {
+      smallestArea = area;
+      innermost = node;
+    }
+  }
+  return innermost;
+};
+
+const resolveAttachmentDrop = (
+  position: { x: number; y: number },
   nodes: Node[],
   nodeMap: Map<string, LayoutNodeLike>,
-  itemType?: K8sResourceType | null
-): Node | undefined => {
-  const candidates = nodes.filter((n) => {
-    if (!isPositionInsideNode(roleCenter, n, nodeMap)) return false;
-    if (itemType && WORKLOAD_ONLY_ATTACH_TYPES.has(itemType)) {
-      return WORKLOAD_ATTACHMENT_TARGETS.has(n.type || '');
-    }
-    return true;
-  });
+  itemType: K8sResourceType | null | undefined
+): AttachmentDropResolution => {
+  const innermost = getInnermostNodeAtPosition(position, nodes, nodeMap);
+  if (!innermost) return {};
+  if (isCompatibleAttachmentTarget(itemType, innermost, nodeMap)) {
+    return { targetNode: innermost, feedbackNode: innermost, feedback: 'valid' };
+  }
+  return { feedbackNode: innermost, feedback: 'invalid' };
+};
 
-  const sortedCandidates = [...candidates].sort((a, b) => {
-    const sizeA = getNodeSize(a);
-    const sizeB = getNodeSize(b);
-    return sizeA.width * sizeA.height - sizeB.width * sizeB.height;
+const clearNodeDragClasses = (state: any) => {
+  let changed = false;
+  const nodes = state.nodes.map((node: Node) => {
+    if (!node.data?.isHovered && !node.data?.dropFeedback) return node;
+    changed = true;
+    return { ...node, data: { ...node.data, isHovered: false, dropFeedback: undefined } };
   });
+  return changed ? { nodes } : state;
+};
 
-  return sortedCandidates[0];
+const setHoveredNodes = (targetId: string | null): void => {
+  useFlowStore.setState((state) => {
+    let changed = false;
+    const nodes = state.nodes.map((n) => {
+      const nextHovered = n.id === targetId;
+      if (Boolean(n.data?.isHovered) === nextHovered && n.data?.dropFeedback === undefined) return n;
+      changed = true;
+      return { ...n, data: { ...n.data, isHovered: nextHovered, dropFeedback: undefined } };
+    });
+    return changed ? { nodes } : state;
+  });
+};
+
+const setDropFeedback = (targetId: string | null, feedback: DropFeedback | null): void => {
+  useFlowStore.setState((state) => {
+    let changed = false;
+    const nodes = state.nodes.map((n) => {
+      const isTarget = Boolean(targetId) && n.id === targetId;
+      const nextFeedback = isTarget && feedback ? feedback : undefined;
+      const nextHovered = isTarget && feedback === 'valid';
+      if (n.data?.dropFeedback === nextFeedback && Boolean(n.data?.isHovered) === nextHovered) return n;
+      changed = true;
+      return { ...n, data: { ...n.data, isHovered: nextHovered, dropFeedback: nextFeedback } };
+    });
+    return changed ? { nodes } : state;
+  });
 };
 
 const computeFinalDropPosition = (
@@ -71,24 +156,14 @@ const computeFinalDropPosition = (
   return { x: centeredPosition.x - absoluteTarget.x, y: centeredPosition.y - absoluteTarget.y };
 };
 
-const ATTACH_TYPES = new Set<K8sResourceType>(['Role', 'ConfigMap', 'Secret', 'HPA', 'ResourceLimit']);
-
 const ACCESSORY_TARGET_HINT: Partial<Record<K8sResourceType, string>> = {
   HPA: 'Deployment, StatefulSet, or ReplicaSet',
   ResourceLimit: 'Deployment, StatefulSet, or ReplicaSet',
 };
 
-const setHoveredNodes = (targetId: string | null): void => {
-  useFlowStore.setState((state) => ({
-    nodes: state.nodes.map((n) => ({ ...n, data: { ...n.data, isHovered: n.id === targetId } })),
-  }));
-};
-
 const clearHover = (setHoveredDeploymentId: (id: string | null) => void): void => {
   setHoveredDeploymentId(null);
-  useFlowStore.setState((state) => ({
-    nodes: state.nodes.map((n) => (n.data?.isHovered ? { ...n, data: { ...n.data, isHovered: false } } : n)),
-  }));
+  useFlowStore.setState((state) => clearNodeDragClasses(state));
 };
 
 const toTargetPayload = (target: Node) => ({
@@ -140,11 +215,14 @@ const warnHpaPrerequisite = (target: Node): void => {
 
 const handleAttachDrop = (
   type: K8sResourceType,
-  target: Node | undefined,
+  resolution: AttachmentDropResolution,
   setHoveredDeploymentId: (id: string | null) => void
 ): void => {
+  const target = resolution.targetNode;
   if (!target) {
-    warnMissingAttachTarget(type);
+    if (resolution.feedback !== 'invalid') {
+      warnMissingAttachTarget(type);
+    }
   } else if (type === 'HPA' && !hasHpaResources(target)) {
     warnHpaPrerequisite(target);
   } else {
@@ -160,10 +238,10 @@ const handleVpaDrop = (
   setHoveredDeploymentId: (id: string | null) => void,
   addNode: (type: K8sResourceType, position?: { x: number; y: number }) => void
 ): void => {
-  const target = findRoleTargetNode(position, nodes, nodeMap, 'VPA');
-  if (target) {
-    useFlowStore.setState({ vpaModalTargetNode: toTargetPayload(target) });
-  } else {
+  const resolution = resolveAttachmentDrop(position, nodes, nodeMap, 'VPA');
+  if (resolution.targetNode) {
+    useFlowStore.setState({ vpaModalTargetNode: toTargetPayload(resolution.targetNode) });
+  } else if (resolution.feedback !== 'invalid') {
     const offset = getNodeCenterOffset('VPA');
     addNode('VPA', { x: position.x - offset.x, y: position.y - offset.y });
   }
@@ -210,9 +288,12 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
 
       if (isAccessoryDrag) {
         const itemCenter = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        const targetNode = findRoleTargetNode(itemCenter, nodes, nodeMap, draggingSidebarItem);
-        setHoveredDeploymentId(targetNode?.id || null);
-        setHoveredNodes(targetNode?.id || null);
+        const resolution = resolveAttachmentDrop(itemCenter, nodes, nodeMap, draggingSidebarItem);
+        setDropFeedback(resolution.feedbackNode?.id ?? null, resolution.feedback ?? null);
+        setHoveredDeploymentId(resolution.targetNode?.id || null);
+        if (resolution.feedback === 'invalid') {
+          event.dataTransfer.dropEffect = 'none';
+        }
         return;
       }
 
@@ -240,8 +321,8 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
 
       // Role, ConfigMap, Secret, HPA, or ResourceLimit drop onto an existing card.
       if (ATTACH_TYPES.has(type)) {
-        const targetNode = findRoleTargetNode(position, nodes, nodeMap, type);
-        handleAttachDrop(type, targetNode, setHoveredDeploymentId);
+        const resolution = resolveAttachmentDrop(position, nodes, nodeMap, type);
+        handleAttachDrop(type, resolution, setHoveredDeploymentId);
         return;
       }
 
@@ -260,9 +341,7 @@ export function useDropHandler(screenToFlowPosition: (pos: { x: number; y: numbe
     (event: React.DragEvent) => {
       if (event.currentTarget && !event.currentTarget.contains(event.relatedTarget as unknown as globalThis.Node)) {
         setHoveredDeploymentId(null);
-        useFlowStore.setState((state) => ({
-          nodes: state.nodes.map((n) => (n.data?.isHovered ? { ...n, data: { ...n.data, isHovered: false } } : n)),
-        }));
+        useFlowStore.setState((state) => clearNodeDragClasses(state));
       }
     },
     [setHoveredDeploymentId]

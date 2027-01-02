@@ -96,6 +96,7 @@ export const useBaseNodeHandler = ({
       isInsideNamespace,
       isHovered: data.isHovered,
       isDetaching: data.isDetaching,
+      dropFeedback: data.dropFeedback,
       isAutocompleteHovered,
       borderColorHex,
       variant,

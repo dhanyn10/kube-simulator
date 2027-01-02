@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ATTACH_DRAG_TYPES,
   ROLE_DRAG_COMPATIBLE_TYPES,
+  getDropFeedbackClass,
   getRoleDragClass,
   isAttachSidebarItem,
 } from '@/features/nodes/attachDragHelpers';
@@ -24,5 +25,12 @@ describe('attachDragHelpers', () => {
     expect(getRoleDragClass(true, 'Pod', false)).toBe('');
     expect(getRoleDragClass(true, 'Internet', true)).toBe('role-drag-outside-ns');
     expect(getRoleDragClass(true, undefined, false)).toBe('');
+  });
+
+  it('maps drop feedback to green/red CSS classes', () => {
+    expect(getDropFeedbackClass('valid')).toBe('drop-feedback-valid');
+    expect(getDropFeedbackClass('invalid')).toBe('drop-feedback-invalid');
+    expect(getDropFeedbackClass(undefined)).toBe('');
+    expect(getDropFeedbackClass(null)).toBe('');
   });
 });

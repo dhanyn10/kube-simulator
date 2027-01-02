@@ -515,11 +515,88 @@ describe('useDropHandler', () => {
       });
 
       expect(useFlowStore.getState().resourceLimitModalTargetNode).toBeNull();
-      expect(addLogSpy).toHaveBeenCalledWith(
-        'warn',
-        expect.stringContaining('ResourceLimit must be dropped onto an existing card'),
-        'UI'
-      );
+      expect(addLogSpy).not.toHaveBeenCalled();
+    });
+
+    it('shows red/green feedback by innermost card and ignores invalid drops', () => {
+      const dep = {
+        id: 'dep1',
+        type: 'Deployment',
+        position: { x: 0, y: 0 },
+        width: 500,
+        height: 400,
+        data: { label: 'Dep' }
+      };
+      const child = {
+        id: 'pod1',
+        type: 'Pod',
+        parentId: 'dep1',
+        position: { x: 20, y: 20 },
+        width: 100,
+        height: 60,
+        data: { label: 'Child' }
+      };
+      const ns = {
+        id: 'ns1',
+        type: 'Namespace',
+        position: { x: 1000, y: 0 },
+        width: 500,
+        height: 400,
+        data: { label: 'NS' }
+      };
+      const addLogSpy = vi.fn();
+      const setHoveredDeploymentId = vi.fn();
+      useFlowStore.setState({
+        nodes: [dep, child, ns] as any,
+        draggingSidebarItem: 'Role' as any,
+        roleModalTargetNode: null,
+        configMapModalTargetNode: null,
+        addLog: addLogSpy,
+        setHoveredDeploymentId
+      });
+
+      const { result } = renderHook(() => useDropHandler(mockScreenToFlowPosition));
+      const dragEvent = (clientX: number, clientY: number) => ({
+        preventDefault: vi.fn(),
+        clientX,
+        clientY,
+        dataTransfer: { dropEffect: '', getData: vi.fn() }
+      } as any);
+
+      const overChild = dragEvent(50, 50);
+      act(() => { result.current.onDragOver(overChild); });
+      let currentNodes = useFlowStore.getState().nodes;
+      expect(overChild.dataTransfer.dropEffect).toBe('none');
+      expect(currentNodes.find((n) => n.id === 'pod1')?.data.dropFeedback).toBe('invalid');
+      expect(currentNodes.find((n) => n.id === 'dep1')?.data.dropFeedback).toBeUndefined();
+
+      const overParent = dragEvent(400, 350);
+      act(() => { result.current.onDragOver(overParent); });
+      currentNodes = useFlowStore.getState().nodes;
+      expect(overParent.dataTransfer.dropEffect).toBe('move');
+      expect(currentNodes.find((n) => n.id === 'dep1')?.data.dropFeedback).toBe('valid');
+      expect(currentNodes.find((n) => n.id === 'pod1')?.data.dropFeedback).toBeUndefined();
+      expect(setHoveredDeploymentId).toHaveBeenLastCalledWith('dep1');
+
+      const overNamespace = dragEvent(1100, 100);
+      act(() => { result.current.onDragOver(overNamespace); });
+      currentNodes = useFlowStore.getState().nodes;
+      expect(overNamespace.dataTransfer.dropEffect).toBe('none');
+      expect(currentNodes.find((n) => n.id === 'ns1')?.data.dropFeedback).toBe('invalid');
+      expect(setHoveredDeploymentId).toHaveBeenLastCalledWith(null);
+
+      const dropConfigMapOnChild = dragEvent(50, 50);
+      dropConfigMapOnChild.dataTransfer.getData = vi.fn().mockReturnValue('ConfigMap');
+      act(() => { result.current.onDrop(dropConfigMapOnChild); });
+      expect(useFlowStore.getState().configMapModalTargetNode).toBeNull();
+
+      const dropRoleOnNamespace = dragEvent(1100, 100);
+      dropRoleOnNamespace.dataTransfer.getData = vi.fn().mockReturnValue('Role');
+      act(() => { result.current.onDrop(dropRoleOnNamespace); });
+      expect(useFlowStore.getState().roleModalTargetNode).toBeNull();
+      expect(addLogSpy).not.toHaveBeenCalled();
+
+      useFlowStore.setState({ draggingSidebarItem: null, nodes: [] });
     });
 
     it('onDrop handles dropping a ResourceLimit onto a target workload card', () => {
@@ -673,32 +750,35 @@ describe('useDropHandler', () => {
       };
 
       useFlowStore.setState({
-        nodes: [rsParent, podChild] as any
+        nodes: [rsParent, podChild] as any,
+        hpaModalTargetNode: null
       });
 
       const { result } = renderHook(() => useDropHandler(mockScreenToFlowPosition));
 
-      const mockEvent = {
+      const overChildPod = {
         preventDefault: vi.fn(),
         clientX: 20,
         clientY: 20,
-        dataTransfer: {
-          getData: vi.fn().mockReturnValue('HPA')
-        }
+        dataTransfer: { getData: vi.fn().mockReturnValue('HPA') }
       } as any;
+      act(() => { result.current.onDrop(overChildPod); });
+      expect(useFlowStore.getState().hpaModalTargetNode).toBeNull();
 
-      act(() => {
-        result.current.onDrop(mockEvent);
-      });
-
-      // A bare Pod is not a valid HPA target, so the enclosing ReplicaSet is used.
+      const overParent = {
+        preventDefault: vi.fn(),
+        clientX: 200,
+        clientY: 150,
+        dataTransfer: { getData: vi.fn().mockReturnValue('HPA') }
+      } as any;
+      act(() => { result.current.onDrop(overParent); });
       expect(useFlowStore.getState().hpaModalTargetNode).toEqual({
         id: 'rs1',
         label: 'rs1'
       });
     });
 
-    it('handles pod with non-Deployment/non-ReplicaSet parent in findRoleTargetNode', () => {
+    it('handles pod with non-Deployment/non-ReplicaSet parent as an invalid attachment card', () => {
       const svcParent = {
         id: 'svc1',
         type: 'Service',
@@ -718,27 +798,31 @@ describe('useDropHandler', () => {
       };
 
       useFlowStore.setState({
-        nodes: [svcParent, podChild] as any
+        nodes: [svcParent, podChild] as any,
+        roleModalTargetNode: null
       });
 
       const { result } = renderHook(() => useDropHandler(mockScreenToFlowPosition));
 
-      const mockEvent = {
+      const overChildPod = {
         preventDefault: vi.fn(),
         clientX: 20,
         clientY: 20,
-        dataTransfer: {
-          getData: vi.fn().mockReturnValue('Role')
-        }
+        dataTransfer: { getData: vi.fn().mockReturnValue('Role') }
       } as any;
+      act(() => { result.current.onDrop(overChildPod); });
+      expect(useFlowStore.getState().roleModalTargetNode).toBeNull();
 
-      act(() => {
-        result.current.onDrop(mockEvent);
-      });
-
+      const overParent = {
+        preventDefault: vi.fn(),
+        clientX: 150,
+        clientY: 150,
+        dataTransfer: { getData: vi.fn().mockReturnValue('Role') }
+      } as any;
+      act(() => { result.current.onDrop(overParent); });
       expect(useFlowStore.getState().roleModalTargetNode).toEqual({
-        id: 'pod1',
-        label: 'Child Pod'
+        id: 'svc1',
+        label: 'My Service'
       });
     });
 

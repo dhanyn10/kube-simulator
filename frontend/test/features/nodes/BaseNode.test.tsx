@@ -114,6 +114,22 @@ describe('BaseNode', () => {
     expect((containerOut.firstChild as HTMLElement).className).toContain('role-drag-outside-ns');
   });
 
+  it('applies drop-feedback-valid and drop-feedback-invalid classes', () => {
+    const { container: validContainer } = render(
+      <ReactFlowProvider>
+        <BaseNode {...defaultProps} data={{ ...defaultProps.data, dropFeedback: 'valid' }} />
+      </ReactFlowProvider>
+    );
+    expect((validContainer.firstChild as HTMLElement).className).toContain('drop-feedback-valid');
+
+    const { container: invalidContainer } = render(
+      <ReactFlowProvider>
+        <BaseNode {...defaultProps} data={{ ...defaultProps.data, dropFeedback: 'invalid' }} />
+      </ReactFlowProvider>
+    );
+    expect((invalidContainer.firstChild as HTMLElement).className).toContain('drop-feedback-invalid');
+  });
+
   it('renders BaseNode with crashing status override and mega replicas (100) using 100 GitHub contribution boxes', () => {
     const { container } = render(
       <ReactFlowProvider>

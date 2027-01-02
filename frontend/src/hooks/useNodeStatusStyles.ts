@@ -1,6 +1,7 @@
 import { K8sNodeData } from '@/types';
 import {
   ROLE_DRAG_COMPATIBLE_TYPES,
+  getDropFeedbackClass,
   getRoleDragClass,
 } from '@/features/nodes/attachDragHelpers';
 
@@ -96,6 +97,7 @@ export interface NodeContainerStylesOptions {
   isInsideNamespace?: boolean;
   isHovered?: boolean;
   isDetaching?: boolean;
+  dropFeedback?: 'valid' | 'invalid';
   isAutocompleteHovered?: boolean;
   borderColorHex?: string;
   /** `workload` uses the dashed p-6 container chrome for Deployment cards. */
@@ -136,7 +138,7 @@ const getWorkloadContainerClasses = (
   statusClasses: string,
   roleDragClasses: string
 ): string => {
-  const { selected, isHovered, isDetaching, isAutocompleteHovered } = options;
+  const { selected, isHovered, isDetaching, dropFeedback, isAutocompleteHovered } = options;
   const baseClasses = isDark
     ? "bg-violet-600/5 border-slate-800"
     : "bg-violet-50/30 border-slate-300";
@@ -146,8 +148,9 @@ const getWorkloadContainerClasses = (
     isHovered && "border-solid border-violet-400 bg-violet-500/20 ring-8 ring-violet-500/30 shadow-[0_0_30px_rgba(139,92,246,0.4)]",
     isDetaching && "border-solid border-red-500 bg-red-500/20 ring-8 ring-red-500/30 shadow-[0_0_30px_rgba(239,68,68,0.4)]",
   ].filter(Boolean).join(' ');
+  const dropFeedbackClasses = getDropFeedbackClass(dropFeedback);
 
-  return `group relative border-2 border-dashed rounded-xl p-6 cursor-grab w-full h-full flex flex-col min-h-[140px] ${baseClasses} ${selectionClasses} ${statusClasses} ${stateClasses} ${roleDragClasses}`;
+  return `group relative border-2 border-dashed rounded-xl p-6 cursor-grab w-full h-full flex flex-col min-h-[140px] ${baseClasses} ${selectionClasses} ${statusClasses} ${stateClasses} ${roleDragClasses} ${dropFeedbackClasses}`;
 };
 
 /**
@@ -163,6 +166,7 @@ export const useNodeContainerStyles = (options: NodeContainerStylesOptions) => {
     colorMode,
     isRoleDragging,
     isHovered,
+    dropFeedback,
     isAutocompleteHovered
   } = options;
 
@@ -193,7 +197,7 @@ export const useNodeContainerStyles = (options: NodeContainerStylesOptions) => {
   }
 
   return {
-    containerClasses: `group relative border-2 rounded-lg p-3 cursor-grab w-auto min-w-[140px] h-auto flex flex-col min-w-0 ${containerBaseClasses} ${selectionClasses} ${readyClasses} ${statusClasses} ${roleDragClasses}`,
+    containerClasses: `group relative border-2 rounded-lg p-3 cursor-grab w-auto min-w-[140px] h-auto flex flex-col min-w-0 ${containerBaseClasses} ${selectionClasses} ${readyClasses} ${statusClasses} ${roleDragClasses} ${getDropFeedbackClass(dropFeedback)}`,
     progressEmptyBgClass: isDark ? "bg-slate-700" : "bg-slate-200"
   };
 };
